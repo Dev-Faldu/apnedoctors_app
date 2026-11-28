@@ -220,6 +220,39 @@ class Consent(GettingIn):
         self.assertEqual(self.error("select public.record_consent('care', '')")[0], 'notice_version_needed')
 
 
+    def test_gs5_i_agree_with_both_optional_uses_off_records_care_only(self):
+        u = self.adult()
+        self.as_user(u)
+        r = self.call("select public.agree_to_care('privacy-2026-11')")
+        self.assertEqual(r, {'next_step': 'health', 'improve': False, 'research': False})
+        self.assertEqual(self.q('select purpose from public.consents where withdrawn_at is null'), [('care',)])
+
+    def test_gs5_each_optional_use_is_its_own_consent_and_a_switch_turned_off_withdraws_it(self):
+        u = self.adult()
+        self.as_user(u)
+        self.call("select public.agree_to_care('privacy-2026-11', true, true)")
+        active = lambda: sorted(r[0] for r in self.q('select purpose from public.consents where withdrawn_at is null'))
+        self.assertEqual(active(), ['care', 'improve', 'research'])
+        # changed their mind: research off, I agree again
+        r = self.call("select public.agree_to_care('privacy-2026-11', true, false)")
+        self.assertEqual((r['improve'], r['research']), (True, False))
+        self.assertEqual(active(), ['care', 'improve'])
+        self.assertEqual(self.q("select count(*) from public.consents where purpose = 'research'")[0][0], 1)  # kept, withdrawn
+
+    def test_gs5_agreeing_follows_the_same_rules(self):
+        t = self.teen()
+        self.as_user(t)
+        self.assertEqual(self.error("select public.agree_to_care('privacy-2026-11', true)")[0], 'parent_consent_needed')
+        self.assertEqual(self.q('select count(*) from public.consents')[0][0], 0)  # nothing half-saved
+        n = self.new_user('919833333333')
+        self.as_user(n)
+        self.assertEqual(self.error("select public.agree_to_care('privacy-2026-11')")[0], 'basics_first')
+        a = self.adult()
+        self.as_user(a)
+        self.assertEqual(self.error("select public.agree_to_care('')")[0], 'notice_version_needed')
+        self.assertEqual(self.call("select public.record_consent('research', 'v1')"), {'next_step': 'data_consent'})
+
+
 class ParentConsent(GettingIn):
     def test_gs4_a_request_is_normalised_and_marks_the_teen_waiting(self):
         u = self.teen()
