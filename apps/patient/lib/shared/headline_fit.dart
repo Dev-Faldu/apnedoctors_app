@@ -13,6 +13,23 @@ abstract final class HeadlineFit {
     return style.copyWith(fontSize: style.fontSize! * k, letterSpacing: (style.letterSpacing ?? 0) * k);
   }
 
+  /// [style] at a size where the widest of [lines] fits in [width]: one size for several headlines, so they match.
+  static TextStyle fittedAll(TextStyle style, Iterable<String> lines, double width) {
+    var widest = '';
+    var w = -1.0;
+    for (final l in lines) {
+      final lw = _width(style, l);
+      if (lw > w) {
+        w = lw;
+        widest = l;
+      }
+    }
+    return fitted(style, widest, width * .97); // a little margin: line boxes round up
+  }
+
+  /// [text] without its set line breaks, to wrap where it fits (large text, where the set breaks leave words alone).
+  static String flow(String text) => text.replaceAll('\n', ' ');
+
   /// How far text in [style] may grow before [word] no longer fits in [width] (at least 1).
   static double grow(TextStyle style, String word, double width) =>
       math.max(1, width / _width(style, word) * .95); // a little margin, so the last letter never wraps alone

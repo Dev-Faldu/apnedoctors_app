@@ -12,6 +12,9 @@ import '../features/about_you/about_you_screen.dart';
 import '../features/about_you/basics.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/notice_screen.dart';
+import '../features/parent/parent.dart';
+import '../features/parent/parent_answer_screen.dart';
+import '../features/parent/parent_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -27,6 +30,8 @@ abstract final class Routes {
   static const aboutYou = '/about-you';
   static const consent = '/your-rules';
   static const notice = '/privacy-notice';
+  static const parent = '/a-parents-yes';
+  static const parentAnswer = '/answer-a-request';
 }
 
 final router = GoRouter(
@@ -38,6 +43,8 @@ final router = GoRouter(
     GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
     GoRoute(path: Routes.consent, pageBuilder: consentPage),
     GoRoute(path: Routes.notice, pageBuilder: noticePage),
+    GoRoute(path: Routes.parent, pageBuilder: parentPage),
+    GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
   ],
 );
 
@@ -46,7 +53,8 @@ bool _restoreChecked = false;
 /// Once, at launch, the app goes back to where someone left off:
 /// - a code sent in the last 10 minutes and not yet entered: the code screen (GI-29);
 /// - signed in with About you not yet saved: About you, with what they had typed (GI-05);
-/// - signed in with About you saved and the data consent next: your rules (GI-05).
+/// - signed in with About you saved and the data consent next: your rules (GI-05);
+/// - signed in, a teen waiting for a parent's yes: the request, where it stands (GI-05, GI-06, GI-07).
 /// An under-13 lock on this phone wins over both (GI-16): the launch gate shows See you at 13.
 String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (_restoreChecked) return null;
@@ -60,6 +68,7 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (!container.read(signedInProvider)) return null;
   if (store.basicsDraft != null) return Routes.aboutYou;
   if (store.onboardingStep == 'data_consent') return Routes.consent;
+  if (store.onboardingStep == 'parent') return Routes.parent;
   return null;
 }
 
@@ -107,11 +116,30 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
         arrival: arrival,
         onBack: () => context.canPop() ? context.pop() : context.go(Routes.getStarted, extra: number),
         onChange: () => context.canPop() ? context.pop('change') : context.go(Routes.getStarted, extra: number),
-        onVerified: (clockAt) {
+        onVerified: (clockAt) async {
+          final container = ProviderScope.containerOf(context, listen: false);
+          final store = container.read(launchStoreProvider);
           // from here on, closing the app comes back to About you (GI-05)
-          final store = ProviderScope.containerOf(context, listen: false).read(launchStoreProvider);
-          store.setBasicsDraft(store.basicsDraft ?? const BasicsDraft().toJson());
-          context.go(Routes.aboutYou, extra: clockAt);
+          await store.setBasicsDraft(store.basicsDraft ?? const BasicsDraft().toJson());
+          // a parent signing in with the number their teen gave answers first (GS4); no answer in time: carry on
+          List<ParentRequest>? asked;
+          try {
+            asked = await container
+                .read(parentServiceProvider)
+                .pending()
+                .timeout(const Duration(seconds: 5), onTimeout: () => null);
+          } catch (_) {
+            asked = null; // never in the way of signing in
+          }
+          if (!context.mounted) return;
+          if (asked != null && asked.isNotEmpty) {
+            context.go(
+              Routes.parentAnswer,
+              extra: ParentAnswerArrival(requests: asked, clockFrom: clockAt),
+            );
+          } else {
+            context.go(Routes.aboutYou, extra: clockAt);
+          }
         },
       ),
     ),
@@ -131,8 +159,14 @@ Page<void> aboutYouPage(BuildContext context, GoRouterState state) {
       clockFrom: state.extra is double ? state.extra! as double : 0,
       draft: BasicsDraft.fromJson(store.basicsDraft),
       onDone: (saved, handOff) {
-        // a teen's parent says yes first (GS4, next); an adult goes on to their rules (GS5)
-        if (saved.teen) return;
+        // a teen's parent says yes first (GS4); an adult goes on to their rules (GS5)
+        if (saved.teen) {
+          context.go(
+            Routes.parent,
+            extra: ParentArrival(clockFrom: handOff.clock, firstName: handOff.firstName),
+          );
+          return;
+        }
         context.go(
           Routes.consent,
           extra: ConsentArrival(clockFrom: handOff.clock, cardFrom: handOff.card),
@@ -179,6 +213,7 @@ Page<void> consentPage(BuildContext context, GoRouterState state) => CustomTrans
       // Health (GS6) comes next, once designed
       onDone: (_) {},
       onReadNotice: () => context.push(Routes.notice),
+      onNeedsParent: () => context.go(Routes.parent, extra: const ParentArrival(resume: true)),
     ),
   ),
   transitionsBuilder: (context, animation, secondary, child) => child,
@@ -199,3 +234,45 @@ Page<void> noticePage(BuildContext context, GoRouterState state) => CustomTransi
     );
   },
 );
+
+/// A parent's yes (GS4), the teen's side. From About you the page changes around the still toran and a; reopened, it
+/// first asks the server where the request stands.
+Page<void> parentPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 760),
+  reverseTransitionDuration: const Duration(milliseconds: 500),
+  child: Builder(
+    builder: (context) => ParentScreen(
+      arrival: state.extra is ParentArrival ? state.extra! as ParentArrival : const ParentArrival(resume: true),
+      onDone: () => context.go(Routes.consent),
+    ),
+  ),
+  transitionsBuilder: (context, animation, secondary, child) => child,
+);
+
+/// What the code screen hands to a parent's answer: the requests waiting, and its clock.
+class ParentAnswerArrival {
+  const ParentAnswerArrival({required this.requests, this.clockFrom = 0});
+  final List<ParentRequest> requests;
+  final double clockFrom;
+}
+
+/// A parent's answer (GS4, the parent's side), straight after their code; then their own About you.
+Page<void> parentAnswerPage(BuildContext context, GoRouterState state) {
+  final a = state.extra is ParentAnswerArrival ? state.extra! as ParentAnswerArrival : null;
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 760),
+    reverseTransitionDuration: const Duration(milliseconds: 500),
+    child: Builder(
+      builder: (context) => a == null || a.requests.isEmpty
+          ? const SizedBox.shrink()
+          : ParentAnswerScreen(
+              requests: a.requests,
+              clockFrom: a.clockFrom,
+              onFinished: () => context.go(Routes.aboutYou),
+            ),
+    ),
+    transitionsBuilder: (context, animation, secondary, child) => child,
+  );
+}

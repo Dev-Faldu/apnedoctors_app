@@ -13,9 +13,11 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] Welcome (`N01Welcome`)
 - [x] GS1 · G3 Get started: your phone number (`G03GetStarted`, reference)
 - [x] GS2 · G4 Code (`G04Code`, reference)
-- [x] GS3 · G7 About you: name, birth month and year or age, gender (`G05AboutYou`, reference); saving waits on the
-      migration deploy
+- [x] GS3 · G7 About you: name, birth month and year or age, gender (`G05AboutYou`, reference); saves live
 - [x] G12 See you at 13 (in About you, and at launch while this phone is locked)
 - [ ] Google sign-in (keys from the founder)
-- [ ] GS4 · G11 Parent consent, GS5 · G10 Your data, and the rest of onboarding
+- [x] GS4 · G11 A parent's yes: ask, send (WhatsApp or text), waiting, yes, not this time, ran out, welcome to 18,
+      and the parent's answer (no board); the parent's side waits on the `parent_answers` migration deploy
+- [x] GS5 · G10 Your health, your rules, and the privacy notice (`G06Consent`, reference); saves live
+- [ ] GS6 Health, GS7 Medicines, and the rest of onboarding
 - [ ] Sign in (returning): phone number or Google

@@ -319,6 +319,87 @@ class ParentConsent(GettingIn):
         self.assertIsNotNone(self.denied("update public.parent_consent_requests set status = 'approved'"))
 
 
+class ParentAnswers(GettingIn):
+    """GS4 the free way: the teen sends the request themselves; the parent signs in with their own number and answers."""
+
+    def asked(self, teen_phone='919811111111', parent='9876543210'):
+        t = self.teen(teen_phone)
+        self.as_user(t)
+        self.call('select public.request_parent_consent(%s)', parent)
+        return t
+
+    def test_gs4_only_the_number_the_teen_gave_sees_the_request_with_just_a_first_name_and_age(self):
+        self.asked()
+        parent = self.new_user('919876543210')
+        self.as_user(parent)
+        [r] = self.call('select public.my_parent_requests()')
+        self.assertEqual((r['first_name'], r['age']), ('Priya', 15))
+        self.assertEqual(set(r), {'request_id', 'first_name', 'age', 'asked_at', 'expires_at'})
+        stranger = self.new_user('919800000009')
+        self.as_user(stranger)
+        self.assertEqual(self.call('select public.my_parent_requests()'), [])
+        nophone = self.new_user()
+        self.as_user(nophone)
+        self.assertEqual(self.call('select public.my_parent_requests()'), [])
+
+    def test_gs4_the_parents_yes_lets_the_teen_go_on_and_is_kept_with_who_said_it(self):
+        t = self.asked()
+        parent = self.new_user('919876543210')
+        self.as_user(parent)
+        [r] = self.call('select public.my_parent_requests()')
+        self.assertEqual(self.call('select public.answer_parent_request(%s, true)', r['request_id']), {'status': 'approved'})
+        self.assertEqual((self.profile(t)['parent_consent'], self.profile(t)['onboarding_step']), ('granted', 'data_consent'))
+        self.as_owner()
+        self.assertEqual(self.q('select decided_by from public.parent_consent_requests')[0][0], parent)
+        # answered: it is gone from the list, and can't be answered twice
+        self.as_user(parent)
+        self.assertEqual(self.call('select public.my_parent_requests()'), [])
+        self.assertEqual(self.error('select public.answer_parent_request(%s, false)', r['request_id'])[0], 'request_not_open')
+        self.as_user(t)
+        self.assertEqual(self.call("select public.agree_to_care('privacy-v1')")['next_step'], 'health')
+
+    def test_gi_44_a_no_is_kept_and_the_teen_sees_it(self):
+        t = self.asked()
+        parent = self.new_user('919876543210')
+        self.as_user(parent)
+        [r] = self.call('select public.my_parent_requests()')
+        self.assertEqual(self.call('select public.answer_parent_request(%s, false)', r['request_id']), {'status': 'declined'})
+        self.as_user(t)
+        st = self.call('select public.my_parent_status()')
+        self.assertEqual((st['consent'], st['request']['status']), ('declined', 'declined'))
+
+    def test_nobody_else_can_answer(self):
+        t = self.asked()
+        self.as_owner()
+        rid = self.q('select id from public.parent_consent_requests')[0][0]
+        for who in (self.new_user('919800000009'), t, self.new_user()):
+            self.as_user(who)
+            self.assertEqual(self.error('select public.answer_parent_request(%s, true)', rid)[0], 'request_not_yours')
+        self.assertEqual(self.profile(t)['parent_consent'], 'pending')
+
+    def test_gi_44_after_7_days_the_request_runs_out_for_both_sides(self):
+        t = self.asked()
+        self.as_owner()
+        self.q("update public.parent_consent_requests set expires_at = now() - interval '1 minute'")
+        rid = self.q('select id from public.parent_consent_requests')[0][0]
+        parent = self.new_user('919876543210')
+        self.as_user(parent)
+        self.assertEqual(self.call('select public.my_parent_requests()'), [])
+        self.assertEqual(self.error('select public.answer_parent_request(%s, true)', rid)[0], 'request_not_open')
+        self.as_user(t)
+        st = self.call('select public.my_parent_status()')
+        self.assertEqual((st['consent'], st['request']['status']), ('expired', 'expired'))
+
+    def test_the_teen_can_follow_their_request(self):
+        t = self.teen('919811111111')
+        self.as_user(t)
+        self.assertEqual(self.call('select public.my_parent_status()'), {'consent': 'needed', 'age_band': '13-17', 'request': None})
+        self.call("select public.request_parent_consent('9876543210')")
+        st = self.call('select public.my_parent_status()')
+        self.assertEqual((st['consent'], st['request']['status'], st['request']['parent_phone']),
+                         ('pending', 'pending', '919876543210'))
+
+
 class DailyJob(GettingIn):
     def test_gi_44_requests_expire_after_7_days(self):
         u = self.teen()

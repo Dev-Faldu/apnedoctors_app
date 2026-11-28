@@ -30,9 +30,12 @@ import 'helpline.dart';
 
 /// What About you hands to the screen after it: its clock, and where its card sits (global coordinates).
 class AboutHandOff {
-  const AboutHandOff({required this.clock, this.card});
+  const AboutHandOff({required this.clock, this.card, this.firstName = ''});
   final double clock;
   final Rect? card;
+
+  /// As it was saved ("Priya"), for screens that use it (a teen's message to their parent).
+  final String firstName;
 }
 
 /// The steps of About you, and See you at 13.
@@ -372,7 +375,12 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
         _save();
       case AboutStep.done:
         final s = _saved;
-        if (s != null) widget.onDone?.call(s, AboutHandOff(clock: _clock.value, card: _cardRect()));
+        if (s != null) {
+          widget.onDone?.call(
+            s,
+            AboutHandOff(clock: _clock.value, card: _cardRect(), firstName: NameRules.friendly(_first.text)),
+          );
+        }
       case AboutStep.tooYoung:
         break;
     }

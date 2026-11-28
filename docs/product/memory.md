@@ -3,9 +3,26 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-28 (Your health, your rules built; consent choices deployed).
+Last updated: 2026-11-28 (A parent's yes built; its migration awaits the founder's yes).
 
-## Your health, your rules (GS5) built; consent choices deployed (2026-11-28, newest)
+## A parent's yes (GS4) built; its migration NOT deployed (2026-11-28, newest)
+- Designed without a board (spec GS4 in `specs/getting-in.md`). The free way: the teen types their parent's number,
+  then sends a ready-made message themselves on WhatsApp (wa.me) or as a text (the phone's own Messages). The parent
+  signs in with that number and answers before anything about themselves. No SMS is sent by us.
+- Design: a thread of three marigolds (Asked · Sent · Their yes) under every step; the last bud blooms when the parent
+  says yes (petals, haptic, the a celebrates). Not this time / ran out are kind, with Ask again; welcome to 18 (GI-45).
+  The parent's card shows only the teen's first name and age. One headline size per screen; at large text headlines
+  flow instead of keeping set breaks (`HeadlineFit.flow`). Docked actions fade out before the next arrives.
+- Routing: About you (teen) → `/a-parents-yes`; GS5 refusing a teen → there too; launch with `onboardingStep`
+  'parent' → there (GI-05/06/07); the code screen checks `my_parent_requests` (5 s cap) and sends a parent with
+  requests to `/answer-a-request`, then their own About you.
+- Migration `20261128150000_parent_answers.sql` (`my_parent_requests`, `answer_parent_request`, `my_parent_status`,
+  `decided_by`): written and tested (65 database tests), **not deployed**. Until it is, the ask step works live
+  (`request_parent_consent` is deployed) but waiting never updates and the parent can't answer. The live check's
+  "every migration applied" fails until then.
+- 24 widget tests (`test/features/parent_test.dart`), 44 goldens; 445 app tests pass.
+
+## Your health, your rules (GS5) built; consent choices deployed (2026-11-28)
 - Founder approved (2026-11-28): the migration for the two optional switches (deployed: `20261128120000_consent_choices`,
   purposes `improve` and `research`, and `public.agree_to_care` in one transaction; 59 database tests; live checks
   pass); design Parent consent (GS4) without a board, "really very nicely"; legal blanks come later.
@@ -221,7 +238,8 @@ Last updated: 2026-11-28 (Your health, your rules built; consent choices deploye
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Approve Your health, your rules (GS5) and Parent consent (GS4, in progress); then Health (GS6).
+- Deploy `20261128150000_parent_answers.sql` (the parent's answer and the teen's waiting screen need it)?
+- Approve Your health, your rules (GS5) and A parent's yes (GS4); then Health (GS6).
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.

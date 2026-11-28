@@ -55,6 +55,10 @@ lib/
                        (`public.set_basics`), the draft kept until saved
     consent/           GS5 Your health, your rules: promises, living icons, the seal (mohar), switches, Not now,
                        the versioned privacy notice, the real saver (`public.agree_to_care`)
+    parent/            GS4 a parent's yes: the teen's steps (ask, send on WhatsApp or as a text, waiting, the yes, not
+                       this time, ran out, welcome to 18), the marigold thread, the message bubble, the parent's answer
+                       screen, and the real service (`request_parent_consent`, `my_parent_status`, `my_parent_requests`,
+                       `answer_parent_request`)
   shared/
     indian_phone.dart  parses Indian mobile numbers as people type and paste them (GI-20..23)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)
@@ -67,7 +71,8 @@ tool/
   gen_opening_spec.py  writes opening_spec.g.dart and lockup_glyphs.g.dart from the board's own maths
   frames/              renders the app frame by frame (capture_test: the opening; walk_through_test: Welcome →
                        Get started and back; code_flow_test: phone → code → verified; about_you_flow_test: code →
-                       About you → saved; about_you_shots_test: each step as a still; for videos)
+                       About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
+                       parent_flow_test: a teen asks, the parent says yes; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -91,6 +96,11 @@ the confirm sheet.
 About you → Your health, your rules: About you hands over its clock and its card's place (`AboutHandOff`); its card
 stays put and fades while the consent screen paints a card frame moving from there to its own card (`_CardMorph`),
 whose words fade in; everything else on About you steps aside.
+
+About you → a parent's yes (teens): the same still toran and a, the page steps aside and the request slides in
+(`ParentArrival`). Inside, the steps cross over beside the still a, and the docked action fades out before the next
+one arrives, so two buttons never overlap. The code screen sends a parent with requests waiting to their answer first
+(`ParentAnswerArrival`), then to their own About you.
 
 ## Large text (GI-60)
 

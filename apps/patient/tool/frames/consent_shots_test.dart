@@ -49,7 +49,13 @@ void main() {
       await tester.tap(find.text(ConsentCopy.agree));
       await tester.pump();
       for (final ms in [200, 400, 520, 700, 1100]) {
-        await tester.pump(Duration(milliseconds: ms == 200 ? 200 : (ms - [200, 400, 520, 700, 1100][[200, 400, 520, 700, 1100].indexOf(ms) - 1])));
+        await tester.pump(
+          Duration(
+            milliseconds: ms == 200
+                ? 200
+                : (ms - [200, 400, 520, 700, 1100][[200, 400, 520, 700, 1100].indexOf(ms) - 1]),
+          ),
+        );
         await _shoot(tester, key, '${tag}_3_stamp_$ms');
       }
       await tester.pump(const Duration(seconds: 2));
