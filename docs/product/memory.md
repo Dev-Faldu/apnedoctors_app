@@ -3,9 +3,23 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-27 (About you built).
+Last updated: 2026-11-28 (migrations deployed; About you saves live).
 
-## About you (GS3) and See you at 13 (G12) built (2026-11-27, newest)
+## Migrations deployed; the app runs end to end (2026-11-28, newest)
+- Founder: "whats left last time finish that completely", taken as the yes to deploy. `people_age_consent` and
+  `pro_applications` are applied to `yljfnbudjdijwjshqaba` (4 of 4 migrations). Live checks all pass; the advisor shows
+  no errors (its warnings are the deliberate "clients call checked security-definer functions" pattern). The daily
+  teen job `daily-age-and-consent` is scheduled (pg_cron, 00:15 IST); the private `pro-docs` bucket exists (10 MB).
+- Live tests through the app's own code (`test/live`, codes passed at run time): About you saves (adult → data
+  consent, names tidied), a second birth date is refused (GI-42), under 13 keeps nothing and the account waits (GI-41).
+- Shown to the founder: the real app from a cold start in Chromium (a web build in scratch space, never committed),
+  against the live project: opening → Welcome → phone → real code (test number) → signed in → About you → saved
+  ("nice to meet you, Priya!"). The test code is blurred in the video. Every test account was deleted afterwards
+  (0 users, 0 profiles).
+- Flutter web's semantics tree can miss Welcome's buttons when switched on mid-opening; the framework tree is complete
+  (checked with a widget test), so it's a web-engine quirk, not an app bug.
+
+## About you (GS3) and See you at 13 (G12) built (2026-11-27)
 - Founder: "make about you next, make it amazing … take reference and design it". Boards copied to
   `docs/design/kalighat-pop/G05AboutYou/` (reference only). Spec: GS3 and G12 in `specs/getting-in.md`.
 - **Code → About you:** after "Verified" plays (1.6 s) the page changes around the still toran and a; the a says
@@ -15,8 +29,7 @@ Last updated: 2026-11-27 (About you built).
   say. Continue is docked in one place for every step, above the keyboard.
 - Design moves: vermilion wheel band with a painted white dot border and a rolling "That makes you 22."; the a hops onto
   the confirm sheet; the chosen gender gets a painted dot border; saved: "nice to meet you, Priya!", petals, a card.
-- **Saving:** one call to `public.set_basics`. **That migration is still not deployed**, so on the live project saving
-  answers "We can't reach ApneDoctors right now. Try again in a minute." until the founder says yes to the deploy.
+- **Saving:** one call to `public.set_basics` (deployed 2026-11-28, saving works live).
 - **Under 13:** only the birth date is sent; nothing kept; account waits 24 h (server), this phone 7 days
   (`LaunchStore.under13Until`), signs out, draft deleted; See you at 13 with Childline 1098 (tap to call, `url_launcher`,
   already a dependency of supabase_flutter). At launch the lock opens See you at 13 (GI-16, in `LaunchGate`).
@@ -196,8 +209,6 @@ Last updated: 2026-11-27 (About you built).
 ## Open questions for the founder
 - Approve About you (GS3), See you at 13 (G12) and the code → About you move; then Your data (GS5) and Parent consent
   (GS4).
-- **Deploy the two migrations** (`people_age_consent`, `pro_applications`): About you can't save on the live project
-  until then. 56 local database tests pass.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.

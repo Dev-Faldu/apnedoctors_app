@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:apnedoctors/core/config/env.dart';
+import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
@@ -67,6 +68,47 @@ void main() {
     expect(client.auth.currentSession, isNotNull);
     await client.auth.signOut();
   }, skip: !live || testCode.isEmpty);
+
+  /// Signs in a Supabase test number for real (send, then its fixed code).
+  Future<void> signIn(String number, String code) async {
+    final phone = parseIndianPhone(number) as PhoneOk;
+    final sent = await SupabasePhoneCodeSender(client).send(phone);
+    expect(sent is CodeSent || sent is SendWait, isTrue, reason: '$sent');
+    expect(await SupabaseCodeVerifier(client).verify(phone, code), isA<Verified>());
+  }
+
+  final today = istToday(DateTime.now());
+
+  // GS3: About you saves through public.set_basics; once saved the birth date can't change (GI-42).
+  const testCode3 = String.fromEnvironment('TEST_CODE_3');
+  test('GS3: About you is saved, an adult goes on to the data consent; GI-42 the birth date is locked', () async {
+    await signIn('+91 90000 00003', testCode3);
+    final saver = SupabaseBasicsSaver(client);
+    final first = await saver.save(
+      Basics(firstName: 'priya', lastName: 'shah', gender: Gender.woman, birth: BirthMonth(today.year - 22, 3)),
+    );
+    expect(first, isA<Saved>().having((s) => s.nextStep, 'next', 'data_consent').having((s) => s.teen, 'teen', false));
+    final mine = await client.from('profiles').select('first_name, last_name, gender, age_band').single();
+    expect(mine, {'first_name': 'Priya', 'last_name': 'Shah', 'gender': 'woman', 'age_band': '18+'});
+    final again = await saver.save(
+      Basics(firstName: 'Priya', gender: Gender.woman, birth: BirthMonth(today.year - 30, 3)),
+    );
+    expect(again, isA<SaveRefused>().having((r) => r.kind, 'kind', Refusal.birthLocked));
+    await saver.signOut();
+  }, skip: !live || testCode3.isEmpty);
+
+  // GI-41: under 13, only the birth date is sent; nothing is kept and the account waits.
+  const testCode1 = String.fromEnvironment('TEST_CODE_1');
+  test('GI-41: under 13 keeps nothing and the account waits', () async {
+    await signIn('+91 90000 00001', testCode1);
+    final saver = SupabaseBasicsSaver(client);
+    expect(await saver.save(Basics.birthOnly(BirthMonth(today.year - 9, 1))), isA<TooYoung>());
+    final mine = await client.from('profiles').select('first_name, birth_year').single();
+    expect(mine, {'first_name': null, 'birth_year': null});
+    // the account now waits 24 hours, whatever date it tries
+    expect(await saver.save(Basics.birthOnly(BirthMonth(today.year - 30, 1))), isA<TooYoung>());
+    await saver.signOut();
+  }, skip: !live || testCode1.isEmpty);
 }
 
 /// The machine's own network: its proxy (HTTPS_PROXY) and any extra trusted certificate (SSL_CERT_FILE).
