@@ -10,6 +10,8 @@ import '../core/backend/backend.dart';
 import '../core/theme/tokens.dart';
 import '../features/about_you/about_you_screen.dart';
 import '../features/about_you/basics.dart';
+import '../features/consent/consent_screen.dart';
+import '../features/consent/notice_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -23,6 +25,8 @@ abstract final class Routes {
   static const getStarted = '/get-started';
   static const code = '/code';
   static const aboutYou = '/about-you';
+  static const consent = '/your-rules';
+  static const notice = '/privacy-notice';
 }
 
 final router = GoRouter(
@@ -32,6 +36,8 @@ final router = GoRouter(
     GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
     GoRoute(path: Routes.code, pageBuilder: codePage),
     GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
+    GoRoute(path: Routes.consent, pageBuilder: consentPage),
+    GoRoute(path: Routes.notice, pageBuilder: noticePage),
   ],
 );
 
@@ -39,7 +45,8 @@ bool _restoreChecked = false;
 
 /// Once, at launch, the app goes back to where someone left off:
 /// - a code sent in the last 10 minutes and not yet entered: the code screen (GI-29);
-/// - signed in with About you not yet saved: About you, with what they had typed (GI-05).
+/// - signed in with About you not yet saved: About you, with what they had typed (GI-05);
+/// - signed in with About you saved and the data consent next: your rules (GI-05).
 /// An under-13 lock on this phone wins over both (GI-16): the launch gate shows See you at 13.
 String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (_restoreChecked) return null;
@@ -50,7 +57,9 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   final lock = store.under13Until;
   if (lock != null && lock.isAfter(clock.now())) return null;
   if (_pendingArrival(context) != null) return Routes.code;
-  if (store.basicsDraft != null && container.read(signedInProvider)) return Routes.aboutYou;
+  if (!container.read(signedInProvider)) return null;
+  if (store.basicsDraft != null) return Routes.aboutYou;
+  if (store.onboardingStep == 'data_consent') return Routes.consent;
   return null;
 }
 
@@ -121,8 +130,14 @@ Page<void> aboutYouPage(BuildContext context, GoRouterState state) {
     child: AboutYouScreen(
       clockFrom: state.extra is double ? state.extra! as double : 0,
       draft: BasicsDraft.fromJson(store.basicsDraft),
-      // Your data (GS5) or a parent's yes (GS4) comes next, once designed
-      onDone: (_) {},
+      onDone: (saved, handOff) {
+        // a teen's parent says yes first (GS4, next); an adult goes on to their rules (GS5)
+        if (saved.teen) return;
+        context.go(
+          Routes.consent,
+          extra: ConsentArrival(clockFrom: handOff.clock, cardFrom: handOff.card),
+        );
+      },
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,
   );
@@ -151,3 +166,36 @@ class ApneDoctorsApp extends StatelessWidget {
     );
   }
 }
+
+/// Your health, your rules (GS5). From About you the page changes around the still toran and a, and the card of what you
+/// told us becomes the card of promises (0.8 s). Reopened at launch, it simply comes in.
+Page<void> consentPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 800),
+  reverseTransitionDuration: const Duration(milliseconds: 500),
+  child: Builder(
+    builder: (context) => ConsentScreen(
+      arrival: state.extra is ConsentArrival ? state.extra! as ConsentArrival : const ConsentArrival(),
+      // Health (GS6) comes next, once designed
+      onDone: (_) {},
+      onReadNotice: () => context.push(Routes.notice),
+    ),
+  ),
+  transitionsBuilder: (context, animation, secondary, child) => child,
+);
+
+/// The full privacy notice: slides in from the right over your rules, and back.
+Page<void> noticePage(BuildContext context, GoRouterState state) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 420),
+  reverseTransitionDuration: const Duration(milliseconds: 340),
+  child: const NoticeScreen(),
+  transitionsBuilder: (context, animation, secondary, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
+    final e = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return SlideTransition(
+      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(e),
+      child: child,
+    );
+  },
+);

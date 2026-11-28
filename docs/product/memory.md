@@ -3,9 +3,23 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-28 (migrations deployed; About you saves live).
+Last updated: 2026-11-28 (Your health, your rules built; consent choices deployed).
 
-## Migrations deployed; the app runs end to end (2026-11-28, newest)
+## Your health, your rules (GS5) built; consent choices deployed (2026-11-28, newest)
+- Founder approved (2026-11-28): the migration for the two optional switches (deployed: `20261128120000_consent_choices`,
+  purposes `improve` and `research`, and `public.agree_to_care` in one transaction; 59 database tests; live checks
+  pass); design Parent consent (GS4) without a board, "really very nicely"; legal blanks come later.
+- Reaching a parent: the free way (the teen shares a link over WhatsApp or the share sheet; the parent signs in with
+  their own number and answers). Paid SMS only with the founder's yes.
+- GS5 built (spec GS5, boards `G06Consent/`): the About you card becomes the card of promises; living icons; a dashed
+  circle waits; I agree saves first, then the a becomes the seal (mohar) with a thump, an ink ring and a glint; the
+  notice is versioned (`privacy-v1-2026-11-28`) with its legal blanks marked. Verified live through the app's code.
+- Shared now: `DockedAction`, `SeatFlight`, `PaperCard` (with a glint), used by About you and GS5.
+- `LaunchStore.onboardingStep` mirrors the server's step; a signed-in launch with `data_consent` next opens GS5.
+- Still needed from the founder for the notice: legal entity name, city/state, grievance officer name and email,
+  days to erase. Continue after sealing leads to Health (GS6), not built yet.
+
+## Migrations deployed; the app runs end to end (2026-11-28)
 - Founder: "whats left last time finish that completely", taken as the yes to deploy. `people_age_consent` and
   `pro_applications` are applied to `yljfnbudjdijwjshqaba` (4 of 4 migrations). Live checks all pass; the advisor shows
   no errors (its warnings are the deliberate "clients call checked security-definer functions" pattern). The daily
@@ -207,8 +221,8 @@ Last updated: 2026-11-28 (migrations deployed; About you saves live).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Approve About you (GS3), See you at 13 (G12) and the code → About you move; then Your data (GS5) and Parent consent
-  (GS4).
+- Approve Your health, your rules (GS5) and Parent consent (GS4, in progress); then Health (GS6).
+- The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.

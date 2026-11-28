@@ -47,6 +47,11 @@ abstract class LaunchStore {
   /// Under 13 on this phone: See you at 13 at every launch until then (GI-16, GI-41).
   DateTime? get under13Until;
   Future<void> setUnder13Until(DateTime? until);
+
+  /// Where onboarding stands, as the server last said ('data_consent', 'parent', 'health', …), so a signed-in launch
+  /// opens the right screen (GI-05). Null: not known on this phone.
+  String? get onboardingStep;
+  Future<void> setOnboardingStep(String? step);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -90,6 +95,15 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setUnder13Until(DateTime? until) =>
       until == null ? _prefs.remove(under13Key) : _prefs.setInt(under13Key, until.millisecondsSinceEpoch);
+
+  static const stepKey = 'apnedoctors.onboarding_step';
+
+  @override
+  String? get onboardingStep => _prefs.getString(stepKey);
+
+  @override
+  Future<void> setOnboardingStep(String? step) =>
+      step == null ? _prefs.remove(stepKey) : _prefs.setString(stepKey, step);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -118,6 +132,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setUnder13Until(DateTime? until) async => under13Until = until;
+
+  @override
+  String? onboardingStep;
+
+  @override
+  Future<void> setOnboardingStep(String? step) async => onboardingStep = step;
 }
 
 /// Overridden in main with the phone's own storage; on its own (tests, tools) it remembers in memory.

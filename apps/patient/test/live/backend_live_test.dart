@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:apnedoctors/core/config/env.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
+import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
@@ -81,7 +82,7 @@ void main() {
 
   // GS3: About you saves through public.set_basics; once saved the birth date can't change (GI-42).
   const testCode3 = String.fromEnvironment('TEST_CODE_3');
-  test('GS3: About you is saved, an adult goes on to the data consent; GI-42 the birth date is locked', () async {
+  test('GS3 and GS5: About you is saved (GI-42 the birth date locks), then I agree records each consent', () async {
     await signIn('+91 90000 00003', testCode3);
     final saver = SupabaseBasicsSaver(client);
     final first = await saver.save(
@@ -94,6 +95,18 @@ void main() {
       Basics(firstName: 'Priya', gender: Gender.woman, birth: BirthMonth(today.year - 30, 3)),
     );
     expect(again, isA<SaveRefused>().having((r) => r.kind, 'kind', Refusal.birthLocked));
+
+    // GS5: I agree, with one optional use on; each is its own consent with the notice version
+    final consent = SupabaseConsentSaver(client);
+    final agreed = await consent.agree(noticeVersion: Notice.version, improve: true, research: false);
+    expect(agreed, isA<Agreed>().having((a) => a.nextStep, 'next', 'health'));
+    final rows = await client.from('consents').select('purpose, notice_version').isFilter('withdrawn_at', null);
+    expect({for (final r in rows) r['purpose']}, {'care', 'improve'});
+    expect({for (final r in rows) r['notice_version']}, {Notice.version});
+    // a switch turned off takes back that yes
+    await consent.agree(noticeVersion: Notice.version, improve: false, research: false);
+    final after = await client.from('consents').select('purpose').isFilter('withdrawn_at', null);
+    expect({for (final r in after) r['purpose']}, {'care'});
     await saver.signOut();
   }, skip: !live || testCode3.isEmpty);
 

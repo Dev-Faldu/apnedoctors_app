@@ -53,12 +53,15 @@ lib/
     about_you/         GS3 About you and G12 See you at 13: the steps (name, birth wheel, age dial, confirm sheet,
                        gender, saved card), the speech bubble, the rules (ages in IST, names) and the real saver
                        (`public.set_basics`), the draft kept until saved
+    consent/           GS5 Your health, your rules: promises, living icons, the seal (mohar), switches, Not now,
+                       the versioned privacy notice, the real saver (`public.agree_to_care`)
   shared/
     indian_phone.dart  parses Indian mobile numbers as people type and paste them (GI-20..23)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)
     widgets/           the Getting-in kit: PhoneField (painted dot slots), CodeTiles (six painted tiles), PrimaryButton,
                        GoogleButton, LivingA (moods), KpScaffold, FillColumn, HoldScroll, kp_icons, page_moves
-                       (HideWhile, StepLeft, SlideIn: the moves between screens)
+                       (HideWhile, StepLeft, SlideIn: the moves between screens), DockedAction (the one main action,
+                       docked), SeatFlight (the a painted on top, hopping onto a sheet), PaperCard (the dotted card)
 test/                  unit, widget and golden tests (edge-case IDs in names)
 tool/
   gen_opening_spec.py  writes opening_spec.g.dart and lockup_glyphs.g.dart from the board's own maths
@@ -84,6 +87,10 @@ replaces the stack (`go`); the code page steps aside while About you draws the t
 About you, steps slide past each other beside the still a (`_StepScope`, `_Part`), and the a is painted on top of
 everything by `_SeatFlight`, which reads its seat each frame, so it can follow the page into the top bar and hop down onto
 the confirm sheet.
+
+About you → Your health, your rules: About you hands over its clock and its card's place (`AboutHandOff`); its card
+stays put and fades while the consent screen paints a card frame moving from there to its own card (`_CardMorph`),
+whose words fade in; everything else on About you steps aside.
 
 ## Large text (GI-60)
 

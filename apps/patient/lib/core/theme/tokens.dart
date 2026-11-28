@@ -227,6 +227,22 @@ abstract final class KpType {
   static final cardKey = anek(size: 16, weight: 600, height: 1.3, color: AdColors.muted);
   static final cardValue = anek(size: 17, weight: 800, height: 1.3);
 
+  // ---- Your health, your rules (G06) ----
+
+  /// A promise's name ("What we keep").
+  static final promiseTitle = anek(size: 17, weight: 800, height: 1.2);
+
+  /// An optional use and the line under it: both body size.
+  static final toggleTitle = anek(size: 16, weight: 700, height: 1.3);
+  static final toggleSub = anek(size: 16, height: 1.35, color: AdColors.muted);
+
+  /// Inside the dashed circle where the seal will land ("sealed when you agree").
+  static final sealSpot = anek(size: 14, weight: 700, height: 1.05, color: AdColors.muted);
+
+  /// The privacy notice: a section's heading, and a blank still to be filled ("[NAME]").
+  static final noticeHeading = anek(size: 18, weight: 800, width: 108, height: 1.25);
+  static final noticeBlank = anek(size: 16, weight: 800, height: 1.45);
+
   /// Childline's number on See you at 13.
   static final helpline = anek(size: 24, weight: 800, width: 105, height: 1.1, color: AdColors.vermilion);
 }

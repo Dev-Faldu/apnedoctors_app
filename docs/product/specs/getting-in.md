@@ -194,17 +194,34 @@ Built 2026-11-27. Reference board: `docs/design/kalighat-pop/G05AboutYou/` (a re
   - No consults, orders or public posts until approved.
 - Until a parent says yes, a teen's health details are not collected: GS5–GS9 wait and follow straight after the yes.
 
-### GS5 · G10 Your data, your rules (DPDP consent)
-- **"your health, your rules."**
-- Three plain points:
-  - what we keep (consults, prescriptions, reports);
-  - who sees it (only doctors you choose, and family you add);
-  - your control (download or delete any time).
-- **I agree**, plus "Read the full privacy notice".
-- Consent is recorded per purpose, each with its notice version and time, and each withdrawable later from Settings.
-  This screen records the purpose `care`. Linking ABHA (GS8) and connecting apps (GS9) ask for their own purposes
-  when the person chooses them.
-- This consent is separate from the Terms.
+### GS5 · G10 Your health, your rules (DPDP consent)
+Built 2026-11-28. Reference board: `docs/design/kalighat-pop/G06Consent/` (a reference, not a copy).
+- **Arriving from About you:** Continue on the saved card; the page changes around the still toran, and the card of
+  what you told us lifts and becomes the card of promises (0.8 s); the a glides up to its seat beside the headline.
+  Teens come here only after a parent's yes (GS4).
+- **"your health, your rules."** "Three promises, in plain words." A white card with a painted dot border:
+  - **What we keep:** "Visits, prescriptions, reports. Never sold or used for ads." (the heart on the file beats)
+  - **Who sees it:** "Only the doctors you choose and the family you add." (the eye blinks and glances)
+  - **Your control:** "See who looked, download it all, or delete it, any time." (the clock's hand goes round)
+- Over the card's corner a dashed circle waits: "sealed when you agree".
+- "Optional. Off unless you turn them on." **Help make ApneDoctors better** (your name taken off) and **Approved
+  health research** (an ethics board approved, your name taken off). Never pre-switched.
+- **I agree** (docked, with Read the full notice and Not now under it): saved first, through
+  `public.agree_to_care(notice_version, improve, research)`, one transaction: care, and each optional use as its switch
+  stands (a switch off takes back an earlier yes). Then the a hops into the circle and becomes the seal (mohar,
+  "YOUR HEALTH · YOUR RULES · APNEDOCTORS"): a thump (haptic), a ring of ink, the dots glint round the card, the a
+  pops back happy. The button becomes **Continue** (ink) with "Sealed 28 November 2026. Change it any time in
+  Settings, Privacy." After agreeing, a switch saves as it is flipped (and flips back if that fails).
+- **Not now:** a sheet: "without this, we can't keep your care in one place." "To book, keep your records or share
+  them, ApneDoctors needs your yes. You can agree whenever you're ready." **Go back**. Nothing is recorded.
+  ("Just look around" comes with Discover.)
+- **The privacy notice** (`Notice.version` = `privacy-v1-2026-11-28`, recorded with every consent): who we are, what we
+  collect and why, who sees it, the optional uses, how long we keep it, your rights, something wrong (grievance
+  officer, Data Protection Board). Blanks to fill before launch are marked: legal entity name, city and state,
+  grievance officer name and email, days to erase. A lawyer reads it before launch.
+- Saving shows "Saving", "This is taking longer than usual." after 10 s (GI-66), and the unreachable line on failure
+  (GI-67). A teen without a parent's yes is sent to GS4. Short phones: the page scrolls, the button stays docked.
+- Closing the app after About you reopens here (GI-05); after agreeing, the next step (Health, GS6) once built.
 
 ### GS6 · G8 Health (optional)
 - **"anything doctors should know?"**

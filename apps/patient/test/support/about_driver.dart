@@ -61,7 +61,7 @@ Future<({MemoryLaunchStore store, FakeSaver saver, List<String> calls, List<Save
     RepaintBoundary(
       key: key,
       child: phone(
-        AboutYouScreen(draft: draft, start: start, onDone: done.add),
+        AboutYouScreen(draft: draft, start: start, onDone: (saved, _) => done.add(saved)),
         overrides: [
           basicsSaverProvider.overrideWithValue(s),
           launchStoreProvider.overrideWithValue(store),

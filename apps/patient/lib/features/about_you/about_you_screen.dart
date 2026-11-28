@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -12,10 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
+import '../../shared/widgets/docked_action.dart';
 import '../../shared/widgets/fill_column.dart';
 import '../../shared/widgets/kp_icons.dart';
 import '../../shared/widgets/page_moves.dart';
+import '../../shared/widgets/paper_card.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/seat_flight.dart';
 import '../get_started/get_started_a.dart';
 import '../get_started/petals.dart';
 import '../get_started/toran.dart';
@@ -25,6 +27,13 @@ import 'age_dial.dart';
 import 'basics.dart';
 import 'birth_wheel.dart';
 import 'helpline.dart';
+
+/// What About you hands to the screen after it: its clock, and where its card sits (global coordinates).
+class AboutHandOff {
+  const AboutHandOff({required this.clock, this.card});
+  final double clock;
+  final Rect? card;
+}
 
 /// The steps of About you, and See you at 13.
 enum AboutStep { name, birth, age, gender, done, tooYoung }
@@ -112,8 +121,9 @@ class AboutYouScreen extends ConsumerStatefulWidget {
   /// Where to open (See you at 13 at launch, GI-16). Default: the draft's step, or the name.
   final AboutStep? start;
 
-  /// Saved; the next onboarding step follows (Your data, or a parent's yes for a teen).
-  final ValueChanged<Saved>? onDone;
+  /// Saved; the next onboarding step follows (Your data, or a parent's yes for a teen). [handOff] carries the clock and
+  /// where the card of what you told us sits, so the next screen can carry them on.
+  final void Function(Saved saved, AboutHandOff handOff)? onDone;
 
   @override
   ConsumerState<AboutYouScreen> createState() => _AboutYouScreenState();
@@ -140,6 +150,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
   final _dockKey = GlobalKey();
   final _lastFieldKey = GlobalKey();
   final _firstFieldKey = GlobalKey();
+  final _youCardKey = GlobalKey();
 
   late AboutStep _step;
   AboutStep? _leaving;
@@ -361,7 +372,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
         _save();
       case AboutStep.done:
         final s = _saved;
-        if (s != null) widget.onDone?.call(s);
+        if (s != null) widget.onDone?.call(s, AboutHandOff(clock: _clock.value, card: _cardRect()));
       case AboutStep.tooYoung:
         break;
     }
@@ -435,6 +446,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
     _draftTimer?.cancel();
     await store.setUnder13Until(clock.now().add(const Duration(days: 7)));
     await store.setBasicsDraft(null);
+    await store.setOnboardingStep(null);
     unawaited(ref.read(basicsSaverProvider).signOut());
     if (!mounted) return;
     // nothing about the child stays on the screen either
@@ -478,6 +490,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
       case Saved():
         _draftTimer?.cancel();
         await ref.read(launchStoreProvider).setBasicsDraft(null);
+        await ref.read(launchStoreProvider).setOnboardingStep(r.nextStep);
         if (!mounted) return;
         setState(() {
           _saved = r;
@@ -528,6 +541,13 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
 
   /// Where a listening a looks (0–10): along the name as it is typed, otherwise down at the answer.
   int get _gaze => _step == AboutStep.name && _firstFocus.hasFocus ? math.min(10, _first.text.length) : 0;
+
+  /// Where the card of what you told us sits on the screen (it becomes the next screen's card).
+  Rect? _cardRect() {
+    final box = _youCardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
 
   // ---- after layout: the keyboard (GI-63) --------------------------------------------------------------
 
@@ -598,6 +618,8 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
     final aInBar = compact || bigText;
     final short = height < 700;
     final route = ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation;
+    // the next screen coming in on top: the toran and the a stay (it draws its own), the rest steps aside
+    final away = ModalRoute.of(context)?.secondaryAnimation ?? kAlwaysDismissedAnimation;
     final move = reduced ? const Duration(microseconds: 1) : const Duration(milliseconds: 320);
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted) _afterLayout(keyboard, compact);
@@ -809,7 +831,17 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
           if (!aInBar) SizedBox(height: heroTop + 92) else const SizedBox(height: 16),
           if (aInBar) _Part(0, headline('${AboutCopy.nice}${NameRules.friendly(_first.text)}!')),
           SizedBox(height: aInBar ? 18 : 22),
-          _Part(1, _YouCard(first: _first.text, last: _last.text, birth: _birth, years: _years, gender: _gender)),
+          _Part(
+            1,
+            // when the next screen comes in, this card becomes its card: it stays put and fades as the other takes over
+            _StayPut(
+              away: away,
+              child: KeyedSubtree(
+                key: _youCardKey,
+                child: _YouCard(first: _first.text, last: _last.text, birth: _birth, years: _years, gender: _gender),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           _Part(2, Text(_saved?.teen == true ? AboutCopy.nextTeen(_years) : AboutCopy.nextAdult, style: KpType.why)),
         ],
@@ -935,18 +967,22 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
       height: GetStartedA.size.height * aScale,
       child: Align(
         alignment: Alignment.centerRight,
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          // arriving from the code screen, it pops out once the page has turned
-          child: AnimatedBuilder(
-            animation: route,
-            builder: (context, _) => SpeechBubble(
-              prefix: saying ? AboutCopy.nice : (named ? 'namaste, ' : AboutCopy.hello),
-              highlight: saying || named ? friendly : '',
-              suffix: saying || named ? '!' : '',
-              shown: bubbleShown && route.value >= .55,
-              compact: aInBar,
-              maxLines: aInBar ? 1 : 2,
+        child: StepLeft(
+          away: away,
+          reduced: reduced,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            // arriving from the code screen, it pops out once the page has turned
+            child: AnimatedBuilder(
+              animation: route,
+              builder: (context, _) => SpeechBubble(
+                prefix: saying ? AboutCopy.nice : (named ? 'namaste, ' : AboutCopy.hello),
+                highlight: saying || named ? friendly : '',
+                suffix: saying || named ? '!' : '',
+                shown: bubbleShown && route.value >= .55,
+                compact: aInBar,
+                maxLines: aInBar ? 1 : 2,
+              ),
             ),
           ),
         ),
@@ -959,16 +995,23 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
           top: safeTop,
           left: 0,
           right: 0,
-          child: Toran(time: _clock, reduced: reduced),
-        ),
-        FillColumn(
-          key: _pageKey,
-          minHeight: viewport,
-          top: Padding(
-            padding: EdgeInsets.fromLTRB(AdSpace.side, safeTop, AdSpace.side, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [topBar, steps]),
+          child: HideWhile(
+            away: away,
+            child: Toran(time: _clock, reduced: reduced),
           ),
-          bottom: SizedBox(height: _step == AboutStep.tooYoung ? math.max(24, mq.padding.bottom) : _dockHeight + 8),
+        ),
+        StepLeft(
+          away: away,
+          reduced: reduced,
+          child: FillColumn(
+            key: _pageKey,
+            minHeight: viewport,
+            top: Padding(
+              padding: EdgeInsets.fromLTRB(AdSpace.side, safeTop, AdSpace.side, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [topBar, steps]),
+            ),
+            bottom: SizedBox(height: _step == AboutStep.tooYoung ? math.max(24, mq.padding.bottom) : _dockHeight + 8),
+          ),
         ),
         seat,
         bubble,
@@ -990,22 +1033,26 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
       left: 0,
       right: 0,
       bottom: keyboard,
-      child: _Dock(
-        key: _dockKey,
-        excluded: _sheetOpen,
-        route: route,
+      child: StepLeft(
+        away: away,
         reduced: reduced,
-        hidden: _step == AboutStep.tooYoung,
-        bottomPad: keyboard > 0 ? 12 : math.max(20, mq.padding.bottom),
-        note: _slow ? AboutCopy.slow : _note,
-        child: PrimaryButton(
-          label: AboutCopy.next,
-          busyLabel: AboutCopy.saving,
-          loading: _saving,
-          onPressed: ready && !busy ? _continue : null,
-          shine: ready && !busy && !reduced && _step == AboutStep.done
-              ? ShineTiming(time: _clock, delay: _clock.value + .8)
-              : null,
+        child: DockedAction(
+          key: _dockKey,
+          excluded: _sheetOpen,
+          route: route,
+          reduced: reduced,
+          hidden: _step == AboutStep.tooYoung,
+          bottomPad: keyboard > 0 ? 12 : math.max(20, mq.padding.bottom),
+          note: _slow ? AboutCopy.slow : _note,
+          child: PrimaryButton(
+            label: AboutCopy.next,
+            busyLabel: AboutCopy.saving,
+            loading: _saving,
+            onPressed: ready && !busy ? _continue : null,
+            shine: ready && !busy && !reduced && _step == AboutStep.done
+                ? ShineTiming(time: _clock, delay: _clock.value + .8)
+                : null,
+          ),
         ),
       ),
     );
@@ -1066,18 +1113,26 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
           // the a: in its seat, or hopping down onto the sheet
           Positioned.fill(
             child: IgnorePointer(
-              child: _SeatFlight(
-                seatKey: _seatKey,
-                slotKey: _slotKey,
-                sheet: _sheet,
-                repaint: _flightRepaint,
-                child: GetStartedA(time: _clock, mood: _mood, digits: _gaze, reduced: reduced),
+              child: HideWhile(
+                away: away,
+                child: SeatFlight(
+                  seatKey: _seatKey,
+                  toKey: _slotKey,
+                  progress: _sheet,
+                  repaint: _flightRepaint,
+                  size: GetStartedA.size,
+                  child: GetStartedA(time: _clock, mood: _mood, digits: _gaze, reduced: reduced),
+                ),
               ),
             ),
           ),
           Positioned.fill(
             child: IgnorePointer(
-              child: _Petals(time: _clock, firedAt: _petalsAt, seatKey: _seatKey, reduced: reduced),
+              child: StepLeft(
+                away: away,
+                reduced: reduced,
+                child: _Petals(time: _clock, firedAt: _petalsAt, seatKey: _seatKey, reduced: reduced),
+              ),
             ),
           ),
         ],
@@ -1160,6 +1215,29 @@ class _Part extends StatelessWidget {
 }
 
 // ---- pieces of the steps -------------------------------------------------------------------------------------
+
+/// Inside a page that steps aside to the left, keeps its child where it is and fades it quickly instead: the next
+/// screen is turning it into something else in the same place.
+class _StayPut extends StatelessWidget {
+  const _StayPut({required this.away, required this.child});
+  final Animation<double> away;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: away,
+    child: child,
+    builder: (context, child) {
+      final v = away.value;
+      if (v == 0) return child!;
+      final e = const Interval(0, .4, curve: Curves.easeOutCubic).transform(v);
+      return Opacity(
+        opacity: 1 - const Interval(0, .2).transform(v),
+        child: Transform.translate(offset: Offset(44 * e, 0), child: child),
+      );
+    },
+  );
+}
 
 /// A problem under a field, in body size with the alert mark; nothing when [text] is null.
 class _NoteLine extends StatelessWidget {
@@ -1337,152 +1415,19 @@ class _YouCard extends StatelessWidget {
         ],
       ),
     );
-    return CustomPaint(
-      foregroundPainter: const _CardDots(),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
-        decoration: const BoxDecoration(
-          color: AdColors.white,
-          borderRadius: BorderRadius.all(Radius.circular(24)),
-          boxShadow: [BoxShadow(color: Color(0x0F1A1410), blurRadius: 24, offset: Offset(0, 8))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(name, style: KpType.cardName),
-            const SizedBox(height: 12),
-            switch (birth) {
-              BirthMonth(:final year, :final month) => row(
-                AboutCopy.born,
-                '${monthNames[month - 1]} $year',
-                lock: true,
-              ),
-              AgeOnly() => row(AboutCopy.age, 'about $years', lock: true),
-            },
-            if (birth is BirthMonth) row(AboutCopy.age, '$years'),
-            if (gender != null) row(AboutCopy.gender, gender!.label),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CardDots extends CustomPainter {
-  const _CardDots();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(7);
-    final metric = (Path()..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(17)))).computeMetrics().first;
-    final n = (metric.length / 10).floor();
-    final step = metric.length / n;
-    final p = Paint()..color = AdColors.vermilion.withValues(alpha: .55);
-    for (var i = 0; i < n; i++) {
-      canvas.drawCircle(metric.getTangentForOffset(i * step)!.position, 1.4, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CardDots old) => false;
-}
-
-/// Continue, docked at the bottom above a soft fade (and above the keyboard when it is open). Arriving from the code
-/// screen it rises in.
-class _Dock extends StatelessWidget {
-  const _Dock({
-    super.key,
-    required this.route,
-    required this.reduced,
-    required this.hidden,
-    required this.bottomPad,
-    required this.note,
-    required this.child,
-    this.excluded = false,
-  });
-
-  /// Under the confirm sheet: screen readers skip it.
-  final bool excluded;
-  final Animation<double> route;
-  final bool reduced;
-  final bool hidden;
-  final double bottomPad;
-  final String? note;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final rise = CurvedAnimation(
-      parent: route,
-      curve: const Interval(.4, .95, curve: Curves.easeOutCubic),
-    );
-    final n = note;
-    final dock = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const IgnorePointer(
-          child: SizedBox(
-            height: 20,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [AdColors.paperClear, AdColors.paper],
-                ),
-              ),
-            ),
-          ),
-        ),
-        ColoredBox(
-          color: AdColors.paper,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(AdSpace.side, 2, AdSpace.side, bottomPad),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AnimatedSize(
-                  duration: reduced ? const Duration(microseconds: 1) : const Duration(milliseconds: 180),
-                  alignment: Alignment.bottomLeft,
-                  child: n == null
-                      ? const SizedBox(width: double.infinity)
-                      : Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(padding: EdgeInsets.only(top: 2, right: 8), child: AlertMark(size: 18)),
-                                Expanded(child: Text(n, style: KpType.helpBad)),
-                              ],
-                            ),
-                          ),
-                        ),
-                ),
-                child,
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-    return ExcludeSemantics(
-      excluding: excluded || hidden,
-      child: AnimatedSlide(
-        offset: hidden ? const Offset(0, 1.2) : Offset.zero,
-        duration: reduced ? const Duration(microseconds: 1) : const Duration(milliseconds: 320),
-        curve: Curves.easeInOutCubic,
-        child: IgnorePointer(
-          ignoring: hidden,
-          child: reduced
-              ? FadeTransition(opacity: rise, child: dock)
-              : SlideTransition(
-                  position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(rise),
-                  child: dock,
-                ),
-        ),
+    return PaperCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(name, style: KpType.cardName),
+          const SizedBox(height: 12),
+          switch (birth) {
+            BirthMonth(:final year, :final month) => row(AboutCopy.born, '${monthNames[month - 1]} $year', lock: true),
+            AgeOnly() => row(AboutCopy.age, 'about $years', lock: true),
+          },
+          if (birth is BirthMonth) row(AboutCopy.age, '$years'),
+          if (gender != null) row(AboutCopy.gender, gender!.label),
+        ],
       ),
     );
   }
@@ -1572,112 +1517,6 @@ class _ConfirmSheet extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// ---- the a, painted on top ---------------------------------------------------------------------------------
-
-/// Paints the a in its seat (wherever the page has put it: beside the headline, in the top bar, scrolled), and, as
-/// [sheet] opens, carries it on a little hop down onto the sheet's slot. Decorative (GI-61).
-class _SeatFlight extends SingleChildRenderObjectWidget {
-  const _SeatFlight({
-    required this.seatKey,
-    required this.slotKey,
-    required this.sheet,
-    required this.repaint,
-    required super.child,
-  });
-
-  final GlobalKey seatKey;
-  final GlobalKey slotKey;
-  final Animation<double> sheet;
-  final Listenable repaint;
-
-  @override
-  _RenderSeatFlight createRenderObject(BuildContext context) => _RenderSeatFlight(seatKey, slotKey, sheet, repaint);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderSeatFlight renderObject) {
-    renderObject
-      ..seatKey = seatKey
-      ..slotKey = slotKey
-      ..sheet = sheet
-      ..repaint = repaint
-      ..markNeedsPaint(); // the page may have moved the seat
-  }
-}
-
-class _RenderSeatFlight extends RenderProxyBox {
-  _RenderSeatFlight(this.seatKey, this.slotKey, this.sheet, this._repaint);
-
-  GlobalKey seatKey;
-  GlobalKey slotKey;
-  Animation<double> sheet;
-  Listenable _repaint;
-  set repaint(Listenable v) {
-    if (v == _repaint) return;
-    if (attached) {
-      _repaint.removeListener(markNeedsPaint);
-      v.addListener(markNeedsPaint);
-    }
-    _repaint = v;
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _repaint.addListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    _repaint.removeListener(markNeedsPaint);
-    super.detach();
-  }
-
-  @override
-  void performLayout() {
-    child!.layout(BoxConstraints.tight(GetStartedA.size));
-    size = constraints.biggest;
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => false;
-
-  Rect? _rect(GlobalKey key) {
-    final box = key.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached || !box.hasSize) return null;
-    final global = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
-    final topLeft = globalToLocal(global.topLeft);
-    return topLeft & global.size;
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final seat = _rect(seatKey);
-    if (seat == null || child == null) return;
-    var at = seat.topLeft;
-    var scale = seat.width / GetStartedA.size.width;
-    final v = sheet.value;
-    final slot = v > 0 ? _rect(slotKey) : null;
-    if (slot != null) {
-      // a hop: up a little, then down onto the sheet
-      final e = Curves.easeInOutCubic.transform(v);
-      final p0 = seat.topLeft, p2 = slot.topLeft;
-      final p1 = Offset((p0.dx + p2.dx) / 2, math.min(p0.dy, p2.dy) - 48);
-      final u = 1 - e;
-      at = p0 * (u * u) + p1 * (2 * u * e) + p2 * (e * e);
-      final s1 = slot.width / GetStartedA.size.width;
-      scale = scale + (s1 - scale) * e;
-    }
-    context.pushTransform(
-      needsCompositing,
-      offset,
-      Matrix4.identity()
-        ..translateByDouble(at.dx, at.dy, 0, 1)
-        ..scaleByDouble(scale, scale, 1, 1),
-      (c, o) => c.paintChild(child!, o),
     );
   }
 }
