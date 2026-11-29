@@ -1,5 +1,7 @@
 # Getting in: every way into ApneDoctors (Flutter build spec)
 
+> **2026-11-29: the setup order is decided in "ApneDoctors: the whole app, decided"** (https://claude.ai/artifact/GwXDjXXm2TzFph2pU9F6YA): after your rules come the space welcome (her, his, your space), the emergency card (G8 health and G9's contact on one screen), notifications and entering the app. Medicines, ABHA and Connect your apps move out of setup. The sections below for those screens are kept as reference until each is rewritten when it is built.
+
 Status: approved direction, to build (founder, 2026-11-24). Revision 2 (2026-11-24): matched to the final screen
 list ("ApneDoctors: the final screen list", section 1, G1–G19, and section 11, P1–P5) and the founder's answers.
 Patient app, Flutter, `apps/patient/` in `Dev-Faldu/apnedoctors_app`, Supabase project `yljfnbudjdijwjshqaba`.

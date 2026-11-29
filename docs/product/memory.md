@@ -3,9 +3,42 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (parent migration deployed; GS4 matched to the canvas; gender sections read).
+Last updated: 2026-11-29 (the whole app decided: architecture, flow, spaces).
 
-## Parent migration deployed; GS4 matched to the canvas; the whole canvas read (2026-11-29, newest)
+## The whole app, decided (founder, 2026-11-29, newest; wins over everything below)
+- Founder: "the artifact is just a reference … system architecture and flow of the whole app should be decided by
+  you … most amazingly, world's best". Every canvas board is a reference only; the plan is ours.
+- The plan: Claude Doc "ApneDoctors: the whole app, decided" (https://claude.ai/artifact/GwXDjXXm2TzFph2pU9F6YA):
+  eight ideas, who it's for, the map (diagram), setup flow (diagram), her space, his space and your space, every
+  journey, system architecture (diagram), data areas and rules, build order, changes from the canvas, what needs the
+  founder.
+- Key decisions:
+  - Five places: Today, Discover, the a (centre: one care sheet with Ask, find care, video, scan, refill, lab, SOS),
+    Fam, Care (visits, messages, video, records, bills). You from the photo. No glass orb (rejected direction).
+  - **A private space for everyone, shaped by gender (default only, never a lock):** her space (lotus) for girls
+    and women, built first and deepest, the most love in the app; his space (peacock feather) for men; your space
+    (pick topics) for Something else / I'd rather not say. Teens' spaces are hidden from the parent; no fertility or
+    sex content under 18; a POCSO note before a teen books alone.
+  - Setup is eight screens: opening/Welcome → phone → code (a parent answers a teen first) → About you (under 13
+    stops; 13–17 → a parent's yes) → your rules → **your space welcome** (the lotus bloom for women) → **your
+    emergency card** (blood, allergies, conditions, who to call, one screen) → notifications → the doors open:
+    Today. Medicines, ABHA and Apple Health / Health Connect move out of setup to Today and You.
+  - The gender step gets a moment: choosing Woman opens a small lotus on her choice ("a space that's only yours is
+    waiting"); every choice gets a warm reaction.
+  - Health choices follow the person: PCOS and "pregnant now" for Woman, Something else, I'd rather not say; teens
+    get a private route to a woman doctor instead of "pregnant now".
+  - Pre-visit questions are a doctor-written question tree (data, not AI). AI only behind the safety screen, to
+    route and summarise, output checked for diagnosis and medicine words.
+  - Architecture: Flutter for every app (patient + Pro in one app; Partners, ApneOS and Admin later), shared
+    `packages/kp` and `packages/core`; Supabase (Auth, checked functions only, Realtime, Storage, Edge Functions for
+    every outside service, pg_cron, Postgres with RLS); Razorpay (UPI), FCM/APNs, a free-tier map styled in paper
+    colours; a free error tracker with no health data.
+  - Build order: 1 finish getting in → 2 Today, the a, SOS → 3 her space core → 4 doctors become real (Pro
+    verification, admin) → 5 find and book → 6 visit day and live queue → 7 consult and prescription → 8 medicines,
+    tests → 9 records and ABHA → 10 Fam → 11 Discover, organ companion, ApneMind → 12 his/your space in full, plans,
+    widgets, Hindi and Gujarati.
+
+## Parent migration deployed; GS4 matched to the canvas; the whole canvas read (2026-11-29)
 - Founder: "yes do it" → `20261128150000_parent_answers` deployed (5 of 5 migrations); live checks all pass. Live test
   through the app's code, both sides (`test/live`, GS4): a 15-year-old saves About you (next: parent), their own number
   is refused (GI-43), they ask with a second number, the parent signs in with it, sees only "Aarav, 15", says yes once
@@ -254,8 +287,6 @@ Last updated: 2026-11-29 (parent migration deployed; GS4 matched to the canvas; 
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- A section for men (like her space for women)? None exists on the canvas or in the screen list.
-- Health (GS6): show PCOS and "Pregnant now" only when gender is Woman, Something else or I'd rather not say?
 - Approve Your health, your rules (GS5) and A parent's yes (GS4); then Health (GS6).
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
