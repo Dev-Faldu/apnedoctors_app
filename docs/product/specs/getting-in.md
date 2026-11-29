@@ -281,7 +281,7 @@ Decided in "ApneDoctors: the whole app, decided": every person gets a private sp
   space without one. His space opens straight away. Your space → "what should it be about?": Periods, Pregnancy (not
   under 18), Men's health, Mind, Questions about my body.
 - **"your space is ready."** The symbol opens again, petals, the a celebrates in it. "It waits for you on Today. Only
-  you can open it." Continue → the emergency card (GS7), once built.
+  you can open it." Continue → the emergency card (GS7).
 - **Not now** keeps nothing and setup goes straight on.
 - **Her space is only for women** (founder, 2026-11-29). Under her promises: "Only women can open it. You confirm it
   once, privately, with Aadhaar." Open my space checks `public.my_gender_check()`: a confirmed woman goes on to where
@@ -301,16 +301,63 @@ Decided in "ApneDoctors: the whole app, decided": every person gets a private sp
   The `spaces` table has no grants and no policies; only the person reaches it, through these functions.
 - Closing the app reopens the welcome (GI-05); which space opens comes from what About you saved on this phone.
 
-### GS6 · G8 Health (optional)
-- **"anything doctors should know?"**
-- Blood group (or "I don't know"), allergies, conditions you already know. Chips for common ones, and type your own.
-- Line: "Only what you already know. You can skip any of it."
-- **Save** and **Skip**. Nothing here is required or guessed; the app never suggests a condition.
+### GS7 your emergency card (built 2026-11-29; replaces the old G8 Health and G9 screens)
+The card that speaks for you when you can't: blood group, allergies, what a doctor already told you, who to call. One
+screen, after your space; medicines move out of setup to Today. **Designed from scratch** (founder, 2026-11-29: "don't
+copy the design from the artifact … world's most beautiful … for aesthetic girls and guys these days, whole app").
 
-### GS7 · G9 Medicines and emergency contact (optional)
-- **"what do you take now?"**: medicines you take, as you call them, with how often (your words).
-- **"who should we call in an emergency?"**: name, phone, relation.
-- **Save** and **Skip**. The app never suggests or doses a medicine.
+- **The concept: a collectible card you build and make your own.** Like a premium card in your wallet: painted paper
+  in the colour you pick, a fine grain, a Kalighat white dot border, a soft lotus-petal sweep in its corner, a foil
+  shine in the card's own palette that drifts slowly and follows your finger, the emblem of your space (lotus, feather
+  or diya) in a white seal, the a pressed into its back. Drag it to tilt it in 3D; tap it to flip it. The a perches on
+  its top edge and watches it fill.
+- **Every answer lands on the card as you give it.** The card rises and turns into place, empty ("?", "nothing
+  added"). Five steps, five small bars filling under it:
+  1. **your blood group?** Eight painted drops (A+ … O−, a real minus sign); a tap stamps the group onto the card. Not
+     sure: *I don't know yet*. Continue waits for a group or the skip.
+  2. **allergic to anything?** Type one, add it: it becomes a die-cut sticker below and a pill on the card (two shown,
+     then "+n"). Repeats (any case) are ignored; a cross takes one off; Continue adds what's still typed. *Nothing I
+     know of* clears the list.
+  3. **anything a doctor should know?** The same, for what a doctor has already told you. The app never suggests one.
+  4. **who should they call?** The card turns round: its back has a stripe ("in an emergency, call 112") and the people
+     to call. Who they are to you (Mumma, Papa, Didi, Bhai, Partner, Friend, Someone else), their name, their number
+     (the painted phone field), *Add to my card*. Two people at most; Indian mobile numbers only. A teen is nudged to
+     put a parent first.
+  5. **make it yours.** Five colours: vermilion, haldi, indigo, leaf, ink (each keeps its words at WCAG AA). Tap to
+     flip, drag to tilt. **Save my card.**
+- **Saved:** "it speaks for you now." A bright shine sweeps across the card, petals fall, the a jumps for joy.
+  Continue → notifications (GS8).
+- **Kept twice:** on the phone at every change (closing the app loses nothing; the card works without internet) and in
+  the account through `public.save_emergency_card` (care consent first; it moves setup from `health` to
+  `notifications`). `public.my_emergency_card()` reads it back. The `emergency_cards` table has no grants and no
+  policies: only its owner reaches it. Sharing it with SOS, a helper or a doctor comes later, always by choice.
+- Large text: the card is a picture with its words spoken (one label with everything on it), so it never grows; the
+  builder's words do. Reduced motion: it rises, flips and shines without moving.
+
+| ID | Case | Handled |
+|---|---|---|
+| GI-70 | Saving before the care consent | refused (`consent_needed`), said plainly; the card stays on the phone |
+| GI-71 | Saved during setup / changed later | setup moves on once; later saves never move it |
+| GI-72 | An empty card | fine: every part is optional |
+| GI-73 | Lists | trimmed, spaces squeezed, repeats (any case) dropped, 12 at most, 40 letters each |
+| GI-74 | Something that can't be kept | `blood_group_unknown`, `allergy_not_kept`, `condition_not_kept`, `colour_unknown` |
+| GI-75 | Who to call | two at most, a known relation, a name, a ten-digit Indian mobile |
+| GI-76 | Anyone else | can't read or write it (signed in or not) |
+| GI-77 | The account is deleted | the card goes with it |
+| GI-78 | Nothing picked | Continue waits; *I don't know yet* moves on with no group |
+| GI-79 | A group picked | stamps onto the card; kept on the phone at once |
+| GI-80 | Allergies | add, no repeats, take off, Continue adds what's typed |
+| GI-81 | Nothing I know of | clears the list |
+| GI-82 | Who to call | the card turns round; a bad number can't be added; the form goes once two are on |
+| GI-83 | A colour | the card changes and keeps it |
+| GI-84 | Saved | the server has it, setup moves to notifications |
+| GI-85 | Refused or offline | plain words, the card stays on the phone, setup doesn't move |
+| GI-86 | Closed half way | the card comes back as it was |
+| GI-87 | Tap the card | it flips, and back |
+| GI-88 | A teen | nudged to put a parent first |
+| GI-89 | 360×640 and 390×844, text 100% and 200% | nothing overflows |
+| GI-90 | Reduced motion | still, nothing ticking |
+| GI-91 | Your space → your card; reopened with `health` next | the card opens, for the right person |
 
 ### GS8 · G13–G14 ABHA (optional)
 - **"link your health ID."** Link an existing ABHA (number or address, then a code), or create one with Aadhaar

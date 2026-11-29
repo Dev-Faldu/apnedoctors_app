@@ -19,6 +19,7 @@ import '../features/parent/parent_answer_screen.dart';
 import '../features/parent/parent_screen.dart';
 import '../features/space/space.dart';
 import '../features/space/space_screen.dart';
+import '../features/card/card_screen.dart';
 import '../features/her/her_home_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
@@ -39,6 +40,7 @@ abstract final class Routes {
   static const parentAnswer = '/answer-a-request';
   static const space = '/your-space';
   static const her = '/her-space';
+  static const card = '/your-card';
 }
 
 final router = GoRouter(
@@ -54,6 +56,7 @@ final router = GoRouter(
     GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
     GoRoute(path: Routes.space, pageBuilder: spacePage),
     GoRoute(path: Routes.her, pageBuilder: herPage),
+    GoRoute(path: Routes.card, pageBuilder: cardPage),
   ],
 );
 
@@ -80,6 +83,7 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (store.onboardingStep == 'data_consent') return Routes.consent;
   if (store.onboardingStep == 'parent') return Routes.parent;
   if (store.onboardingStep == 'space') return Routes.space;
+  if (store.onboardingStep == 'health') return Routes.card;
   return null;
 }
 
@@ -256,9 +260,26 @@ Page<void> spacePage(BuildContext context, GoRouterState state) {
       kind: who.kind,
       teen: who.teen,
       firstName: who.first,
-      // the emergency card (GS7) comes next, once built
-      onDone: (_) {},
+      onDone: (_) => context.go(Routes.card),
       onOpenHer: () => context.push(Routes.her),
+    ),
+    transitionsBuilder: (context, animation, secondary, child) => child,
+  );
+}
+
+/// Your emergency card (GS7): the page turns around the still toran while the card rises and turns into place.
+Page<void> cardPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 620),
+    reverseTransitionDuration: const Duration(milliseconds: 420),
+    child: CardScreen(
+      kind: who.kind,
+      teen: who.teen,
+      firstName: who.first,
+      // notifications (GS8) come next, once built
+      onDone: (_) {},
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,
   );

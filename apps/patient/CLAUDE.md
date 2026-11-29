@@ -62,6 +62,10 @@ lib/
     space/             GS6 your space: her space (the lotus), his space (a peacock feather), your space (a diya); the
                        paintings (`space_art.dart`: `SpaceSymbol`, `LotusBloom` for the gender step, promise icons), the
                        welcome → where are you / topics → ready, and the real service (`set_my_space`)
+    card/              GS7 your emergency card: the model and rules (`card.dart`: blood groups, relations, the five
+                       colours, tidy lists, the real service `save_emergency_card` / `my_emergency_card`), the card
+                       itself (`card_art.dart`: `CardStage` with tilt, flip and foil, the painted paper, front and
+                       back, drop tokens, colour swatches) and the builder screen
     her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the paintings (`her_art.dart`: the cycle ring, feeling icons, the safe circle mark), the home
@@ -80,8 +84,8 @@ tool/
                        Get started and back; code_flow_test: phone → code → verified; about_you_flow_test: code →
                        About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
                        parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
-                       space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle; for
-                       videos)
+                       space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle;
+                       card_flow_test: the card built, made yours and saved; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -118,6 +122,10 @@ again among petals.
 Your space is ready → her space (HS1): the route pushes her lotus, which rises out of the paper with a soft bloom;
 the lotus opens, the a hops into its heart once its petals are open, and the day petals arrive round the ring. Back
 sinks it into the paper again.
+
+Your space → your card (GS7): the page turns around the still toran while the card rises from below and turns into
+place; the a perches on its top edge. Inside, the steps slide in beside the still card, which flips round for who to
+call and back for its colour.
 
 ## Large text (GI-60)
 

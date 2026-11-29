@@ -53,6 +53,11 @@ abstract final class AdColors {
   static const herCream = Color(0xFFFFF9F2);
   static const stickerShadow = Color(0x241A1410); // ink at 14%, under a die-cut sticker
 
+  // Your emergency card (GS7): the deeper indigo and leaf a card can be, so white words read on them (AA)
+  static const cardIndigo = Color(0xFF3F5AA6); // 6.4:1 with white
+  static const cardLeaf = Color(0xFF3F7F38); // 4.9:1 with white
+  static const cardShade = Color(0x2B000000); // the card's shadow on the paper
+
   // avatar tints on the "doctors online" chip
   static const avatarIndigo = Color(0xFFDCE3F5);
   static const avatarRose = Color(0xFFF9D9D6);
@@ -251,6 +256,26 @@ abstract final class KpType {
 
   /// Childline's number on See you at 13.
   static final helpline = anek(size: 24, weight: 800, width: 105, height: 1.1, color: AdColors.vermilion);
+
+  // ---- Your emergency card (GS7) ----
+
+  /// Small capitals on the card ("EMERGENCY", "BLOOD"), spaced like a printed card.
+  static final cardLabel = anek(size: 14, weight: 800, width: 115, height: 1, letterSpacing: 1.6);
+
+  /// The blood group, the biggest thing on the card.
+  static final cardBlood = anek(size: 64, weight: 800, width: 118, height: .9, letterSpacing: -1.5);
+
+  /// The name on the card, and a contact's name on its back.
+  static final cardHolder = anek(size: 24, weight: 800, width: 110, height: 1.05);
+  static final cardContact = anek(size: 18, weight: 800, width: 106, height: 1.1);
+
+  /// A number, a pill, a quiet line on the card.
+  static final cardNumber = anek(size: 16, weight: 700, width: 104, height: 1.2);
+  static final cardPill = anek(size: 14, weight: 700, height: 1.15);
+  static final cardQuiet = anek(size: 14, weight: 600, height: 1.25);
+
+  /// A blood group to pick, inside its drop.
+  static final dropGroup = anek(size: 22, weight: 800, width: 108, height: 1);
 
   // ---- Her space (HS1) ----
 

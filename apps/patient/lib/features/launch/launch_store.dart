@@ -56,6 +56,10 @@ abstract class LaunchStore {
   /// Who you are, once About you is saved (JSON: first, gender, teen): which space welcomes you, and how (GS6).
   String? get savedBasics;
   Future<void> setSavedBasics(String? json);
+
+  /// Your emergency card (JSON, see `EmergencyCard`), kept on the phone so it works without internet (GS7).
+  String? get emergencyCard;
+  Future<void> setEmergencyCard(String? json);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -117,6 +121,15 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setSavedBasics(String? json) =>
       json == null ? _prefs.remove(basicsKey) : _prefs.setString(basicsKey, json);
+
+  static const cardKey = 'apnedoctors.emergency_card';
+
+  @override
+  String? get emergencyCard => _prefs.getString(cardKey);
+
+  @override
+  Future<void> setEmergencyCard(String? json) =>
+      json == null ? _prefs.remove(cardKey) : _prefs.setString(cardKey, json);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -157,6 +170,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setSavedBasics(String? json) async => savedBasics = json;
+
+  @override
+  String? emergencyCard;
+
+  @override
+  Future<void> setEmergencyCard(String? json) async => emergencyCard = json;
 }
 
 /// Overridden in main with the phone's own storage; on its own (tests, tools) it remembers in memory.

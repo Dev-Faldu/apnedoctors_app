@@ -3,9 +3,35 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (her space home built).
+Last updated: 2026-11-29 (the emergency card built; the design bar for the whole app).
 
-## Her space home (HS1, the lotus) built (founder: "go build her space home", 2026-11-29, newest)
+## The design bar for the whole app (founder, 2026-11-29, newest; wins over older design lines)
+- Founder: "don't copy the design directly from the artifact … just as reference, you make it world's most sexiest,
+  most beautiful, most amazing … make sure it's for aesthetic girls and guys these days, whole app".
+- The canvas gives content and flow only. **Every screen gets its own original concept**, made for how Gen Z girls and
+  guys in India use apps: things you **collect, touch, personalise and want to show**; tactile objects (cards,
+  stickers, tiles) over forms; live feedback (your answer lands on the thing as you give it); a reveal or a reward at
+  the end; haptics on every meaningful tap; motion with weight (rise, stamp, flip, bounce), never jitter.
+- Kalighat pop stays the language (painted dots, ink outlines heavier on one side, folk colours, the living a), lifted
+  with: foil and grain, die-cut stickers, tilt and flip, a colour the person picks, brushstroke highlights, wide heavy
+  type at big sizes. Never a plain form control where an object can do the job.
+- Already built screens get the same pass, one at a time, after the founder's go.
+
+## Your emergency card (GS7) built (2026-11-29)
+- Spec and cases: GS7 in [`specs/getting-in.md`](specs/getting-in.md) (GI-70–GI-91). After your space ("Later", or
+  Continue for his/your space); a reopened app with `health` next opens it.
+- **A collectible card you build and make your own:** painted paper in the colour you pick (vermilion, haldi, indigo,
+  leaf, ink; words AA on each), grain, white dot border, a foil shine that follows your finger, your space's emblem in a
+  white seal, the a pressed into its back; drag to tilt in 3D, tap to flip. Blood group from eight painted drops stamps
+  on; allergies and what a doctor told you become die-cut stickers and pills on the card; who to call lands on its back
+  (stripe: "in an emergency, call 112"); saved: a shine sweeps, petals, the a jumps. "it speaks for you now."
+- Kept on the phone at every change (works offline; `LaunchStore.emergencyCard`) and in the account: migration
+  `20261129200000_emergency_card` (`emergency_cards`, no grants; `save_emergency_card` after the care consent, moves
+  `health` → `notifications`; `my_emergency_card`). 102 database tests. **Not deployed:** waits for the founder's yes.
+- App: `lib/features/card/` (card.dart, card_art.dart, card_screen.dart). 22 widget and rule tests, 24 goldens; video
+  shown.
+
+## Her space home (HS1, the lotus) built (founder: "go build her space home", 2026-11-29)
 - Spec and cases: [`specs/her-space.md`](specs/her-space.md) (HS-01–HS-41). Opens from "your space is ready" → Open my
   space (Later goes on with setup); back returns.
 - Founder: "you are not at all designing preciously … very aesthetic for Gen Z girls, most beautiful". Redesigned:
@@ -376,11 +402,12 @@ Last updated: 2026-11-29 (her space home built).
 
 ## Open questions for the founder
 - Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space`,
-  `20261129180000_her_space_home` and the `verify-woman` edge function (with UIDAI's public certificate and a
-  generated salt as secrets)?
+  `20261129180000_her_space_home`, `20261129200000_emergency_card` and the `verify-woman` edge function (with
+  UIDAI's public certificate and a generated salt as secrets)?
 - A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
 - An AI model key and monthly budget (Anthropic's Claude API) for the assistant.
-- Approve the space welcome (GS6); next the emergency card (GS7), filled by the assistant from your own words.
+- Approve the space welcome (GS6) and the emergency card (GS7); the assistant fills the card from your own words once
+  the Claude key arrives. Next: notifications (GS8), entering the app, Today.
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.

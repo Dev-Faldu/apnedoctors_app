@@ -21,7 +21,10 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] GS5 · G10 Your health, your rules, and the privacy notice (`G06Consent`, reference); saves live
 - [x] GS6 your space, the welcome: her space (lotus), his space (feather), your space (diya); the lotus on the gender
       step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
-- [ ] GS7 the emergency card, GS8 notifications, entering the app, and Today
+- [x] GS7 your emergency card: a collectible you build answer by answer (blood drops, allergy and doctor stickers,
+      who to call on its back), make yours (five colours, tilt, flip), saved with a shine; kept on the phone and in the
+      account; saving waits on the deploys
+- [ ] GS8 notifications, entering the app, and Today
 
 ### Her space ([spec](specs/her-space.md))
 - [x] HS1 the lotus (home): the ring of her cycle's petals, period started/ended (or a day she picks, with an undo),
