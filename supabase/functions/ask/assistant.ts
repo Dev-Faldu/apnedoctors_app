@@ -1,6 +1,6 @@
 // The assistant's words and checks, with no runtime APIs, so they are tested on their own: the system prompts, the
 // reply check, and reading an emergency card from what someone said (keeping only what they actually said).
-import { offLimits, SAFE_INSTEAD, SAFE_URGENT } from '../_shared/safety.ts';
+import { offLimits, SAFE_INSTEAD, SAFE_URGENT, screen } from '../_shared/safety.ts';
 
 export type Who = { first: string; teen: boolean };
 export type Turn = { role: 'user' | 'assistant'; content: string };
@@ -10,6 +10,20 @@ export type Turn = { role: 'user' | 'assistant'; content: string };
  * spoken cards perfectly and answered in about 0.7 s with thinking off; it also reads images (reports, later). */
 export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+
+/** What the function says before anything else, if anything: the crisis screen always comes first, even when the model
+ * isn't set up yet (help is never withheld, AI-15); then "not switched on yet" if it isn't. Null: carry on. */
+export type Early =
+  | { kind: 'screen'; screen: string; reply: string; call: string[] }
+  | { kind: 'not_ready' }
+  | null;
+
+export function earlyAnswer(lastUserText: string, modelReady: boolean): Early {
+  const s = screen(lastUserText);
+  if (s) return { kind: 'screen', screen: s.kind, reply: s.reply, call: s.call };
+  if (!modelReady) return { kind: 'not_ready' };
+  return null;
+}
 
 export function chatPrompt(who: Who): string {
   return [

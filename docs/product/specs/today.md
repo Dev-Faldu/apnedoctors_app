@@ -46,7 +46,8 @@ the details: folk colours, mirror-work (shisha) sparkles, the living a, ink outl
   organ colours while it thinks. The title and promise scroll with the conversation: "I listen and point you to the
   right care. I never diagnose or suggest medicines; a doctor does."
 - **Server:** the `ask` edge function (`supabase/functions/ask`).
-  - **The crisis screen runs first** (`_shared/safety.ts`, carried over from the legacy app's tested screen): abuse,
+  - **The crisis screen runs first** (`_shared/safety.ts`, carried over from the legacy app's tested screen), even
+    before the model key is checked (`earlyAnswer`, AI-15): abuse,
     someone else in danger, crisis, emergency, online threats, disordered eating, low days. A match never reaches the
     model: fixed, human-written words with one-tap calls (Tele-MANAS 14416, 112, 108, Childline 1098, Women 181, cyber
     1930). Help is never withheld, not by consent and not by the hourly cap.
@@ -119,3 +120,5 @@ Server (`supabase/functions/ask/assistant_test.ts`, `supabase/tests/test_assista
   screened, never sent) and a Hinglish card read perfectly; 8 kept, 1 replaced (it echoed a condition), 1 screened,
   every reply under 1.4 s. Re-run before every model change.
 - [x] AI-14 A replaced reply that said 112 keeps the 112.
+- [x] AI-15 Help is never withheld: the crisis screen answers before anything else, even before the model key is set
+  (checked live on 2026-11-29 with no key: a crisis message got 14416 and 112; anything else, "not switched on yet").

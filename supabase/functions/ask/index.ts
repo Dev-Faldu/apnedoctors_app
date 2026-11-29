@@ -2,12 +2,21 @@
 //   {mode: "chat", messages: [{role, content}]}  → {kind: "reply", reply} | {kind: "screen", screen, reply, call}
 //   {mode: "card", text}                         → {kind: "card", card} | {kind: "screen", ...}
 // Other answers: {kind: "not_ready" | "sign_in" | "consent_needed" | "needs_parent" | "slow_down" | "failed"}.
-// The crisis screen runs first: a match never reaches the model. Replies are checked for diagnosis, condition and
+// The crisis screen runs first, even before the model is set up: a match never reaches the model, and help is never
+// withheld for a missing key, the consent or the hourly cap. Replies are checked for diagnosis, condition and
 // medicine words before anyone sees them. The model is any OpenAI-compatible endpoint (NVIDIA's free one today), set by
 // AI_BASE_URL / AI_MODEL; its key is the AI_API_KEY (or NVIDIA_API_KEY) secret, never in the app.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
-import { screen } from '../_shared/safety.ts';
-import { cardPrompt, chatPrompt, checkReply, DEFAULT_BASE_URL, DEFAULT_MODEL, readCard, type Turn } from './assistant.ts';
+import {
+  cardPrompt,
+  chatPrompt,
+  checkReply,
+  DEFAULT_BASE_URL,
+  DEFAULT_MODEL,
+  earlyAnswer,
+  readCard,
+  type Turn,
+} from './assistant.ts';
 
 const PER_HOUR = 40;
 
@@ -43,7 +52,7 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const key = Deno.env.get('AI_API_KEY') || Deno.env.get('NVIDIA_API_KEY') || '';
-  if (!url || !anon || !service || !key) return json({ kind: 'not_ready' }, 503);
+  if (!url || !anon) return json({ kind: 'not_ready' }, 503);
 
   const asUser = createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
   const { data: who } = await asUser.auth.getUser();
@@ -67,15 +76,18 @@ Deno.serve(async (req) => {
   const last = [...turns].reverse().find((t) => t.role === 'user')?.content ?? '';
   if (!last.trim()) return json({ kind: 'failed' }, 400);
 
-  const admin = createClient(url, service, { auth: { persistSession: false } });
-  const log = (outcome: string) => admin.from('assistant_log').insert({ person_id: user.id, mode, outcome });
+  const admin = service ? createClient(url, service, { auth: { persistSession: false } }) : null;
+  const log = async (outcome: string) => {
+    if (admin) await admin.from('assistant_log').insert({ person_id: user.id, mode, outcome });
+  };
 
-  // the crisis screen, before anything else (even the consent and the cap: help is never withheld)
-  const s = screen(last);
-  if (s) {
+  // the crisis screen, before anything else: before the model is even set up, before the consent and the cap (AI-15)
+  const early = earlyAnswer(last, !!key && !!admin);
+  if (early?.kind === 'screen') {
     await log('screened');
-    return json({ kind: 'screen', screen: s.kind, reply: s.reply, call: s.call });
+    return json(early);
   }
+  if (early?.kind === 'not_ready' || !admin) return json({ kind: 'not_ready' }, 503);
 
   const { data: p } = await admin
     .from('profiles')

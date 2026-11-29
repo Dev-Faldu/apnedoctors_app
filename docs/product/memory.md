@@ -3,9 +3,19 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (the returning person: Sign in, Welcome back, the account decides, signing out).
+Last updated: 2026-11-29 (the assistant deployed; the returning person built).
 
-## The returning person built: Sign in, Welcome back, the account decides (founder, 2026-11-29, newest)
+## The assistant deployed (founder's yes, 2026-11-29, newest)
+- Founder: "A yes to deploy the assistant's log table and the `ask` function … and start with next things".
+- **Deployed:** migration `20261129230000_assistant_log` (11 of 11 live, live checks pass) and the `ask` edge function
+  (active, v1, `ask/` with `_shared/safety.ts`). Before deploying, fixed a safety gap: without the model key it said
+  "not switched on" before the crisis screen ran. Now the screen runs first, always (`earlyAnswer`, AI-15, a Deno test).
+- Live through the app's own Ask client with a test number and no key: a crisis message got 14416 and 112; anything
+  else "I'm not switched on yet"; the log kept one row (`screened`, no words). Test account deleted (0 users, 0 log).
+- **Waiting on the founder:** the NVIDIA key in Supabase → Edge Functions → Secrets as `AI_API_KEY`. The sandbox's copy
+  of the key is injected by the network proxy and can't be read, so it can't be copied over from here.
+
+## The returning person built: Sign in, Welcome back, the account decides (founder, 2026-11-29)
 - Founder: "okay now next screens and all the edge cases should be covered also make sure dont hallucinate and do it
   nicely". Next in the build order was finishing getting in: the person coming back.
 - Spec and cases: [`specs/getting-in.md`](specs/getting-in.md) sections 4 and 5 (GI-02–GI-16, GI-24, GI-33, GI-34,
@@ -482,8 +492,8 @@ Last updated: 2026-11-29 (the returning person: Sign in, Welcome back, the accou
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Deploy `20261129230000_assistant_log` and the `ask` edge function? Then the NVIDIA key in Supabase → Edge Functions →
-  Secrets as `AI_API_KEY` (build.nvidia.com → Get API Key). Before launch: a private paid model endpoint.
+- The NVIDIA key in Supabase → Edge Functions → Secrets as `AI_API_KEY` (build.nvidia.com → Get API Key); the `ask`
+  function and its log are deployed. Before launch: a private paid model endpoint.
 - UIDAI's offline e-KYC certificate (`UIDAI_OFFLINE_CERT`): fetched from UIDAI once its server answers.
 - A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key

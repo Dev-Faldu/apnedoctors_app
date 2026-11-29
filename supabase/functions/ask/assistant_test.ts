@@ -3,7 +3,7 @@
 //   deno test --allow-env --allow-read supabase/functions
 import { assertEquals, assert } from 'jsr:@std/assert@1';
 import { screen } from '../_shared/safety.ts';
-import { chatPrompt, checkReply, readCard } from './assistant.ts';
+import { chatPrompt, checkReply, earlyAnswer, readCard } from './assistant.ts';
 
 Deno.test('AI-01 crisis words never reach the model; each gets real help in India', () => {
   assertEquals(screen('i want to die')?.kind, 'crisis');
@@ -113,4 +113,16 @@ Deno.test('AI-08 blood groups are read the ways people say them', () => {
   assertEquals(g('A negative', 'A−'), 'A-'); // the model's minus sign, read as the server's
   assertEquals(g('A positive', 'A-'), null); // never the opposite sign
   assertEquals(g('I think B', 'B+'), null);
+});
+
+Deno.test('AI-15 help is never withheld: the crisis screen answers even before the model is set up', () => {
+  const crisis = earlyAnswer('i want to die', false);
+  assertEquals(crisis?.kind, 'screen');
+  assert(crisis?.kind === 'screen' && crisis.call.includes('14416'));
+  assertEquals(earlyAnswer('chest pain since morning', false)?.kind, 'screen');
+  // anything else waits for the model to be switched on
+  assertEquals(earlyAnswer('i have a sore throat', false), { kind: 'not_ready' });
+  assertEquals(earlyAnswer('i have a sore throat', true), null);
+  // with the model ready, the screen still comes first
+  assertEquals(earlyAnswer('marna chahti hu', true)?.kind, 'screen');
 });
