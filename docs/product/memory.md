@@ -5,7 +5,19 @@ Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-11-29 (everything built aligned to the plan; the space welcome built).
 
-## Built aligned to the plan; the space welcome (GS6) built (2026-11-29, newest)
+## Keeping women's spaces real (founder asked, 2026-11-29, newest)
+- Founder: "how to detect if it's a girl only, not a man who is being fake … I want real". Decided:
+  - Her space itself needs no check: it is private and solo, so a faker only sees his own empty tracker.
+  - Anywhere women see or talk to other women (circles, live sessions for women, replies) is for **verified women
+    only**: gender read once, with her consent, from her ABHA (ABDM creates it from Aadhaar; free, legal). A
+    "verified" mark on her lotus. These features ship only after ABHA linking (phase 9).
+  - Girls under 18: no messaging with other users, ever; only verified doctors answer them.
+  - "A woman doctor answers" means a verified woman doctor (Pro verification: HPR, documents, live selfie, a person
+    approves). One report in a women's space pauses that account until a person checks.
+  - Never: face-scan gender guessing, ID photos, or guessing from behaviour. ABHA shows F, M or T; a woman whose ABHA
+    shows T is welcome (Indian law lets people self-identify).
+
+## Built aligned to the plan; the space welcome (GS6) built (2026-11-29)
 - Founder: "what you built from the start, change it if it doesn't align with the design and whole system
   architecture". Audited and changed: the server's setup order (new migration `20261129120000_setup_order_and_spaces`:
   basics → parent → data_consent → space → health → notifications → done; a private `spaces` table reached only
