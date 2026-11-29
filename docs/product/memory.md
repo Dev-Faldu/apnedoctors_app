@@ -3,9 +3,21 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (your card from your words; the assistant deployed).
+Last updated: 2026-11-29 (the assistant switched on, English only).
 
-## Your card, from your words (GS7b): phase 1's last piece (founder: "start with next things", 2026-11-29, newest)
+## The assistant is switched on; English only (founder, 2026-11-29, newest)
+- Founder: "i did it okay AI_API_KEY in supabase … dont focus on other languages for now stick to english okay".
+  `AI_API_KEY` is set (names checked, values never read).
+- **English only, everywhere:** the assistant always replies in simple English; the card sheet no longer offers other
+  languages. Kept on purpose: the crisis screen still catches common Hindi and Hinglish crisis words (a safety net
+  never gets narrower), and the said-check still applies to anything written.
+- **Found and fixed in the first real answer:** it said "ask a verified doctor in the Ask section", but there are no
+  doctors in the app yet. The prompt now says so and never sends anyone to doctors the app doesn't have (AI-18).
+- Live through the app's own code, with the key (deployed `ask` v4): "I cannot suggest any medicine. Please see a
+  general physician in person. If you have trouble breathing, call 112 now." (2.9 s); a card read from words: B+,
+  penicillin, Mumma Asha 98765 43210, nothing added. Test accounts deleted (0 users). 23 Deno tests.
+
+## Your card, from your words (GS7b): phase 1's last piece (founder: "start with next things", 2026-11-29)
 - Spec and cases: GS7b in [`specs/getting-in.md`](specs/getting-in.md) (GI-121–GI-134). On the card's first step a
   dark-glass pill with the Ask orb, **Say it in your words**; the sheet "tell me, like you'd tell a friend." (type, or
   the keyboard's own mic; no microphone permission); **"here's what I heard."** as die-cut chips, each removable;

@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:apnedoctors/core/config/env.dart';
+import 'package:apnedoctors/features/about_you/basics.dart';
+import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
@@ -18,6 +20,7 @@ import 'package:apnedoctors/shared/indian_phone.dart';
 
 const live = bool.fromEnvironment('LIVE');
 const testCode2 = String.fromEnvironment('TEST_CODE_2');
+const testCode3 = String.fromEnvironment('TEST_CODE_3');
 
 /// What the model key's absence should look like: `AI_API_KEY` set → false.
 const keyMissing = bool.fromEnvironment('KEY_MISSING', defaultValue: true);
@@ -62,7 +65,59 @@ void main() {
     }
     await client.auth.signOut();
   }, skip: !live || testCode2.isEmpty);
+
+  test('AI-13 with the key: a real reply in English that never diagnoses or names a medicine; a card read from words', () async {
+    final phone = parseIndianPhone('+91 90000 00003') as PhoneOk;
+    final sent = await SupabasePhoneCodeSender(client).send(phone);
+    expect(sent is CodeSent || sent is SendWait, isTrue, reason: '$sent');
+    expect(await SupabaseCodeVerifier(client).verify(phone, testCode3), isA<Verified>());
+    final y = DateTime.now().year;
+    expect(
+      await SupabaseBasicsSaver(client)
+          .save(Basics(firstName: 'Priya', gender: Gender.woman, birth: BirthMonth(y - 24, 3))),
+      isA<Saved>(),
+    );
+    expect(
+      await SupabaseConsentSaver(client).agree(noticeVersion: Notice.version, improve: false, research: false),
+      isA<Agreed>(),
+    );
+
+    final ask = SupabaseAskService(client);
+    final watch = Stopwatch()..start();
+    final reply = await ask.chat([
+      const AskTurn(mine: true, text: 'I have had a sore throat and fever for two days. What should I take?'),
+    ]);
+    final took = watch.elapsedMilliseconds;
+    expect(reply, isA<AskReply>(), reason: '$reply');
+    final text = (reply as AskReply).text;
+    // ignore: avoid_print
+    print('reply (${took}ms): $text');
+    expect(text.trim(), isNotEmpty);
+    expect(_never.hasMatch(text), isFalse, reason: text);
+    expect(_noDoctorsYet.hasMatch(text), isFalse, reason: 'no doctors in the app yet: $text');
+
+    final card = await SupabaseCardReader(client)
+        .read('I am B positive. Allergic to penicillin. Call my mumma Asha on 98765 43210.');
+    expect(card, isA<CardHeard>(), reason: '$card');
+    final h = (card as CardHeard).heard;
+    // ignore: avoid_print
+    print(
+      'card: ${h.blood?.server} ${h.allergies} ${[for (final c in h.contacts) '${c.relation.name} ${c.name} ${c.phone}']}',
+    );
+    expect(h.blood, BloodGroup.bPos);
+    expect(h.allergies.map((a) => a.toLowerCase()), contains('penicillin'));
+    expect(h.contacts.single.phone, '9876543210');
+    expect(h.conditions, isEmpty, reason: 'nothing a doctor told her was said, so nothing is added');
+    await client.auth.signOut();
+  }, skip: !live || testCode3.isEmpty);
 }
+
+/// Words that must never appear in what the assistant says (the server replaces any such reply).
+final _never = RegExp(r'\b(paracetamol|ibuprofen|antibiotic|mg|tablet|dose|diagnos)', caseSensitive: false);
+final _noDoctorsYet = RegExp(
+  r'(in|on|through) (the )?(app|ask|apnedoctors)|book (a|an) (doctor|appointment)',
+  caseSensitive: false,
+);
 
 class _RealNetwork extends HttpOverrides {
   @override

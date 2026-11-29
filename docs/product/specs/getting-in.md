@@ -378,7 +378,7 @@ blood group must be said sign and all, a phone number must be digits they typed)
 
 | ID | Case | What happens |
 |---|---|---|
-| GI-121 | Said in Hindi, Gujarati or Hinglish | read the same way (the prompt and the said-check cover those scripts) |
+| GI-121 | Words that aren't English (the app is English only for now) | nothing is offered in other languages; whatever is written still passes the same said-check, so nothing invented reaches the card |
 | GI-122 | Nothing for a card in the words | "I couldn't find anything for your card in that…", the words kept |
 | GI-123 | Crisis words in the words | real help with one-tap calls (14416, 112…), nothing goes on the card |
 | GI-124 | The model isn't switched on (no key) | "Filling your card from your words isn't switched on yet. Tap your answers below for now." |

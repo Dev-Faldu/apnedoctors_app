@@ -127,6 +127,17 @@ Deno.test('AI-15 help is never withheld: the crisis screen answers even before t
   assertEquals(earlyAnswer('marna chahti hu', true)?.kind, 'screen');
 });
 
+Deno.test('AI-17 the assistant replies in English (the app is English only for now)', () => {
+  assert(chatPrompt({ first: 'Priya', teen: false }).includes('always reply in simple English'));
+});
+
+Deno.test('AI-18 it never offers doctors the app doesn\'t have yet', () => {
+  const p = chatPrompt({ first: 'Priya', teen: false });
+  assert(p.includes('There are no doctors on ApneDoctors yet'));
+  assert(p.includes('Never tell anyone to ask, find, book or'));
+  assert(!p.includes('verified doctor or the right part of the app'));
+});
+
 Deno.test('AI-16 GI-121 words in Hindi or Gujarati script are checked the same way: said, kept; not said, dropped', () => {
   // Hindi and Gujarati add endings to words ("મગફળીની", of peanut): an item is kept when its letters are in what she
   // wrote, so "મગફળી" stays; "सल्फा" (sulfa), which she never wrote, never reaches her card

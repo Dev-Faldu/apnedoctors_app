@@ -58,7 +58,9 @@ the details: folk colours, mirror-work (shisha) sparkles, the living a, ink outl
     one.", or, when the model's own words said 112, with "This could be urgent. Please call 112 now…" so the 112 is
     never lost. Thinking, emoji and markdown removed.
   - The prompt: never diagnose, never name a condition, never suggest or dose a medicine, never talk weight or diet,
-    112 for anything urgent, honest that booking and messaging doctors aren't open yet; her language; 1–3 sentences.
+    112 for anything urgent, honest that booking and messaging doctors aren't open yet; always simple English (English
+    only for now, founder 2026-11-29); 1–3 sentences. The crisis screen still catches common Hindi and Hinglish
+    crisis words: a safety net never gets narrower.
   - **Card mode:** reads an emergency card from what someone says, and keeps only what they actually said (every
     allergy, condition and name checked against their words; phone digits must be theirs; the blood group must be
     said, sign and all). Nothing invented reaches a card.

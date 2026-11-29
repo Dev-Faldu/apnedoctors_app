@@ -353,9 +353,7 @@ abstract final class WordsCopy {
   static const pill = 'Say it in your words';
   static const pillSub = 'I’ll fill your card. Only what you say goes on it.';
   static const title = 'tell me, like\nyou’d tell a friend.';
-  static const lede =
-      'Your blood group, allergies, what a doctor told you, and who to call. In English, Hindi, '
-      'Gujarati or Hinglish.';
+  static const lede = 'Your blood group, allergies, what a doctor told you, and who to call.';
   static const hint = 'I’m B+. Allergic to penicillin. Call Mumma, 98765 43210.';
   static const mic = 'To talk instead, tap the mic on your keyboard.';
   static const fill = 'Fill my card';
