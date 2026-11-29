@@ -79,6 +79,9 @@ lib/
                        `AuraEntrance` the lotus-of-light portal), tab marks (`today_art.dart`), the screen (editorial
                        greeting, the a sticker, the glass Ask card with its glowing edge, the bento, SOS, the floating
                        bar), the Ask sheet and the assistant client (`ask` edge function)
+    you/               You (the screen behind your photo on Today): the data side (`you.dart`: `YouService` reading the
+                       profile, consents and notification choices, saving switches, the export; `fileSharerProvider`)
+                       and the screen (`you_screen.dart`)
     her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the paintings (`her_art.dart`: the cycle ring, feeling icons, the safe circle mark), the home
@@ -101,7 +104,7 @@ tool/
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
                        taps dropping in, you're in; today_flow_test: the lotus of light opens onto Today, the
                        assistant answers; returning_flow_test: Welcome back → code → Today → sign out; card_words_flow_test: your card from your
-                       words; for videos)
+                       words; you_flow_test: Today → You → back; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 

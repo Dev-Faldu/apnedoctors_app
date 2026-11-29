@@ -558,8 +558,11 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
       case CardStep.blood:
         final gap = (room - 4 * 64) / 3;
         return [
-          SayItPill(time: _clock, reduced: _reduced, onTap: _openWords),
-          const SizedBox(height: 18),
+          // with the assistant turned off in You, there's nothing to ask (YOU-08)
+          if (!ref.read(launchStoreProvider).assistantOff) ...[
+            SayItPill(time: _clock, reduced: _reduced, onTap: _openWords),
+            const SizedBox(height: 18),
+          ],
           Wrap(
             spacing: gap,
             runSpacing: 10,

@@ -24,6 +24,7 @@ import 'package:apnedoctors/features/space/space_screen.dart';
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
 import 'package:apnedoctors/features/welcome/welcome_host.dart';
+import 'package:apnedoctors/features/you/you.dart';
 
 import '../support/card_driver.dart' show fullCard;
 import '../support/code_driver.dart';
@@ -482,7 +483,9 @@ void main() {
     ) async {
       final f = await atToday(tester);
       expect(find.text('+91 98•••••210'), findsOneWidget);
-      await tester.tap(find.text(TodayCopy.signOut));
+      await tester.ensureVisible(find.text(YouCopy.signOut));
+      await tester.pump();
+      await tester.tap(find.text(YouCopy.signOut));
       await play(tester, 3);
       expect(f.account.signedOut, 1);
       expect([f.store.onboardingStep, f.store.savedBasics, f.store.emergencyCard], everyElement(isNull));
@@ -492,7 +495,9 @@ void main() {
 
     testWidgets('GI-52 Sign out and forget me: Welcome, nothing remembered', (tester) async {
       final f = await atToday(tester);
-      await tester.tap(find.bySemanticsLabel(TodayCopy.signOutForget));
+      await tester.ensureVisible(find.bySemanticsLabel(YouCopy.signOutForget));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel(YouCopy.signOutForget));
       await play(tester, 3);
       expect(f.memory.value, isNull);
       expect(find.byType(WelcomeHost), findsOneWidget);

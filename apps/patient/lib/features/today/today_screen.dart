@@ -12,7 +12,7 @@ import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
-import '../account/account.dart' show accountReachProvider, rememberedProvider;
+import '../account/account.dart' show accountReachProvider;
 import '../card/card.dart';
 import '../card/card_art.dart';
 import '../get_started/get_started_a.dart';
@@ -43,7 +43,7 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.onOpenHer,
     this.onOpenCard,
     this.onMakeCard,
-    this.onSignOut,
+    this.onOpenYou,
   });
 
   final SpaceKind kind;
@@ -59,14 +59,14 @@ class TodayScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenCard;
   final VoidCallback? onMakeCard;
 
-  /// Sign out on this phone; true also forgets the account here (GI-50, GI-52).
-  final ValueChanged<bool>? onSignOut;
+  /// Your photo opens You (docs/product/specs/you.md).
+  final VoidCallback? onOpenYou;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
 }
 
-enum _Sheet { none, ask, soon, sos, you }
+enum _Sheet { none, ask, soon, sos, off }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderStateMixin {
   final _clock = ValueNotifier<double>(0);
@@ -157,6 +157,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
     _reduced ? _sheet.value = 1 : _sheet.forward(from: 0);
   }
 
+  /// Ask, unless the assistant is turned off in You: then a sheet says so, with Turn it on (YOU-08).
+  void _ask([String? first]) {
+    if (ref.read(launchStoreProvider).assistantOff) {
+      _show(_Sheet.off, ask: first);
+    } else {
+      _show(_Sheet.ask, ask: first);
+    }
+  }
+
   Future<void> _hide() async {
     FocusManager.instance.primaryFocus?.unfocus();
     _reduced ? _sheet.value = 0 : await _sheet.reverse();
@@ -236,7 +245,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _show(_Sheet.you),
+            onTap: () => widget.onOpenYou == null ? _show(_Sheet.soon, tab: 'You') : widget.onOpenYou!(),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: AdColors.vermilion,
@@ -301,12 +310,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
       ),
     );
 
-    final ask = _AskWidget(
-      time: _clock,
-      reduced: reduced,
-      onOpen: () => _show(_Sheet.ask),
-      onSuggest: (s) => _show(_Sheet.ask, ask: s),
-    );
+    final ask = _AskWidget(time: _clock, reduced: reduced, onOpen: () => _ask(), onSuggest: (s) => _ask(s));
 
     final her = widget.kind == SpaceKind.her;
     final cardWidget = _CardWidget(
@@ -320,7 +324,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
     final sos = _SosWidget(time: _clock, reduced: reduced, onTap: () => _show(_Sheet.sos));
     final tall = her ? _HerWidget(rhythm: _her, time: _clock, reduced: reduced, onTap: widget.onOpenHer) : cardWidget;
     final small1 = her ? cardWidget : sos;
-    final small2 = her ? sos : _ReportWidget(onTap: () => _show(_Sheet.ask, ask: TodayCopy.suggestions[2]));
+    final small2 = her ? sos : _ReportWidget(onTap: () => _ask(TodayCopy.suggestions[2]));
 
     final bentoH = short ? 228.0 : 252.0;
     final bento = bigText
@@ -400,7 +404,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
             _Bar(
               time: _clock,
               reduced: reduced,
-              onAsk: () => _show(_Sheet.ask),
+              onAsk: () => _ask(),
               onTab: (i) => _show(_Sheet.soon, tab: TodayCopy.tabs[i]),
             ),
             .4,
@@ -438,16 +442,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
                         },
                   onClose: _hide,
                 ),
-                _Sheet.you => _YouSheet(
-                  firstName: widget.firstName,
-                  masked: ref.read(rememberedProvider)?.masked,
+                _Sheet.off => _OffSheet(
                   bottomPad: math.max(20, mq.padding.bottom),
-                  onSignOut: widget.onSignOut == null
-                      ? null
-                      : (forget) {
-                          HapticFeedback.mediumImpact();
-                          widget.onSignOut!(forget);
-                        },
+                  onTurnOn: () async {
+                    await ref.read(launchStoreProvider).setAssistantOff(false);
+                    if (mounted) _show(_Sheet.ask, ask: _firstAsk);
+                  },
                   onClose: _hide,
                 ),
                 _ => _SoonSheet(tab: _soonTab, bottomPad: math.max(20, mq.padding.bottom), onClose: _hide),
@@ -1496,87 +1496,31 @@ class _CloudPainter extends CustomPainter {
   bool shouldRepaint(_CloudPainter old) => old.colour != colour;
 }
 
-/// You: who is signed in on this phone (the initial, the name, the masked number), what You will hold, and signing
-/// out (GI-50) or signing out and forgetting this account here (GI-52).
-class _YouSheet extends StatelessWidget {
-  const _YouSheet({
-    required this.firstName,
-    required this.masked,
-    required this.bottomPad,
-    required this.onSignOut,
-    required this.onClose,
-  });
-  final String firstName;
-  final String? masked;
+/// The assistant is off (turned off in You): it says so plainly, with Turn it on. SOS works either way (YOU-08).
+class _OffSheet extends StatelessWidget {
+  const _OffSheet({required this.bottomPad, required this.onTurnOn, required this.onClose});
   final double bottomPad;
-  final ValueChanged<bool>? onSignOut;
+  final VoidCallback onTurnOn;
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final first = firstName.trim();
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
-      decoration: const BoxDecoration(
-        color: AdColors.paper,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(TodayCopy.youTitle, style: KpType.sheetTitle)),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AdColors.vermilion,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AdColors.white, width: 2.5),
-                  ),
-                  child: SizedBox.square(
-                    dimension: 52,
-                    child: Center(
-                      child: MediaQuery.withNoTextScaling(
-                        child: Text(
-                          (first.isEmpty ? 'a' : first[0]).toUpperCase(),
-                          style: KpType.tileTitle.copyWith(color: AdColors.white),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (first.isNotEmpty) Text(first, style: KpType.cardTitle),
-                      if (masked != null) Text(masked!, style: KpType.rowTitle.copyWith(color: AdColors.body)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(TodayCopy.youLater, style: KpType.why),
-            const SizedBox(height: 18),
-            if (onSignOut != null) ...[
-              PrimaryButton(label: TodayCopy.signOut, tone: ButtonTone.ink, onPressed: () => onSignOut!(false)),
-              const SizedBox(height: 8),
-              Text(TodayCopy.signOutWhy, style: KpType.help, textAlign: TextAlign.center),
-              Center(
-                child: TextLinkButton(label: TodayCopy.signOutForget, onTap: () => onSignOut!(true)),
-              ),
-            ],
-            Center(
-              child: TextLinkButton(label: TodayCopy.close, onTap: onClose),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
+    decoration: const BoxDecoration(
+      color: AdColors.paper,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(TodayCopy.offTitle, style: KpType.sheetTitle)),
+        const SizedBox(height: 10),
+        Text(TodayCopy.offWhy, style: KpType.why),
+        const SizedBox(height: 16),
+        PrimaryButton(label: TodayCopy.turnOn, onPressed: onTurnOn),
+        TextLinkButton(label: TodayCopy.close, onTap: onClose),
+      ],
+    ),
+  );
 }

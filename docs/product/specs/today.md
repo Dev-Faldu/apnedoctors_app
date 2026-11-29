@@ -21,7 +21,8 @@ the details: folk colours, mirror-work (shisha) sparkles, the living a, ink outl
   on fire, vermilion into rani pink and marigold, jamun creeping in. Night (20–5): deep jamun and indigo, one rani glow
   low down, and stars. Mirror-work sparkles catch the light and let it go.
 - **Top:** a glass chip with the part of the day drawn (rising sun, sun, setting sun, moon) and "Sun · 29 Nov" (a
-  screen reader hears "Sunday, 29 November"); your initial in a vermilion circle opens You (soon).
+  screen reader hears "Sunday, 29 November"); your initial in a vermilion circle opens You ([spec](you.md)). With the
+  assistant turned off in You, Ask says so: "the assistant is off.", Turn it on.
 - **The greeting is the hero, editorial:** "good evening" thin and narrow, then the name huge, heavy and wide
   ("priya." · "priya?" after 9 pm, "still up"), sparkles twinkling round it, white on dusk and night. Beside it **the a
   as a die-cut sticker** (paper, thick white edge, soft shadow, a tilt): it reads on every aura, and it's alive.

@@ -100,13 +100,10 @@ abstract final class TodayCopy {
   };
   static const close = 'Close';
 
-  // You (your photo on Today): who's signed in, and signing out (GI-50, GI-52)
-  static const youTitle = 'you.';
-  static const youLater =
-      'Your profile, your rules, what the assistant may read and do, and its memory come here next.';
-  static const signOut = 'Sign out';
-  static const signOutForget = 'Sign out and forget me';
-  static const signOutWhy = 'Your card, your space and your answers stay safe in your account.';
+  // the assistant turned off in You (YOU-08)
+  static const offTitle = 'the assistant\nis off.';
+  static const offWhy = 'You turned it off in You. SOS on Today works either way.';
+  static const turnOn = 'Turn it on';
 
   /// GI-11: signed in, the account can't be reached; Today opened from this phone.
   static const offline = 'Can’t reach ApneDoctors right now. Showing what’s saved on this phone.';

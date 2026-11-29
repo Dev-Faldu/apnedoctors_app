@@ -26,6 +26,7 @@ import '../features/card/card_view_screen.dart';
 import '../features/her/her_home_screen.dart';
 import '../features/notify/notify_screen.dart';
 import '../features/today/today_screen.dart';
+import '../features/you/you_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -56,6 +57,7 @@ abstract final class Routes {
   static const notify = '/notifications';
   static const today = '/today';
   static const cardView = '/my-card';
+  static const you = '/you';
 }
 
 final router = GoRouter(
@@ -83,6 +85,7 @@ final router = GoRouter(
     GoRoute(path: Routes.notify, pageBuilder: notifyPage),
     GoRoute(path: Routes.today, pageBuilder: todayPage),
     GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
+    GoRoute(path: Routes.you, pageBuilder: youPage),
   ],
 );
 
@@ -316,7 +319,21 @@ Page<void> cardPage(BuildContext context, GoRouterState state) {
     key: state.pageKey,
     transitionDuration: const Duration(milliseconds: 620),
     reverseTransitionDuration: const Duration(milliseconds: 420),
-    child: CardScreen(kind: who.kind, teen: who.teen, firstName: who.first, onDone: (_) => context.go(Routes.notify)),
+    child: Builder(
+      builder: (context) => CardScreen(
+        kind: who.kind,
+        teen: who.teen,
+        firstName: who.first,
+        // in setup the card leads on to notifications; made or changed later (Today, You), it goes back (YOU-03)
+        onDone: (next) {
+          if (next == 'notifications' || !context.canPop()) {
+            context.go(next == 'done' ? Routes.today : Routes.notify);
+          } else {
+            context.pop();
+          }
+        },
+      ),
+    ),
     transitionsBuilder: (context, animation, secondary, child) => child,
   );
 }
@@ -359,7 +376,7 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
         doors: arrival.doors,
         teen: who.teen,
         alreadyHad: arrival.alreadyHad,
-        onSignOut: (forget) => signOutHere(context, forget: forget),
+        onOpenYou: () => context.push(Routes.you),
         onOpenHer: () => context.push(Routes.her),
         onOpenCard: () => context.push(Routes.cardView),
         onMakeCard: () => context.push(Routes.card),
@@ -518,3 +535,34 @@ Page<void> deletionPage(BuildContext context, GoRouterState state) => _fadePage(
           ),
   ),
 );
+
+/// You (docs/product/specs/you.md): it slides up over Today and back down.
+Page<void> youPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 460),
+    reverseTransitionDuration: const Duration(milliseconds: 340),
+    child: Builder(
+      builder: (context) => YouScreen(
+        kind: who.kind,
+        firstName: who.first,
+        teen: who.teen,
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.today),
+        onShowCard: () => context.push(Routes.cardView),
+        onEditCard: () => context.push(Routes.card),
+        onOpenHer: () => context.push(Routes.her),
+        onReadNotice: () => context.push(Routes.notice),
+        onSignOut: (forget) => signOutHere(context, forget: forget),
+      ),
+    ),
+    transitionsBuilder: (context, animation, secondary, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
+      final e = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+      return SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(e),
+        child: child,
+      );
+    },
+  );
+}

@@ -3,9 +3,31 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (the assistant switched on, English only).
+Last updated: 2026-11-29 (You built; the assistant switched on, English only).
 
-## The assistant is switched on; English only (founder, 2026-11-29, newest)
+## You built (founder: "now next screens", 2026-11-29, newest)
+- Phase 2 of the build order is the assistant and automations. **Automations are not built yet, on purpose:** their
+  triggers (medicines, reports, visits, claims) and push delivery don't exist, so they would be fake. What could be
+  real now is You (your photo on Today), which holds phase 2's AI controls.
+- Spec and cases: [`specs/you.md`](specs/you.md) (YOU-01–YOU-15). Today's light across the top, "you.", your profile
+  card (initial sticker, name, masked number, your space, "Here since November 2026"); your card (Show it, Change it);
+  your rules (care date, the two optional uses as switches that save at once); notifications (the four kinds and quiet
+  nights, saved at once, the phone's permission kept); **the assistant** ("Use the assistant" on this phone; five true
+  lines: reads only first name and whether under 18, keeps no words, forgets when Ask closes, runs on NVIDIA's trial
+  while testing so don't type private things, SOS always works); your data ("Who looked: only you" and **Download it
+  all**, a JSON of everything readable, through the phone's share sheet); Sign out / forget me; the grievance line.
+- Assistant off: Ask on Today says so with Turn it on; the card's "Say it in your words" hides.
+- **A bug fixed:** making or changing the card from Today or You used to go to the notifications screen on save; now
+  it goes back. Today's sign-out sheet moved into You.
+- Uses only deployed functions (profiles, consents, `record_consent`, `withdraw_consent`,
+  `my_notification_choices`, `save_notification_choices`, the my_* readers): **no new migration**. New dependency:
+  `share_plus`. 21 You tests (895 app tests pass), 24 goldens; live through the app's own service (test account
+  deleted); video shown.
+- **Waiting on the founder before it can be built:** Delete my account (needs "days to erase", a legal blank) and
+  taking back the care consent (what happens to their data). GS5 promises "download it all, or delete it": download
+  is now real; delete waits on that decision.
+
+## The assistant is switched on; English only (founder, 2026-11-29)
 - Founder: "i did it okay AI_API_KEY in supabase … dont focus on other languages for now stick to english okay".
   `AI_API_KEY` is set (names checked, values never read).
 - **English only, everywhere:** the assistant always replies in simple English; the card sheet no longer offers other
@@ -522,7 +544,8 @@ Last updated: 2026-11-29 (the assistant switched on, English only).
 - A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
-- The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
+- The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase. "Days to
+  erase" also unblocks Delete my account in You; and decide what taking back the care consent does to someone's data.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.

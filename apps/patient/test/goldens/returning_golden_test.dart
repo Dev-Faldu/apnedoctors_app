@@ -1,5 +1,5 @@
 // The returning person: Welcome back (and its banner), Sign in, its code, Opening your account when it can't be
-// reached, on hold, set to be deleted, You, and Today's two lines; at 360x640 and 390x844, text 100% and 200% (GI-60,
+// reached, on hold, set to be deleted, and Today's two lines; at 360x640 and 390x844, text 100% and 200% (GI-60,
 // GI-119). Reduced motion, so every frame is exact. Regenerate after an approved design change:
 //   flutter test --update-goldens test/goldens
 import 'package:clock/clock.dart';
@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
-import 'package:apnedoctors/features/today/today.dart';
 
 import '../support/fonts.dart';
 import '../support/returning_driver.dart';
@@ -86,20 +85,6 @@ final Map<String, _Setup> _states = {
       key: key,
     );
     await play(tester, 2);
-  },
-  'you': (tester, size, scale, key) async {
-    await pumpFlow(
-      tester,
-      initial: Routes.today,
-      store: _done(),
-      remembered: _priya,
-      size: size,
-      textScale: scale,
-      key: key,
-    );
-    await play(tester, 2);
-    await tester.tap(find.bySemanticsLabel(TodayCopy.you));
-    await play(tester, 1);
   },
   'today_already_had': (tester, size, scale, key) async {
     await pumpFlow(

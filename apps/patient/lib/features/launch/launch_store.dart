@@ -68,6 +68,10 @@ abstract class LaunchStore {
 
   /// Your emergency card (JSON, see `EmergencyCard`), kept on the phone so it works without internet (GS7).
   String? get emergencyCard;
+
+  /// "Use the assistant" turned off in You, on this phone (YOU-08).
+  bool get assistantOff;
+  Future<void> setAssistantOff(bool off);
   Future<void> setEmergencyCard(String? json);
 }
 
@@ -139,6 +143,14 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setEmergencyCard(String? json) =>
       json == null ? _prefs.remove(cardKey) : _prefs.setString(cardKey, json);
+
+  static const assistantKey = 'apnedoctors.assistant-off';
+
+  @override
+  bool get assistantOff => _prefs.getBool(assistantKey) ?? false;
+
+  @override
+  Future<void> setAssistantOff(bool off) => off ? _prefs.setBool(assistantKey, true) : _prefs.remove(assistantKey);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -185,9 +197,14 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setEmergencyCard(String? json) async => emergencyCard = json;
+
+  @override
+  bool assistantOff = false;
+
+  @override
+  Future<void> setAssistantOff(bool off) async => assistantOff = off;
 }
 
-/// Overridden in main with the phone's own storage; on its own (tests, tools) it remembers in memory.
 final launchStoreProvider = Provider<LaunchStore>((ref) => MemoryLaunchStore());
 
 /// Which opening this launch shows. Decided once per cold start, before the store is updated.

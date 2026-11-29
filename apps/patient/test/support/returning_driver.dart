@@ -18,6 +18,7 @@ import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
+import 'package:apnedoctors/features/you/you.dart';
 
 import 'about_driver.dart' show FakeSaver;
 import 'account_driver.dart';
@@ -29,8 +30,10 @@ import 'her_driver.dart';
 import 'notify_driver.dart';
 import 'parent_driver.dart';
 import 'today_driver.dart';
+import 'you_driver.dart';
 
 export 'account_driver.dart';
+export 'you_driver.dart';
 
 /// Everything a returning-path test needs to look at afterwards.
 typedef AppFlow = ({
@@ -41,6 +44,7 @@ typedef AppFlow = ({
   FakeSender sender,
   FakeVerifier verifier,
   ProviderContainer container,
+  List<(String, List<int>)> shared,
 });
 
 /// The real router with every page, and fakes for the server: the app as someone coming back would meet it.
@@ -60,6 +64,9 @@ Future<AppFlow> pumpFlow(
   Stream<void>? expired,
   bool restore = false,
   Key? key,
+  FakeYouService? you,
+  bool shareWorks = true,
+  FakeCardService? card,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -67,6 +74,7 @@ Future<AppFlow> pumpFlow(
   final m = MemoryAccountMemory(remembered);
   final send = sender ?? FakeSender(next: const CodeSent());
   final verify = FakeVerifier();
+  final shared = <(String, List<int>)>[];
   if (restore) resetLaunchRestore();
   final r = GoRouter(
     initialLocation: initial,
@@ -94,6 +102,7 @@ Future<AppFlow> pumpFlow(
       GoRoute(path: Routes.opening, pageBuilder: openingPage),
       GoRoute(path: Routes.onHold, pageBuilder: onHoldPage),
       GoRoute(path: Routes.deletion, pageBuilder: deletionPage),
+      GoRoute(path: Routes.you, pageBuilder: youPage),
     ],
   );
   late ProviderContainer container;
@@ -123,17 +132,31 @@ Future<AppFlow> pumpFlow(
           codeVerifierProvider.overrideWithValue(verify),
           basicsSaverProvider.overrideWithValue(FakeSaver()),
           parentServiceProvider.overrideWithValue(FakeParentService()),
-          cardServiceProvider.overrideWithValue(FakeCardService()),
+          cardServiceProvider.overrideWithValue(card ?? FakeCardService()),
           notifyServiceProvider.overrideWithValue(FakeNotifyService()),
           herServiceProvider.overrideWithValue(herWithCycles()),
           askServiceProvider.overrideWithValue(FakeAskService()),
           todayClockProvider.overrideWithValue(() => indiaAt(20)),
+          youServiceProvider.overrideWithValue(you ?? FakeYouService()),
+          fileSharerProvider.overrideWithValue((name, bytes) async {
+            shared.add((name, bytes));
+            return shareWorks;
+          }),
         ],
       ),
     ),
   );
   await tester.pump();
-  return (router: r, store: s, account: a, memory: m, sender: send, verifier: verify, container: container);
+  return (
+    router: r,
+    store: s,
+    account: a,
+    memory: m,
+    sender: send,
+    verifier: verify,
+    container: container,
+    shared: shared,
+  );
 }
 
 /// Lets a move, a load and the next page's entrance play out.

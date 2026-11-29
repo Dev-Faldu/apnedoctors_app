@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/account/welcome_back_screen.dart';
 import 'package:apnedoctors/features/today/today.dart';
+import 'package:apnedoctors/features/you/you.dart';
 
 import '../../test/support/code_driver.dart' show codeInput;
 import '../../test/support/fonts.dart';
@@ -54,7 +55,9 @@ void main() {
     await play(3.4); // verified, then Today
     await tester.tap(find.bySemanticsLabel(TodayCopy.you));
     await play(1.2);
-    await tester.tap(find.text(TodayCopy.signOut));
+    await tester.ensureVisible(find.text(YouCopy.signOut));
+    await play(.6);
+    await tester.tap(find.text(YouCopy.signOut));
     await play(2.4); // signed out: Welcome back remembers
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

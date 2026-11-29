@@ -49,4 +49,5 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
       banner
 - [x] After the code: the account decides (setup step, Today, on hold, set to be deleted, see you at 13); Opening your
       account with Try again
-- [x] You: Sign out, Sign out and forget me (the rest of You comes next)
+- [x] You ([spec](specs/you.md)): profile card, your card, your rules, notifications, the assistant (on/off and what it
+      does), your data (who looked, download it all), sign out; Delete my account waits on "days to erase"
