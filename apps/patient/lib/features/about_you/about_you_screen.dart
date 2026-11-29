@@ -81,7 +81,8 @@ abstract final class AboutCopy {
 
   static const genderHeadline = 'which fits\nyou best?';
   static const genderWhy =
-      'Some care depends on it, like which tests a doctor suggests. Only you and your doctors see it. You can change it any time.';
+      'Some care depends on it, and it shapes a private space made for you. Only you and your doctors see it. You can '
+      'change it any time.';
 
   static const next = 'Continue';
   static const saving = 'Saving';
@@ -90,8 +91,9 @@ abstract final class AboutCopy {
 
   static const nice = 'nice to meet you, ';
   static const nextAdult = 'Next: how we look after your health data.';
+  // what waits for a parent's yes: chat with doctors, posts and medicines (CLAUDE.md; booking with them works already)
   static String nextTeen(int age) =>
-      'You’re $age, so next a parent says yes before you see doctors or order medicines.';
+      'You’re $age, so next a parent or guardian says yes before you chat with doctors, post or order medicines.';
   static const born = 'Born';
   static const age = 'Age';
   static const gender = 'Gender';

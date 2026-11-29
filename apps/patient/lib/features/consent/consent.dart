@@ -72,9 +72,9 @@ class NoticeSection {
 
 /// The privacy notice this consent is given against. A new wording is a new [version]: people agree again.
 abstract final class Notice {
-  static const version = 'privacy-v1-2026-11-28';
+  static const version = 'privacy-v2-2026-11-29';
   static const title = 'privacy notice.';
-  static const meta = 'Version 1 · 28 November 2026 · about 3 minutes to read';
+  static const meta = 'Version 2 · 29 November 2026';
 
   static const sections = [
     NoticeSection(
@@ -86,12 +86,20 @@ abstract final class Notice {
       points: [
         'Your name, number, birth month and year (or your age), and gender, to know it’s you and tell doctors your age.',
         'Visits, prescriptions and reports, to keep your care in one place.',
+        'What you keep in your own space (her space, his space or your space), like period dates or how you feel, '
+            'only if you use it.',
         'Device details, to keep your account safe.',
       ],
     ),
     NoticeSection(
       'Who sees it',
       text: 'You. Doctors and hospitals you allow, for as long as you allow. Family you add. Never advertisers.',
+    ),
+    NoticeSection(
+      'Your space',
+      text:
+          'Only you can see it. Not your family, not a guardian or parent, not a hospital, unless you send something '
+          'yourself. It is kept apart from the rest of your record, and you can delete all of it any time.',
     ),
     NoticeSection(
       'Optional, only if you turn them on',
@@ -123,7 +131,7 @@ sealed class ConsentResult {
   const ConsentResult();
 }
 
-/// Saved. [nextStep] is where onboarding goes now ('health').
+/// Saved. [nextStep] is where onboarding goes now ('space': the space welcome).
 class Agreed extends ConsentResult {
   const Agreed(this.nextStep);
   final String nextStep;

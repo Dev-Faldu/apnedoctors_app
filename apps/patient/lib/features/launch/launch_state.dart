@@ -71,7 +71,8 @@ class RememberedAccount {
   final String masked;
 }
 
-enum OnboardingStep { basics, parent, dataConsent, health, medicines, abha, apps, notifications, done }
+/// Setup, in order (the whole app, decided, 2026-11-29): medicines, ABHA and health apps are offered later, not here.
+enum OnboardingStep { basics, parent, dataConsent, space, health, notifications, done }
 
 enum ParentConsent { notNeeded, needed, pending, granted, declined, expired }
 

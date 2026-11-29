@@ -180,7 +180,7 @@ void main() {
           .expand((t) => RegExp(r'\[([^\]]+)\]').allMatches(t).map((m) => m.group(1)))
           .toSet();
       expect(blanks, {'LEGAL ENTITY NAME', 'CITY, STATE', 'DAYS', 'NAME', 'EMAIL'});
-      expect(Notice.version, startsWith('privacy-v1'));
+      expect(Notice.version, startsWith('privacy-v2'));
     });
   });
 

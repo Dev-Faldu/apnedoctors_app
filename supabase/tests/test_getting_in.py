@@ -194,7 +194,7 @@ class Consent(GettingIn):
     def test_gs5_care_consent_is_recorded_with_its_notice_version_and_moves_on(self):
         u = self.adult()
         self.as_user(u)
-        self.assertEqual(self.call("select public.record_consent('care', 'privacy-2026-11')"), {'next_step': 'health'})
+        self.assertEqual(self.call("select public.record_consent('care', 'privacy-2026-11')"), {'next_step': 'space'})
         self.call("select public.record_consent('care', 'privacy-2026-11')")  # twice: still one active consent
         rows = self.q("select purpose, notice_version, withdrawn_at from public.consents")
         self.assertEqual(rows, [('care', 'privacy-2026-11', None)])
@@ -224,7 +224,7 @@ class Consent(GettingIn):
         u = self.adult()
         self.as_user(u)
         r = self.call("select public.agree_to_care('privacy-2026-11')")
-        self.assertEqual(r, {'next_step': 'health', 'improve': False, 'research': False})
+        self.assertEqual(r, {'next_step': 'space', 'improve': False, 'research': False})
         self.assertEqual(self.q('select purpose from public.consents where withdrawn_at is null'), [('care',)])
 
     def test_gs5_each_optional_use_is_its_own_consent_and_a_switch_turned_off_withdraws_it(self):
@@ -309,7 +309,7 @@ class ParentConsent(GettingIn):
         self.assertEqual((self.profile(yes)['parent_consent'], self.profile(yes)['onboarding_step']), ('granted', 'data_consent'))
         self.assertEqual(self.profile(no)['parent_consent'], 'declined')
         self.as_user(yes)
-        self.assertEqual(self.call("select public.record_consent('care', 'privacy-2026-11')"), {'next_step': 'health'})
+        self.assertEqual(self.call("select public.record_consent('care', 'privacy-2026-11')"), {'next_step': 'space'})
 
     def test_nobody_can_answer_for_the_parent_from_the_app(self):
         u = self.teen()
@@ -356,7 +356,7 @@ class ParentAnswers(GettingIn):
         self.assertEqual(self.call('select public.my_parent_requests()'), [])
         self.assertEqual(self.error('select public.answer_parent_request(%s, false)', r['request_id'])[0], 'request_not_open')
         self.as_user(t)
-        self.assertEqual(self.call("select public.agree_to_care('privacy-v1')")['next_step'], 'health')
+        self.assertEqual(self.call("select public.agree_to_care('privacy-v1')")['next_step'], 'space')
 
     def test_gi_44_a_no_is_kept_and_the_teen_sees_it(self):
         t = self.asked()
@@ -422,13 +422,14 @@ class DailyJob(GettingIn):
 
 
 class Steps(GettingIn):
-    def test_gs6_to_gs10_go_in_order_and_finish_onboarding(self):
+    def test_setup_after_consent_is_space_then_card_then_notifications(self):
+        # the whole app, decided (2026-11-29): medicines, ABHA and health apps left setup
         u = self.adult()
         self.as_user(u)
         self.call("select public.record_consent('care', 'privacy-2026-11')")
-        self.assertEqual(self.error("select public.finish_onboarding_step('apps')"), ('step_out_of_order', 'health'))
-        for step, nxt in (('health', 'medicines'), ('medicines', 'abha'), ('abha', 'apps'), ('apps', 'notifications'),
-                          ('notifications', 'done')):
+        self.assertEqual(self.error("select public.finish_onboarding_step('notifications')"), ('step_out_of_order', 'space'))
+        self.assertEqual(self.error("select public.finish_onboarding_step('abha')"), ('step_unknown', None))
+        for step, nxt in (('space', 'health'), ('health', 'notifications'), ('notifications', 'done')):
             self.assertEqual(self.call('select public.finish_onboarding_step(%s)', step), {'next_step': nxt})
         self.assertIsNotNone(self.profile(u)['onboarded_at'])
 
@@ -612,3 +613,81 @@ class Pro(GettingIn):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Spaces(GettingIn):
+    """Every person's private space (her, his, your): only they can open, read or change it."""
+
+    def agreed(self, uid):
+        self.as_user(uid)
+        self.call("select public.agree_to_care('privacy-v2')")
+
+    def teen_with_yes(self, phone='919822222222'):
+        u = self.teen(phone)
+        self.as_owner()
+        self.q("update public.profiles set parent_consent = 'granted', onboarding_step = 'data_consent' where id = %s", u)
+        self.agreed(u)
+        return u
+
+    def test_a_space_waits_for_the_care_consent(self):
+        u = self.adult()
+        self.as_user(u)
+        self.assertEqual(self.error("select public.set_my_space('her')"), ('consent_needed', None))
+
+    def test_her_space_opens_with_where_she_is_and_setup_moves_on(self):
+        u = self.adult()
+        self.agreed(u)
+        r = self.call("select public.set_my_space('her', 'periods')")
+        self.assertEqual(r, {'next_step': 'health', 'kind': 'her', 'stage': 'periods', 'topics': []})
+        self.assertEqual(self.call('select public.my_space()'), {'kind': 'her', 'stage': 'periods', 'topics': []})
+        self.assertEqual(self.profile(u)['onboarding_step'], 'health')
+
+    def test_not_now_skips_the_space_and_keeps_nothing(self):
+        u = self.adult()
+        self.agreed(u)
+        self.assertEqual(self.call("select public.finish_onboarding_step('space')"), {'next_step': 'health'})
+        self.assertIsNone(self.call('select public.my_space()'))
+
+    def test_changing_it_later_never_moves_setup(self):
+        u = self.adult()
+        self.agreed(u)
+        self.call("select public.set_my_space('her')")
+        r = self.call("select public.set_my_space('her', 'pregnant')")
+        self.assertEqual((r['next_step'], r['stage']), ('health', 'pregnant'))
+        r = self.call("select public.set_my_space('your', null, array['periods', 'mind'])")
+        self.assertEqual((r['kind'], r['stage'], r['topics']), ('your', None, ['periods', 'mind']))
+
+    def test_teens_get_age_right_choices(self):
+        u = self.teen_with_yes()
+        self.as_user(u)
+        for stage in ('trying', 'pregnant', 'after_birth', 'changing'):
+            self.assertEqual(self.error('select public.set_my_space(%s, %s)', 'her', stage), ('stage_not_for_age', None))
+        self.assertEqual(self.call("select public.set_my_space('her', 'first_period_waiting')")['stage'], 'first_period_waiting')
+        a = self.adult()
+        self.agreed(a)
+        self.assertEqual(self.error("select public.set_my_space('her', 'first_period_waiting')"), ('stage_not_for_age', None))
+
+    def test_a_teen_without_a_parents_yes_cannot_open_one(self):
+        u = self.teen()
+        self.as_user(u)
+        self.assertEqual(self.error("select public.set_my_space('her')"), ('consent_needed', None))
+
+    def test_choices_fit_the_space(self):
+        u = self.adult()
+        self.agreed(u)
+        self.assertEqual(self.error("select public.set_my_space('hers')"), ('space_unknown', None))
+        self.assertEqual(self.error("select public.set_my_space('his', 'periods')"), ('stage_needs_her', None))
+        self.assertEqual(self.error("select public.set_my_space('her', null, array['mind'])"), ('topics_need_your', None))
+        self.assertIsNotNone(self.error("select public.set_my_space('your', null, array['astrology'])"))
+
+    def test_nobody_else_can_read_a_space(self):
+        u = self.adult()
+        self.agreed(u)
+        self.call("select public.set_my_space('her', 'periods')")
+        other = self.adult()
+        self.as_user(other)
+        self.assertIsNone(self.call('select public.my_space()'))
+        self.assertIsNotNone(self.error('select * from public.spaces'))
+        self.as_anon()
+        self.assertIsNotNone(self.error('select * from public.spaces'))
+        self.assertIsNotNone(self.error('select public.my_space()'))

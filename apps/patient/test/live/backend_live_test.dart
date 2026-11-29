@@ -100,7 +100,7 @@ void main() {
     // GS5: I agree, with one optional use on; each is its own consent with the notice version
     final consent = SupabaseConsentSaver(client);
     final agreed = await consent.agree(noticeVersion: Notice.version, improve: true, research: false);
-    expect(agreed, isA<Agreed>().having((a) => a.nextStep, 'next', 'health'));
+    expect(agreed, isA<Agreed>().having((a) => a.nextStep, 'next', 'space'));
     final rows = await client.from('consents').select('purpose, notice_version').isFilter('withdrawn_at', null);
     expect({for (final r in rows) r['purpose']}, {'care', 'improve'});
     expect({for (final r in rows) r['notice_version']}, {Notice.version});

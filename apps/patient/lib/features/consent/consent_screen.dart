@@ -89,7 +89,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> with TickerProvid
   bool _agreed = false;
   bool _slow = false;
   String? _note;
-  String _next = 'health';
+  String _next = 'space';
   DateTime? _sealedAt;
   bool _sheetOpen = false;
   bool _cheer = true; // arriving happy from About you
