@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/core/backend/online.dart';
+import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/get_started_screen.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
@@ -16,11 +17,15 @@ class FakeSender implements PhoneCodeSender {
   FakeSender({this.next});
   SendResult? next;
   final calls = <PhoneOk>[];
+
+  /// Whether each send was allowed to create an account (Get started) or not (Sign in).
+  final creates = <bool>[];
   Completer<SendResult>? pending;
 
   @override
-  Future<SendResult> send(PhoneOk phone) {
+  Future<SendResult> send(PhoneOk phone, {bool create = true}) {
     calls.add(phone);
+    creates.add(create);
     final n = next;
     if (n != null) return Future.value(n);
     pending = Completer<SendResult>();
@@ -42,15 +47,24 @@ Future<void> pumpGetStarted(
   bool entrance = false,
   Key? key,
   VoidCallback? onBack,
-  VoidCallback? onSignIn,
+  ValueChanged<String>? onOtherDoor,
   ValueChanged<PhoneOk>? onCodeSent,
+  Door door = Door.getStarted,
+  Future<String?> Function(CodeArrival arrival)? openCode,
 }) async {
   setPhone(tester, size);
   await tester.pumpWidget(
     RepaintBoundary(
       key: key,
       child: phone(
-        GetStartedScreen(entrance: entrance, onBack: onBack, onSignIn: onSignIn, onCodeSent: onCodeSent),
+        GetStartedScreen(
+          entrance: entrance,
+          door: door,
+          onBack: onBack,
+          onOtherDoor: onOtherDoor,
+          onCodeSent: onCodeSent,
+          openCode: openCode,
+        ),
         overrides: [
           onlineProvider.overrideWith((ref) => Stream.value(online)),
           phoneCodeSenderProvider.overrideWithValue(sender ?? FakeSender()),

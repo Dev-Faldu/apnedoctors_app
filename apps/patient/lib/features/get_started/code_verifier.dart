@@ -6,7 +6,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
 import '../../shared/indian_phone.dart';
+import 'door.dart';
 import 'phone_code_sender.dart';
+
+export 'door.dart';
 
 /// What happened when we checked a code.
 sealed class VerifyResult {
@@ -103,7 +106,17 @@ abstract final class CodeRules {
 /// Everything the code screen needs from the phone screen: the number, when the code went, how many have gone, and
 /// (for the move between the two) where the number stood and the shared clock of the toran and the a.
 class CodeArrival {
-  const CodeArrival({required this.phone, required this.sentAt, this.sends = 1, this.numberFrom, this.clockFrom = 0});
+  const CodeArrival({
+    required this.phone,
+    required this.sentAt,
+    this.sends = 1,
+    this.numberFrom,
+    this.clockFrom = 0,
+    this.door = Door.getStarted,
+  });
+
+  /// Which door asked for the code: its words, and whether a new code may create an account.
+  final Door door;
 
   final PhoneOk phone;
   final DateTime sentAt;

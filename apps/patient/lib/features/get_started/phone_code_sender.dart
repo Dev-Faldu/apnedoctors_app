@@ -33,7 +33,8 @@ class SendFailed extends SendResult {
 
 /// Texts a one-time code to a phone number. GS1 asks for one; tests swap in their own.
 abstract class PhoneCodeSender {
-  Future<SendResult> send(PhoneOk phone);
+  /// [create] false (Sign in) never makes an account, and never says whether one exists (GI-34).
+  Future<SendResult> send(PhoneOk phone, {bool create = true});
 }
 
 /// Copy for the send failures (sentence case, says what to do next).
@@ -51,8 +52,8 @@ abstract final class SendCopy {
   }
 }
 
-/// Sends through Supabase phone sign-in (`signInWithOtp`, SMS). Creates the account on first use (Get started);
-/// a number that already has one simply gets a code, and GS2 signs them in (GI-33).
+/// Sends through Supabase phone sign-in (`signInWithOtp`, SMS). From Get started it creates the account on first use;
+/// a number that already has one simply gets a code, and GS2 signs them in (GI-33). From Sign in it never creates one.
 class SupabasePhoneCodeSender implements PhoneCodeSender {
   SupabasePhoneCodeSender(this.client, {this.timeout = const Duration(seconds: 30)});
   final SupabaseClient client;
@@ -61,12 +62,12 @@ class SupabasePhoneCodeSender implements PhoneCodeSender {
   final Duration timeout;
 
   @override
-  Future<SendResult> send(PhoneOk phone) async {
+  Future<SendResult> send(PhoneOk phone, {bool create = true}) async {
     try {
-      await client.auth.signInWithOtp(phone: phone.e164, shouldCreateUser: true).timeout(timeout);
+      await client.auth.signInWithOtp(phone: phone.e164, shouldCreateUser: create).timeout(timeout);
       return const CodeSent();
     } on AuthException catch (e) {
-      return sendResultFor(e);
+      return sendResultFor(e, create: create);
     } on TimeoutException {
       return const SendFailed(SendCopy.unreachable);
     } catch (_) {
@@ -76,9 +77,16 @@ class SupabasePhoneCodeSender implements PhoneCodeSender {
 }
 
 /// Supabase's answer, in the person's words. Pure, so every case is tested.
-SendResult sendResultFor(AuthException e) {
+///
+/// Signing in ([create] false) with a number that has no account, Supabase answers `422 otp_disabled` ("Signups not
+/// allowed for otp", checked live 2026-11-29). That must look exactly like a sent code, or the app would tell anyone
+/// which numbers are registered (GI-34, GI-113). No SMS goes out, and every code for that number "didn't match".
+SendResult sendResultFor(AuthException e, {bool create = true}) {
   if (e is AuthRetryableFetchException || e.statusCode == null) return const SendFailed(SendCopy.unreachable);
   final code = e.code ?? '';
+  if (!create && (code == 'otp_disabled' || e.message.toLowerCase().contains('signups not allowed'))) {
+    return const CodeSent();
+  }
   final message = e.message.toLowerCase();
   if (e.statusCode == '429' || code.startsWith('over_')) {
     // "For security purposes, you can only request this after 37 seconds."

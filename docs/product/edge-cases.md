@@ -5,10 +5,12 @@ and tested. `[x]` handled and tested · `[~]` partly · `[ ]` open.
 
 ## 1. Launch and device (EC-LAUNCH)
 - [x] 01 **First open ever** → full opening into Welcome. (`test/features/launch_test.dart`)
-- [ ] 02 **Opened before, signed in** → straight to Today (needs sign-in).
+- [x] 02 **Opened before, signed in** → straight to Today from what the phone saved; the account is asked afterwards
+  (GI-04, `test/features/returning_test.dart`).
 - [x] 04 **App killed mid-opening** → marked as opened when the opening starts; the next launch shows
   Welcome, never the full opening again. (`launch_test.dart`)
-- [ ] 05 **Storage cleared, session still in secure storage** → signed-in path (needs sign-in).
+- [x] 05 **Storage cleared, session still in secure storage** → Opening your account asks the account, then lands
+  where it says (GI-114, GI-115, `returning_test.dart`).
 - [x] 07 **Reduced motion on** → no opening; Welcome's settled frame, nothing loops. (`launch_test.dart`)
 - [x] 08 **Custom font fails** → fonts are bundled, nothing is fetched at runtime; the system font is the fallback.
 - [ ] 09 **Low-end Android (2 GB RAM)** → opening stays smooth; profile on a real device.
@@ -35,7 +37,8 @@ and tested. `[x]` handled and tested · `[~]` partly · `[ ]` open.
 - [x] 02 **Live data changes mid-animation** → the chip never appears or vanishes during the hand-off; after Welcome
   settles it slides in or out. (`opening_screen_test.dart`)
 - [x] 03 **Shipped migration edited** → `supabase/deploy.py` refuses to run; add a new migration instead.
-- [ ] 04 **Supabase outage during sign-in** → (with sign-in).
+- [x] 04 **Supabase outage during sign-in** → after the code, "We couldn't open your account just now." with Try
+  again; never sent to About you by guess (GI-114, `returning_test.dart`).
 
 ## 4. Security (EC-SEC)
 - [x] 01 **Every table has row-level security**, checked in tests and on the live project.
@@ -52,5 +55,8 @@ and tested. `[x]` handled and tested · `[~]` partly · `[ ]` open.
 - [x] 01 **No made-up numbers** → the "doctors online" chip shows only a real, live count of verified doctors
   above zero, from the backend. (`opening_screen_test.dart`, `doctors_online_test.dart`, `test_database.py`)
 
-## 6. Her space (HS)
+## 6. Getting in (GI)
+Getting in's cases live with its spec: [`specs/getting-in.md`](specs/getting-in.md) (GI-01–GI-120).
+
+## 7. Her space (HS)
 Her space's cases live with its spec: [`specs/her-space.md`](specs/her-space.md) (HS-01–HS-41).

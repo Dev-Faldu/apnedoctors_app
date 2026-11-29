@@ -1,0 +1,148 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:apnedoctors/app/app.dart';
+import 'package:apnedoctors/core/backend/backend.dart';
+import 'package:apnedoctors/core/backend/online.dart';
+import 'package:apnedoctors/features/about_you/basics.dart';
+import 'package:apnedoctors/features/account/account.dart';
+import 'package:apnedoctors/features/card/card.dart';
+import 'package:apnedoctors/features/get_started/code_verifier.dart';
+import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
+import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
+import 'package:apnedoctors/features/launch/launch_gate.dart';
+import 'package:apnedoctors/features/launch/launch_store.dart';
+import 'package:apnedoctors/features/notify/notify.dart';
+import 'package:apnedoctors/features/parent/parent.dart';
+import 'package:apnedoctors/features/today/today.dart';
+import 'package:apnedoctors/features/welcome/doctors_online.dart';
+
+import 'about_driver.dart' show FakeSaver;
+import 'account_driver.dart';
+import 'card_driver.dart' show FakeCardService;
+import 'code_driver.dart';
+import 'get_started_driver.dart';
+import 'harness.dart';
+import 'her_driver.dart';
+import 'notify_driver.dart';
+import 'parent_driver.dart';
+import 'today_driver.dart';
+
+export 'account_driver.dart';
+
+/// Everything a returning-path test needs to look at afterwards.
+typedef AppFlow = ({
+  GoRouter router,
+  MemoryLaunchStore store,
+  FakeAccountService account,
+  MemoryAccountMemory memory,
+  FakeSender sender,
+  FakeVerifier verifier,
+  ProviderContainer container,
+});
+
+/// The real router with every page, and fakes for the server: the app as someone coming back would meet it.
+Future<AppFlow> pumpFlow(
+  WidgetTester tester, {
+  String initial = '/',
+  Object? extra,
+  MemoryLaunchStore? store,
+  FakeAccountService? account,
+  Remembered? remembered,
+  bool signedIn = false,
+  bool online = true,
+  FakeSender? sender,
+  Size size = const Size(390, 844),
+  bool reduced = true,
+  double textScale = 1,
+  Stream<void>? expired,
+  bool restore = false,
+  Key? key,
+}) async {
+  setPhone(tester, size);
+  final s = store ?? (MemoryLaunchStore()..openedBefore = true);
+  final a = account ?? FakeAccountService();
+  final m = MemoryAccountMemory(remembered);
+  final send = sender ?? FakeSender(next: const CodeSent());
+  final verify = FakeVerifier();
+  if (restore) resetLaunchRestore();
+  final r = GoRouter(
+    initialLocation: initial,
+    initialExtra: extra,
+    redirect: restore ? restoreOnLaunch : null,
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) =>
+            LaunchGate(arrival: state.extra is WelcomeArrival ? state.extra! as WelcomeArrival : null),
+      ),
+      GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
+      GoRoute(path: Routes.signIn, pageBuilder: signInPage),
+      GoRoute(path: Routes.code, pageBuilder: codePage),
+      GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
+      GoRoute(path: Routes.consent, pageBuilder: consentPage),
+      GoRoute(path: Routes.parent, pageBuilder: parentPage),
+      GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
+      GoRoute(path: Routes.space, pageBuilder: spacePage),
+      GoRoute(path: Routes.card, pageBuilder: cardPage),
+      GoRoute(path: Routes.notify, pageBuilder: notifyPage),
+      GoRoute(path: Routes.today, pageBuilder: todayPage),
+      GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
+      GoRoute(path: Routes.her, pageBuilder: herPage),
+      GoRoute(path: Routes.opening, pageBuilder: openingPage),
+      GoRoute(path: Routes.onHold, pageBuilder: onHoldPage),
+      GoRoute(path: Routes.deletion, pageBuilder: deletionPage),
+    ],
+  );
+  late ProviderContainer container;
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: key,
+      child: phone(
+        Builder(
+          builder: (context) {
+            container = ProviderScope.containerOf(context, listen: false);
+            return ApneDoctorsApp(routerConfig: r);
+          },
+        ),
+        reducedMotion: reduced,
+        textScale: textScale,
+        overrides: [
+          launchStoreProvider.overrideWithValue(s),
+          launchKindProvider.overrideWithValue(LaunchKind.returning),
+          doctorsOnlineProvider.overrideWith((ref) => Stream.value(null)),
+          accountServiceProvider.overrideWithValue(a),
+          accountMemoryProvider.overrideWithValue(m),
+          rememberedAtLaunchProvider.overrideWithValue(remembered),
+          signedInProvider.overrideWithValue(signedIn),
+          authExpiredProvider.overrideWithValue(expired ?? const Stream<void>.empty()),
+          onlineProvider.overrideWith((ref) => Stream.value(online)),
+          phoneCodeSenderProvider.overrideWithValue(send),
+          codeVerifierProvider.overrideWithValue(verify),
+          basicsSaverProvider.overrideWithValue(FakeSaver()),
+          parentServiceProvider.overrideWithValue(FakeParentService()),
+          cardServiceProvider.overrideWithValue(FakeCardService()),
+          notifyServiceProvider.overrideWithValue(FakeNotifyService()),
+          herServiceProvider.overrideWithValue(herWithCycles()),
+          askServiceProvider.overrideWithValue(FakeAskService()),
+          todayClockProvider.overrideWithValue(() => indiaAt(20)),
+        ],
+      ),
+    ),
+  );
+  await tester.pump();
+  return (router: r, store: s, account: a, memory: m, sender: send, verifier: verify, container: container);
+}
+
+/// Lets a move, a load and the next page's entrance play out.
+Future<void> play(WidgetTester tester, [int steps = 4]) async {
+  for (var i = 0; i < steps; i++) {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+  }
+}
+
+/// The page on top (a pushed page counts).
+String where(AppFlow f) => f.router.state.matchedLocation;

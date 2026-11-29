@@ -60,6 +60,19 @@ abstract final class CodeCopy {
   static const google = 'Use Google instead';
   static const googleSub = 'No code needed';
   static const googleNote = 'Google sign-in isn’t working right now. Use your phone number instead.';
+
+  // SI2 · G4: signing in, the code screen never says whether the number has an account (GI-34)
+  static const signInHeadline = 'welcome\nback.';
+  static const signInHeadlineCompact = 'welcome back.';
+  static const signInSentTo = 'We’ve sent a code if this number has an account.';
+  static const signInSentToShort = 'If it has an account, sent to';
+  static const newHere = 'New here? ';
+  static const createAccount = 'Create an account';
+
+  static String headlineFor(Door d) => d == Door.signIn ? signInHeadline : headline;
+  static String compactFor(Door d) => d == Door.signIn ? signInHeadlineCompact : headlineCompact;
+  static String sentToFor(Door d) => d == Door.signIn ? signInSentTo : sentTo;
+  static String sentToShortFor(Door d) => d == Door.signIn ? signInSentToShort : sentToShort;
 }
 
 /// GS2 · G4 Code: "check your messages."
@@ -76,7 +89,14 @@ abstract final class CodeCopy {
 /// - Verified: the tiles turn green one by one, the a is happy and marigold petals go up.
 /// - The code waits 10 minutes even if the app is closed (GI-29). Back and Change keep the number (GI-30, GI-31).
 class CodeScreen extends ConsumerStatefulWidget {
-  const CodeScreen({super.key, required this.arrival, this.onBack, this.onChange, this.onVerified});
+  const CodeScreen({
+    super.key,
+    required this.arrival,
+    this.onBack,
+    this.onChange,
+    this.onVerified,
+    this.onCreateAccount,
+  });
 
   final CodeArrival arrival;
 
@@ -89,6 +109,9 @@ class CodeScreen extends ConsumerStatefulWidget {
   /// Signed in: called once the celebration has played, with this screen's clock, so About you carries the a and the
   /// toran on without a jump.
   final ValueChanged<double>? onVerified;
+
+  /// Signing in: "New here? Create an account" takes the number to Get started (GI-34, GI-113).
+  final VoidCallback? onCreateAccount;
 
   @override
   ConsumerState<CodeScreen> createState() => _CodeScreenState();
@@ -285,7 +308,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
   Future<void> _resend() async {
     if (!_canResend && !(_look == CodeLook.locked && !_waiting && !_resending)) return;
     setState(() => _resending = true);
-    final result = await ref.read(phoneCodeSenderProvider).send(_phone);
+    final result = await ref.read(phoneCodeSenderProvider).send(_phone, create: widget.arrival.door.creates);
     if (!mounted) return;
     setState(() {
       _resending = false;
@@ -300,7 +323,9 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
           _noteKind = _Note.help;
           _waitUntil = null;
           _code.clear();
-          _remember(PendingCode(e164: _phone.e164, sentAt: _sentAt, sends: _sends));
+          _remember(
+            PendingCode(e164: _phone.e164, sentAt: _sentAt, sends: _sends, signIn: widget.arrival.door == Door.signIn),
+          );
         case SendWait(:final wait):
           _waitUntil = wait == null ? null : clock.now().add(wait);
           _note = wait == null ? SendCopy.tooManyLater : null;
@@ -401,11 +426,15 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
     // the headline grows with the text size only until its longest word fills the line, so no word ever breaks
     final h1Grow = HeadlineFit.grow(h1, 'messages.', heroWidth);
     final h1CompactGrow = HeadlineFit.grow(
-      HeadlineFit.fitted(KpType.h1(compact: true), CodeCopy.headlineCompact, width - 48),
+      HeadlineFit.fitted(KpType.h1(compact: true), CodeCopy.compactFor(widget.arrival.door), width - 48),
       'messages.',
       width - 2 * AdSpace.side,
     );
-    final h1Compact = HeadlineFit.fitted(KpType.h1(compact: true), CodeCopy.headlineCompact, width - 2 * AdSpace.side);
+    final h1Compact = HeadlineFit.fitted(
+      KpType.h1(compact: true),
+      CodeCopy.compactFor(widget.arrival.door),
+      width - 2 * AdSpace.side,
+    );
 
     final pill = _NumberPill(
       phone: _phone,
@@ -454,7 +483,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
                         header: true,
                         child: MediaQuery.withClampedTextScaling(
                           maxScaleFactor: h1CompactGrow,
-                          child: CssParagraph(CodeCopy.headlineCompact, style: h1Compact),
+                          child: CssParagraph(CodeCopy.compactFor(widget.arrival.door), style: h1Compact),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -463,7 +492,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
                         spacing: 10,
                         runSpacing: 8,
                         children: [
-                          Text(CodeCopy.sentToShort, style: AdType.lede(compact: true)),
+                          Text(CodeCopy.sentToShortFor(widget.arrival.door), style: AdType.lede(compact: true)),
                           pill,
                         ],
                       ),
@@ -485,7 +514,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
                                 header: true,
                                 child: MediaQuery.withClampedTextScaling(
                                   maxScaleFactor: h1Grow,
-                                  child: CssParagraph(CodeCopy.headline, style: h1),
+                                  child: CssParagraph(CodeCopy.headlineFor(widget.arrival.door), style: h1),
                                 ),
                               ),
                             ),
@@ -501,7 +530,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(CodeCopy.sentTo, style: AdType.lede()),
+                            Text(CodeCopy.sentToFor(widget.arrival.door), style: AdType.lede()),
                             const SizedBox(height: 10),
                             pill,
                           ],
@@ -574,6 +603,8 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
                   ),
           ),
         ),
+        if (widget.arrival.door == Door.signIn && _look != CodeLook.verified)
+          _CreateAccountLink(onTap: widget.onCreateAccount),
       ],
     );
 
@@ -1143,4 +1174,38 @@ class _PetalLayer extends StatelessWidget {
       },
     );
   }
+}
+
+/// "New here? Create an account", under Sign in's code: the same words whether or not the number has an account (GI-34).
+class _CreateAccountLink extends StatelessWidget {
+  const _CreateAccountLink({this.onTap});
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Semantics(
+      link: true,
+      label: '${CodeCopy.newHere}${CodeCopy.createAccount}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: CodeCopy.newHere, style: KpType.signIn),
+                  TextSpan(text: CodeCopy.createAccount, style: KpType.signInStrong),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

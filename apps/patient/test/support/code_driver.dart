@@ -50,6 +50,8 @@ Future<MemoryLaunchStore> pumpCodeScreen(
   Key? key,
   VoidCallback? onBack,
   VoidCallback? onChange,
+  VoidCallback? onCreateAccount,
+  Door door = Door.getStarted,
 }) async {
   setPhone(tester, size);
   final store = MemoryLaunchStore();
@@ -58,9 +60,10 @@ Future<MemoryLaunchStore> pumpCodeScreen(
       key: key,
       child: phone(
         CodeScreen(
-          arrival: CodeArrival(phone: testPhone, sentAt: sentAt ?? clock.now(), sends: sends),
+          arrival: CodeArrival(phone: testPhone, sentAt: sentAt ?? clock.now(), sends: sends, door: door),
           onBack: onBack,
           onChange: onChange,
+          onCreateAccount: onCreateAccount,
         ),
         overrides: [
           codeVerifierProvider.overrideWithValue(verifier ?? FakeVerifier()),

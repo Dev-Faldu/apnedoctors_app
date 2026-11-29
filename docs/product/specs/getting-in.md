@@ -421,34 +421,102 @@ Designed from scratch under the design bar (memory: "The design bar for the whol
 
 ---
 
-## 4. I already have an account (returning patient)
+## 4. I already have an account (returning patient) (built 2026-11-29)
+
+Facts this section is built on, checked against the live project on 2026-11-29 (not assumed):
+- Asking for a code with account creation off (`shouldCreateUser: false`) for a number with no account answers
+  `422 otp_disabled` ("Signups not allowed for otp"); no SMS is sent and no account is made.
+- Checking any code for such a number answers `403 otp_expired` ("Token has expired or is invalid"), exactly what a
+  wrong code for a real account answers. So the code screen behaves the same either way.
+- After signing in, the app can read: `public.my_launch_state()` (first name, setup step, age band, parent consent,
+  account status, deletion date, hold reason, under-13 block), its own row of `public.profiles` (gender),
+  `public.my_space()` and `public.my_emergency_card()`. No new migration is needed.
 
 ### SI1 · G6 Sign in
-- **"good to see you again."**
-- Same phone field and Google button as GS1, but different words and a different "a" mood (*happy* to see you).
-- Phone OTP is requested with `shouldCreateUser: false`, so this door never creates an account.
-- Footer: "New here? Get started".
+- From Welcome's **I already have an account** (the same walk through the doorway as Get started) or from
+  Get started's "Already have an account? Sign in" (the number typed so far comes along).
+- **"good to see you again."** Same painted number field, Send code and Google button as GS1; the a is *happy*.
+- The code is asked for with account creation off, so this door never creates an account. `otp_disabled` is treated
+  exactly like "sent" (GI-34, GI-113).
+- Footer: "New here? Get started" (the number comes along, GI-117).
 
-### SI2 · G4 Code
-- Same component as GS2, with its own copy: "welcome back. enter the code we sent."
-- It never says whether the number has an account (GI-34): the line reads "We've sent a code if this number has an
-  account." with **Create an account** beside it.
+### SI2 · G4 Code (sign-in words)
+- The same screen as GS2: six tiles, our cap of 3 tries, resend waits, Didn't get it?.
+- **"welcome back."**; under the number: "We’ve sent a code if this number has an account." and
+  **New here? Create an account** (Get started with the number filled in). Resends also never create an account.
 
-After sign-in, the router decides: Today, or resume onboarding, teen wait, pro status, and so on.
+### After the code (both doors): the account decides where you land
+Signed in, the app asks the server (one try, 8 s, then a retry button; never a guess):
+1. Under-13 block on the account → See you at 13 and sign out (GI-16).
+2. On hold → **Account on hold** (GI-14). Deletion scheduled → **Set to be deleted** (GI-13).
+3. Setup not finished → its first missing step: About you, a parent's yes, your rules, your space, your card,
+   notifications (GI-05, GI-06, GI-07).
+4. Setup done → Today. From Get started, Today first says **"you already had an account, so we signed you in."**
+   (GI-33); from Sign in, simply Today.
+- What this phone remembers is refreshed from the account: name, space, age band, setup step and the emergency card
+  (a new phone gets everything back, GI-115). The number is remembered for Welcome back (GI-118).
 
----
-
-## 5. Welcome back (signed out, opened before)
+## 5. Welcome back (signed out, opened before) (built 2026-11-29)
 
 ### WB1 · G5 Welcome back
-- **"welcome back, Priya."** The "a" wakes up: eyes open slowly, then it smiles.
-- Primary button, by last method:
-  - phone → **Continue as +91 98•••••210** (sends the code straight away);
-  - Google → **Continue with Google** showing `p•••@gmail.com`.
-- Secondary: **Use another account** goes to SI1.
-- Small: **Not you? Remove** clears the remembered account and shows Welcome.
+- Shown at launch when this phone remembers an account and nobody is signed in (GI-02). Nothing remembered: Welcome
+  with its own entrance (GI-03).
+- **"welcome back,\npriya."** The a wakes in the doorway: eyes open slowly, then a smile.
+- **Your pass:** a die-cut paper pass with your initial in vermilion, your name and your masked number
+  (`+91 98•••••210`), torn along a dotted line. The full number stays in the phone's secure storage.
+- **Continue as +91 98•••••210** sends the code at once (account creation off) and opens SI2; one tap sends once
+  (GI-24); offline says "You’re offline. Connect and try again." (GI-12).
+- **Use another account** → SI1. **Not you? Remove** forgets the account on this phone → Welcome (GI-52).
 - Footer: "New here? Get started".
-- If the user was signed out by the system (GI-10), show the safety banner.
+- Signed out by the system (the session expired or was revoked): a calm ink banner, "You were signed out to keep your
+  account safe. Sign in again." (GI-10).
+
+### Signing out (You)
+- The You sheet (your photo on Today) shows your name and masked number, **Sign out** and **Sign out and forget me**,
+  and says honestly what You will hold later.
+- Signing out clears the session and everything personal this phone kept: setup answers, the emergency card's copy,
+  any code waiting (GI-50, GI-116). The account itself, its card and her space stay safe in the account.
+- **Sign out** keeps the number for Welcome back; **Sign out and forget me** forgets it too (GI-50, GI-52).
+- Offline: the phone's session is deleted at once; the server is told if it can be reached (GI-51). A session that
+  couldn't be revoked can't be used from this phone, because its keys are gone.
+
+### Launch checks (signed in)
+- Launch never waits on the network: Today (or the step) opens from what the phone saved (GI-04, GI-11).
+- Then, quietly, the account is asked once. If it says on hold, set to be deleted, or a different setup step (finished
+  on another phone), the app goes there. A session the server no longer accepts → Welcome back with the banner (GI-10).
+- Can't reach it: Today shows "Can’t reach ApneDoctors right now. Showing what’s saved on this phone." (GI-11).
+
+### Edge cases (this section)
+| ID | Case | What happens |
+|---|---|---|
+| GI-02 | Signed out, an account remembered | Welcome back, {name}, with the pass |
+| GI-03 | Signed out, nothing remembered | Welcome |
+| GI-04 | Signed in, setup done | Today at once, from the phone; no network wait |
+| GI-05 | Signed in on a new phone, setup unfinished | its first missing step, from the account |
+| GI-10 | The session expired or was revoked | Welcome back with "You were signed out to keep your account safe." |
+| GI-11 | Signed in, offline | Today from the phone, with the offline line; never signed out |
+| GI-12 | Signed out, offline, Continue | "You’re offline. Connect and try again." |
+| GI-13 | Account set to be deleted | the date; Keep my account (`keep_my_account`) or Continue deletion (signs out) |
+| GI-14 | Account on hold | the reason in the server's words; how to ask (the grievance officer, a legal blank until filled); Sign out |
+| GI-16 | The account has an under-13 block | See you at 13, signed out |
+| GI-24 | Continue tapped twice | one code sent |
+| GI-33 | Get started with a number that has an account, setup done | signed in, "you already had an account", Today; nothing redone |
+| GI-34 | Sign in with any number | the same words whether or not it has an account; Create an account offered |
+| GI-50 | Sign out | session and this phone's personal copies cleared; the number kept for Welcome back |
+| GI-51 | Sign out offline | cleared on the phone at once; the server told when reachable |
+| GI-52 | Not you? / Sign out and forget me | the remembered account is gone; Welcome |
+| GI-53 | Signed in on a new phone | the old phone stays signed in (nothing signs other phones out) |
+| GI-113 | Sign in with a number that has no account | no account made, no SMS; every code "didn't match"; Create an account there |
+| GI-114 | After the code the account can't be reached | "We couldn’t open your account just now." with Try again; never sent to About you by guess |
+| GI-115 | A new phone | name, space, age band, setup step and the emergency card come back from the account |
+| GI-116 | Sign out on a shared phone | nothing personal stays: card copy, answers, drafts, waiting code |
+| GI-117 | Switching between Get started and Sign in | the number typed so far comes along |
+| GI-118 | The remembered number | kept in secure storage (Keychain / Keystore); only the masked form is ever shown |
+| GI-119 | 360×640 and 390×844, text 100% and 200% | nothing overflows on Sign in, its code, Welcome back, You, on hold, set to be deleted |
+| GI-120 | Reduced motion | no wake, no flights; everything simply there |
+
+Not yet (each needs something first): Google (the founder's keys, GI-35–37), push tokens on sign-out (no push yet,
+GI-52's push half), Update needed (no store listing yet, GI-15), links (none exist yet, GI-17, GI-18).
 
 ---
 

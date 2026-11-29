@@ -10,7 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
+import '../../shared/widgets/primary_button.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
+import '../account/account.dart' show accountReachProvider, rememberedProvider;
 import '../card/card.dart';
 import '../card/card_art.dart';
 import '../get_started/get_started_a.dart';
@@ -37,9 +39,11 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.firstName = '',
     this.teen = false,
     this.doors = false,
+    this.alreadyHad = false,
     this.onOpenHer,
     this.onOpenCard,
     this.onMakeCard,
+    this.onSignOut,
   });
 
   final SpaceKind kind;
@@ -48,15 +52,21 @@ class TodayScreen extends ConsumerStatefulWidget {
 
   /// Arriving from setup: the rangoli of light, then Today.
   final bool doors;
+
+  /// Just signed in from Get started with a number that already had an account (GI-33): Today says so, once.
+  final bool alreadyHad;
   final VoidCallback? onOpenHer;
   final VoidCallback? onOpenCard;
   final VoidCallback? onMakeCard;
+
+  /// Sign out on this phone; true also forgets the account here (GI-50, GI-52).
+  final ValueChanged<bool>? onSignOut;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
 }
 
-enum _Sheet { none, ask, soon, sos }
+enum _Sheet { none, ask, soon, sos, you }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderStateMixin {
   final _clock = ValueNotifier<double>(0);
@@ -220,12 +230,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
         ),
         const SizedBox(width: 12),
         Semantics(
+          container: true,
           button: true,
           label: TodayCopy.you,
           excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _show(_Sheet.soon, tab: 'You'),
+            onTap: () => _show(_Sheet.you),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: AdColors.vermilion,
@@ -355,6 +366,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
               sliver: SliverList.list(
                 children: [
                   rise(top, 0),
+                  _Notes(dark: dark, alreadyHad: widget.alreadyHad, offline: ref.watch(accountReachProvider) == false),
                   SizedBox(height: short ? 26 : 44),
                   rise(greeting, .08),
                   SizedBox(height: short ? 22 : 30),
@@ -423,6 +435,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
                       : () {
                           _hide();
                           widget.onOpenCard?.call();
+                        },
+                  onClose: _hide,
+                ),
+                _Sheet.you => _YouSheet(
+                  firstName: widget.firstName,
+                  masked: ref.read(rememberedProvider)?.masked,
+                  bottomPad: math.max(20, mq.padding.bottom),
+                  onSignOut: widget.onSignOut == null
+                      ? null
+                      : (forget) {
+                          HapticFeedback.mediumImpact();
+                          widget.onSignOut!(forget);
                         },
                   onClose: _hide,
                 ),
@@ -1327,4 +1351,232 @@ class _SoonSheet extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Lines under the date on Today: "You already had an account, so we signed you in." for a few seconds after
+/// signing in that way (GI-33), and, while the account can't be reached, that Today shows what this phone saved
+/// (GI-11). Glass pills on the aura; screen readers hear each once.
+class _Notes extends StatefulWidget {
+  const _Notes({required this.dark, required this.alreadyHad, required this.offline});
+  final bool dark;
+  final bool alreadyHad;
+  final bool offline;
+
+  @override
+  State<_Notes> createState() => _NotesState();
+}
+
+class _NotesState extends State<_Notes> {
+  late bool _hello = widget.alreadyHad;
+  Timer? _bye;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_hello) {
+      _bye = Timer(const Duration(milliseconds: 5200), () {
+        if (mounted) setState(() => _hello = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _bye?.cancel();
+    super.dispose();
+  }
+
+  Widget _pill(String text, Widget mark) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+        decoration: BoxDecoration(
+          color: widget.dark ? AdColors.white.withValues(alpha: .14) : AdColors.white.withValues(alpha: .72),
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          border: Border.all(color: AdColors.white.withValues(alpha: widget.dark ? .22 : .9)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(padding: const EdgeInsets.only(top: 2), child: mark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(text, style: KpType.help.copyWith(color: widget.dark ? AdColors.white : AdColors.ink)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final colour = widget.dark ? AdColors.zari : AdColors.vermilion;
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_hello)
+          _pill(
+            TodayCopy.alreadyHad,
+            SizedBox.square(dimension: 18, child: CustomPaint(painter: _TickPainter(colour))),
+          ),
+        if (widget.offline)
+          _pill(TodayCopy.offline, SizedBox.square(dimension: 18, child: CustomPaint(painter: _CloudPainter(colour)))),
+      ],
+    );
+    // reduced motion: the lines are simply there or not (an AnimatedSize of zero length can't settle mid-layout)
+    if (reduced) return column;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: column,
+    );
+  }
+}
+
+/// A drawn tick.
+class _TickPainter extends CustomPainter {
+  const _TickPainter(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width * .18, size.height * .52)
+        ..lineTo(size.width * .42, size.height * .76)
+        ..lineTo(size.width * .84, size.height * .28),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = colour,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) => old.colour != colour;
+}
+
+/// A drawn cloud with a slash: no connection.
+class _CloudPainter extends CustomPainter {
+  const _CloudPainter(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = colour;
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(w * .26, h * .74)
+          ..quadraticBezierTo(w * .02, h * .72, w * .1, h * .5)
+          ..quadraticBezierTo(w * .16, h * .32, w * .36, h * .36)
+          ..quadraticBezierTo(w * .46, h * .12, w * .66, h * .24)
+          ..quadraticBezierTo(w * .8, h * .3, w * .8, h * .44)
+          ..quadraticBezierTo(w * .98, h * .5, w * .9, h * .68)
+          ..quadraticBezierTo(w * .84, h * .76, w * .74, h * .74),
+        stroke,
+      )
+      ..drawLine(Offset(w * .2, h * .9), Offset(w * .82, h * .1), stroke);
+  }
+
+  @override
+  bool shouldRepaint(_CloudPainter old) => old.colour != colour;
+}
+
+/// You: who is signed in on this phone (the initial, the name, the masked number), what You will hold, and signing
+/// out (GI-50) or signing out and forgetting this account here (GI-52).
+class _YouSheet extends StatelessWidget {
+  const _YouSheet({
+    required this.firstName,
+    required this.masked,
+    required this.bottomPad,
+    required this.onSignOut,
+    required this.onClose,
+  });
+  final String firstName;
+  final String? masked;
+  final double bottomPad;
+  final ValueChanged<bool>? onSignOut;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = firstName.trim();
+    return Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
+      decoration: const BoxDecoration(
+        color: AdColors.paper,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(TodayCopy.youTitle, style: KpType.sheetTitle)),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AdColors.vermilion,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AdColors.white, width: 2.5),
+                  ),
+                  child: SizedBox.square(
+                    dimension: 52,
+                    child: Center(
+                      child: MediaQuery.withNoTextScaling(
+                        child: Text(
+                          (first.isEmpty ? 'a' : first[0]).toUpperCase(),
+                          style: KpType.tileTitle.copyWith(color: AdColors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (first.isNotEmpty) Text(first, style: KpType.cardTitle),
+                      if (masked != null) Text(masked!, style: KpType.rowTitle.copyWith(color: AdColors.body)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(TodayCopy.youLater, style: KpType.why),
+            const SizedBox(height: 18),
+            if (onSignOut != null) ...[
+              PrimaryButton(label: TodayCopy.signOut, tone: ButtonTone.ink, onPressed: () => onSignOut!(false)),
+              const SizedBox(height: 8),
+              Text(TodayCopy.signOutWhy, style: KpType.help, textAlign: TextAlign.center),
+              Center(
+                child: TextLinkButton(label: TodayCopy.signOutForget, onTap: () => onSignOut!(true)),
+              ),
+            ],
+            Center(
+              child: TextLinkButton(label: TodayCopy.close, onTap: onClose),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

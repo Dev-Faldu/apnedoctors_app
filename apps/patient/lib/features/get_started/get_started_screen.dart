@@ -42,6 +42,17 @@ abstract final class GsCopy {
   static const google = 'Google sign-in isn’t working right now. Use your phone number instead.';
   static const signInQuestion = 'Already have an account? ';
   static const signIn = 'Sign in';
+
+  // SI1 · G6 Sign in: the same field, its own words
+  static const signInHeadline = 'good to\nsee you\nagain.';
+  static const signInHeadlineCompact = 'good to see you again.';
+  static const signInLede = 'Type your number and we’ll text you a code.';
+  static const newHere = 'New here? ';
+  static const getStarted = 'Get started';
+
+  static String headlineFor(Door d) => d == Door.signIn ? signInHeadline : headline;
+  static String compactFor(Door d) => d == Door.signIn ? signInHeadlineCompact : headlineCompact;
+  static String ledeFor(Door d) => d == Door.signIn ? signInLede : lede;
 }
 
 /// GS1 · G3 Sign up: "let's get you in."
@@ -62,8 +73,9 @@ class GetStartedScreen extends ConsumerStatefulWidget {
     this.entrance = true,
     this.flightFrom,
     this.initialPhone,
+    this.door = Door.getStarted,
     this.onBack,
-    this.onSignIn,
+    this.onOtherDoor,
     this.onTerms,
     this.onPrivacy,
     this.onCodeSent,
@@ -79,8 +91,14 @@ class GetStartedScreen extends ConsumerStatefulWidget {
   /// A number to start with (Create an account from Sign in, GI-34).
   final String? initialPhone;
 
+  /// Get started (GS1) or Sign in (SI1): the words, the a's mood at rest, and whether a code may create an account.
+  final Door door;
+
   final VoidCallback? onBack;
-  final VoidCallback? onSignIn;
+
+  /// The other door ("Already have an account? Sign in" / "New here? Get started"), with the digits typed so far, so
+  /// the number comes along (GI-117).
+  final ValueChanged<String>? onOtherDoor;
   final VoidCallback? onTerms;
   final VoidCallback? onPrivacy;
 
@@ -181,6 +199,8 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
     if (!online || _error != null || _waiting) return GsMood.worried;
     if (_phase == _Phase.sent || _parse is PhoneOk) return GsMood.happy;
     if (_wrong) return GsMood.worried;
+    // signing in, the a is simply happy to see you until you type
+    if (widget.door == Door.signIn && _phone.text.isEmpty) return GsMood.happy;
     return GsMood.listening;
   }
 
@@ -204,7 +224,7 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
     _slowTimer = Timer(const Duration(seconds: 10), () {
       if (mounted) setState(() => _slow = true);
     });
-    final result = await ref.read(phoneCodeSenderProvider).send(p);
+    final result = await ref.read(phoneCodeSenderProvider).send(p, create: widget.door.creates);
     _slowTimer?.cancel();
     if (!mounted) return;
     setState(() {
@@ -227,7 +247,9 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
       }
     });
     if (result is CodeSent) {
-      ref.read(launchStoreProvider).setPendingCode(PendingCode(e164: p.e164, sentAt: _sentAt!));
+      ref
+          .read(launchStoreProvider)
+          .setPendingCode(PendingCode(e164: p.e164, sentAt: _sentAt!, signIn: widget.door == Door.signIn));
       widget.onCodeSent?.call(p);
       await _openCode(p);
     }
@@ -235,13 +257,26 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
 
   DateTime? _sentAt;
 
+  /// The digits typed so far (a paste with +91 and spaces becomes just its digits), for the other door (GI-117).
+  String get _digitsSoFar {
+    final p = _parse;
+    if (p is PhoneOk) return p.national;
+    return _phone.text.replaceAll(RegExp(r'\D'), '');
+  }
+
   /// A beat of "Code sent", then the code screen. The number lifts out of the field and flies up into it.
   Future<void> _openCode(PhoneOk p) async {
     final open = widget.openCode;
     if (open == null) return;
     await Future<void>.delayed(const Duration(milliseconds: 420));
     if (!mounted || _phase != _Phase.sent) return;
-    final arrival = CodeArrival(phone: p, sentAt: _sentAt!, numberFrom: _numberRect(), clockFrom: _clock.value);
+    final arrival = CodeArrival(
+      phone: p,
+      sentAt: _sentAt!,
+      numberFrom: _numberRect(),
+      clockFrom: _clock.value,
+      door: widget.door,
+    );
     final result = await open(arrival);
     if (!mounted) return;
     setState(() {
@@ -249,6 +284,8 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
       _sentTo = null;
     });
     if (result == 'change') _focus.requestFocus();
+    // "New here? Create an account" on Sign in's code screen: Get started, with this number (GI-34)
+    if (result == 'create') widget.onOtherDoor?.call(p.national);
   }
 
   /// Where the phone number's digits are on screen.
@@ -451,7 +488,7 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
                   padding: const EdgeInsets.only(top: 6),
                   child: Semantics(
                     header: true,
-                    child: CssParagraph(GsCopy.headlineCompact, style: KpType.h1(compact: true)),
+                    child: CssParagraph(GsCopy.compactFor(widget.door), style: KpType.h1(compact: true)),
                   ),
                 )
               : Column(
@@ -466,7 +503,10 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
                           Expanded(
                             child: rise(
                               0,
-                              Semantics(header: true, child: CssParagraph(GsCopy.headline, style: KpType.h1())),
+                              Semantics(
+                                header: true,
+                                child: CssParagraph(GsCopy.headlineFor(widget.door), style: KpType.h1()),
+                              ),
                             ),
                           ),
                           // the a's seat (it is drawn above the page, so it can fly in and move)
@@ -476,7 +516,7 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
                     ),
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
-                      child: rise(1, CssParagraph(GsCopy.lede, style: AdType.lede())),
+                      child: rise(1, CssParagraph(GsCopy.ledeFor(widget.door), style: AdType.lede())),
                     ),
                   ],
                 ),
@@ -574,19 +614,27 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
           const SizedBox(height: 4),
           Semantics(
             link: true,
-            label: '${GsCopy.signInQuestion}${GsCopy.signIn}',
+            label: widget.door == Door.signIn
+                ? '${GsCopy.newHere}${GsCopy.getStarted}'
+                : '${GsCopy.signInQuestion}${GsCopy.signIn}',
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: widget.onSignIn,
+              onTap: widget.onOtherDoor == null ? null : () => widget.onOtherDoor!(_digitsSoFar),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Center(
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: GsCopy.signInQuestion, style: KpType.signIn),
-                        TextSpan(text: GsCopy.signIn, style: KpType.signInStrong),
+                        TextSpan(
+                          text: widget.door == Door.signIn ? GsCopy.newHere : GsCopy.signInQuestion,
+                          style: KpType.signIn,
+                        ),
+                        TextSpan(
+                          text: widget.door == Door.signIn ? GsCopy.getStarted : GsCopy.signIn,
+                          style: KpType.signInStrong,
+                        ),
                       ],
                     ),
                     textAlign: TextAlign.center,

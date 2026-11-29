@@ -100,6 +100,20 @@ abstract final class TodayCopy {
   };
   static const close = 'Close';
 
+  // You (your photo on Today): who's signed in, and signing out (GI-50, GI-52)
+  static const youTitle = 'you.';
+  static const youLater =
+      'Your profile, your rules, what the assistant may read and do, and its memory come here next.';
+  static const signOut = 'Sign out';
+  static const signOutForget = 'Sign out and forget me';
+  static const signOutWhy = 'Your card, your space and your answers stay safe in your account.';
+
+  /// GI-11: signed in, the account can't be reached; Today opened from this phone.
+  static const offline = 'Can’t reach ApneDoctors right now. Showing what’s saved on this phone.';
+
+  /// GI-33: Get started with a number that already had an account.
+  static const alreadyHad = 'You already had an account, so we signed you in.';
+
   // the Ask sheet
   static const askTitle = 'ask\nanything.';
   static const askWhy =

@@ -1,0 +1,237 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/backend/backend.dart';
+import '../features/account/account.dart';
+import '../features/get_started/door.dart';
+import '../features/launch/launch_state.dart';
+import '../features/launch/launch_store.dart';
+import '../features/parent/parent.dart';
+import '../features/parent/parent_screen.dart' show ParentArrival;
+import 'app.dart';
+
+/// How the app reaches Welcome after signing out: never the full opening again, Welcome back if this phone remembers
+/// the account, and the calm banner when the system signed them out (GI-10).
+class WelcomeArrival {
+  const WelcomeArrival({this.signedOutForSafety = false});
+  final bool signedOutForSafety;
+}
+
+/// Where a setup step lives.
+String stepLocation(OnboardingStep s) => switch (s) {
+  OnboardingStep.basics => Routes.aboutYou,
+  OnboardingStep.parent => Routes.parent,
+  OnboardingStep.dataConsent => Routes.consent,
+  OnboardingStep.space => Routes.space,
+  OnboardingStep.health => Routes.card,
+  OnboardingStep.notifications => Routes.notify,
+  OnboardingStep.done => Routes.today,
+};
+
+/// The places someone is still setting up in; the launch check moves them on if the account says setup moved on.
+const setupLocations = {
+  Routes.aboutYou,
+  Routes.parent,
+  Routes.consent,
+  Routes.space,
+  Routes.card,
+  Routes.notify,
+  Routes.opening,
+};
+
+/// Goes where the account says ([landingFor]). [clockAt] carries the code screen's clock into About you, so the toran
+/// and the a stay still across the move.
+Future<void> goLanding(BuildContext context, Landing landing, {double clockAt = 0}) async {
+  final c = ProviderScope.containerOf(context, listen: false);
+  switch (landing) {
+    case LandTooYoung(:final until):
+      // GI-16: the account's own block; this phone waits as long, and nobody stays signed in
+      final store = c.read(launchStoreProvider);
+      await store.setUnder13Until(until);
+      await c.read(accountServiceProvider).signOut();
+      await clearPhone(store);
+      if (context.mounted) context.go('/', extra: const WelcomeArrival());
+    case LandOnHold(:final reason):
+      context.go(Routes.onHold, extra: OnHoldArrival(reason));
+    case LandDeletion(:final on):
+      context.go(Routes.deletion, extra: on);
+    case LandStep(:final step):
+      context.go(
+        stepLocation(step),
+        extra: switch (step) {
+          OnboardingStep.basics => clockAt,
+          OnboardingStep.parent => const ParentArrival(resume: true),
+          _ => null,
+        },
+      );
+    case LandToday(:final alreadyHad):
+      context.go(Routes.today, extra: TodayArrival(alreadyHad: alreadyHad));
+  }
+}
+
+/// A reason the hold screen shows (the route's extra).
+class OnHoldArrival {
+  const OnHoldArrival(this.reason);
+  final String? reason;
+}
+
+/// Brings this phone in step with the account and remembers it for Welcome back.
+Future<void> takeAccount(ProviderContainer c, AccountView view) async {
+  await applyAccount(c.read(launchStoreProvider), view);
+  c.read(accountReachProvider.notifier).set(true);
+  final national = view.national;
+  if (national != null) {
+    await c
+        .read(rememberedProvider.notifier)
+        .remember(Remembered(first: view.profile.firstName?.trim() ?? '', national: national));
+  }
+}
+
+/// Right after the code (either door): a parent with a request waiting answers first (GS4); then the account decides
+/// (GI-05, GI-33). If it can't be reached, Opening your account takes over with Try again (GI-114); never a guess.
+Future<void> landAfterSignIn(BuildContext context, {required Door door, double clockAt = 0}) async {
+  final c = ProviderScope.containerOf(context, listen: false);
+  List<ParentRequest>? asked;
+  try {
+    asked = await c.read(parentServiceProvider).pending().timeout(const Duration(seconds: 5), onTimeout: () => null);
+  } catch (_) {
+    asked = null; // never in the way of signing in
+  }
+  final load = await c.read(accountServiceProvider).load();
+  if (!context.mounted) return;
+  if (load is! AccountLoaded) {
+    context.go(Routes.opening);
+    return;
+  }
+  await takeAccount(c, load.view);
+  if (!context.mounted) return;
+  if (asked != null && asked.isNotEmpty) {
+    context.go(
+      Routes.parentAnswer,
+      extra: ParentAnswerArrival(requests: asked, clockFrom: clockAt),
+    );
+    return;
+  }
+  await goLanding(
+    context,
+    landingFor(load.view.profile, door: door, now: clock.now()),
+    clockAt: clockAt,
+  );
+}
+
+/// Signs out on this phone (GI-50, GI-51): the session goes first, then everything personal this phone kept (GI-116);
+/// [forget] also forgets the remembered account (GI-52). Then Welcome back, or Welcome.
+Future<void> signOutHere(BuildContext context, {bool forget = false}) async {
+  final c = ProviderScope.containerOf(context, listen: false);
+  await c.read(accountServiceProvider).signOut();
+  await clearPhone(c.read(launchStoreProvider));
+  c.read(accountReachProvider.notifier).set(null);
+  if (forget) await c.read(rememberedProvider.notifier).forget();
+  if (context.mounted) context.go('/', extra: const WelcomeArrival());
+}
+
+/// Sign-outs the person didn't ask for: the session expired, was revoked, or couldn't be recovered (GI-10).
+final authExpiredProvider = Provider<Stream<void>>((ref) {
+  try {
+    return ref
+        .read(supabaseProvider)
+        .auth
+        .onAuthStateChange
+        .handleError((Object _) {})
+        .where(
+          (s) =>
+              s.event == AuthChangeEvent.signedOut &&
+              s.signOutReason != null &&
+              s.signOutReason != SignOutReason.userInitiated,
+        )
+        .map((_) {});
+  } catch (_) {
+    return const Stream<void>.empty(); // the backend hasn't started (tests)
+  }
+});
+
+/// Watches the session for the whole app:
+/// - signed out by the system → this phone's personal copies cleared, Welcome back with the banner (GI-10);
+/// - at launch, signed in: the app has already opened from what the phone saved (GI-04, GI-11); then the account is
+///   asked once, quietly. On hold, set to be deleted, an under-13 block, or setup further along than this phone knew
+///   → there (GI-13, GI-14, GI-16, GI-115). A session the server no longer takes → as above (GI-10). Can't reach it
+///   → Today says so (GI-11).
+class SessionWatch extends ConsumerStatefulWidget {
+  const SessionWatch({super.key, required this.router, required this.child});
+  final GoRouter? router;
+  final Widget child;
+
+  @override
+  ConsumerState<SessionWatch> createState() => _SessionWatchState();
+}
+
+class _SessionWatchState extends ConsumerState<SessionWatch> {
+  StreamSubscription<void>? _expired;
+
+  @override
+  void initState() {
+    super.initState();
+    _expired = ref.read(authExpiredProvider).listen((_) => _signedOutForSafety());
+    if (ref.read(signedInProvider)) Timer(const Duration(milliseconds: 400), _check);
+  }
+
+  @override
+  void dispose() {
+    _expired?.cancel();
+    super.dispose();
+  }
+
+  String get _location {
+    try {
+      return widget.router?.state.matchedLocation ?? ''; // the page on top, pushed pages included
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _check() async {
+    final router = widget.router;
+    if (!mounted || router == null || _location == Routes.opening) return;
+    final load = await ref.read(accountServiceProvider).load();
+    if (!mounted) return;
+    switch (load) {
+      case AccountUnreachable():
+        ref.read(accountReachProvider.notifier).set(false);
+      case AccountGone():
+        await _signedOutForSafety();
+      case AccountLoaded(:final view):
+        await takeAccount(ProviderScope.containerOf(context, listen: false), view);
+        if (!mounted) return;
+        final here = _location;
+        final landing = landingFor(view.profile, door: Door.signIn, now: clock.now());
+        switch (landing) {
+          case LandTooYoung() || LandOnHold() || LandDeletion():
+            final ctx = router.routerDelegate.navigatorKey.currentContext;
+            if (ctx != null && ctx.mounted) await goLanding(ctx, landing);
+          case LandStep(:final step):
+            final there = stepLocation(step);
+            if (here != there && (setupLocations.contains(here) || here == Routes.today || here == '/')) {
+              router.go(there, extra: step == OnboardingStep.parent ? const ParentArrival(resume: true) : null);
+            }
+          case LandToday():
+            if (setupLocations.contains(here)) router.go(Routes.today);
+        }
+    }
+  }
+
+  Future<void> _signedOutForSafety() async {
+    final router = widget.router;
+    await ref.read(accountServiceProvider).signOut();
+    await clearPhone(ref.read(launchStoreProvider));
+    ref.read(accountReachProvider.notifier).set(null);
+    router?.go('/', extra: const WelcomeArrival(signedOutForSafety: true));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

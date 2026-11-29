@@ -36,7 +36,8 @@ flutter test --dart-define=LIVE=true test/live
 
 ```
 lib/
-  app/                 app shell and routes
+  app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
+                       `SessionWatch` (the launch check, and sign-outs the system made, GI-10)
   core/
     theme/             tokens.dart (every colour, type style, size); css_paragraph.dart (CSS line boxes)
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock
@@ -48,8 +49,13 @@ lib/
     opening/           native splash → splash → hand-off (N00Splash); opening_spec.g.dart is generated
     welcome/           Welcome (N01Welcome): doorway painter, timings, doctors-online chip; doorway_hand_off.dart:
                        where the a stood when a door was tapped (the next screen carries it on)
-    get_started/       GS1 (phone) and GS2 (code): the screens, their a (moods), the toran, marigold petals, the real
-                       code sender and checker (Supabase phone OTP), CodeArrival (what moves between them)
+    get_started/       GS1 (phone) and GS2 (code), and their Sign in versions (SI1, SI2) by `Door`: the screens, their a
+                       (moods), the toran, marigold petals, the real code sender and checker (Supabase phone OTP; Sign in
+                       never creates an account and treats `otp_disabled` as sent, GI-34), CodeArrival
+    account/           the account as the server knows it (`account.dart`: `AccountService` reading `my_launch_state`,
+                       the own profile row, `my_space`, `my_emergency_card`; `landingFor`; `applyAccount` /
+                       `clearPhone`; the remembered account in secure storage), Welcome back (WB1, the pass), and the
+                       account screens (opening your account, on hold, set to be deleted)
     about_you/         GS3 About you and G12 See you at 13: the steps (name, birth wheel, age dial, confirm sheet,
                        gender, saved card), the speech bubble, the rules (ages in IST, names) and the real saver
                        (`public.set_basics`), the draft kept until saved
@@ -93,7 +99,7 @@ tool/
                        space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle;
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
                        taps dropping in, you're in; today_flow_test: the lotus of light opens onto Today, the
-                       assistant answers; for videos)
+                       assistant answers; returning_flow_test: Welcome back → code → Today → sign out; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -137,6 +143,11 @@ call and back for its colour.
 
 Your card → notifications (GS8): the page turns around the still toran and the lock screen rises; taps drop in on
 a loop. Saved, a welcome lands on top of them.
+
+Welcome → Sign in is the same walk through the doorway as Get started; the two doors swap places with the number
+kept (GI-117). Welcome back → code: the number flies from the pass into the code screen's pill. After any code the
+account decides where to go (`landAfterSignIn`); signing out goes back to Welcome back, or Welcome, never the full
+opening again (`WelcomeArrival`).
 
 Notifications → Today: night falls and a rangoli draws itself in gold light round the a, turning slowly; then it opens
 from its heart like a portal, a ring of gold growing outwards, and Today rises inside it (`AuraEntrance`, started by

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'package:apnedoctors/app/app.dart';
+import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/about_you/about_you_screen.dart';
@@ -21,6 +22,7 @@ import 'package:apnedoctors/features/parent/parent_parts.dart';
 import 'package:apnedoctors/features/parent/parent_screen.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
 
+import '../support/account_driver.dart';
 import '../support/about_driver.dart';
 import '../support/code_driver.dart';
 import '../support/consent_driver.dart';
@@ -317,6 +319,7 @@ void main() {
           GoRoute(path: Routes.code, pageBuilder: codePage),
           GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
           GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
+          GoRoute(path: Routes.opening, pageBuilder: openingPage),
         ],
       );
       await tester.pumpWidget(
@@ -325,6 +328,7 @@ void main() {
           overrides: [
             onlineProvider.overrideWith((ref) => Stream.value(true)),
             launchStoreProvider.overrideWithValue(store),
+            accountServiceProvider.overrideWithValue(FakeAccountService()),
             codeVerifierProvider.overrideWithValue(FakeVerifier()),
             phoneCodeSenderProvider.overrideWithValue(FakeSender(next: const CodeSent())),
             basicsSaverProvider.overrideWithValue(FakeSaver()),
@@ -347,6 +351,8 @@ void main() {
       await tester.tap(find.text(AnswerCopy.yes));
       await settle(tester);
       await tester.tap(find.text(AnswerCopy.setUp));
+      // then the account decides: a new account sets up from About you
+      await settle(tester, const Duration(milliseconds: 900));
       await settle(tester, const Duration(milliseconds: 900));
       expect(find.byType(AboutYouScreen), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));

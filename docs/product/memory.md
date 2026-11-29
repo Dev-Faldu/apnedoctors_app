@@ -3,9 +3,37 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (Today redesigned: the aura; the way in is a lotus of light).
+Last updated: 2026-11-29 (the returning person: Sign in, Welcome back, the account decides, signing out).
 
-## Today redesigned: the aura, and a lotus of light as the way in (founder, 2026-11-29, newest)
+## The returning person built: Sign in, Welcome back, the account decides (founder, 2026-11-29, newest)
+- Founder: "okay now next screens and all the edge cases should be covered also make sure dont hallucinate and do it
+  nicely". Next in the build order was finishing getting in: the person coming back.
+- Spec and cases: [`specs/getting-in.md`](specs/getting-in.md) sections 4 and 5 (GI-02–GI-16, GI-24, GI-33, GI-34,
+  GI-50–GI-53, new GI-113–GI-120). **Built on checked facts, not assumptions:** asking for a code with account
+  creation off answers `422 otp_disabled` for a number with no account, and any code for it answers `403 otp_expired`,
+  like a wrong code (checked live). So Sign in treats `otp_disabled` as "sent" and never reveals who has an account.
+- **A bug fixed:** after any code the app always went to About you, even for an account that was all set up. Now the
+  account decides (`my_launch_state`, own `profiles` row for gender, `my_space`, `my_emergency_card`; all already
+  deployed, **no new migration**): its setup step, Today (from Get started: "You already had an account, so we signed
+  you in."), on hold, set to be deleted, or an under-13 block. Can't reach it: "Opening your account" with Try again,
+  never a guess. A new phone gets its name, space, setup step and card back.
+- Screens: **Sign in** (SI1, "good to see you again.", never creates an account; the number comes along between the
+  two doors), its code (SI2, "welcome back.", "We've sent a code if this number has an account.", Create an account),
+  **Welcome back** (WB1: the a wakes, a die-cut paper pass with your initial, name and masked number, a foil band;
+  Continue sends at once; Use another account; Not you? Remove; the calm banner when the system signed you out),
+  **You** (Sign out, Sign out and forget me), **on hold**, **set to be deleted** (Keep my account), **opening your
+  account**; Today's lines for "already had an account" and "can't reach ApneDoctors right now".
+- Sign out clears the session and everything personal on the phone (setup answers, the card's copy, a waiting code);
+  the remembered number lives in secure storage (`flutter_secure_storage`, new dependency), only ever shown masked.
+  A session the system ends (expired or revoked) → Welcome back with the banner. Launch never waits on the network;
+  the account is asked once, quietly, afterwards.
+- Verified: 44 new tests (820 app tests pass), 40 goldens; live through the app's own code on test numbers (a number
+  with no account: "sent", nothing made; Get started → sign out → Sign in finds the same one account). Test account
+  deleted (0 users). Video shown.
+- The grievance contact on the on-hold screen is the same marked legal blank as the notice ([NAME], [EMAIL]).
+- Not yet, each waiting on something: Google (keys), push tokens (no push yet), Update needed (no store listing), links.
+
+## Today redesigned: the aura, and a lotus of light as the way in (founder, 2026-11-29)
 - Founder: "for the designing part … I need most aesthetic most sexiest design … see the trends of girls and guys these
   days … this is the main screen and also the transition screen where everything will load … and home screen too".
 - **Today is now "the aura"** (spec [`specs/today.md`](specs/today.md)): the whole screen is soft drifting glows in

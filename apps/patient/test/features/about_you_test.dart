@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'package:apnedoctors/app/app.dart';
+import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/about_you/about_you_parts.dart';
@@ -20,6 +21,7 @@ import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/shared/widgets/primary_button.dart';
 
+import '../support/account_driver.dart';
 import '../support/about_driver.dart';
 import '../support/code_driver.dart';
 import '../support/fonts.dart';
@@ -520,6 +522,8 @@ void main() {
             phoneCodeSenderProvider.overrideWithValue(FakeSender(next: const CodeSent())),
             basicsSaverProvider.overrideWithValue(FakeSaver()),
             onlineProvider.overrideWith((ref) => Stream.value(true)),
+            // a new account: setup starts at About you (GI-05)
+            accountServiceProvider.overrideWithValue(FakeAccountService()),
           ],
         ),
       );

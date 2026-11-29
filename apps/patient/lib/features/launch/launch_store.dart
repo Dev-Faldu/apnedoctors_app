@@ -5,12 +5,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// A code that was sent and not yet entered, kept so closing the app doesn't lose it (GI-29). Lives 10 minutes.
 class PendingCode {
-  const PendingCode({required this.e164, required this.sentAt, this.sends = 1});
+  const PendingCode({required this.e164, required this.sentAt, this.sends = 1, this.signIn = false});
   final String e164;
   final DateTime sentAt;
   final int sends;
 
-  Map<String, Object> toJson() => {'phone': e164, 'sentAt': sentAt.millisecondsSinceEpoch, 'sends': sends};
+  /// Asked for from Sign in: reopened, the code screen keeps Sign in's words and never creates an account.
+  final bool signIn;
+
+  Map<String, Object> toJson() => {
+    'phone': e164,
+    'sentAt': sentAt.millisecondsSinceEpoch,
+    'sends': sends,
+    if (signIn) 'door': 'sign_in',
+  };
 
   static PendingCode? fromJson(String? raw) {
     if (raw == null) return null;
@@ -20,6 +28,7 @@ class PendingCode {
         e164: m['phone'] as String,
         sentAt: DateTime.fromMillisecondsSinceEpoch(m['sentAt'] as int),
         sends: (m['sends'] as int?) ?? 1,
+        signIn: m['door'] == 'sign_in',
       );
     } catch (_) {
       return null;

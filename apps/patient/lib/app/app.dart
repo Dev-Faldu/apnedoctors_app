@@ -9,6 +9,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/backend/backend.dart';
+import '../features/account/account.dart';
+import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
 import '../features/about_you/about_you_screen.dart';
 import '../features/about_you/basics.dart';
@@ -31,10 +33,17 @@ import '../features/launch/launch_gate.dart';
 import '../features/launch/launch_store.dart';
 import '../features/welcome/doorway_hand_off.dart';
 import '../shared/indian_phone.dart';
+import 'account_flow.dart';
+
+export 'account_flow.dart' show OnHoldArrival, WelcomeArrival, authExpiredProvider;
 
 /// Routes. Welcome lives under the launch gate; each door opens its own path.
 abstract final class Routes {
   static const getStarted = '/get-started';
+  static const signIn = '/sign-in';
+  static const opening = '/opening-account';
+  static const onHold = '/on-hold';
+  static const deletion = '/set-to-be-deleted';
   static const code = '/code';
   static const aboutYou = '/about-you';
   static const consent = '/your-rules';
@@ -52,8 +61,16 @@ abstract final class Routes {
 final router = GoRouter(
   redirect: restoreOnLaunch,
   routes: [
-    GoRoute(path: '/', builder: (context, state) => const LaunchGate()),
+    GoRoute(
+      path: '/',
+      builder: (context, state) =>
+          LaunchGate(arrival: state.extra is WelcomeArrival ? state.extra! as WelcomeArrival : null),
+    ),
     GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
+    GoRoute(path: Routes.signIn, pageBuilder: signInPage),
+    GoRoute(path: Routes.opening, pageBuilder: openingPage),
+    GoRoute(path: Routes.onHold, pageBuilder: onHoldPage),
+    GoRoute(path: Routes.deletion, pageBuilder: deletionPage),
     GoRoute(path: Routes.code, pageBuilder: codePage),
     GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
     GoRoute(path: Routes.consent, pageBuilder: consentPage),
@@ -76,7 +93,8 @@ bool _restoreChecked = false;
 /// - signed in with About you not yet saved: About you, with what they had typed (GI-05);
 /// - signed in with About you saved and the data consent next: your rules (GI-05);
 /// - signed in, a teen waiting for a parent's yes: the request, where it stands (GI-05, GI-06, GI-07);
-/// - signed in with your space next: its welcome (GS6).
+/// - signed in with your space next: its welcome (GS6);
+/// - signed in, with nothing known on this phone: Opening your account asks the account (GI-114, GI-115).
 /// An under-13 lock on this phone wins over both (GI-16): the launch gate shows See you at 13.
 String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (_restoreChecked) return null;
@@ -95,6 +113,9 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (store.onboardingStep == 'health') return Routes.card;
   if (store.onboardingStep == 'notifications') return Routes.notify;
   if (store.onboardingStep == 'done') return Routes.today;
+  // signed in, and this phone knows nothing about the account yet (a new phone, or the account couldn't be read after
+  // the code): ask it (GI-114, GI-115)
+  if (store.onboardingStep == null || store.onboardingStep == 'basics') return Routes.opening;
   return null;
 }
 
@@ -107,20 +128,34 @@ CodeArrival? _pendingArrival(BuildContext context) {
   if (pending == null || clock.now().difference(pending.sentAt) > CodeRules.pendingLife) return null;
   final phone = parseIndianPhone(pending.e164);
   if (phone is! PhoneOk) return null;
-  return CodeArrival(phone: phone, sentAt: pending.sentAt, sends: pending.sends);
+  return CodeArrival(
+    phone: phone,
+    sentAt: pending.sentAt,
+    sends: pending.sends,
+    door: pending.signIn ? Door.signIn : Door.getStarted,
+  );
 }
 
 /// Get started, reached by walking through Welcome's doorway: Welcome grows its doorway past you (its secondary
 /// animation), Get started carries the a on and brings its own paper and toran in (its animation). Back reverses it.
-Page<void> getStartedPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
+Page<void> getStartedPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.getStarted);
+
+/// Sign in (SI1 · G6): the same walk through the doorway, its own words; never creates an account (GI-34).
+Page<void> signInPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.signIn);
+
+Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => CustomTransitionPage(
   key: state.pageKey,
   transitionDuration: const Duration(milliseconds: 900),
   reverseTransitionDuration: const Duration(milliseconds: 700),
   child: Builder(
     builder: (context) => GetStartedScreen(
+      door: door,
       flightFrom: state.extra is AFlightStart ? state.extra! as AFlightStart : null,
       initialPhone: state.extra is String ? state.extra! as String : null,
       openCode: (arrival) => context.push<String>(Routes.code, extra: arrival),
+      // the other door, with the number typed so far (GI-117); it takes this one's place
+      onOtherDoor: (digits) =>
+          context.pushReplacement(door == Door.signIn ? Routes.getStarted : Routes.signIn, extra: digits),
     ),
   ),
   transitionsBuilder: (context, animation, secondary, child) => child,
@@ -132,7 +167,8 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
   final extra = state.extra;
   final arrival = extra is CodeArrival ? extra : _pendingArrival(context);
   if (arrival == null) return getStartedPage(context, state);
-  final number = arrival.phone.e164;
+  final number = arrival.phone.national;
+  final doorRoute = arrival.door == Door.signIn ? Routes.signIn : Routes.getStarted;
   return CustomTransitionPage(
     key: state.pageKey,
     transitionDuration: const Duration(milliseconds: 700),
@@ -140,33 +176,13 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
     child: Builder(
       builder: (context) => CodeScreen(
         arrival: arrival,
-        onBack: () => context.canPop() ? context.pop() : context.go(Routes.getStarted, extra: number),
-        onChange: () => context.canPop() ? context.pop('change') : context.go(Routes.getStarted, extra: number),
-        onVerified: (clockAt) async {
-          final container = ProviderScope.containerOf(context, listen: false);
-          final store = container.read(launchStoreProvider);
-          // from here on, closing the app comes back to About you (GI-05)
-          await store.setBasicsDraft(store.basicsDraft ?? const BasicsDraft().toJson());
-          // a parent signing in with the number their teen gave answers first (GS4); no answer in time: carry on
-          List<ParentRequest>? asked;
-          try {
-            asked = await container
-                .read(parentServiceProvider)
-                .pending()
-                .timeout(const Duration(seconds: 5), onTimeout: () => null);
-          } catch (_) {
-            asked = null; // never in the way of signing in
-          }
-          if (!context.mounted) return;
-          if (asked != null && asked.isNotEmpty) {
-            context.go(
-              Routes.parentAnswer,
-              extra: ParentAnswerArrival(requests: asked, clockFrom: clockAt),
-            );
-          } else {
-            context.go(Routes.aboutYou, extra: clockAt);
-          }
-        },
+        onBack: () => context.canPop() ? context.pop() : context.go(doorRoute, extra: number),
+        onChange: () => context.canPop() ? context.pop('change') : context.go(doorRoute, extra: number),
+        // Sign in's "New here? Create an account": Get started with this number (GI-34)
+        onCreateAccount: () =>
+            context.canPop() ? context.pop('create') : context.go(Routes.getStarted, extra: arrival.phone.national),
+        // signed in: the account decides where to go (GI-05, GI-33, GI-114)
+        onVerified: (clockAt) => landAfterSignIn(context, door: arrival.door, clockAt: clockAt),
       ),
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,
@@ -185,6 +201,14 @@ Page<void> aboutYouPage(BuildContext context, GoRouterState state) {
       clockFrom: state.extra is double ? state.extra! as double : 0,
       draft: BasicsDraft.fromJson(store.basicsDraft),
       onDone: (saved, handOff) {
+        // Welcome back will greet them by this name
+        final c = ProviderScope.containerOf(context, listen: false);
+        final r = c.read(rememberedProvider);
+        if (r != null && handOff.firstName.trim().isNotEmpty) {
+          c
+              .read(rememberedProvider.notifier)
+              .remember(Remembered(first: handOff.firstName.trim(), national: r.national));
+        }
         // a teen's parent says yes first (GS4); an adult goes on to their rules (GS5)
         if (saved.teen) {
           context.go(
@@ -222,7 +246,10 @@ class ApneDoctorsApp extends StatelessWidget {
         DefaultCupertinoLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
-      builder: (context, child) => ColoredBox(color: AdColors.paper, child: child),
+      builder: (context, child) => SessionWatch(
+        router: (routerConfig ?? router) is GoRouter ? (routerConfig ?? router) as GoRouter : null,
+        child: ColoredBox(color: AdColors.paper, child: child),
+      ),
     );
   }
 }
@@ -250,8 +277,12 @@ Page<void> consentPage(BuildContext context, GoRouterState state) => CustomTrans
   try {
     final j = jsonDecode(store.savedBasics ?? '{}');
     if (j is Map) {
+      SpaceKind? opened;
+      for (final k in SpaceKind.values) {
+        if (k.server == j['space']) opened = k;
+      }
       return (
-        kind: SpaceKind.forGender(j['gender'] is String ? j['gender'] as String : null),
+        kind: opened ?? SpaceKind.forGender(j['gender'] is String ? j['gender'] as String : null),
         teen: j['teen'] == true,
         first: j['first'] is String ? j['first'] as String : '',
       );
@@ -305,10 +336,12 @@ Page<void> notifyPage(BuildContext context, GoRouterState state) {
   );
 }
 
-/// How Today is reached: through the temple doors at the end of setup, or straight (a later launch).
+/// How Today is reached: through the lotus of light at the end of setup, straight (a later launch), or just signed in
+/// with a number that already had an account (GI-33).
 class TodayArrival {
-  const TodayArrival({this.doors = false});
+  const TodayArrival({this.doors = false, this.alreadyHad = false});
   final bool doors;
+  final bool alreadyHad;
 }
 
 /// Today: through the temple doors from setup (the doors paint over the page), else a soft rise.
@@ -324,6 +357,9 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
         kind: who.kind,
         firstName: who.first,
         doors: arrival.doors,
+        teen: who.teen,
+        alreadyHad: arrival.alreadyHad,
+        onSignOut: (forget) => signOutHere(context, forget: forget),
         onOpenHer: () => context.push(Routes.her),
         onOpenCard: () => context.push(Routes.cardView),
         onMakeCard: () => context.push(Routes.card),
@@ -423,9 +459,62 @@ Page<void> parentAnswerPage(BuildContext context, GoRouterState state) {
           : ParentAnswerScreen(
               requests: a.requests,
               clockFrom: a.clockFrom,
-              onFinished: () => context.go(Routes.aboutYou),
+              // then the account decides where they go (their own setup, or Today)
+              onFinished: () => context.go(Routes.opening),
             ),
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,
   );
 }
+
+/// A calm page that simply fades in.
+Page<void> _fadePage(GoRouterState state, Widget child) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 420),
+  reverseTransitionDuration: const Duration(milliseconds: 300),
+  child: child,
+  transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
+);
+
+/// Opening your account: asks the account, then goes where it says (GI-114, GI-115).
+Page<void> openingPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => OpeningAccountScreen(
+      onLoaded: (view) async {
+        await takeAccount(ProviderScope.containerOf(context, listen: false), view);
+        if (!context.mounted) return;
+        await goLanding(context, landingFor(view.profile, door: Door.signIn, now: clock.now()));
+      },
+      onSignOut: () => signOutHere(context),
+    ),
+  ),
+);
+
+/// Account on hold (GI-14).
+Page<void> onHoldPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => OnHoldScreen(
+      reason: state.extra is OnHoldArrival ? (state.extra! as OnHoldArrival).reason : null,
+      onSignOut: () => signOutHere(context),
+    ),
+  ),
+);
+
+/// Set to be deleted (GI-13). Kept: the account decides where to go next.
+Page<void> deletionPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => state.extra is DateTime
+        ? DeletionScreen(
+            on: state.extra! as DateTime,
+            onKept: () => context.go(Routes.opening),
+            onContinue: () => signOutHere(context),
+          )
+        : OpeningAccountScreen(
+            onLoaded: (view) => goLanding(context, landingFor(view.profile, door: Door.signIn, now: clock.now())),
+            onSignOut: () => signOutHere(context),
+          ),
+  ),
+);

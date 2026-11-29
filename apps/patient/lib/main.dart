@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/backend/backend.dart';
 import 'core/theme/tokens.dart';
+import 'features/account/account.dart';
 import 'features/launch/launch_store.dart';
 
 Future<void> main() async {
@@ -33,10 +34,18 @@ Future<void> main() async {
   await connectBackend();
   final store = PrefsLaunchStore(await SharedPreferences.getInstance());
   final kind = store.openedBefore ? LaunchKind.returning : LaunchKind.firstOpen;
+  // the account this phone remembers for Welcome back (GI-02), from the Keychain / Keystore (GI-118)
+  final memory = SecureAccountMemory();
+  final remembered = await memory.read();
 
   runApp(
     ProviderScope(
-      overrides: [launchStoreProvider.overrideWithValue(store), launchKindProvider.overrideWithValue(kind)],
+      overrides: [
+        launchStoreProvider.overrideWithValue(store),
+        launchKindProvider.overrideWithValue(kind),
+        accountMemoryProvider.overrideWithValue(memory),
+        rememberedAtLaunchProvider.overrideWithValue(remembered),
+      ],
       child: const ApneDoctorsApp(),
     ),
   );

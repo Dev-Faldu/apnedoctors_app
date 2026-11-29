@@ -41,4 +41,10 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] HS1 the lotus (home): the ring of her cycle's petals, period started/ended (or a day she picks, with an undo),
       how's today, her safe circle; opens from "your space is ready"; saving waits on the deploys
 - [ ] Log today in full, first period, ask privately, worth a doctor's look, yours only, period kit
-- [ ] Sign in (returning): phone number or Google
+- [x] Sign in (returning, SI1 · G6) and its code (SI2): never creates an account, never says who has one; Google
+      waits on the founder's keys
+- [x] Welcome back (WB1 · G5): the pass, Continue, Use another account, Not you? Remove, the signed-out-for-safety
+      banner
+- [x] After the code: the account decides (setup step, Today, on hold, set to be deleted, see you at 13); Opening your
+      account with Try again
+- [x] You: Sign out, Sign out and forget me (the rest of You comes next)
