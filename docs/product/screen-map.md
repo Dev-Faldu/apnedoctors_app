@@ -22,4 +22,9 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] GS6 your space, the welcome: her space (lotus), his space (feather), your space (diya); the lotus on the gender
       step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
 - [ ] GS7 the emergency card, GS8 notifications, entering the app, and Today
+
+### Her space ([spec](specs/her-space.md))
+- [x] HS1 the lotus (home): the ring of her cycle's petals, period started/ended (or a day she picks, with an undo),
+      how's today, her safe circle; opens from "your space is ready"; saving waits on the deploys
+- [ ] Log today in full, first period, ask privately, worth a doctor's look, yours only, period kit
 - [ ] Sign in (returning): phone number or Google

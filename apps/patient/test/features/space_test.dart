@@ -11,6 +11,8 @@ import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart' show SendCopy;
 import 'package:apnedoctors/features/launch/launch_store.dart';
+import 'package:apnedoctors/features/her/her.dart';
+import 'package:apnedoctors/features/her/her_home_screen.dart';
 import 'package:apnedoctors/features/space/space.dart';
 import 'package:apnedoctors/features/space/space_art.dart';
 import 'package:apnedoctors/features/space/space_screen.dart';
@@ -19,6 +21,7 @@ import '../support/about_driver.dart';
 import '../support/consent_driver.dart' hide tapAndSettle;
 import '../support/fonts.dart';
 import '../support/harness.dart';
+import '../support/her_driver.dart';
 import '../support/space_driver.dart';
 
 /// What the space screen asked the server for (records holding lists don't compare equal, so field by field).
@@ -297,6 +300,43 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1500));
       final screen = tester.widget<SpaceScreen>(find.byType(SpaceScreen));
       expect([screen.kind, screen.teen, screen.firstName], [SpaceKind.her, false, 'Priya']);
+    });
+
+    testWidgets('HS-39 her space is ready: Open my space opens the lotus, back returns, Later goes on', (tester) async {
+      setPhone(tester, const Size(390, 844));
+      final store = MemoryLaunchStore()..savedBasics = jsonEncode({'first': 'Priya', 'gender': 'woman', 'teen': false});
+      final r = GoRouter(
+        initialLocation: Routes.space,
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
+          GoRoute(path: Routes.space, pageBuilder: spacePage),
+          GoRoute(path: Routes.her, pageBuilder: herPage),
+        ],
+      );
+      await tester.pumpWidget(
+        phone(
+          ApneDoctorsApp(routerConfig: r),
+          reducedMotion: true,
+          overrides: [
+            launchStoreProvider.overrideWithValue(store),
+            spaceServiceProvider.overrideWithValue(FakeSpaceService()),
+            herServiceProvider.overrideWithValue(FakeHerService()),
+            herClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 6)),
+          ],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await tapAndSettle(tester, find.text(SpaceCopy.open));
+      await tapAndSettle(tester, find.text(HerStage.periods.label));
+      await tapAndSettle(tester, find.text(SpaceCopy.next));
+      expect(findParagraph(SpaceCopy.readyHeadline), findsOneWidget);
+      expect(find.text(SpaceCopy.later), findsOneWidget);
+      await tapAndSettle(tester, find.text(SpaceCopy.open), const Duration(milliseconds: 2400));
+      expect(find.byType(HerHomeScreen), findsOneWidget);
+      expect(findParagraph('your lotus.'), findsOneWidget);
+      await tapAndSettle(tester, find.bySemanticsLabel('Back'));
+      expect(find.byType(HerHomeScreen), findsNothing);
+      expect(findParagraph(SpaceCopy.readyHeadline), findsOneWidget);
     });
 
     testWidgets('GI-05: reopened with the space next, its welcome opens again', (tester) async {

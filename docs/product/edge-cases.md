@@ -51,3 +51,6 @@ and tested. `[x]` handled and tested · `[~]` partly · `[ ]` open.
 ## 5. Content honesty (EC-COPY)
 - [x] 01 **No made-up numbers** → the "doctors online" chip shows only a real, live count of verified doctors
   above zero, from the backend. (`opening_screen_test.dart`, `doctors_online_test.dart`, `test_database.py`)
+
+## 6. Her space (HS)
+Her space's cases live with its spec: [`specs/her-space.md`](specs/her-space.md) (HS-01–HS-41).

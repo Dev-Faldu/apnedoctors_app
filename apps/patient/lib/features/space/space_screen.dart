@@ -39,6 +39,7 @@ class SpaceScreen extends ConsumerStatefulWidget {
     this.firstName = '',
     this.clockFrom = 0,
     this.onDone,
+    this.onOpenHer,
   });
 
   final SpaceKind kind;
@@ -48,6 +49,9 @@ class SpaceScreen extends ConsumerStatefulWidget {
 
   /// Setup goes on, to the step the server named ('health': the emergency card).
   final ValueChanged<String>? onDone;
+
+  /// Her space is ready: open it now (HS1, the lotus). Setup goes on when she comes back.
+  final VoidCallback? onOpenHer;
 
   @override
   ConsumerState<SpaceScreen> createState() => _SpaceScreenState();
@@ -510,6 +514,16 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
           const SizedBox(height: 4),
           Center(
             child: TextLinkButton(label: SpaceCopy.skip, onTap: () => _save((s) => s.open(kind))),
+          ),
+        ],
+      ),
+      SpaceStep.ready when kind == SpaceKind.her && widget.onOpenHer != null => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PrimaryButton(label: SpaceCopy.open, onPressed: widget.onOpenHer),
+          const SizedBox(height: 4),
+          Center(
+            child: TextLinkButton(label: SpaceCopy.later, onTap: () => widget.onDone?.call(_next)),
           ),
         ],
       ),

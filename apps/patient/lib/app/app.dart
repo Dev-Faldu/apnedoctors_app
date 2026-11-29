@@ -19,6 +19,7 @@ import '../features/parent/parent_answer_screen.dart';
 import '../features/parent/parent_screen.dart';
 import '../features/space/space.dart';
 import '../features/space/space_screen.dart';
+import '../features/her/her_home_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -37,6 +38,7 @@ abstract final class Routes {
   static const parent = '/a-parents-yes';
   static const parentAnswer = '/answer-a-request';
   static const space = '/your-space';
+  static const her = '/her-space';
 }
 
 final router = GoRouter(
@@ -51,6 +53,7 @@ final router = GoRouter(
     GoRoute(path: Routes.parent, pageBuilder: parentPage),
     GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
     GoRoute(path: Routes.space, pageBuilder: spacePage),
+    GoRoute(path: Routes.her, pageBuilder: herPage),
   ],
 );
 
@@ -255,10 +258,31 @@ Page<void> spacePage(BuildContext context, GoRouterState state) {
       firstName: who.first,
       // the emergency card (GS7) comes next, once built
       onDone: (_) {},
+      onOpenHer: () => context.push(Routes.her),
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,
   );
 }
+
+/// Her space, the lotus (HS1): it rises out of the paper with a soft bloom; back, it sinks into it again.
+Page<void> herPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 620),
+  reverseTransitionDuration: const Duration(milliseconds: 420),
+  child: const HerHomeScreen(),
+  transitionsBuilder: (context, animation, secondary, child) {
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0, .7, curve: Curves.easeOut),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: fade, child: child);
+    final grow = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: fade,
+      child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(grow), child: child),
+    );
+  },
+);
 
 /// The full privacy notice: slides in from the right over your rules, and back.
 Page<void> noticePage(BuildContext context, GoRouterState state) => CustomTransitionPage(

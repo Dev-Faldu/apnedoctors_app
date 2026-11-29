@@ -3,9 +3,27 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (the whole app is AI and automation).
+Last updated: 2026-11-29 (her space home built).
 
-## The whole app is AI and automation (founder, 2026-11-29, newest; wins over the plan's older lines)
+## Her space home (HS1, the lotus) built (founder: "go build her space home", 2026-11-29, newest)
+- Spec and cases: [`specs/her-space.md`](specs/her-space.md) (HS-01–HS-41). Opens from "your space is ready" → Open my
+  space (Later goes on with setup); back returns.
+- The lotus sits in a ring with one petal for each day of her cycle (period days red, days since rose, today haldi with
+  a halo, days to come as outlines); the a in its heart. One tap: my period started / ended today, or a day she picks,
+  with a 10-second undo. How's today (Energetic, Calm, Cramps, Low, Acne, Can't sleep, drawn icons) saves quietly.
+  Her safe circle sheet: 181, 112, 14416 (1098 first under 18), one tap to call.
+- Everything it says comes from her own logs: her length after two cycles (gaps of 15–60 days, her last six), "about
+  N days" to the next, strong days only from her own Energetic in 2 of her last 3 cycles. Never "late", never a
+  warning, never a number she didn't give it. Pregnant, just had a baby and just care: no period tracking.
+- Migration `20261129180000_her_space_home` (`her_periods`, `her_days`, no grants; `my_her_space`,
+  `her_period_started`, `her_period_ended`, `her_period_undo`, `her_log_day`, each after the care consent and the
+  Aadhaar check, IST days). 93 database tests. **Not deployed:** waits for the founder's yes with the two before it.
+- UIDAI's certificate: backend.uidai.gov.in drops connections from the cloud and timed out for the founder too. It's
+  needed only at deploy; the host is allowed in the environment, so it's fetched then, only from UIDAI.
+- App: `lib/features/her/` (her.dart: rhythm, copy, helplines, service; her_art.dart: the ring, feeling icons, safe
+  circle mark; her_home_screen.dart). 25 rhythm tests, 27 widget tests, 36 goldens; video shown.
+
+## The whole app is AI and automation (founder, 2026-11-29; wins over the plan's older lines)
 - Founder: "my whole app is AI and automation … understand the artifact … most aesthetic and most AI and
   automations". Read every AI board and note on the canvas (AI1–AI6, PAI1–PAI4, ProfileAi, the pre-visit engine).
   The plan doc now has "AI and automation: the core of the app" with a drawn flow. Decided:
@@ -353,8 +371,10 @@ Last updated: 2026-11-29 (the whole app is AI and automation).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space` and the `verify-woman` edge
-  function (with UIDAI's public certificate and a generated salt as secrets)?
+- Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space`,
+  `20261129180000_her_space_home` and the `verify-woman` edge function (with UIDAI's public certificate and a
+  generated salt as secrets)?
+- A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
 - An AI model key and monthly budget (Anthropic's Claude API) for the assistant.
 - Approve the space welcome (GS6); next the emergency card (GS7), filled by the assistant from your own words.
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.

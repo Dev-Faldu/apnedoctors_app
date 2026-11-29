@@ -104,6 +104,7 @@ abstract final class SpaceCopy {
   static const notNow = 'Not now';
   static const skip = 'Skip for now';
   static const next = 'Continue';
+  static const later = 'Later';
 
   static const whereHeadline = 'where are you\nright now?';
   static const whereWhy = 'Each one changes what you see. Change it any time.';

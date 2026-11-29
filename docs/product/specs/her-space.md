@@ -1,0 +1,96 @@
+# Her space: build spec
+
+Her space is the private place for girls and women, from the first period to menopause (the plan: Claude Doc
+"ApneDoctors: the whole app, decided", section "Her space"). It feels like an elder sister who knows things, never a
+tracker that judges. The canvas boards (`HerSpace`, `HerLog`, `HerPrivate`, `HerFirst`, `HerDoctor`, `HerSafe` …) are
+references only. Only confirmed women open it (Aadhaar offline check, `verify-woman`, see `getting-in.md` GS6).
+
+Built so far: **HS1 the lotus (home)**, with her safe circle as a sheet. Next, in the plan's order: log today in full
+(flow, pain, what she uses), first period, ask privately, worth a doctor's look (needs a gynaecologist's approval of
+its list), yours only (face lock, disguise, sharing dates, delete everything), the period kit.
+
+## HS1 · the lotus (home)
+
+**Where it opens.** Right after the space welcome: "your space is ready." → **Open my space** (Later goes on with
+setup). Back returns to the welcome. Later it opens from the lotus tile on Today.
+
+**What she sees.**
+- A top bar: back, "Her space", and her **safe circle** (a ring of painted dots holding a beating heart).
+- **The lotus in a ring of petals, one for each day of her cycle**, clockwise from the top. The days she bled are the
+  lotus's red, the days since are rose, today glows haldi with a white dot and a slow halo, the days to come wait as
+  outlines. Before her own length is known the ring has 28 petals, as a drawing only (no number is ever said); a long
+  cycle grows the ring to her day, up to 45 petals. Between the petals and the lotus: a pink disc and its white dots.
+  The a sits in the lotus's heart.
+- A headline and a line, from her own logs only:
+
+  | When | Headline | Line |
+  |---|---|---|
+  | Nothing logged | your lotus. | Tell it when your period starts. It learns your rhythm from you, nobody else. |
+  | First period hasn't come (girls) | when it comes, you'll be ready. | Nothing to track yet… you won't be alone. |
+  | Her very first period, logged | it's here. you're okay. | It comes to every girl, in its own time. Tell someone you trust when you're ready. |
+  | Period, day 1 | day 1. be gentle. | Rest when you can. Tell it when your period ends. |
+  | Period, day n | day n. | Your period, day n. Tell it when it ends. |
+  | Between, Energetic around today in 2 of her last 3 cycles | your strong days. | Day n. In your last cycles, you felt energetic around now. |
+  | Between | day n. | Her rhythm so far (below). |
+  | Pregnant, just had a baby, just care | your space, your pace. | How you feel each day stays here, only for you. |
+
+  Her rhythm: one start → "Log your next start and it begins to learn your rhythm."; one cycle → "One more start and
+  it knows your rhythm."; two or more → "From your logs, your cycles run about N days. The next one, in about M days."
+  Past her usual day only the length is said: **no "late", no warnings, no fake urgency.**
+- **How's today?** Energetic, Calm, Cramps, Low, Acne, Can't sleep, each with a drawn icon that moves a little when
+  picked. Saved quietly after a short pause; "Saved. Only you see it." appears beside the question.
+- A lock and "Only you can see this. Not your family." (a teen: "Not your parent, not your family.").
+- The main action, docked: **My period started today** (and *It started earlier*: the last two weeks as day chips,
+  then Save), or while it's on, **My period ended today** (and *It ended earlier*: the days since it started). After a
+  start, *Not yet? Undo* replaces the second line for 10 seconds. A girl waiting for her first period gets **My first
+  period came**. Pregnant, just had a baby and just care have no period button.
+- **Her safe circle** (sheet): free calls, day or night, one tap each. Adults: 181 Women helpline, 112 Emergency,
+  14416 Tele-MANAS. Under 18: 1098 Childline first, then the same three.
+
+**Motion.** The page rises out of the paper with a soft bloom; the lotus opens petal by petal, the a hops into its
+heart, the day petals arrive one after another round the ring; today's halo breathes. A start sends a ring out from
+day 1 (with a haptic). Reduced motion: everything in place, nothing ticking.
+
+**Data.** Migration `20261129180000_her_space_home.sql`: `her_periods` (start, end) and `her_days` (feelings per day),
+no policies and no grants; only `my_her_space`, `her_period_started`, `her_period_ended`, `her_period_undo` and
+`her_log_day`, each for the signed-in woman alone after the care consent and her Aadhaar check. Days are India's days
+(IST). Nothing here reaches a guardian, family, analytics or the assistant. Deleting the account deletes her logs.
+
+## Edge cases
+
+Server (`supabase/tests/test_her_space.py`):
+- [x] HS-01 Only a confirmed woman with the care consent gets in (`consent_needed`, `her_needs_check`; a man is refused).
+- [x] HS-02 A new space is empty and says where she is; without the welcome it still opens.
+- [x] HS-03 Period started is one tap; a second tap, or a day inside a period she logged, changes nothing (`already`).
+- [x] HS-04 She can say it started up to 60 days back, never in the future (`day_out_of_range`).
+- [x] HS-05 Period ended closes the latest one, or moves its end; none to close (`no_period`); 3 weeks on (`too_long`).
+- [x] HS-06 Undo forgets the start; undoing twice is fine.
+- [x] HS-07 How's today keeps only known chips (`feeling_unknown`), this week only; nothing picked clears the day.
+- [x] HS-08 The lotus reads a year of periods and the days she asks for.
+- [x] HS-09 Nobody else can read or write it (other women, anyone signed in, the public).
+- [x] HS-10 A teen is told she is a teen; her parent has no way in.
+- [x] HS-11 Deleting the account deletes her logs.
+
+App (`test/features/her_rhythm_test.dart`, `her_home_test.dart`, `space_test.dart`, goldens `test/goldens/her/`):
+- [x] HS-20 Nothing logged: your lotus, one tap to say it started.
+- [x] HS-21 Started today: day 1, be gentle, an undo for 10 seconds; undo puts the lotus back.
+- [x] HS-22 It started earlier: two weeks of days, newest first; the sheet closes from its scrim without saving.
+- [x] HS-23 Ended (today or a day since it started): between periods.
+- [x] HS-24 An open period older than 10 days reads as between periods (she may have forgotten to end it).
+- [x] HS-25 Her rhythm only from her logs: gaps under 15 or over 60 days are left out; her last six cycles; no late talk.
+- [x] HS-26 Strong days only from her own Energetic, in 2 of her last 3 cycles; never during a period.
+- [x] HS-27 First period: waiting, then "it's here. you're okay."
+- [x] HS-28 Pregnant, just had a baby, just care: no period tracking, only how she feels.
+- [x] HS-29 How's today saves once after a pause; offline, her chips stay and she is told it didn't save.
+- [x] HS-30 Her space can't be read: says so; Try again opens it.
+- [x] HS-31 Refused by the server: plain words, never a code; nothing changes.
+- [x] HS-32 Safe circle: Childline first for a teen; one tap calls (`tel:`).
+- [x] HS-33 A teen is told her parent can't see it.
+- [x] HS-34 A quick double tap on started saves once.
+- [x] HS-35 Nothing overflows at 360×640 and 390×844, text 100% and 200%.
+- [x] HS-36 Reduced motion: everything still, nothing keeps ticking.
+- [x] HS-38 A start inside a period she already logged changes nothing and offers no undo.
+- [x] HS-39 Your space is ready → Open my space opens the lotus; back returns; Later goes on with setup.
+- [ ] HS-40 The day changes while her space is open (midnight in India): today moves on its own (not yet; it reads the
+  day when it opens).
+- [ ] HS-41 Lock screen reminders read "A note for you", never the topic (with notifications, GS8).
