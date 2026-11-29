@@ -21,6 +21,7 @@ import '../features/space/space.dart';
 import '../features/space/space_screen.dart';
 import '../features/card/card_screen.dart';
 import '../features/her/her_home_screen.dart';
+import '../features/notify/notify_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -41,6 +42,7 @@ abstract final class Routes {
   static const space = '/your-space';
   static const her = '/her-space';
   static const card = '/your-card';
+  static const notify = '/notifications';
 }
 
 final router = GoRouter(
@@ -57,6 +59,7 @@ final router = GoRouter(
     GoRoute(path: Routes.space, pageBuilder: spacePage),
     GoRoute(path: Routes.her, pageBuilder: herPage),
     GoRoute(path: Routes.card, pageBuilder: cardPage),
+    GoRoute(path: Routes.notify, pageBuilder: notifyPage),
   ],
 );
 
@@ -84,6 +87,7 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (store.onboardingStep == 'parent') return Routes.parent;
   if (store.onboardingStep == 'space') return Routes.space;
   if (store.onboardingStep == 'health') return Routes.card;
+  if (store.onboardingStep == 'notifications') return Routes.notify;
   return null;
 }
 
@@ -274,11 +278,21 @@ Page<void> cardPage(BuildContext context, GoRouterState state) {
     key: state.pageKey,
     transitionDuration: const Duration(milliseconds: 620),
     reverseTransitionDuration: const Duration(milliseconds: 420),
-    child: CardScreen(
-      kind: who.kind,
-      teen: who.teen,
+    child: CardScreen(kind: who.kind, teen: who.teen, firstName: who.first, onDone: (_) => context.go(Routes.notify)),
+    transitionsBuilder: (context, animation, secondary, child) => child,
+  );
+}
+
+/// Notifications (GS8), the last step of setup: the page turns around the still toran and the lock screen rises.
+Page<void> notifyPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 620),
+    reverseTransitionDuration: const Duration(milliseconds: 420),
+    child: NotifyScreen(
       firstName: who.first,
-      // notifications (GS8) come next, once built
+      // the doors open onto Today, next
       onDone: (_) {},
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,

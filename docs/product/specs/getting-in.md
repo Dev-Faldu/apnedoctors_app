@@ -368,12 +368,43 @@ copy the design from the artifact … world's most beautiful … for aesthetic g
 - **"bring your steps and sleep."** Health Connect (Android) or Apple Health (iOS), read only, chosen types.
   **Skip**. Records the consent purpose `connected_apps` when the person connects.
 
-### GS10 · G16 Notifications
-- **"can we tap you on the shoulder?"**
-- Line: "Only for doctor replies, medicine and test updates, and family alerts. Never spam."
-- **Allow notifications** opens the system prompt. **Not now** carries on without asking.
-- Camera is asked the first time someone scans ("To scan the hospital's QR or your report."), and location the first
-  time someone looks for care ("To show doctors and hospitals near you."). Never during onboarding.
+### GS8 notifications (built 2026-11-29; the last step of setup, replaces the old G16 screen)
+Designed from scratch under the design bar (memory: "The design bar for the whole app").
+
+- **The concept: her own lock screen, alive.** The hero is a lock screen at night: deep indigo, painted white dots for
+  stars (a few twinkling), a haldi crescent, a white dot border, the **real time in India** and today's date. Taps drop
+  in one after another the way they would on her phone, newest on top, three shown, on a slow loop. **The private one
+  always reads "A note for you."** with a small lock: the privacy promise shown, not told. The a leans on the corner.
+- **"a nudge, never a nag."** "Only what matters, when it matters. Your lock screen never says what's private."
+- **What can tap you:** four tiles, all on: Visits and doctors ("Your doctor is ready. Room 4."), Medicine times ("Your
+  8 pm one. Tap when done." — never a medicine's name), Family ("Ba checked in. All good."), Handled for you ("Refill
+  ordered. Handled."). Turning one off takes its taps off the lock screen at once. **Quiet nights** (on): nothing
+  between 10 pm and 7 am.
+- **Turn on notifications** asks the phone (Android 13+, iOS), saves the choices with what the phone said, and finishes
+  setup: a welcome lands on the lock screen ("You're in, Priya. Welcome."), petals fall, the a jumps for joy, **"you're
+  in."** with a line for each answer (on; the phone said no, with how to turn them on; not now). **Not now** saves the
+  defaults without asking the phone and finishes setup too. **Open ApneDoctors** → Today (next).
+- Saved through `public.save_notification_choices` (moves `notifications` → `done`, stamps `onboarded_at`); read with
+  `public.my_notification_choices()`. The table has no grants and no policies.
+- Camera is asked the first time someone scans, location the first time someone looks for care. Never in setup.
+- iOS: `permission_handler` needs `PERMISSION_NOTIFICATIONS=1` in the Podfile's preprocessor definitions when the iOS
+  project is first built on a Mac (the Podfile isn't in the repo yet).
+
+| ID | Case | Handled |
+|---|---|---|
+| GI-100 | Turn on, the phone says yes | choices saved with `os_allowed`, setup `done`, a welcome lands, Open ApneDoctors |
+| GI-101 | Not now | the phone is never asked; the kind defaults saved; setup `done` |
+| GI-102 | Changed later | never moves setup |
+| GI-103 | Anyone else; reopened with notifications next | can't read or write them; the screen opens again for the right person |
+| GI-104 | Defaults | every kind on, quiet nights on |
+| GI-105 | What a lock screen says | never a medicine's name or a private topic; private taps read "A note for you." |
+| GI-106 | The lock screen | the real time and date in India |
+| GI-107 | A kind turned off | its taps leave the lock screen at once; the private one stays |
+| GI-108 | The phone says no | setup still finishes; she's told how to turn them on |
+| GI-109 | Not saved | plain words, setup stays, try again |
+| GI-110 | A quick double tap | the phone is asked once |
+| GI-111 | 360×640 and 390×844, text 100% and 200% | nothing overflows |
+| GI-112 | Reduced motion | the taps are simply there, nothing ticking |
 
 ### GS11 You're in
 - **"you're in, Priya."** The "a" celebrates, a soft confetti of marigold petals falls, then First-time home.

@@ -58,6 +58,12 @@ abstract final class AdColors {
   static const cardLeaf = Color(0xFF3F7F38); // 4.9:1 with white
   static const cardShade = Color(0x2B000000); // the card's shadow on the paper
 
+  // Notifications (GS8): the living lock screen at night, and a tap on it
+  static const lockTop = Color(0xFF1C1730);
+  static const lockBottom = Color(0xFF3A2B4F);
+  static const noteCard = Color(0xF0FFFFFF); // white at 94%
+  static const tileOn = Color(0xFFFFF1CC); // a haldi wash behind a kind that's on
+
   // avatar tints on the "doctors online" chip
   static const avatarIndigo = Color(0xFFDCE3F5);
   static const avatarRose = Color(0xFFF9D9D6);
@@ -276,6 +282,19 @@ abstract final class KpType {
 
   /// A blood group to pick, inside its drop.
   static final dropGroup = anek(size: 22, weight: 800, width: 108, height: 1);
+
+  // ---- Notifications (GS8) ----
+
+  /// The lock screen's clock and date.
+  static final lockTime = anek(size: 60, weight: 700, width: 104, height: 1, color: AdColors.white, letterSpacing: -1);
+  static final lockDate = anek(size: 16, weight: 600, height: 1.2, color: AdColors.white);
+
+  /// A tap on the lock screen: who it's from, and what it says.
+  static final noteApp = anek(size: 13, weight: 800, height: 1.1, color: AdColors.muted);
+  static final noteText = anek(size: 15, weight: 600, height: 1.25);
+
+  /// A kind of tap to say yes to.
+  static final tileLabel = anek(size: 16, weight: 700, height: 1.2);
 
   // ---- Her space (HS1) ----
 

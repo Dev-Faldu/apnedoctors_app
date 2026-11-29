@@ -24,7 +24,9 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] GS7 your emergency card: a collectible you build answer by answer (blood drops, allergy and doctor stickers,
       who to call on its back), make yours (five colours, tilt, flip), saved with a shine; kept on the phone and in the
       account; saving waits on the deploys
-- [ ] GS8 notifications, entering the app, and Today
+- [x] GS8 notifications: her own lock screen, alive (taps dropping in, the private one "A note for you."), what can tap
+      you, quiet nights; finishes setup ("you're in."); saving waits on the deploys
+- [ ] Entering the app (the doors open) and Today
 
 ### Her space ([spec](specs/her-space.md))
 - [x] HS1 the lotus (home): the ring of her cycle's petals, period started/ended (or a day she picks, with an undo),

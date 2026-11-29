@@ -127,9 +127,9 @@ class Security(Db):
             'agree_to_care', 'answer_parent_request', 'app_requirements', 'attach_pro_document', 'doctors_online',
             'finish_onboarding_step', 'her_log_day', 'her_period_ended', 'her_period_started', 'her_period_undo',
             'keep_my_account', 'mark_first_home_seen', 'my_emergency_card', 'my_gender_check', 'my_her_space',
-            'my_launch_state',
+            'my_launch_state', 'my_notification_choices',
             'my_parent_requests', 'my_parent_status', 'my_space', 'record_consent', 'request_parent_consent',
-            'save_emergency_card', 'save_pro_application', 'set_basics', 'set_doctor_presence', 'set_mode', 'set_my_space',
+            'save_emergency_card', 'save_notification_choices', 'save_pro_application', 'set_basics', 'set_doctor_presence', 'set_mode', 'set_my_space',
             'submit_pro_application',
             'withdraw_consent'])
 

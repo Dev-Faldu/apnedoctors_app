@@ -66,6 +66,8 @@ lib/
                        colours, tidy lists, the real service `save_emergency_card` / `my_emergency_card`), the card
                        itself (`card_art.dart`: `CardStage` with tilt, flip and foil, the painted paper, front and
                        back, drop tokens, colour swatches) and the builder screen
+    notify/            GS8 notifications: the choices and the real service (`save_notification_choices`), the phone's
+                       permission ask (`permission_handler`), the living lock screen (`notify_art.dart`) and the screen
     her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the paintings (`her_art.dart`: the cycle ring, feeling icons, the safe circle mark), the home
@@ -85,7 +87,8 @@ tool/
                        About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
                        parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
                        space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle;
-                       card_flow_test: the card built, made yours and saved; for videos)
+                       card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
+                       taps dropping in, you're in; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -127,6 +130,9 @@ Your space → your card (GS7): the page turns around the still toran while the 
 place; the a perches on its top edge. Inside, the steps slide in beside the still card, which flips round for who to
 call and back for its colour.
 
+Your card → notifications (GS8): the page turns around the still toran and the lock screen rises; taps drop in on
+a loop. Saved, a welcome lands on top of them.
+
 ## Large text (GI-60)
 
 Every screen is checked at 200% text. The body scrolls; buttons grow taller. Fields whose content must stay on
@@ -145,6 +151,12 @@ one line (the phone number, the code digits) grow as far as their width allows a
   (`MeasuredPath.head`); CSS keeps 1/64 px line heights where Flutter rounds (`CssParagraph`);
   `box-shadow` blur is a Gaussian with sigma = blur / 2 (painted directly).
 - Verify after any motion change: see `tool/design_compare/README.md`.
+
+## Phone permissions
+
+Notifications use `permission_handler` (`Permission.notification`). Android declares `POST_NOTIFICATIONS` in the
+manifest. iOS: when the iOS project is first set up on a Mac, add `'PERMISSION_NOTIFICATIONS=1'` to the Podfile's
+`GCC_PREPROCESSOR_DEFINITIONS` (permission_handler's documented setup); every other permission stays off.
 
 ## Native splash and icon
 

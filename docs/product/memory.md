@@ -3,9 +3,21 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (the emergency card built; the design bar for the whole app).
+Last updated: 2026-11-29 (notifications built: setup is complete).
 
-## The design bar for the whole app (founder, 2026-11-29, newest; wins over older design lines)
+## Notifications (GS8) built: setup is complete (founder: "okay perfect … next … keep design in your mind", 2026-11-29, newest)
+- Spec and cases: GS8 in [`specs/getting-in.md`](specs/getting-in.md) (GI-100–GI-112). After your card; a reopened app
+  with `notifications` next opens it.
+- **Her own lock screen, alive:** night, painted stars, a haldi crescent, the real time in India; taps drop in one after
+  another, newest on top; **the private one always reads "A note for you."** "a nudge, never a nag." Four tiles (visits,
+  medicine times, family, handled for you; all on) take their taps off the lock screen when turned off; quiet nights
+  10 pm–7 am. Turn on asks the phone (`permission_handler`; Android `POST_NOTIFICATIONS`; iOS Podfile flag when the iOS
+  project is set up), saves, finishes setup: a welcome lands, petals, "you're in." Not now saves defaults, never asks.
+- Migration `20261129220000_notification_choices` (no grants; `save_notification_choices` moves `notifications` →
+  `done` and stamps `onboarded_at`; `my_notification_choices`). 106 database tests. **Not deployed:** waits for the yes.
+- App: `lib/features/notify/`. 16 widget tests, 12 goldens; video shown. Next: the doors open onto Today.
+
+## The design bar for the whole app (founder, 2026-11-29; wins over older design lines)
 - Founder: "don't copy the design directly from the artifact … just as reference, you make it world's most sexiest,
   most beautiful, most amazing … make sure it's for aesthetic girls and guys these days, whole app".
 - The canvas gives content and flow only. **Every screen gets its own original concept**, made for how Gen Z girls and
@@ -402,12 +414,12 @@ Last updated: 2026-11-29 (the emergency card built; the design bar for the whole
 
 ## Open questions for the founder
 - Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space`,
-  `20261129180000_her_space_home`, `20261129200000_emergency_card` and the `verify-woman` edge function (with
-  UIDAI's public certificate and a generated salt as secrets)?
+  `20261129180000_her_space_home`, `20261129200000_emergency_card`, `20261129220000_notification_choices` and the
+  `verify-woman` edge function (with UIDAI's public certificate and a generated salt as secrets)?
 - A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
 - An AI model key and monthly budget (Anthropic's Claude API) for the assistant.
-- Approve the space welcome (GS6) and the emergency card (GS7); the assistant fills the card from your own words once
-  the Claude key arrives. Next: notifications (GS8), entering the app, Today.
+- The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
+  arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
