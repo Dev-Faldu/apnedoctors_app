@@ -1,5 +1,5 @@
-// Renders the end of setup into Today frame by frame: you're in → Open ApneDoctors → the temple doors swing open onto
-// Today (the sky, the greeting, the a on the horizon) → the Ask orb → a question and its answer.
+// Renders the end of setup into Today frame by frame: you're in → Open ApneDoctors → a lotus of light draws round the
+// a and opens like a portal onto Today (the aura, the greeting, the bento) → the Ask orb → a question and its answer.
 //   flutter test tool/frames/today_flow_test.dart --dart-define=OUT=/path/to/dir [--dart-define=DPR=2]
 import 'dart:convert';
 import 'dart:io';
@@ -27,7 +27,7 @@ const _out = String.fromEnvironment('OUT');
 const _dpr = int.fromEnvironment('DPR', defaultValue: 1);
 
 void main() {
-  testWidgets('the doors open onto Today', (tester) async {
+  testWidgets('the lotus of light opens onto Today', (tester) async {
     await loadAppFonts();
     Directory(_out).createSync(recursive: true);
     setPhone(tester, const Size(390, 844), dpr: _dpr.toDouble());
@@ -87,7 +87,7 @@ void main() {
     await tester.tap(find.text(NotifyCopy.turnOn));
     await play(2.2); // you're in
     await tester.tap(find.text(NotifyCopy.next));
-    await play(3.6); // the doors swing open onto Today
+    await play(3.6); // the lotus of light opens onto Today
     await tester.tap(find.bySemanticsLabel('Ask ApneDoctors'));
     await play(1.0);
     await tester.enterText(find.byType(EditableText).last, 'fever and sore throat since yesterday');

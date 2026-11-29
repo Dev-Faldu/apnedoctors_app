@@ -7,7 +7,7 @@ import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/space/space.dart' show SpaceKind;
 import 'package:apnedoctors/features/today/today.dart';
-import 'package:apnedoctors/features/today/today_art.dart';
+import 'package:apnedoctors/features/today/aura.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,9 +64,12 @@ void main() {
 
   testWidgets('TD-03 the greeting, the date and the sky are India’s now', (tester) async {
     await pumpToday(tester, hour: 20);
-    expect(find.text('good evening,\npriya.'), findsOneWidget);
-    expect(find.text('Sunday, 29 November'), findsOneWidget);
-    expect(find.byType(Sky), findsOneWidget);
+    expect(find.text('good evening'), findsOneWidget);
+    expect(find.text('priya.'), findsOneWidget);
+    expect(find.bySemanticsLabel('good evening, priya'), findsOneWidget);
+    expect(find.text('Sun · 29 Nov'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sunday, 29 November'), findsOneWidget);
+    expect(find.byType(AuraField), findsOneWidget);
   });
 
   testWidgets('TD-04 her lotus tile shows her day and opens her space', (tester) async {
@@ -159,13 +162,41 @@ void main() {
     expect(find.text(TodayCopy.askTitle), findsOneWidget);
   });
 
-  testWidgets('TD-14 through the doors: they swing open and are gone', (tester) async {
+  testWidgets('TD-14 the welcome in: a lotus of light blooms, then lifts away onto Today', (tester) async {
     setPhone(tester, const Size(390, 844));
     await pumpToday(tester, doors: true, reduced: false);
-    expect(find.byType(TempleDoors), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.descendant(of: find.byType(TempleDoors), matching: find.byType(CustomPaint)), findsNothing);
+    expect(find.byType(AuraEntrance), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byType(AuraEntrance), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TD-18 a tap skips the welcome in', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await pumpToday(tester, doors: true, reduced: false);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tapAt(const Offset(195, 420));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(AuraEntrance), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TD-19 the time of day sets the aura: night is dark, the day is light', (tester) async {
+    expect(darkAura(DayPhase.night), isTrue);
+    expect(darkAura(DayPhase.dusk), isTrue);
+    expect(darkAura(DayPhase.day), isFalse);
+    expect(darkAura(DayPhase.dawn), isFalse);
+    await pumpToday(tester, hour: 23);
+    expect(find.text('still up'), findsOneWidget);
+    expect(find.text('priya?'), findsOneWidget);
+  });
+
+  testWidgets('TD-20 SOS: one tap to 112, 108 and 14416, and the card to show', (tester) async {
+    final r = await pumpToday(tester);
+    await tapToday(tester, find.bySemanticsLabel(RegExp('^${TodayCopy.sos}')));
+    expect(find.text(TodayCopy.sosTitle), findsOneWidget);
+    await tapToday(tester, find.bySemanticsLabel(RegExp(r'^Call .*, 1 1 2\.')));
+    expect(r.dialled, [Uri(scheme: 'tel', path: '112')]);
   });
 
   for (final size in const [Size(360, 640), Size(390, 844)]) {

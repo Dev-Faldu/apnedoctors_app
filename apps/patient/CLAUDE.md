@@ -68,8 +68,10 @@ lib/
                        back, drop tokens, colour swatches) and the builder screen
     notify/            GS8 notifications: the choices and the real service (`save_notification_choices`), the phone's
                        permission ask (`permission_handler`), the living lock screen (`notify_art.dart`) and the screen
-    today/             Today: India's sky (`today_art.dart`: `Sky`, `AskOrb`, tab marks, `TempleDoors`), the screen
-                       (greeting, ask bar, bento, the bar), the Ask sheet and the assistant client (`ask` edge function)
+    today/             Today: the aura (`aura.dart`: `AuraField` per part of the day, `Sparkles`, `AuraOrb`,
+                       `AuraEntrance` the lotus-of-light portal), tab marks (`today_art.dart`), the screen (editorial
+                       greeting, the a sticker, the glass Ask card with its glowing edge, the bento, SOS, the floating
+                       bar), the Ask sheet and the assistant client (`ask` edge function)
     her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the paintings (`her_art.dart`: the cycle ring, feeling icons, the safe circle mark), the home
@@ -90,8 +92,8 @@ tool/
                        parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
                        space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle;
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
-                       taps dropping in, you're in; today_flow_test: the doors open onto Today, the assistant
-                       answers; for videos)
+                       taps dropping in, you're in; today_flow_test: the lotus of light opens onto Today, the
+                       assistant answers; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -136,8 +138,9 @@ call and back for its colour.
 Your card → notifications (GS8): the page turns around the still toran and the lock screen rises; taps drop in on
 a loop. Saved, a welcome lands on top of them.
 
-Notifications → Today: the temple doors cover the screen, a beat, then swing open in 3D with light through the gap
-while Today rises behind them (`TodayArrival(doors: true)`). Later launches go straight to Today with a soft rise.
+Notifications → Today: night falls and a rangoli draws itself in gold light round the a, turning slowly; then it opens
+from its heart like a portal, a ring of gold growing outwards, and Today rises inside it (`AuraEntrance`, started by
+`TodayArrival(doors: true)`; a tap skips it). Later launches go straight to Today with a soft rise.
 
 ## Large text (GI-60)
 

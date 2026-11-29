@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -16,20 +17,25 @@ import '../get_started/get_started_a.dart';
 import '../her/her.dart';
 import '../her/her_art.dart';
 import '../launch/launch_store.dart';
+import '../parent/parent.dart' show openerProvider;
 import '../space/space.dart' show SpaceKind;
 import '../space/space_art.dart';
 import 'ask_sheet.dart';
+import 'aura.dart';
 import 'today.dart';
-import 'today_art.dart';
+import 'today_art.dart' show TabMark;
 
-/// Today: the home everything lives in. India's sky right now across the top, the greeting as the hero, the a on the
-/// horizon; ask anything; a bento of what's yours (her lotus with today's day, your emergency card as a collectible);
-/// the Ask orb in the middle of the bar. Setup arrives here through the temple doors ([doors]).
+/// Today: the home everything lives in. The whole screen is her aura: big soft glows in India's colours for this part
+/// of the day, drifting, with film grain and mirror-work sparkles. The greeting is the hero, thin "good evening" over a
+/// huge "priya." with sparkles; the a beside it. Then home-screen widgets: Ask (the orb and a suggestion typing itself
+/// out), her space (the day as a big number in its lotus), your card (a collectible), SOS. A floating ink bar holds the
+/// places, the Ask orb raised in the middle. From setup, Today arrives through a rangoli drawn in light ([doors]).
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({
     super.key,
     required this.kind,
     this.firstName = '',
+    this.teen = false,
     this.doors = false,
     this.onOpenHer,
     this.onOpenCard,
@@ -38,8 +44,9 @@ class TodayScreen extends ConsumerStatefulWidget {
 
   final SpaceKind kind;
   final String firstName;
+  final bool teen;
 
-  /// Arriving from setup: the temple doors open onto Today.
+  /// Arriving from setup: the rangoli of light, then Today.
   final bool doors;
   final VoidCallback? onOpenHer;
   final VoidCallback? onOpenCard;
@@ -49,13 +56,13 @@ class TodayScreen extends ConsumerStatefulWidget {
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
 }
 
-enum _Sheet { none, ask, soon }
+enum _Sheet { none, ask, soon, sos }
 
 class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderStateMixin {
   final _clock = ValueNotifier<double>(0);
   late final Ticker _ticker = createTicker((e) => _clock.value = e.inMicroseconds / 1e6);
-  late final _doors = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
-  late final _rise = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final _entrance = AnimationController(vsync: this, duration: const Duration(milliseconds: 2900));
+  late final _rise = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   late final _sheet = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
@@ -69,25 +76,30 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
   @override
   void initState() {
     super.initState();
+    // without the welcome in, the veil is never drawn, not even for a frame
+    if (!widget.doors) _entrance.value = 1;
+    _entrance.addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) setState(() {});
+    });
     Timer(Duration.zero, () {
       if (!mounted) return;
       if (_reduced) {
-        _doors.value = 1;
+        _entrance.value = 1;
         _rise.value = 1;
         return;
       }
       if (widget.doors) {
-        // a beat with the doors shut, then they swing open and the page rises behind them
-        Timer(const Duration(milliseconds: 350), () {
-          if (!mounted) return;
-          _doors.forward();
-          HapticFeedback.mediumImpact();
-          Timer(const Duration(milliseconds: 420), () {
-            if (mounted) _rise.forward();
-          });
+        _entrance.forward();
+        // the page rises inside the portal as it opens
+        Timer(Duration(milliseconds: (AuraEntrance.opens * 2900).round() + 80), () {
+          if (mounted) _rise.forward();
+        });
+        // a soft thump as the lotus's heart opens
+        Timer(Duration(milliseconds: (AuraEntrance.opens * 2900).round()), () {
+          if (mounted) HapticFeedback.mediumImpact();
         });
       } else {
-        _doors.value = 1;
+        _entrance.value = 1;
         _rise.forward();
       }
     });
@@ -111,7 +123,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
   @override
   void dispose() {
     _ticker.dispose();
-    _doors.dispose();
+    _entrance.dispose();
     _rise.dispose();
     _sheet.dispose();
     _clock.dispose();
@@ -119,6 +131,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
   }
 
   bool get _reduced => MediaQuery.disableAnimationsOf(context);
+
+  void _skipEntrance() {
+    _entrance.value = 1;
+    _rise.forward();
+  }
 
   void _show(_Sheet s, {String? ask, String tab = 'Discover'}) {
     HapticFeedback.selectionClick();
@@ -141,256 +158,242 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
     final mq = MediaQuery.of(context);
     final reduced = mq.disableAnimations;
     final width = mq.size.width;
-    final height = mq.size.height;
-    final safeTop = mq.padding.top;
-    final short = height < 700;
+    final short = mq.size.height < 700;
     final bigText = mq.textScaler.scale(10) / 10 > 1.3;
     final room = width - 2 * AdSpace.side;
     final now = indiaNow(ref.read(todayClockProvider)());
-    final hour = now.hour + now.minute / 60;
     final phase = DayPhase.at(now.hour);
-    final dark = phase == DayPhase.night || phase == DayPhase.dusk;
-    final skyH = (short ? 250.0 : 300.0) + safeTop + (bigText ? 150 : 0); // large text: a taller sky for the greeting
+    final dark = darkAura(phase);
+    final onAura = dark ? AdColors.white : AdColors.ink;
     final card = EmergencyCard.decode(ref.read(launchStoreProvider).emergencyCard);
-    final greetingText = TodayCopy.greeting(now.hour, widget.firstName);
-    final greet = HeadlineFit.fittedAll(KpType.greeting, greetingText.split('\n'), room - 70);
+    final nameLine = TodayCopy.nameLine(now.hour, widget.firstName);
+    final nameStyle = HeadlineFit.fitted(KpType.helloName, nameLine, room - (bigText ? 0 : 80));
 
+    // each block rises in turn, a little later than the one before
     Widget rise(Widget child, double from) => AnimatedBuilder(
       animation: _rise,
       builder: (context, c) {
         final e = Curves.easeOutCubic.transform(((_rise.value - from) / (1 - from)).clamp(0.0, 1.0));
         return Opacity(
           opacity: e,
-          child: Transform.translate(offset: Offset(0, (1 - e) * 28), child: c),
+          child: Transform.translate(offset: Offset(0, (1 - e) * 34), child: c),
         );
       },
       child: child,
     );
 
-    final sky = SizedBox(
-      height: skyH,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: Sky(phase: phase, hour: hour, time: _clock, reduced: reduced),
-          ),
-          Positioned(
-            left: AdSpace.side,
-            right: AdSpace.side + 70,
-            bottom: 52,
-            child: rise(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    TodayCopy.date(now),
-                    style: KpType.todayDate.copyWith(
-                      color: dark ? AdColors.white.withValues(alpha: .85) : AdColors.body,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Semantics(
-                    header: true,
-                    child: MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: HeadlineFit.grow(greet, HeadlineFit.longestWord(greet, greetingText), room - 70),
-                      child: Text(
-                        bigText ? HeadlineFit.flow(greetingText) : greetingText,
-                        style: greet.copyWith(color: dark ? AdColors.white : AdColors.ink),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              .1,
-            ),
-          ),
-        ],
-      ),
-    );
-
-    final askBar = Semantics(
-      button: true,
-      label: TodayCopy.askHint,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _show(_Sheet.ask),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
-          padding: const EdgeInsets.fromLTRB(8, 6, 18, 6),
-          decoration: BoxDecoration(
-            color: AdColors.white,
-            borderRadius: const BorderRadius.all(Radius.circular(30)),
-            border: Border.all(color: AdColors.ink, width: 2),
-            boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 10, offset: Offset(0, 4))],
-          ),
-          child: Row(
-            children: [
-              AskOrb(time: _clock, size: 46, reduced: reduced),
-              const SizedBox(width: 10),
-              Expanded(child: Text(TodayCopy.askHint, style: KpType.askHint)),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    final suggestions = Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    final top = Row(
       children: [
-        for (final s in TodayCopy.suggestions)
-          Semantics(
-            button: true,
-            label: s,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _show(_Sheet.ask, ask: s),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              container: true,
+              label: TodayCopy.date(now),
+              excludeSemantics: true,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
                 decoration: BoxDecoration(
-                  color: AdColors.noteFill,
-                  borderRadius: const BorderRadius.all(Radius.circular(22)),
-                  border: Border.all(color: AdColors.white, width: 2.5),
-                  boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 4, offset: Offset(0, 2))],
+                  color: AdColors.white.withValues(alpha: dark ? .14 : .62),
+                  borderRadius: const BorderRadius.all(Radius.circular(20)),
+                  border: Border.all(color: AdColors.white.withValues(alpha: dark ? .22 : .9)),
                 ),
-                child: Text(s, style: KpType.suggestion),
-              ),
-            ),
-          ),
-      ],
-    );
-
-    final herTile = widget.kind == SpaceKind.her
-        ? _Tile(
-            label: TodayCopy.herSpace,
-            colour: AdColors.herBlush,
-            onTap: widget.onOpenHer,
-            title: TodayCopy.herSpace,
-            sub: _her == null
-                ? 'Only you can open it.'
-                : switch (_her!.mode) {
-                    HerMode.onPeriod => 'Day ${_her!.day}. Be gentle.',
-                    HerMode.between when _her!.strongDays => 'Day ${_her!.day}. Your strong days.',
-                    HerMode.between => 'Day ${_her!.day}.',
-                    _ => 'Your lotus is waiting.',
-                  },
-            art: SizedBox.square(
-              dimension: 116,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (_her != null)
-                    CycleRing(rhythm: _her!, open: kAlwaysCompleteAnimation, time: _clock, size: 116, reduced: reduced),
-                  SpaceSymbol(
-                    kind: SpaceKind.her,
-                    open: kAlwaysCompleteAnimation,
-                    time: _clock,
-                    size: 64,
-                    reduced: reduced,
-                    ring: false,
-                  ),
-                ],
-              ),
-            ),
-          )
-        : null;
-
-    final cardTile = _Tile(
-      label: TodayCopy.yourCard,
-      colour: AdColors.white,
-      onTap: card == null ? widget.onMakeCard : widget.onOpenCard,
-      title: TodayCopy.yourCard,
-      sub: card == null ? TodayCopy.cardEmpty : 'Tap to see it. Works offline.',
-      art: card == null
-          ? const SizedBox(width: 120, height: 80)
-          : Transform.rotate(
-              angle: -.08,
-              child: IgnorePointer(
-                child: CardStage(
-                  card: card,
-                  name: widget.firstName,
-                  kind: widget.kind,
-                  time: _clock,
-                  width: 132,
-                  flipped: false,
-                  enter: kAlwaysCompleteAnimation,
-                  reduced: true,
-                ),
-              ),
-            ),
-    );
-
-    final body = Container(
-      decoration: const BoxDecoration(
-        color: AdColors.paper,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      padding: const EdgeInsets.fromLTRB(AdSpace.side, 26, AdSpace.side, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          rise(askBar, .25),
-          const SizedBox(height: 12),
-          rise(suggestions, .32),
-          SizedBox(height: short ? 18 : 24),
-          if (herTile != null) ...[rise(herTile, .4), const SizedBox(height: 12)],
-          rise(cardTile, .48),
-        ],
-      ),
-    );
-
-    final bar = _Bar(
-      time: _clock,
-      reduced: reduced,
-      bottomPad: math.max(10, mq.padding.bottom),
-      onAsk: () => _show(_Sheet.ask),
-      onTab: (i) => _show(_Sheet.soon, tab: TodayCopy.tabs[i]),
-    );
-
-    return Stack(
-      children: [
-        const Positioned.fill(child: ColoredBox(color: AdColors.paper)),
-        SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              sky,
-              Transform.translate(
-                offset: const Offset(0, -30),
-                child: Stack(
-                  clipBehavior: Clip.none,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    body,
-                    // the a sits on the horizon, at the sheet's edge
-                    Positioned(
-                      right: AdSpace.side - 4,
-                      top: -GetStartedA.size.height * .62 + 4,
-                      child: IgnorePointer(
-                        child: rise(
-                          Transform.scale(
-                            scale: .62,
-                            alignment: Alignment.topRight,
-                            child: SizedBox.fromSize(
-                              size: GetStartedA.size,
-                              child: GetStartedA(time: _clock, mood: GsMood.happy, reduced: reduced),
-                            ),
-                          ),
-                          .05,
-                        ),
+                    _PhaseMark(phase: phase, colour: dark ? AdColors.zari : AdColors.vermilion),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        TodayCopy.shortDate(now),
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: KpType.chipText.copyWith(color: onAura),
                       ),
                     ),
                   ],
                 ),
               ),
-              SizedBox(height: 110 + mq.padding.bottom),
-            ],
+            ),
           ),
         ),
-        Positioned(left: 0, right: 0, bottom: 0, child: bar),
+        const SizedBox(width: 12),
+        Semantics(
+          button: true,
+          label: TodayCopy.you,
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _show(_Sheet.soon, tab: 'You'),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AdColors.vermilion,
+                shape: BoxShape.circle,
+                border: Border.all(color: AdColors.white, width: 2.5),
+              ),
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: MediaQuery.withNoTextScaling(
+                    child: Text(
+                      (widget.firstName.trim().isEmpty ? 'a' : widget.firstName.trim()[0]).toUpperCase(),
+                      style: KpType.tileTitle.copyWith(color: AdColors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final greeting = Semantics(
+      container: true,
+      header: true,
+      label: '${TodayCopy.hello(now.hour)}, ${nameLine.replaceAll(RegExp(r'[.?]$'), '')}',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(TodayCopy.hello(now.hour), style: KpType.helloThin.copyWith(color: onAura)),
+                const SizedBox(height: 2),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: Sparkles(
+                        time: _clock,
+                        colour: dark ? AdColors.zari : AdColors.vermilion,
+                        reduced: reduced,
+                      ),
+                    ),
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: HeadlineFit.grow(nameStyle, nameLine, room),
+                      child: Text(nameLine, style: nameStyle.copyWith(color: onAura)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (!bigText)
+            IgnorePointer(
+              child: _ASticker(time: _clock, reduced: reduced),
+            ),
+        ],
+      ),
+    );
+
+    final ask = _AskWidget(
+      time: _clock,
+      reduced: reduced,
+      onOpen: () => _show(_Sheet.ask),
+      onSuggest: (s) => _show(_Sheet.ask, ask: s),
+    );
+
+    final her = widget.kind == SpaceKind.her;
+    final cardWidget = _CardWidget(
+      card: card,
+      name: widget.firstName,
+      kind: widget.kind,
+      time: _clock,
+      tall: !her,
+      onTap: card == null ? widget.onMakeCard : widget.onOpenCard,
+    );
+    final sos = _SosWidget(time: _clock, reduced: reduced, onTap: () => _show(_Sheet.sos));
+    final tall = her ? _HerWidget(rhythm: _her, time: _clock, reduced: reduced, onTap: widget.onOpenHer) : cardWidget;
+    final small1 = her ? cardWidget : sos;
+    final small2 = her ? sos : _ReportWidget(onTap: () => _show(_Sheet.ask, ask: TodayCopy.suggestions[2]));
+
+    final bentoH = short ? 228.0 : 252.0;
+    final bento = bigText
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: bentoH, child: tall),
+              const SizedBox(height: 12),
+              SizedBox(height: 150, child: small1),
+              const SizedBox(height: 12),
+              SizedBox(height: 150, child: small2),
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 11, child: tall),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 9,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: small1),
+                    const SizedBox(height: 12),
+                    Expanded(child: small2),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: AuraField(phase: phase, time: _clock, reduced: reduced),
+        ),
+        // the bento grows into the room left above the bar (up to a point), so a tall phone has no empty band
+        CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(AdSpace.side, mq.padding.top + 12, AdSpace.side, 0),
+              sliver: SliverList.list(
+                children: [
+                  rise(top, 0),
+                  SizedBox(height: short ? 26 : 44),
+                  rise(greeting, .08),
+                  SizedBox(height: short ? 22 : 30),
+                  rise(ask, .2),
+                  const SizedBox(height: 14),
+                ],
+              ),
+            ),
+            // what's left of the screen above the bar, whatever the text size made of the parts above
+            SliverLayoutBuilder(
+              builder: (context, c) {
+                final bottom = 112.0 + math.max(12.0, mq.padding.bottom);
+                final room = c.viewportMainAxisExtent - c.precedingScrollExtent - bottom;
+                return SliverPadding(
+                  padding: EdgeInsets.fromLTRB(AdSpace.side, 0, AdSpace.side, bottom),
+                  sliver: SliverToBoxAdapter(
+                    child: bigText
+                        ? rise(bento, .32)
+                        : SizedBox(height: room.clamp(bentoH, 320.0).toDouble(), child: rise(bento, .32)),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: math.max(12, mq.padding.bottom),
+          child: rise(
+            _Bar(
+              time: _clock,
+              reduced: reduced,
+              onAsk: () => _show(_Sheet.ask),
+              onTab: (i) => _show(_Sheet.soon, tab: TodayCopy.tabs[i]),
+            ),
+            .4,
+          ),
+        ),
         if (_open != _Sheet.none) ...[
           Positioned.fill(
             child: FadeTransition(
@@ -409,40 +412,50 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
               position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
                 CurvedAnimation(parent: _sheet, curve: const Cubic(.2, 1, .3, 1), reverseCurve: Curves.easeInCubic),
               ),
-              child: _open == _Sheet.ask
-                  ? AskSheet(time: _clock, firstAsk: _firstAsk, onClose: _hide)
-                  : _SoonSheet(tab: _soonTab, bottomPad: math.max(20, mq.padding.bottom), onClose: _hide),
+              child: switch (_open) {
+                _Sheet.ask => AskSheet(time: _clock, firstAsk: _firstAsk, onClose: _hide),
+                _Sheet.sos => _SosSheet(
+                  teen: widget.teen,
+                  bottomPad: math.max(20, mq.padding.bottom),
+                  onCall: (n) => ref.read(openerProvider)(Uri(scheme: 'tel', path: n)),
+                  onCard: card == null
+                      ? null
+                      : () {
+                          _hide();
+                          widget.onOpenCard?.call();
+                        },
+                  onClose: _hide,
+                ),
+                _ => _SoonSheet(tab: _soonTab, bottomPad: math.max(20, mq.padding.bottom), onClose: _hide),
+              },
             ),
           ),
         ],
-        Positioned.fill(child: TempleDoors(open: _doors)),
+        if (widget.doors && !reduced && !_entrance.isCompleted)
+          Positioned.fill(
+            child: AuraEntrance(progress: _entrance, phase: phase, onSkip: _skipEntrance),
+          ),
       ],
     );
   }
 }
 
-/// A bento tile: a soft colour, a title and a line on the left, a painting on the right; one tap opens it.
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.label,
-    required this.colour,
-    required this.title,
-    required this.sub,
-    required this.art,
-    this.onTap,
-  });
-  final String label;
+/// A home-screen widget: rounded, its own colour, one tap opens it.
+class _Widget extends StatelessWidget {
+  const _Widget({required this.label, required this.colour, required this.child, this.onTap});
+
+  /// What a screen reader says for the whole tile; null when the tile holds buttons of its own.
+  final String? label;
   final Color colour;
-  final String title;
-  final String sub;
-  final Widget art;
+  final Widget child;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: '$title. $sub',
-    excludeSemantics: true,
+    button: label != null,
+    label: label,
+    excludeSemantics: label != null,
+    container: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap == null
@@ -452,47 +465,647 @@ class _Tile extends StatelessWidget {
               onTap!();
             },
       child: Container(
-        constraints: const BoxConstraints(minHeight: 140),
-        padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: colour,
-          borderRadius: const BorderRadius.all(Radius.circular(26)),
-          border: Border.all(color: AdColors.line, width: 1.5),
+          borderRadius: const BorderRadius.all(Radius.circular(30)),
+          boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 18, offset: Offset(0, 8))],
         ),
-        child: Row(
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// Ask: a card of dark glass over the aura. The orb, what people really ask typing itself out (and a round arrow to
+/// start), then three suggestions as chips, each with its own folk-colour dot.
+class _AskWidget extends StatelessWidget {
+  const _AskWidget({required this.time, required this.reduced, required this.onOpen, required this.onSuggest});
+  final ValueListenable<double> time;
+  final bool reduced;
+  final VoidCallback onOpen;
+  final ValueChanged<String> onSuggest;
+
+  static const _dots = [AdColors.rani, AdColors.haldi, AdColors.green];
+
+  Widget _chip(int i, String s) => Semantics(
+    button: true,
+    label: s,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onSuggest(s);
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: AdColors.white.withValues(alpha: .08),
+          borderRadius: const BorderRadius.all(Radius.circular(24)),
+          border: Border.all(color: AdColors.white.withValues(alpha: .16)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title, style: KpType.tileTitle),
-                  const SizedBox(height: 6),
-                  Text(sub, style: KpType.tileSub),
-                ],
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(color: _dots[i % 3], shape: BoxShape.circle),
+                  child: const SizedBox.square(dimension: 8),
+                ),
+                const SizedBox(width: 8),
+                Text(s, style: KpType.chipText.copyWith(color: AdColors.paper)),
+              ],
             ),
-            const SizedBox(width: 10),
-            art,
           ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _GlowEdge(time: time, reduced: reduced),
+    child: ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(30)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+          decoration: const BoxDecoration(
+            color: AdColors.glassInk,
+            borderRadius: BorderRadius.all(Radius.circular(30)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                button: true,
+                label: TodayCopy.askHint,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onOpen();
+                  },
+                  child: Row(
+                    children: [
+                      AuraOrb(time: time, size: 56, reduced: reduced),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                TodayCopy.askLabel,
+                                maxLines: 1,
+                                style: KpType.widgetLabel.copyWith(color: AdColors.zari),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            _Typing(time: time, reduced: reduced),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const _GoMark(),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              // the suggestions on one line; swipe for more
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  children: [
+                    for (final (i, s) in TodayCopy.suggestions.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      _chip(i, s),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
 }
 
-/// The bar: Today, Discover, the Ask orb raised in the middle, Fam, Care.
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.time,
-    required this.reduced,
-    required this.bottomPad,
-    required this.onAsk,
-    required this.onTab,
-  });
+/// The AI's light round the Ask card: an edge of folk colours (vermilion, rani, jamun, haldi) that slowly travels
+/// round, with a soft glow spilling outwards onto the aura. Still with reduced motion.
+class _GlowEdge extends CustomPainter {
+  _GlowEdge({required this.time, required this.reduced}) : super(repaint: reduced ? null : time);
   final ValueListenable<double> time;
   final bool reduced;
-  final double bottomPad;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = reduced ? 0.0 : time.value;
+    final rect = Offset.zero & size;
+    final r = RRect.fromRectAndRadius(rect, const Radius.circular(30));
+    final shader = SweepGradient(
+      colors: const [AdColors.vermilion, AdColors.rani, AdColors.cardIndigo, AdColors.haldi, AdColors.vermilion],
+      transform: GradientRotation(t * .7),
+    ).createShader(rect);
+    canvas.drawRRect(
+      r.shift(const Offset(0, 8)),
+      Paint()
+        ..color = AdColors.stickerShadow
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    canvas.drawRRect(
+      r.inflate(2),
+      Paint()
+        ..shader = shader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
+    canvas.drawRRect(
+      r.deflate(.75),
+      Paint()
+        ..shader = shader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlowEdge old) => old.reduced != reduced;
+}
+
+/// What people really ask, typing itself out with a caret, holding, then the next. Two lines are kept for it, so
+/// nothing below ever moves.
+class _Typing extends StatelessWidget {
+  const _Typing({required this.time, required this.reduced});
+  final ValueListenable<double> time;
+  final bool reduced;
+
+  static const _each = 4.6;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = KpType.typed.copyWith(color: AdColors.paper);
+    // an example, said again in the button's label, so it grows only a little with large text and never breaks a word
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.25,
+      child: Stack(
+        children: [
+          Opacity(opacity: 0, child: Text('M\nM', maxLines: 2, style: style)),
+          AnimatedBuilder(
+            animation: time,
+            builder: (context, _) {
+              final all = TodayCopy.typedExamples;
+              final t = reduced ? 0.0 : time.value;
+              final text = all[(t / _each).floor() % all.length];
+              final shown = reduced ? text.length : ((t % _each) * 20).floor().clamp(0, text.length);
+              final caret = !reduced && (t * 2.2).floor().isEven;
+              return Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: text.substring(0, shown)),
+                    TextSpan(
+                      text: '|',
+                      style: TextStyle(color: AdColors.zari.withValues(alpha: caret ? 1 : 0)),
+                    ),
+                  ],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.clip,
+                style: style,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A round paper button with an arrow up and to the right: tap to start asking.
+class _GoMark extends StatelessWidget {
+  const _GoMark();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(color: AdColors.paper, shape: BoxShape.circle),
+    child: SizedBox.square(dimension: 44, child: CustomPaint(painter: _ArrowPainter(AdColors.ink))),
+  );
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawLine(c + const Offset(-6, 6), c + const Offset(6, -6), paint);
+    canvas.drawPath(
+      Path()
+        ..moveTo(c.dx - 4, c.dy - 6)
+        ..lineTo(c.dx + 6, c.dy - 6)
+        ..lineTo(c.dx + 6, c.dy + 4),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.colour != colour;
+}
+
+/// Her space as a widget: her day as a big number, her lotus in its alpana ring, on a blush glow.
+class _HerWidget extends StatelessWidget {
+  const _HerWidget({required this.rhythm, required this.time, required this.reduced, this.onTap});
+  final HerRhythm? rhythm;
+  final ValueListenable<double> time;
+  final bool reduced;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = rhythm;
+    final line = r == null
+        ? 'Only you can open it.'
+        : switch (r.mode) {
+            HerMode.onPeriod => 'Be gentle.',
+            HerMode.between when r.strongDays => 'Your strong days.',
+            HerMode.between => 'Your rhythm.',
+            _ => 'Your lotus is waiting.',
+          };
+    final day = r?.day;
+    return _Widget(
+      label: day == null ? 'her space. $line' : 'her space. Day $day. $line',
+      colour: AdColors.herBlush,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -50,
+            top: -50,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [AdColors.rani.withValues(alpha: .38), AdColors.rani.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 4,
+            top: 4,
+            child: SizedBox.square(
+              dimension: 112,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (r != null)
+                    CycleRing(rhythm: r, open: kAlwaysCompleteAnimation, time: time, size: 112, reduced: reduced),
+                  SpaceSymbol(
+                    kind: SpaceKind.her,
+                    open: kAlwaysCompleteAnimation,
+                    time: time,
+                    size: 60,
+                    reduced: reduced,
+                    ring: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            right: 14,
+            bottom: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('HER SPACE', style: KpType.widgetLabel.copyWith(color: AdColors.errorText)),
+                if (day != null)
+                  MediaQuery.withNoTextScaling(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text('$day', style: KpType.widgetNumber),
+                        const SizedBox(width: 6),
+                        Text('DAY', style: KpType.widgetLabel),
+                      ],
+                    ),
+                  )
+                else
+                  const SizedBox(height: 8),
+                Text(line, style: KpType.widgetLine, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Your card as a widget: the collectible itself, whole and tilted, its foil catching the light. In a tall tile its
+/// back peeks out behind it, like a card just pulled from a pack.
+class _CardWidget extends StatelessWidget {
+  const _CardWidget({
+    required this.card,
+    required this.name,
+    required this.kind,
+    required this.time,
+    required this.tall,
+    this.onTap,
+  });
+  final EmergencyCard? card;
+  final String name;
+  final SpaceKind kind;
+  final ValueListenable<double> time;
+  final bool tall;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = card;
+    return _Widget(
+      label: c == null ? 'your card. ${TodayCopy.cardEmpty}' : 'your card. Tap to see it. Works offline.',
+      colour: AdColors.white,
+      onTap: onTap,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final room = box.maxHeight - (tall ? 64 : 48);
+          final w = math.min(box.maxWidth * (tall ? .84 : .78), room * (tall ? 1.25 : 1.5));
+          final h = CardStage.heightFor(w);
+          // the pair of cards (back above, front below) sits in the middle of the room under the label
+          final stackTop = math.max(44.0, 36 + (box.maxHeight - 36 - h * 1.5) / 2);
+          Widget face({required bool back, required double angle}) => Transform.rotate(
+            angle: angle,
+            child: IgnorePointer(
+              child: CardStage(
+                card: c!,
+                name: name,
+                kind: kind,
+                time: time,
+                width: w,
+                flipped: back,
+                enter: kAlwaysCompleteAnimation,
+                reduced: true,
+              ),
+            ),
+          );
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 16,
+                top: 16,
+                right: 16,
+                child: Text('YOUR CARD', style: KpType.widgetLabel.copyWith(color: AdColors.muted)),
+              ),
+              if (c == null)
+                Positioned(left: 16, right: 16, bottom: 16, child: Text(TodayCopy.cardEmpty, style: KpType.widgetLine))
+              else ...[
+                if (tall)
+                  Positioned(left: (box.maxWidth - w) / 2 + 10, top: stackTop, child: face(back: true, angle: .14)),
+                Positioned(
+                  left: (box.maxWidth - w) / 2 - (tall ? 4 : 0),
+                  top: tall ? stackTop + h * .5 : box.maxHeight - h - 8,
+                  child: face(back: false, angle: tall ? -.1 : -.12),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// SOS as a widget: vermilion, the word big, a pulse ring breathing out from its corner.
+class _SosWidget extends StatelessWidget {
+  const _SosWidget({required this.time, required this.reduced, required this.onTap});
+  final ValueListenable<double> time;
+  final bool reduced;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _Widget(
+    label: '${TodayCopy.sos}. ${TodayCopy.sosLine}',
+    colour: AdColors.vermilion,
+    onTap: onTap,
+    child: Stack(
+      children: [
+        Positioned(
+          right: -24,
+          top: -24,
+          child: AnimatedBuilder(
+            animation: time,
+            builder: (context, _) {
+              final k = reduced ? .5 : (time.value / 1.8) % 1;
+              return Container(
+                width: 70 + 34 * k,
+                height: 70 + 34 * k,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AdColors.white.withValues(alpha: .55 * (1 - k)), width: 3),
+                ),
+              );
+            },
+          ),
+        ),
+        Positioned(
+          left: 14,
+          bottom: 12,
+          right: 10,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Text(TodayCopy.sos, style: KpType.helloName.copyWith(fontSize: 38, color: AdColors.white)),
+              ),
+              Text(TodayCopy.sosLine, style: KpType.chipText.copyWith(color: AdColors.white)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Explain a report, as a widget (his Today): a painted report with a sparkle, ask what it means.
+class _ReportWidget extends StatelessWidget {
+  const _ReportWidget({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _Widget(
+    label: '${TodayCopy.report}. ${TodayCopy.reportLine}',
+    colour: AdColors.haldi,
+    onTap: onTap,
+    child: Stack(
+      children: [
+        const Positioned(
+          right: 12,
+          top: 12,
+          child: SizedBox(width: 44, height: 52, child: CustomPaint(painter: _ReportPainter())),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('REPORT', style: KpType.widgetLabel),
+              Text(TodayCopy.reportLine, style: KpType.widgetLine),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A report sheet: paper with an ink outline heavier on one side, a few lines, and a sparkle on its corner.
+class _ReportPainter extends CustomPainter {
+  const _ReportPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(Rect.fromLTWH(2, 6, size.width - 12, size.height - 8), const Radius.circular(6));
+    canvas.drawRRect(r.shift(const Offset(3, 3)), Paint()..color = AdColors.ink);
+    canvas.drawRRect(r, Paint()..color = AdColors.paper);
+    canvas.drawRRect(
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = AdColors.ink,
+    );
+    final line = Paint()
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = AdColors.ink;
+    for (final (y, w) in [(16.0, .7), (24.0, .5), (32.0, .62)]) {
+      canvas.drawLine(Offset(9, y), Offset(9 + (size.width - 26) * w, y), line);
+    }
+    canvas.drawLine(const Offset(9, 40), Offset(size.width * .42, 40), line..color = AdColors.vermilion);
+    paintSparkle(canvas, Offset(size.width - 8, 8), 7, AdColors.vermilion);
+  }
+
+  @override
+  bool shouldRepaint(_ReportPainter old) => false;
+}
+
+/// The part of the day as a tiny drawn mark in the date chip: a rising sun, the sun, a setting sun, the moon.
+class _PhaseMark extends StatelessWidget {
+  const _PhaseMark({required this.phase, required this.colour});
+  final DayPhase phase;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: 18, child: CustomPaint(painter: _PhasePainter(phase, colour)));
+}
+
+class _PhasePainter extends CustomPainter {
+  const _PhasePainter(this.phase, this.colour);
+  final DayPhase phase;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final fill = Paint()..color = colour;
+    if (phase == DayPhase.night) {
+      final moon = Path.combine(
+        PathOperation.difference,
+        Path()..addOval(Rect.fromCircle(center: c, radius: 7)),
+        Path()..addOval(Rect.fromCircle(center: c + const Offset(4, -3), radius: 6)),
+      );
+      canvas.drawPath(moon, fill);
+      return;
+    }
+    final low = phase != DayPhase.day;
+    final sun = low ? c + const Offset(0, 3) : c;
+    canvas.drawCircle(sun, 4.2, fill);
+    final ray = Paint()
+      ..color = colour
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4;
+      if (low && math.sin(a) > .1) continue;
+      final d = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(sun + d * 6.4, sun + d * 8.4, ray);
+    }
+    if (low) canvas.drawLine(Offset(1, sun.dy + 1), Offset(size.width - 1, sun.dy + 1), ray);
+  }
+
+  @override
+  bool shouldRepaint(_PhasePainter old) => old.phase != phase || old.colour != colour;
+}
+
+/// The a as a die-cut sticker beside her name: paper, a thick white edge, a soft shadow, a little tilt. It reads on
+/// every aura, morning or night, and the a inside is alive.
+class _ASticker extends StatelessWidget {
+  const _ASticker({required this.time, required this.reduced});
+  final ValueListenable<double> time;
+  final bool reduced;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: -.14,
+    child: Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        color: AdColors.paper,
+        shape: BoxShape.circle,
+        border: Border.all(color: AdColors.white, width: 4),
+        boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 14, offset: Offset(0, 6))],
+      ),
+      child: ClipOval(
+        child: OverflowBox(
+          maxWidth: GetStartedA.size.width,
+          maxHeight: GetStartedA.size.height,
+          child: Transform.scale(
+            scale: .52,
+            child: GetStartedA(time: time, mood: GsMood.happy, reduced: reduced),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The floating bar: an ink pill with the places, the Ask orb raised in the middle.
+class _Bar extends StatelessWidget {
+  const _Bar({required this.time, required this.reduced, required this.onAsk, required this.onTab});
+  final ValueListenable<double> time;
+  final bool reduced;
   final VoidCallback onAsk;
   final ValueChanged<int> onTab;
 
@@ -507,18 +1120,26 @@ class _Bar extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: i == 0 ? null : () => onTab(i),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+          child: SizedBox(
+            height: 64,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TabMark(index: i, on: i == 0),
-                const SizedBox(height: 4),
+                ColorFiltered(
+                  colorFilter: ColorFilter.mode(i == 0 ? AdColors.zari : AdColors.paper, BlendMode.srcIn),
+                  child: TabMark(index: i, on: i == 0),
+                ),
+                const SizedBox(height: 3),
                 MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
-                  child: Text(
-                    TodayCopy.tabs[i],
-                    style: KpType.tab.copyWith(color: i == 0 ? AdColors.ink : AdColors.muted),
+                  maxScaleFactor: 1.2,
+                  // a word never breaks: on a narrow phone at large text it shrinks a little instead
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      TodayCopy.tabs[i],
+                      maxLines: 1,
+                      style: KpType.tab.copyWith(color: i == 0 ? AdColors.zari : AdColors.paper.withValues(alpha: .75)),
+                    ),
                   ),
                 ),
               ],
@@ -528,7 +1149,7 @@ class _Bar extends StatelessWidget {
       ),
     );
     return SizedBox(
-      height: 76 + bottomPad + 18,
+      height: 88,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -536,22 +1157,16 @@ class _Bar extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            height: 76 + bottomPad,
+            height: 68,
             child: Container(
-              padding: EdgeInsets.only(bottom: bottomPad),
-              decoration: const BoxDecoration(
-                color: AdColors.white,
-                border: Border(top: BorderSide(color: AdColors.line, width: 1.5)),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: AdColors.glassInk,
+                borderRadius: const BorderRadius.all(Radius.circular(34)),
+                border: Border.all(color: AdColors.white.withValues(alpha: .12)),
+                boxShadow: const [BoxShadow(color: AdColors.cardShade, blurRadius: 24, offset: Offset(0, 10))],
               ),
-              child: Row(
-                children: [
-                  tab(0),
-                  tab(1),
-                  const Expanded(child: SizedBox()),
-                  tab(3),
-                  tab(4),
-                ],
-              ),
+              child: Row(children: [tab(0), tab(1), const SizedBox(width: 84), tab(3), tab(4)]),
             ),
           ),
           Positioned(
@@ -566,16 +1181,119 @@ class _Bar extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onAsk,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: AdColors.white, shape: BoxShape.circle),
-                    child: AskOrb(time: time, size: 66, reduced: reduced),
-                  ),
+                  child: AuraOrb(time: time, size: 80, reduced: reduced),
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// SOS: the numbers that help right now, one tap each; her card to show a helper.
+class _SosSheet extends StatelessWidget {
+  const _SosSheet({
+    required this.teen,
+    required this.bottomPad,
+    required this.onCall,
+    required this.onClose,
+    this.onCard,
+  });
+  final bool teen;
+  final double bottomPad;
+  final ValueChanged<String> onCall;
+  final VoidCallback? onCard;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = [
+      ('112', 'Emergency', 'Police, ambulance, fire.'),
+      ('108', 'Ambulance', 'Free, in most states.'),
+      if (teen) ('1098', 'Childline', 'If anyone hurts or scares you.'),
+      ('14416', 'Tele-MANAS', 'Someone to talk to when it’s too much.'),
+    ];
+    return Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
+      decoration: const BoxDecoration(
+        color: AdColors.paper,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(TodayCopy.sosTitle, style: KpType.sheetTitle)),
+            const SizedBox(height: 8),
+            Text(TodayCopy.sosWhy, style: KpType.why),
+            const SizedBox(height: 14),
+            for (final (n, name, why) in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Semantics(
+                  button: true,
+                  label: 'Call $name, ${n.split('').join(' ')}. $why',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      HapticFeedback.heavyImpact();
+                      onCall(n);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+                      decoration: BoxDecoration(
+                        color: n == '112' ? AdColors.vermilion : AdColors.white,
+                        borderRadius: const BorderRadius.all(Radius.circular(22)),
+                        border: Border.all(color: n == '112' ? AdColors.vermilion : AdColors.line, width: 1.5),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  n,
+                                  style: KpType.helpline.copyWith(
+                                    color: n == '112' ? AdColors.white : AdColors.vermilion,
+                                  ),
+                                ),
+                                Text(
+                                  '$name · $why',
+                                  style: KpType.help.copyWith(color: n == '112' ? AdColors.white : AdColors.muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: n == '112' ? AdColors.white : AdColors.vermilion,
+                              shape: BoxShape.circle,
+                            ),
+                            child: CallMark(color: n == '112' ? AdColors.vermilion : AdColors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (onCard != null)
+              Center(
+                child: TextLinkButton(label: TodayCopy.showCard, onTap: onCard!),
+              ),
+            Center(
+              child: TextLinkButton(label: TodayCopy.close, onTap: onClose),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -590,10 +1308,10 @@ class _SoonSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.fromLTRB(AdSpace.side, 20, AdSpace.side, bottomPad),
+    padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
     decoration: const BoxDecoration(
       color: AdColors.paper,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,

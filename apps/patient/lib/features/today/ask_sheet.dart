@@ -11,7 +11,7 @@ import '../about_you/about_you_parts.dart' show TextLinkButton;
 import '../her/her_art.dart' show CallMark;
 import '../parent/parent.dart' show openerProvider;
 import 'today.dart';
-import 'today_art.dart';
+import 'aura.dart';
 
 /// The Ask sheet: the assistant, ApneDoctors. It rises from the orb. Her words on the right in ink, its words on the
 /// left on paper beside the orb; while it thinks, three dots breathe. When the safety screen answers (a crisis, an
@@ -61,7 +61,10 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     });
     _toEnd();
     // the safety screen's fixed words never go back to the model as if it had said them (TD-10)
-    final a = await ref.read(askServiceProvider).chat([for (final t in _turns) if (!t.screened) t]);
+    final a = await ref.read(askServiceProvider).chat([
+      for (final t in _turns)
+        if (!t.screened) t,
+    ]);
     if (!mounted) return;
     setState(() {
       _thinking = false;
@@ -110,7 +113,7 @@ class _AskSheetState extends ConsumerState<AskSheet> {
             padding: const EdgeInsets.fromLTRB(AdSpace.side, 6, AdSpace.side - 8, 0),
             child: Row(
               children: [
-                AskOrb(time: widget.time, size: 44, reduced: reduced),
+                AuraOrb(time: widget.time, size: 48, reduced: reduced),
                 const Spacer(),
                 TextLinkButton(label: TodayCopy.close, onTap: widget.onClose),
               ],

@@ -1,4 +1,4 @@
-// Today: India's sky at dawn, day, dusk and night; his Today; the Ask sheet talking and screening; at 360x640 and
+// Today: the aura at dawn, day, dusk and night; his Today; SOS; the Ask sheet talking and screening; at 360x640 and
 // 390x844, text at 100% and 200% (GI-60). Reduced motion, so every frame is exact. Regenerate after an approved
 // design change:
 //   flutter test --update-goldens test/goldens
@@ -25,6 +25,10 @@ final Map<String, _Setup> _states = {
   'night': (tester, size, scale, key) async => pumpToday(tester, size: size, textScale: scale, key: key, hour: 23),
   'his': (tester, size, scale, key) async =>
       pumpToday(tester, size: size, textScale: scale, key: key, hour: 15, kind: SpaceKind.his, name: 'Arjun'),
+  'sos': (tester, size, scale, key) async {
+    await pumpToday(tester, size: size, textScale: scale, key: key);
+    await tapToday(tester, find.bySemanticsLabel(RegExp('^${TodayCopy.sos}')));
+  },
   'ask': (tester, size, scale, key) async {
     await pumpToday(tester, size: size, textScale: scale, key: key);
     await tapToday(tester, find.bySemanticsLabel(TodayCopy.suggestions.first), const Duration(milliseconds: 1500));

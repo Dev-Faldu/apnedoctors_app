@@ -3,25 +3,43 @@
 Today is the home everything lives in (the plan: five places, Today · Discover · **Ask** · Fam · Care). Built under the
 design bar (memory: "The design bar for the whole app"): original, made for how Gen Z girls and guys in India use apps.
 
-## The doors open (end of setup)
-"you're in." → **Open ApneDoctors** → two painted temple doors cover the screen (deep vermilion leaves, three carved
-panels each with a white dot border and haldi studs, ring handles, a marigold toran across the top), a beat, then they
-swing open in 3D with light pouring through the gap, and Today rises behind them. Reduced motion: Today, at once.
+## The way in (end of setup)
+"you're in." → **Open ApneDoctors** → night falls over the screen and a rangoli draws itself in gold light (zari) round
+the a: eight lotus petals stroke by stroke, eight more between them, two rings of dots, the whole thing turning slowly.
+A soft thump, then it **opens from its heart like a portal**: a ring of gold light grows outwards with mirror-work
+sparkles riding it, the night melts at its soft edge, and inside it is Today itself, already rising. 2.9 s; a tap skips
+it. Reduced motion: Today, at once. (Replaces the temple doors, 2026-11-29: the founder asked for the most aesthetic
+way in, made for how Gen Z girls and guys see apps now.)
 
-## Today
-- **India's sky right now** across the top: dawn's peach (5–8), day's haldi (8–17), dusk's vermilion (17–20), night's
-  indigo with twinkling stars (20–5). A Kalighat sun (an ink-ringed haldi disc in a turning ring of white dots) or a
-  crescent moon travels its arc by the hour, always in the upper sky; painted clouds drift by day.
-- **The greeting is the hero:** "good morning, priya." · "good afternoon," · "good evening," · "still up, priya?" (21–5),
-  with India's date above it; white on dusk and night. The a sits on the horizon, at the paper's edge.
-- **Ask anything:** a pill with the orb, and three suggestions as stickers ("I don't feel well", "Find me the right
-  doctor", "Explain my report"); a suggestion sends itself.
-- **A bento of what's yours:** her space (her lotus in its alpana ring, "Day 13. Your strong days." from her own logs;
-  opens her space) and your card (your emergency card, tilted, as a collectible; opens it to tilt and flip, or asks to
-  make one). His and your space tiles come with their homes.
-- **The bar:** Today, Discover, **the Ask orb raised in the middle** (the a in a vermilion orb, a slow ring in the four
-  organ colours), Fam, Care. Places not built yet open a short sheet saying honestly what they will hold.
-- Large text: the sky grows with the greeting; the bar's labels grow to 1.3×. Reduced motion: still sky, still orb.
+## Today (redesigned 2026-11-29: "the aura")
+The founder: "i need most aesthetic most sexiest design … see the trends of girls and guys these days … this is the main
+screen". Made from what people this age live with on their phones: aura gradients with film grain, home-screen widgets in
+a bento, editorial type at extreme widths, die-cut stickers, an AI that glows, a floating pill bar. Kalighat pop stays in
+the details: folk colours, mirror-work (shisha) sparkles, the living a, ink outlines heavier on one side.
+- **The aura is the whole screen:** big soft glows in India's colours drift slowly, under fine grain. Dawn (5–8): cream
+  warming into peach and rose. Day (8–17): a clean pale sky with the haldi sun high on the right. Dusk (17–20): the sky
+  on fire, vermilion into rani pink and marigold, jamun creeping in. Night (20–5): deep jamun and indigo, one rani glow
+  low down, and stars. Mirror-work sparkles catch the light and let it go.
+- **Top:** a glass chip with the part of the day drawn (rising sun, sun, setting sun, moon) and "Sun · 29 Nov" (a
+  screen reader hears "Sunday, 29 November"); your initial in a vermilion circle opens You (soon).
+- **The greeting is the hero, editorial:** "good evening" thin and narrow, then the name huge, heavy and wide
+  ("priya." · "priya?" after 9 pm, "still up"), sparkles twinkling round it, white on dusk and night. Beside it **the a
+  as a die-cut sticker** (paper, thick white edge, soft shadow, a tilt): it reads on every aura, and it's alive.
+- **Ask, a card of dark glass with the AI's light round it:** an edge of folk colours travels slowly round the card and
+  glows onto the aura. The orb, "ASK APNEDOCTORS", and what people really ask typing itself out ("headache since
+  morning", "which doctor for my skin?", "what does my report say?", "can't sleep lately"), a round arrow to start, then
+  three suggestions as chips on one swipeable line, each with its own folk-colour dot. A chip sends itself.
+- **The bento of what's yours,** grown to fill the screen above the bar (up to 320 px): her space (her lotus in its
+  alpana ring, the day as a big narrow number, "Your strong days." from her own logs) beside your card (the collectible,
+  whole and tilted; in his tall tile its back peeks out behind it like a card just pulled from a pack) and **SOS**
+  (vermilion, a pulse ring). His Today: the card tall, SOS, and Report (a painted report with a sparkle).
+- **SOS sheet:** "help, right now." 112 first (vermilion), 108, Childline 1098 for teens, Tele-MANAS 14416, one tap
+  each; Show my card. Free on every plan, never behind consent or a cap.
+- **The floating bar:** a pill of ink glass; Today, Discover, **the Ask orb raised in the middle** (a sphere of
+  swirling vermilion, rani, jamun, marigold and haldi with the white a), Fam, Care. Places not built yet open a short
+  sheet saying honestly what they will hold.
+- Large text: the bento stacks and scrolls, labels grow to 1.2× and shrink rather than break a word; the typed example
+  grows to 1.25× (its words are in the button's label). Reduced motion: still aura, still orb, still edge.
 
 ## The assistant (ApneDoctors)
 - **The Ask sheet** rises from the orb: her words on the right in ink, its words on the left on paper, three dots in the
@@ -64,7 +82,7 @@ swing open in 3D with light pouring through the gap, and Today rises behind them
 App (`test/features/today_test.dart`, goldens `test/goldens/today/`):
 - [x] TD-01 India's day phases and a greeting for every hour, name or none.
 - [x] TD-02 The assistant's replies read carefully (screened numbers kept only when they're numbers).
-- [x] TD-03 The greeting, the date and the sky are India's now.
+- [x] TD-03 The greeting, the date and the aura are India's now (short date shown, full date read aloud).
 - [x] TD-04 Her lotus tile shows her day from her own logs and opens her space.
 - [x] TD-05 His Today: no her space; his card opens.
 - [x] TD-06 No card yet: the tile asks to make one.
@@ -75,10 +93,13 @@ App (`test/features/today_test.dart`, goldens `test/goldens/today/`):
 - [x] TD-11 When it can't answer (not switched on, a parent's yes, consent, too many, failed), it says so plainly.
 - [x] TD-12 Places not built yet say honestly what they will hold.
 - [x] TD-13 The orb opens the assistant.
-- [x] TD-14 Through the doors: they swing open and are gone.
+- [x] TD-14 The way in: the lotus of light draws, opens as a portal and is gone.
 - [x] TD-15 Nothing overflows at 360×640 and 390×844, text 100% and 200%.
-- [x] TD-16 Reduced motion: still sky, still orb, nothing ticking.
-- [x] TD-17 Notifications → the doors → Today; a reopened app with setup done opens Today.
+- [x] TD-16 Reduced motion: still aura, still orb, nothing ticking.
+- [x] TD-17 Notifications → the way in → Today; a reopened app with setup done opens Today.
+- [x] TD-18 A tap skips the way in.
+- [x] TD-19 The time of day sets the aura: dusk and night are dark with white words, dawn and day light with ink.
+- [x] TD-20 SOS: one tap to 112 (and 108, 14416, 1098 for teens), and the card to show.
 
 Server (`supabase/functions/ask/assistant_test.ts`, `supabase/tests/test_assistant_log.py`):
 - [x] AI-01 Crisis words never reach the model; each gets real help in India.

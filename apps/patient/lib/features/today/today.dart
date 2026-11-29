@@ -39,12 +39,45 @@ abstract final class TodayCopy {
     return hour >= 21 || hour < 5 ? '$hello,\n$who?' : '$hello,\n$who.';
   }
 
+  /// The thin first line of the greeting, and the big name under it.
+  static String hello(int hour) => switch (hour) {
+    >= 5 && < 12 => 'good morning',
+    >= 12 && < 17 => 'good afternoon',
+    >= 17 && < 21 => 'good evening',
+    _ => 'still up',
+  };
+  static String nameLine(int hour, String name) {
+    final n = name.trim().isEmpty ? 'friend' : name.trim().toLowerCase();
+    return hour >= 21 || hour < 5 ? '$n?' : '$n.';
+  }
+
+  static const sos = 'SOS';
+  static const sosLine = 'Help, right now';
+  static const sosTitle = 'help,\nright now.';
+  static const sosWhy = 'Free calls, any time. Your card shows a helper what matters.';
+  static const showCard = 'Show my card';
+  static const report = 'explain a report';
+  static const reportLine = 'Ask what it means';
+  static const askLabel = 'ASK APNEDOCTORS';
+  static const you = 'You';
   static const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   static const _months = [
     'January', 'February', 'March', 'April', 'May', 'June', //
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
   static String date(DateTime d) => '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
+
+  /// The date chip's words: short, one line ("Sun · 29 Nov"); a screen reader hears [date].
+  static String shortDate(DateTime d) =>
+      '${_weekdays[d.weekday - 1].substring(0, 3)} · ${d.day} ${_months[d.month - 1].substring(0, 3)}';
+
+  /// What the Ask card types out, one after another: the kind of thing people really ask, in their words.
+  static const typedExamples = [
+    'headache since morning',
+    'which doctor for my skin?',
+    'what does my report say?',
+    'can’t sleep lately',
+  ];
 
   static const askHint = 'Ask ApneDoctors anything';
   static const suggestions = ['I don’t feel well', 'Find me the right doctor', 'Explain my report'];
@@ -55,12 +88,14 @@ abstract final class TodayCopy {
   static String soonTitle(String tab) => switch (tab) {
     'Discover' => 'discover,\nnext.',
     'Fam' => 'fam,\nnext.',
+    'You' => 'you,\nnext.',
     _ => 'care,\nnext.',
   };
   static String soonWhy(String tab) => switch (tab) {
     'Discover' =>
       'Verified doctors’ shorts, live sessions and free questions answered. It opens once doctors are verified.',
     'Fam' => 'Care for Ba and the kids together, each as far as they allow. It’s being built next.',
+    'You' => 'Your profile, your rules, what the assistant may read and do, and its memory. It’s being built next.',
     _ => 'Your visits, messages, video calls, records and bills, in one place. It opens with the first visits.',
   };
   static const close = 'Close';

@@ -72,6 +72,16 @@ abstract final class AdColors {
   static const skyDuskBottom = Color(0xFFF4A25B);
   static const doorWood = Color(0xFF9E2A24); // the temple doors' deep vermilion
 
+  // Today's aura: India's colours for glowing light (rani pink and jamun purple join the palette)
+  static const rani = Color(0xFFE0457B); // rani pink
+  static const jamun = Color(0xFF4A2C7A); // jamun purple
+  static const peach = Color(0xFFFFB39A);
+  static const cream = Color(0xFFFFF1DC);
+  static const mist = Color(0xFFD9E3FF); // a pale sky, by day
+  static const night = Color(0xFF15111F); // the deepest night, under the aura
+  static const zari = Color(0xFFF5C451); // gold thread: the light the rangoli is drawn in
+  static const glassInk = Color(0xE61A1410); // ink at 90%, the floating bar
+
   // avatar tints on the "doctors online" chip
   static const avatarIndigo = Color(0xFFDCE3F5);
   static const avatarRose = Color(0xFFF9D9D6);
@@ -303,6 +313,21 @@ abstract final class KpType {
 
   /// A kind of tap to say yes to.
   static final tileLabel = anek(size: 16, weight: 700, height: 1.2);
+
+  // ---- Today, the aura ----
+
+  /// "good evening" thin and tall; the name huge and wide: one family, two voices.
+  static final helloThin = anek(size: 30, weight: 300, width: 75, height: 1.05, letterSpacing: .2);
+  static final helloName = anek(size: 72, weight: 800, width: 125, height: .9, letterSpacing: -2.5);
+
+  /// A widget's big number ("13") and the small word beside it.
+  static final widgetNumber = anek(size: 84, weight: 800, width: 75, height: .86, letterSpacing: -2);
+  static final widgetLabel = anek(size: 14, weight: 800, width: 115, height: 1, letterSpacing: 1.4);
+  static final widgetLine = anek(size: 16, weight: 600, height: 1.25);
+
+  /// The date chip, and the typed suggestion in the Ask widget.
+  static final chipText = anek(size: 14, weight: 700, height: 1.1);
+  static final typed = anek(size: 20, weight: 700, width: 104, height: 1.2);
 
   // ---- Today ----
 

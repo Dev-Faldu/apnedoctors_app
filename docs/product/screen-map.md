@@ -26,11 +26,12 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
       account; saving waits on the deploys
 - [x] GS8 notifications: her own lock screen, alive (taps dropping in, the private one "A note for you."), what can tap
       you, quiet nights; finishes setup ("you're in."); saving waits on the deploys
-- [x] The doors open (temple doors swing open onto Today)
+- [x] The way in (a lotus of light draws round the a, then opens like a portal onto Today)
 
 ### Today and the assistant ([spec](specs/today.md))
-- [x] Today: India's sky by the hour, the greeting, ask anything, her lotus and your card as a bento, the bar with the
-      Ask orb; places not built yet say what they'll hold
+- [x] Today, "the aura": India's light by the hour (dawn, day, dusk, starry night), the editorial greeting with the a
+      sticker, the glass Ask card with its glowing edge, a bento (her lotus, your card, SOS; his: card, SOS, Report), the
+      SOS sheet, the floating bar with the Ask orb; places not built yet say what they'll hold
 - [x] The Ask sheet: the assistant (the `ask` edge function: crisis screen first, replies checked); waits on the deploy
       and the NVIDIA key
 - [x] Your card, to show (tilt and flip)

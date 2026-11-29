@@ -3,9 +3,25 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (deployed; the assistant on NVIDIA; the doors open onto Today).
+Last updated: 2026-11-29 (Today redesigned: the aura; the way in is a lotus of light).
 
-## Deployed; the assistant on NVIDIA; the doors and Today built (founder, 2026-11-29, newest)
+## Today redesigned: the aura, and a lotus of light as the way in (founder, 2026-11-29, newest)
+- Founder: "for the designing part … I need most aesthetic most sexiest design … see the trends of girls and guys these
+  days … this is the main screen and also the transition screen where everything will load … and home screen too".
+- **Today is now "the aura"** (spec [`specs/today.md`](specs/today.md)): the whole screen is soft drifting glows in
+  India's colours under film grain, one palette per part of the day (dawn peach and rose, day pale sky and haldi sun,
+  dusk vermilion into rani and marigold, night jamun and indigo with stars), mirror-work sparkles. Editorial greeting
+  (thin "good evening", huge wide "priya."), the a as a die-cut sticker, a dark-glass Ask card with the AI's light
+  travelling round its edge and examples typing themselves out, chips on one swipeable line, a bento that fills the
+  screen (her space, your card whole and tilted, SOS; his: card stack, SOS, Report), an SOS sheet (112, 108, 1098 for
+  teens, 14416, show my card), a floating ink-glass bar with the Ask orb (a swirling sphere of folk colours).
+- **The way in replaces the temple doors:** night, a rangoli drawn in gold light round the a (turning slowly), then it
+  opens from its heart like a portal and Today rises inside the ring of gold. 2.9 s, tap to skip.
+- New colours in `tokens.dart`: rani, jamun, peach, cream, mist, night, zari, glassInk. Removed: `Sky`, `TempleDoors`,
+  `AskOrb`. 27 Today tests (TD-01–TD-20), 32 goldens, 736 app tests pass; video shown.
+- Still waiting from before: the yes to deploy `assistant_log` and `ask`, and `AI_API_KEY` in Supabase secrets.
+
+## Deployed; the assistant on NVIDIA; the doors and Today built (founder, 2026-11-29)
 - Founder: "okay perfect going deploy while you go … https://build.nvidia.com/ use this instead of claude api key, find
   the best from nvidia build model, free one … keep design in your mind for genz".
 - **Deployed** (10 of 10 migrations live, live checks pass): setup order and spaces, women-only her space, her space
