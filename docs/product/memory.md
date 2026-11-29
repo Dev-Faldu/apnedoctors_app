@@ -8,8 +8,12 @@ Last updated: 2026-11-29 (her space home built).
 ## Her space home (HS1, the lotus) built (founder: "go build her space home", 2026-11-29, newest)
 - Spec and cases: [`specs/her-space.md`](specs/her-space.md) (HS-01–HS-41). Opens from "your space is ready" → Open my
   space (Later goes on with setup); back returns.
-- The lotus sits in a ring with one petal for each day of her cycle (period days red, days since rose, today haldi with
-  a halo, days to come as outlines); the a in its heart. One tap: my period started / ended today, or a day she picks,
+- Founder: "you are not at all designing preciously … very aesthetic for Gen Z girls, most beautiful". Redesigned:
+  her cycle is an **alpana** round the lotus (period days in vermilion powder, days since in rose powder, days to come
+  as chalk dots, a **diya** burning beside today), a blush backdrop with drifting petals, a tilted **"day 13" sticker**,
+  a **haldi brushstroke** behind the headline's word, **die-cut mood stickers** (sun, pebble, round, cloud, flower,
+  moon) that bounce on, a tile calendar for "it started earlier". Bar for every her-space screen: precious, painted,
+  playful; never form controls. One tap: my period started / ended today, or a day she picks,
   with a 10-second undo. How's today (Energetic, Calm, Cramps, Low, Acne, Can't sleep, drawn icons) saves quietly.
   Her safe circle sheet: 181, 112, 14416 (1098 first under 18), one tap to call.
 - Everything it says comes from her own logs: her length after two cycles (gaps of 15–60 days, her last six), "about

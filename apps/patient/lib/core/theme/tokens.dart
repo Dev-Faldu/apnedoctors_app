@@ -47,6 +47,12 @@ abstract final class AdColors {
   static const noteFill = Color(0xFFFFF3D6); // haldi tint behind a gentle "not this way" note
   static const whiteClear = Color(0x00FFFFFF); // white at 0 alpha, for fades into a white card
 
+  // Her space (HS1): a blush that fills the top of the screen, chalk for days still to come, cream stickers
+  static const herBlush = Color(0xFFFCE6E3);
+  static const herChalk = Color(0xFFE29AA0);
+  static const herCream = Color(0xFFFFF9F2);
+  static const stickerShadow = Color(0x241A1410); // ink at 14%, under a die-cut sticker
+
   // avatar tints on the "doctors online" chip
   static const avatarIndigo = Color(0xFFDCE3F5);
   static const avatarRose = Color(0xFFF9D9D6);
@@ -245,6 +251,22 @@ abstract final class KpType {
 
   /// Childline's number on See you at 13.
   static final helpline = anek(size: 24, weight: 800, width: 105, height: 1.1, color: AdColors.vermilion);
+
+  // ---- Her space (HS1) ----
+
+  /// The tilted sticker on her ring ("day 13"): heavy and wide, the number bigger.
+  static final daySticker = anek(size: 17, weight: 800, width: 110, height: 1, color: AdColors.white);
+  static final dayStickerNumber = anek(size: 26, weight: 800, width: 112, height: 1, color: AdColors.haldi);
+
+  /// "her space" in the top bar.
+  static final spaceTitle = anek(size: 19, weight: 800, width: 110, height: 1.1);
+
+  /// A mood sticker's name, under it.
+  static final stickerLabel = anek(size: 16, weight: 700, height: 1.15);
+
+  /// A day to pick: the weekday small, the date big.
+  static final tileDay = anek(size: 14, weight: 700, height: 1.1, color: AdColors.muted);
+  static final tileDate = anek(size: 24, weight: 800, width: 108, height: 1.05);
 }
 
 abstract final class AdSpace {

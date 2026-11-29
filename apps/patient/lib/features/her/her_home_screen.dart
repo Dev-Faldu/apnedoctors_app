@@ -51,6 +51,14 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
     reverseDuration: const Duration(milliseconds: 260),
   );
 
+  /// The haldi brushstroke laid behind the headline's word (0.7 s), again whenever the headline changes.
+  late final _brush = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+
+  /// Each mood sticker's bounce when she sticks it on.
+  late final _pops = {
+    for (final f in Feeling.values) f: AnimationController(vsync: this, duration: const Duration(milliseconds: 520)),
+  };
+
   HerSpaceData? _data;
   bool _loading = true;
   String? _failed;
@@ -92,6 +100,10 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
     _ticker.dispose();
     _open.dispose();
     _sheet.dispose();
+    _brush.dispose();
+    for (final c in _pops.values) {
+      c.dispose();
+    }
     _clock.dispose();
     super.dispose();
   }
@@ -124,8 +136,22 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
     });
     if (_reduced) {
       _open.value = 1;
+      _brush.value = 1;
     } else {
       _open.forward(from: 0);
+      _brush.value = 0;
+      Timer(const Duration(milliseconds: 900), () {
+        if (mounted) _brush.forward(from: 0);
+      });
+    }
+  }
+
+  /// The headline changed: lay its brushstroke again.
+  void _restroke() {
+    if (_reduced) {
+      _brush.value = 1;
+    } else {
+      _brush.forward(from: 0);
     }
   }
 
@@ -151,6 +177,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
       final start = parseDay(reply['started_on']) ?? day;
       final already = reply['already'] == true;
       setState(() => _data = d.withPeriod(HerPeriod(start, parseDay(reply['ended_on']))));
+      _restroke();
       if (!already) {
         HapticFeedback.mediumImpact();
         _rippleAt = _clock.value;
@@ -180,6 +207,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
           _undoStart = null;
           _data = d.withPeriod(HerPeriod(start, parseDay(reply['ended_on']) ?? day));
         });
+        _restroke();
       }
     } else {
       _say(r);
@@ -212,6 +240,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
         _rippleAt = null;
         _data = d.withoutPeriod(start);
       });
+      _restroke();
     } else {
       _say(r);
     }
@@ -220,11 +249,13 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
   /// A feeling picked or unpicked: saved after a short pause, so a few quick taps are one save.
   void _toggle(Feeling f) {
     HapticFeedback.selectionClick();
+    final on = !_feelings.contains(f);
     setState(() {
       _feelings = {..._feelings};
-      _feelings.contains(f) ? _feelings.remove(f) : _feelings.add(f);
+      on ? _feelings.add(f) : _feelings.remove(f);
       _feelingLine = null;
     });
+    if (on && !_reduced) _pops[f]!.forward(from: 0);
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 700), _saveFeelings);
   }
@@ -310,9 +341,9 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
     final d = _data;
     final rhythm = d == null ? null : HerRhythm.of(d);
     final teen = d?.teen ?? false;
-    final ring = math.min(math.min(width - 2 * AdSpace.side, short ? 232.0 : 288.0), height * .38);
+    final ring = math.min(math.min(width - 2 * AdSpace.side + 16, short ? 244.0 : 300.0), height * .38);
     final lotus = CycleRing.lotusFor(ring);
-    final aScale = lotus * .31 / GetStartedA.size.width;
+    final aScale = lotus * .34 / GetStartedA.size.width;
 
     final room = width - 2 * AdSpace.side;
     final h1 = HeadlineFit.fittedAll(KpType.h1(compact: short), [
@@ -325,22 +356,54 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
       ])
         ...t.split('\n'),
     ], room);
-    Widget headline(String text) => Semantics(
-      header: true,
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: HeadlineFit.grow(h1, HeadlineFit.longestWord(h1, text), room),
+    Widget headline(String text, String? accent) {
+      final grow = HeadlineFit.grow(h1, HeadlineFit.longestWord(h1, text), room);
+      final paragraph = MediaQuery.withClampedTextScaling(
+        maxScaleFactor: grow,
         child: CssParagraph(bigText ? HeadlineFit.flow(text) : text, style: h1),
-      ),
-    );
+      );
+      // a haldi brushstroke behind the word that matters, laid like a painter's highlight
+      final lines = text.split('\n');
+      if (accent == null || bigText) return Semantics(header: true, child: paragraph);
+      final at = lines.indexWhere((l) => l.contains(accent));
+      if (at < 0) return Semantics(header: true, child: paragraph);
+      final size = mq.textScaler.clamp(maxScaleFactor: grow).scale(h1.fontSize!);
+      final style = h1.copyWith(fontSize: size);
+      double widthOf(String t) => (TextPainter(
+        text: TextSpan(text: t, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: TextScaler.noScaling,
+      )..layout()).width;
+      final line = lines[at];
+      final left = widthOf(line.substring(0, line.indexOf(accent)));
+      final lineH = size * (h1.height ?? 1);
+      return Semantics(
+        header: true,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: left - 4,
+              top: at * lineH + lineH * .42,
+              width: widthOf(accent) + 8,
+              height: lineH * .62,
+              child: BrushStroke(draw: _brush),
+            ),
+            paragraph,
+          ],
+        ),
+      );
+    }
 
     final topBar = Padding(
       padding: EdgeInsets.fromLTRB(AdSpace.side - 12, safeTop + 6, AdSpace.side - 4, 0),
       child: Row(
         children: [
           KpBackButton(onTap: widget.onBack ?? () => Navigator.of(context).maybePop()),
-          const SizedBox(width: 2),
+          const LotusBloom(on: true, size: 28),
+          const SizedBox(width: 8),
           Expanded(
-            child: Text(HerCopy.title, style: KpType.rowTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(HerCopy.title, style: KpType.spaceTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           _RoundButton(
             label: HerCopy.safeCircle,
@@ -380,6 +443,14 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
               ),
             ),
           ),
+          // the day sticker takes the bottom corner farther from today's diya
+          if (rhythm?.day != null)
+            Positioned(
+              right: _stickerRight(rhythm!) ? ring * .01 : null,
+              left: _stickerRight(rhythm) ? null : ring * .01,
+              bottom: ring * .02,
+              child: _DaySticker(day: rhythm.day!, period: rhythm.mode == HerMode.onPeriod, open: _open),
+            ),
         ],
       ),
     );
@@ -425,7 +496,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
               key: ValueKey(HerCopy.headline(rhythm) + HerCopy.lede(rhythm)),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                headline(HerCopy.headline(rhythm)),
+                headline(HerCopy.headline(rhythm), HerCopy.accent(rhythm)),
                 const SizedBox(height: 12),
                 Text(HerCopy.lede(rhythm), style: KpType.why),
               ],
@@ -436,7 +507,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(HerCopy.howsToday, style: KpType.promiseTitle),
+              Text(HerCopy.howsToday, style: KpType.noticeHeading),
               const SizedBox(width: 10),
               Expanded(
                 child: reduced
@@ -450,31 +521,46 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
+          // her moods as die-cut stickers, three to a row, each a little tilted
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            runSpacing: 14,
             children: [
-              for (final f in Feeling.values)
-                _FeelingChip(
-                  feeling: f,
-                  on: _feelings.contains(f),
-                  time: _clock,
-                  reduced: reduced,
-                  onTap: () => _toggle(f),
+              for (var i = 0; i < Feeling.values.length; i++)
+                SizedBox(
+                  width: room / 3,
+                  child: _StickerButton(
+                    feeling: Feeling.values[i],
+                    on: _feelings.contains(Feeling.values[i]),
+                    tilt: const [-.07, .05, -.03, .06, -.05, .04][i],
+                    time: _clock,
+                    pop: _pops[Feeling.values[i]]!,
+                    reduced: reduced,
+                    onTap: () => _toggle(Feeling.values[i]),
+                  ),
                 ),
             ],
           ),
           SizedBox(height: short ? 18 : 24),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(padding: EdgeInsets.only(top: 1), child: SmallLock()),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(HerCopy.private(teen: teen), style: KpType.help),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+            decoration: const BoxDecoration(
+              color: AdColors.herBlush,
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(padding: EdgeInsets.only(top: 1), child: SmallLock()),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    HerCopy.private(teen: teen),
+                    style: KpType.help.copyWith(color: AdColors.body),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -494,6 +580,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
         HerMode.noTracking => null,
         HerMode.waitingFirst => PrimaryButton(
           label: HerCopy.firstCame,
+          leading: const DropMark(),
           busyLabel: HerCopy.saving,
           loading: _busy,
           onPressed: () => _started(today),
@@ -503,6 +590,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
           children: [
             PrimaryButton(
               label: HerCopy.ended,
+              leading: const DropMark(),
               busyLabel: HerCopy.saving,
               loading: _busy,
               onPressed: () => _ended(today),
@@ -516,6 +604,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
           children: [
             PrimaryButton(
               label: HerCopy.started,
+              leading: const DropMark(),
               busyLabel: HerCopy.saving,
               loading: _busy,
               onPressed: () => _started(today),
@@ -530,7 +619,25 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
 
     return Stack(
       children: [
-        const Positioned.fill(child: ColoredBox(color: AdColors.paper)),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AdColors.herBlush, AdColors.paper],
+                stops: [.18, .62],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: safeTop,
+          height: ring + 120,
+          child: DriftingPetals(time: _clock, reduced: reduced),
+        ),
         SingleChildScrollView(
           child: FillColumn(
             minHeight: height,
@@ -623,6 +730,18 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
     );
   }
 
+  /// Whether the day sticker sits bottom right (else bottom left): the corner farther round the ring from today.
+  bool _stickerRight(HerRhythm r) {
+    final today = r.todayPetal ?? 0;
+    final turn = (today + .5) / r.petals; // 0 at the top, clockwise
+    double away(double corner) {
+      final d = (turn - corner).abs() % 1;
+      return math.min(d, 1 - d);
+    }
+
+    return away(.375) >= away(.625);
+  }
+
   /// The days she can pick: the last two weeks for a start; from this period's start to today for an end.
   List<DateTime> _sheetDays(HerSpaceData? d, HerRhythm? r) {
     if (d == null) return const [];
@@ -668,60 +787,132 @@ class _RoundButton extends StatelessWidget {
   );
 }
 
-/// A feeling to pick: a white pill with its drawn icon; picked, it takes the feeling's colour and an ink outline.
-class _FeelingChip extends StatelessWidget {
-  const _FeelingChip({
+/// A mood to pick: a die-cut sticker with its name under it. Picked, it fills with its pastel and bounces on.
+class _StickerButton extends StatelessWidget {
+  const _StickerButton({
     required this.feeling,
     required this.on,
+    required this.tilt,
     required this.time,
+    required this.pop,
     required this.reduced,
     required this.onTap,
   });
   final Feeling feeling;
   final bool on;
+  final double tilt;
   final ValueListenable<double> time;
+  final Animation<double> pop;
   final bool reduced;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final quick = reduced ? const Duration(microseconds: 1) : const Duration(milliseconds: 200);
-    return Semantics(
-      button: true,
-      toggled: on,
-      label: feeling.label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedScale(
-          scale: on ? 1.0 : .98,
-          duration: quick,
-          curve: Curves.easeOutBack,
-          child: AnimatedContainer(
-            duration: quick,
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
-            decoration: BoxDecoration(
-              color: on
-                  ? Color.alphaBlend(feelingColor(feeling).withValues(alpha: .22), AdColors.white)
-                  : AdColors.white,
-              borderRadius: const BorderRadius.all(Radius.circular(24)),
-              border: Border.all(color: on ? AdColors.ink : AdColors.fieldBorder, width: on ? 2 : 1.5),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    toggled: on,
+    label: feeling.label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Transform.rotate(
+              angle: tilt,
+              child: MoodSticker(feeling: feeling, on: on, time: time, pop: pop, reduced: reduced),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FeelingMark(feeling: feeling, on: on, time: time, reduced: reduced),
-                const SizedBox(width: 8),
-                Flexible(child: Text(feeling.label, style: KpType.toggleTitle)),
-              ],
+            const SizedBox(height: 6),
+            Text(
+              feeling.label,
+              textAlign: TextAlign.center,
+              style: KpType.stickerLabel.copyWith(color: on ? AdColors.ink : AdColors.body),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The tilted sticker on her ring: "day 13" in an ink pill (vermilion while her period is on), the number big, a
+/// white dot border painted inside. It lands with the petals.
+class _DaySticker extends StatelessWidget {
+  const _DaySticker({required this.day, required this.period, required this.open});
+  final int day;
+  final bool period;
+  final Animation<double> open;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    // the ring says the day to screen readers; the sticker is a picture, so it grows only a little with large text
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.25,
+      child: AnimatedBuilder(
+        animation: open,
+        builder: (context, child) {
+          final p = Curves.easeOutBack.transform(((open.value - .62) / .3).clamp(0.0, 1.0));
+          return Opacity(
+            opacity: p.clamp(0.0, 1.0),
+            child: Transform.rotate(
+              angle: -.09 + (1 - p) * -.25,
+              child: Transform.scale(scale: .6 + .4 * p, child: child),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+          decoration: BoxDecoration(
+            color: period ? AdColors.vermilion : AdColors.ink,
+            borderRadius: const BorderRadius.all(Radius.circular(22)),
+            border: Border.all(color: AdColors.white, width: 3),
+            boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 6, offset: Offset(0, 3))],
+          ),
+          child: CustomPaint(
+            foregroundPainter: const _PillDots(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('day', style: KpType.daySticker),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$day',
+                    style: KpType.dayStickerNumber.copyWith(color: period ? AdColors.white : AdColors.haldi),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  );
+}
+
+/// Painted white dots along the inside of a pill.
+class _PillDots extends CustomPainter {
+  const _PillDots();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.height / 2)).deflate(-3);
+    final paint = Paint()..color = AdColors.white.withValues(alpha: .7);
+    for (final m in (Path()..addRRect(r)).computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 7) {
+        final t = m.getTangentForOffset(d);
+        if (t != null) canvas.drawCircle(t.position, .9, paint);
+      }
+    }
   }
+
+  @override
+  bool shouldRepaint(_PillDots old) => false;
 }
 
 /// The top of every sheet: paper, rounded, a handle, a headline.
@@ -818,6 +1009,7 @@ class _DaySheet extends StatelessWidget {
     final quick = MediaQuery.disableAnimationsOf(context)
         ? const Duration(microseconds: 1)
         : const Duration(milliseconds: 160);
+    final tile = (MediaQuery.sizeOf(context).width - 2 * AdSpace.side - 3 * 8) / 4;
     return _SheetFrame(
       title: title,
       bottomPad: bottomPad,
@@ -841,17 +1033,39 @@ class _DaySheet extends StatelessWidget {
                   },
                   child: AnimatedContainer(
                     duration: quick,
-                    constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                    width: tile,
+                    constraints: const BoxConstraints(minHeight: 64),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
-                      color: day == picked ? AdColors.ink : AdColors.white,
-                      borderRadius: const BorderRadius.all(Radius.circular(24)),
-                      border: Border.all(color: day == picked ? AdColors.ink : AdColors.fieldBorder, width: 1.5),
+                      color: day == picked ? AdColors.vermilion : AdColors.white,
+                      borderRadius: const BorderRadius.all(Radius.circular(18)),
+                      border: Border.all(color: day == picked ? AdColors.vermilion : AdColors.line, width: 1.5),
+                      boxShadow: day == picked
+                          ? const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 8, offset: Offset(0, 3))]
+                          : null,
                     ),
-                    child: Text(
-                      HerCopy.dayChip(day, today),
-                      textAlign: TextAlign.center,
-                      style: KpType.toggleTitle.copyWith(color: day == picked ? AdColors.paper : AdColors.ink),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // a tile is a fixed quarter of the row: its words shrink to fit it rather than break
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            daysBetween(day, today) == 0 ? 'today' : HerCopy.weekday(day),
+                            textAlign: TextAlign.center,
+                            style: KpType.tileDay.copyWith(color: day == picked ? AdColors.white : AdColors.muted),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${day.day}',
+                            textAlign: TextAlign.center,
+                            style: KpType.tileDate.copyWith(color: day == picked ? AdColors.white : AdColors.ink),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

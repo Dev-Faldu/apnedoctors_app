@@ -14,13 +14,21 @@ its list), yours only (face lock, disguise, sharing dates, delete everything), t
 **Where it opens.** Right after the space welcome: "your space is ready." → **Open my space** (Later goes on with
 setup). Back returns to the welcome. Later it opens from the lotus tile on Today.
 
+**How it looks** (founder, 2026-11-29: "very aesthetic for Gen Z girls, most beautiful"). Her space has its own mood
+inside Kalighat pop: a blush that fills the top of the screen and fades into paper, a few loose petals drifting through
+it, the lotus's rose and haldi leading, ink outlines heavier on one side, painted white dots.
+
 **What she sees.**
-- A top bar: back, "Her space", and her **safe circle** (a ring of painted dots holding a beating heart).
-- **The lotus in a ring of petals, one for each day of her cycle**, clockwise from the top. The days she bled are the
-  lotus's red, the days since are rose, today glows haldi with a white dot and a slow halo, the days to come wait as
-  outlines. Before her own length is known the ring has 28 petals, as a drawing only (no number is ever said); a long
-  cycle grows the ring to her day, up to 45 petals. Between the petals and the lotus: a pink disc and its white dots.
+- A top bar: back, a small blooming lotus and "her space", and her **safe circle** (a ring of painted dots holding a
+  beating heart).
+- **Her cycle as an alpana round the lotus**, one petal for each day, clockwise from the top: the days she bled are
+  laid in vermilion powder, the days since in rose powder (each petal has its own grains, like rangoli), the days to
+  come wait as chalk dots, and **a diya burns beside today's petal**. An ink dot border (every sixth dot vermilion)
+  holds it, a rose band of white dots sits round the lotus, a warm glow behind. Before her own length is known the
+  ring has 28 petals, as a drawing only (no number is ever said); a long cycle grows it to her day, up to 45 petals.
   The a sits in the lotus's heart.
+- **A tilted "day 13" sticker** on the ring (ink, the number in haldi; vermilion while her period is on), with a white
+  die-cut edge and painted dots inside. It takes the bottom corner farther from today's diya.
 - A headline and a line, from her own logs only:
 
   | When | Headline | Line |
@@ -37,18 +45,25 @@ setup). Back returns to the welcome. Later it opens from the lotus tile on Today
   Her rhythm: one start → "Log your next start and it begins to learn your rhythm."; one cycle → "One more start and
   it knows your rhythm."; two or more → "From your logs, your cycles run about N days. The next one, in about M days."
   Past her usual day only the length is said: **no "late", no warnings, no fake urgency.**
-- **How's today?** Energetic, Calm, Cramps, Low, Acne, Can't sleep, each with a drawn icon that moves a little when
-  picked. Saved quietly after a short pause; "Saved. Only you see it." appears beside the question.
-- A lock and "Only you can see this. Not your family." (a teen: "Not your parent, not your family.").
-- The main action, docked: **My period started today** (and *It started earlier*: the last two weeks as day chips,
-  then Save), or while it's on, **My period ended today** (and *It ended earlier*: the days since it started). After a
+- The headline's key word gets **a haldi brushstroke behind it**, laid like a painter's highlight ("your **strong**
+  days.", "be **gentle**.", "day **13**.").
+- **How's today?** Six **die-cut mood stickers**, three to a row, each a little tilted and its own shape: a sun
+  (Energetic), a pebble with still waves (Calm), a round with a knot (Cramps), a cloud with a sad face and falling
+  drops (Low), a flower with dots (Acne), a moon with one eye open and a twinkling star (Can't sleep). Unpicked they
+  are cream with a hint of their colour; picked they fill with their pastel, bounce on and keep a small life. Saved
+  quietly after a short pause; a tick and "Saved. Only you see it." appear beside the question.
+- A blush card with a lock: "Only you can see this. Not your family." (a teen: "Not your parent, not your family.").
+- The main action, docked, with a white drop: **My period started today** (and *It started earlier*: the last two
+  weeks as a tile calendar, weekday small and date big, then Save), or while it's on, **My period ended today** (and *It ended earlier*: the days since it started). After a
   start, *Not yet? Undo* replaces the second line for 10 seconds. A girl waiting for her first period gets **My first
   period came**. Pregnant, just had a baby and just care have no period button.
 - **Her safe circle** (sheet): free calls, day or night, one tap each. Adults: 181 Women helpline, 112 Emergency,
   14416 Tele-MANAS. Under 18: 1098 Childline first, then the same three.
 
-**Motion.** The page rises out of the paper with a soft bloom; the lotus opens petal by petal, the a hops into its
-heart, the day petals arrive one after another round the ring; today's halo breathes. A start sends a ring out from
+**Motion.** The page rises out of the paper with a soft bloom; the dot border arrives round the circle, the lotus
+opens petal by petal, the a hops into its heart, the day petals are laid one after another, the diya lights and the
+day sticker lands with a turn; then the brushstroke is laid behind the headline's word. The diya flickers, petals
+drift, a picked sticker bounces on. A start sends a ring out from
 day 1 (with a haptic). Reduced motion: everything in place, nothing ticking.
 
 **Data.** Migration `20261129180000_her_space_home.sql`: `her_periods` (start, end) and `her_days` (feelings per day),

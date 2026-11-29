@@ -275,7 +275,18 @@ class HerRhythm {
 
 /// The words of her space. Headlines lowercase, as everywhere in the app; sentences short and kind.
 abstract final class HerCopy {
-  static const title = 'Her space';
+  static const title = 'her space';
+
+  /// The word of the headline that gets a haldi brushstroke behind it.
+  static String? accent(HerRhythm r) => switch (r.mode) {
+    HerMode.waitingFirst => 'ready.',
+    HerMode.empty => 'lotus.',
+    HerMode.noTracking => 'pace.',
+    HerMode.onPeriod when r.firstEver => 'okay.',
+    HerMode.onPeriod when r.day == 1 => 'gentle.',
+    HerMode.between when r.strongDays => 'strong',
+    _ => '${r.day}.',
+  };
 
   static String headline(HerRhythm r) => switch (r.mode) {
     HerMode.waitingFirst => 'when it comes,\nyou’ll be ready.',
@@ -333,6 +344,7 @@ abstract final class HerCopy {
   static const today = 'Today';
   static const yesterday = 'Yesterday';
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static String weekday(DateTime day) => _weekdays[day.weekday - 1];
   static String dayChip(DateTime day, DateTime today) => switch (daysBetween(day, today)) {
     0 => HerCopy.today,
     1 => HerCopy.yesterday,
