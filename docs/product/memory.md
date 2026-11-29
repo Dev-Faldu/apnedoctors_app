@@ -3,9 +3,34 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (her space made women-only: Aadhaar offline check).
+Last updated: 2026-11-29 (the whole app is AI and automation).
 
-## Her space is women-only, checked with Aadhaar (founder, 2026-11-29, newest; replaces "her space needs no check")
+## The whole app is AI and automation (founder, 2026-11-29, newest; wins over the plan's older lines)
+- Founder: "my whole app is AI and automation … understand the artifact … most aesthetic and most AI and
+  automations". Read every AI board and note on the canvas (AI1–AI6, PAI1–PAI4, ProfileAi, the pre-visit engine).
+  The plan doc now has "AI and automation: the core of the app" with a drawn flow. Decided:
+  - **Ask in the middle of the bar:** the living a inside an orb with a slow ring in the four organ colours (still
+    with reduced motion). The assistant is called ApneDoctors. Type or talk; it answers with a plan, does the steps,
+    and stops at the yes gate: paying always asks; sharing records and messaging a doctor ask first; booking and moving
+    ask first by default (You → AI and automation sets each).
+  - **Automations** are stored rules (WHEN trigger → THEN steps) run on our server with an activity log: refill when 5
+    are left, a new report goes to the doctor who asked, a missed don't-miss dose calls family, file the claim after a
+    visit, book the follow-up the doctor asks for. Make one in a sentence (shown as WHEN/THEN to check, then Turn it
+    on). They can't pay, delete or share outside your doctors without asking each time. Today opens with "Handled for
+    you today: N things, done quietly".
+  - **Pre-visit questions:** the AI picks each next question from a doctor-written, doctor-approved bank and reads free
+    text into tags; it never writes a medical question (this replaces "question tree, no AI").
+  - **Doctors:** briefs, replies drafted in their voice (never sent without them; red-flag words never drafted, they
+    alert the doctor), discharge and letter drafts, night automations. **Partners:** forecasts, reorder drafts.
+  - **Controls:** what it may read (her space off unless she turns it on) and do, its memory (viewable, clearable), no
+    training on anyone's data. Crisis screen before any reply; every word checked for diagnosis, condition and medicine
+    words; every action logged.
+  - Model: Anthropic's Claude behind an edge function (keys never in the app). Needs the founder's API key and budget.
+  - Build order: phase 1 ends with the emergency card filled from your own words by the assistant; phase 2 is the
+    assistant and automations (Ask orb and sheet, Today's "Handled for you", first automations, make one in a
+    sentence, AI controls) with SOS.
+
+## Her space is women-only, checked with Aadhaar (founder, 2026-11-29; replaces "her space needs no check")
 - Founder: "I don't want a man to select the women's tab from the start, not at all; it's made just for girls".
   Choosing Woman in About you stays free (doctors need it); **her space opens only after she confirms once with
   UIDAI's Aadhaar paperless offline e-KYC file**, and the server enforces it (`set_my_space('her')` → `her_needs_check`).
@@ -54,8 +79,8 @@ Last updated: 2026-11-29 (her space made women-only: Aadhaar offline check).
   journey, system architecture (diagram), data areas and rules, build order, changes from the canvas, what needs the
   founder.
 - Key decisions:
-  - Five places: Today, Discover, the a (centre: one care sheet with Ask, find care, video, scan, refill, lab, SOS),
-    Fam, Care (visits, messages, video, records, bills). You from the photo. No glass orb (rejected direction).
+  - Five places: Today, Discover, Ask (centre: the a in an orb, the assistant; SOS always in its sheet), Fam, Care
+    (visits, messages, video, records, bills). You from the photo.
   - **A private space for everyone, shaped by gender (default only, never a lock):** her space (lotus) for girls
     and women, built first and deepest, the most love in the app; his space (peacock feather) for men; your space
     (pick topics) for Something else / I'd rather not say. Teens' spaces are hidden from the parent; no fertility or
@@ -330,7 +355,8 @@ Last updated: 2026-11-29 (her space made women-only: Aadhaar offline check).
 ## Open questions for the founder
 - Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space` and the `verify-woman` edge
   function (with UIDAI's public certificate and a generated salt as secrets)?
-- Approve the space welcome (GS6); next the emergency card (GS7).
+- An AI model key and monthly budget (Anthropic's Claude API) for the assistant.
+- Approve the space welcome (GS6); next the emergency card (GS7), filled by the assistant from your own words.
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
