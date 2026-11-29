@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
@@ -22,6 +23,8 @@ import '../get_started/get_started_a.dart';
 import '../get_started/petals.dart';
 import '../get_started/toran.dart';
 import '../launch/launch_store.dart';
+import '../space/space.dart' show SpaceCopy, SpaceKind;
+import '../space/space_art.dart';
 import 'about_you_parts.dart';
 import 'age_dial.dart';
 import 'basics.dart';
@@ -509,6 +512,11 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
         _draftTimer?.cancel();
         await ref.read(launchStoreProvider).setBasicsDraft(null);
         await ref.read(launchStoreProvider).setOnboardingStep(r.nextStep);
+        await ref
+            .read(launchStoreProvider)
+            .setSavedBasics(
+              jsonEncode({'first': NameRules.friendly(_first.text), 'gender': _gender?.server, 'teen': r.teen}),
+            );
         if (!mounted) return;
         setState(() {
           _saved = r;
@@ -829,6 +837,8 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
               choices: [for (final g in Gender.values) (g, g.label)],
               selected: _gender,
               compact: short,
+              // her space's lotus opens on her choice
+              trailing: (g, on) => g == Gender.woman ? LotusBloom(on: on, size: short ? 36 : 40) : null,
               onSelect: (g) {
                 if (_saving) return;
                 if (g != _gender) _hop();
@@ -838,6 +848,36 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
                 });
                 _keepDraft();
               },
+            ),
+          ),
+          SizedBox(height: short ? 10 : 14),
+          // every choice gets a warm word; each opens its own space after your rules
+          _Part(
+            3,
+            AnimatedSwitcher(
+              duration: reduced ? const Duration(microseconds: 1) : const Duration(milliseconds: 360),
+              child: _gender == null
+                  ? const SizedBox(key: ValueKey('none'), height: 26)
+                  : Row(
+                      key: ValueKey(_gender),
+                      children: [
+                        SpaceSymbol(
+                          kind: SpaceKind.forGender(_gender!.server),
+                          open: kAlwaysCompleteAnimation,
+                          time: _clock,
+                          size: 30,
+                          reduced: reduced,
+                          ring: false,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            SpaceCopy.genderNote(_gender!.server),
+                            style: KpType.why.copyWith(color: AdColors.ink),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],

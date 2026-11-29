@@ -1,0 +1,188 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/backend/backend.dart';
+import '../get_started/phone_code_sender.dart' show SendCopy;
+
+/// GS6 your space, the welcome (the whole app, decided, 2026-11-29): every person gets a private space, shaped by the
+/// gender they chose (a default, never a lock). Her space for girls and women is built first and deepest.
+enum SpaceKind {
+  her('her'),
+  his('his'),
+  your('your');
+
+  const SpaceKind(this.server);
+  final String server;
+
+  /// The space a gender opens first (About you's server words: woman, man, another, undisclosed).
+  static SpaceKind forGender(String? gender) => switch (gender) {
+    'woman' => SpaceKind.her,
+    'man' => SpaceKind.his,
+    _ => SpaceKind.your,
+  };
+}
+
+/// Where she is right now, in her space. Teens see only the first-period stages and just care.
+enum HerStage {
+  periods('periods', 'My periods'),
+  firstPeriodWaiting('first_period_waiting', 'My first period hasn’t come yet'),
+  trying('trying', 'Trying for a baby'),
+  pregnant('pregnant', 'Pregnant'),
+  afterBirth('after_birth', 'Just had a baby'),
+  changing('changing', 'My cycle is changing'),
+  justCare('just_care', 'Just care, no tracking');
+
+  const HerStage(this.server, this.label);
+  final String server;
+  final String label;
+
+  /// Age-right choices: no fertility, pregnancy or menopause stages under 18 (the server checks this too).
+  static List<HerStage> forAge({required bool teen}) => teen
+      ? const [HerStage.periods, HerStage.firstPeriodWaiting, HerStage.justCare]
+      : const [
+          HerStage.periods,
+          HerStage.trying,
+          HerStage.pregnant,
+          HerStage.afterBirth,
+          HerStage.changing,
+          HerStage.justCare,
+        ];
+}
+
+/// What your space can be about. Teens don't see pregnancy.
+enum SpaceTopic {
+  periods('periods', 'Periods'),
+  pregnancy('pregnancy', 'Pregnancy'),
+  mensHealth('mens_health', 'Men’s health'),
+  mind('mind', 'Mind'),
+  bodyQuestions('body_questions', 'Questions about my body');
+
+  const SpaceTopic(this.server, this.label);
+  final String server;
+  final String label;
+
+  static List<SpaceTopic> forAge({required bool teen}) =>
+      teen ? values.where((t) => t != SpaceTopic.pregnancy).toList() : values;
+}
+
+/// The words of each space (sentence case; headlines lowercase, as on Welcome).
+abstract final class SpaceCopy {
+  static String headline(SpaceKind k) => k == SpaceKind.your ? 'a space\nfor you.' : 'this space\nis yours.';
+
+  static String lede(SpaceKind k, {required String name, required bool teen}) {
+    final who = name.trim().isEmpty ? '' : '${name.trim()}, ';
+    final line = switch (k) {
+      SpaceKind.her =>
+        teen
+            ? 'from your first period on: a place that’s only yours.'
+            : 'from your periods to every stage of life: a place that’s only yours.',
+      SpaceKind.his => 'a private place for the things that matter to you.',
+      SpaceKind.your => 'a private place, about what you choose.',
+    };
+    return who.isEmpty ? '${line[0].toUpperCase()}${line.substring(1)}' : '$who$line';
+  }
+
+  static String about(SpaceKind k) => switch (k) {
+    SpaceKind.her => 'Your periods, your body, your questions.',
+    SpaceKind.his => 'The questions you’d rather not ask out loud.',
+    SpaceKind.your => 'You choose what it’s about.',
+  };
+  static String locked({required bool teen}) =>
+      'Locked with your face. Never in your family view.${teen ? ' Hidden from your parent too.' : ''}';
+  static String doctor(SpaceKind k) => switch (k) {
+    SpaceKind.her => 'A woman doctor answers anything. Your name never shows.',
+    SpaceKind.his => 'A male doctor answers. Your name never shows.',
+    SpaceKind.your => 'A verified doctor answers. Your name never shows.',
+  };
+
+  static const open = 'Open my space';
+  static const opening = 'Opening';
+  static const notNow = 'Not now';
+  static const skip = 'Skip for now';
+  static const next = 'Continue';
+
+  static const whereHeadline = 'where are you\nright now?';
+  static const whereWhy = 'Each one changes what you see. Change it any time.';
+  static const topicsHeadline = 'what should it\nbe about?';
+  static const topicsWhy = 'Pick any. Change them any time.';
+
+  static const readyHeadline = 'your space\nis ready.';
+  static const readyWhy = 'It waits for you on Today. Only you can open it.';
+
+  static const consentFirst = 'Agree to your rules first, then open your space.';
+  static const notSaved = 'That didn’t save. Try again in a moment.';
+
+  /// What the a's choice line says on the gender step, for each choice.
+  static String genderNote(String gender) => switch (gender) {
+    'woman' => 'A space just for you is waiting.',
+    'man' => 'A space of your own is waiting too.',
+    'another' => 'You’ll choose what your space is about.',
+    _ => 'That’s okay. Your space is still yours.',
+  };
+}
+
+/// What happened when someone opened or skipped their space.
+sealed class SpaceResult {
+  const SpaceResult();
+}
+
+/// Saved; setup goes on to [nextStep] ('health': the emergency card).
+class SpaceSaved extends SpaceResult {
+  const SpaceSaved(this.nextStep);
+  final String nextStep;
+}
+
+/// Refused by the server: [word] is its error word (consent_needed, stage_not_for_age, …).
+class SpaceRefused extends SpaceResult {
+  const SpaceRefused(this.word);
+  final String word;
+}
+
+class SpaceFailed extends SpaceResult {
+  const SpaceFailed(this.message);
+  final String message;
+}
+
+/// Talks to the server about a person's space. Screens ask; tests swap in their own.
+abstract class SpaceService {
+  Future<SpaceResult> open(SpaceKind kind, {HerStage? stage, List<SpaceTopic> topics = const []});
+  Future<SpaceResult> skip();
+}
+
+class SupabaseSpaceService implements SpaceService {
+  SupabaseSpaceService(this.client, {this.timeout = const Duration(seconds: 15)});
+  final SupabaseClient client;
+  final Duration timeout;
+
+  @override
+  Future<SpaceResult> open(SpaceKind kind, {HerStage? stage, List<SpaceTopic> topics = const []}) =>
+      _call('set_my_space', {
+        'kind': kind.server,
+        'stage': stage?.server,
+        'topics': [for (final t in topics) t.server],
+      });
+
+  @override
+  Future<SpaceResult> skip() => _call('finish_onboarding_step', {'step': 'space'});
+
+  Future<SpaceResult> _call(String fn, Map<String, dynamic> params) async {
+    try {
+      final r = await client.rpc<dynamic>(fn, params: params).timeout(timeout);
+      return spaceResultFromReply(r);
+    } on PostgrestException catch (e) {
+      return SpaceRefused(e.message);
+    } catch (_) {
+      return const SpaceFailed(SendCopy.unreachable);
+    }
+  }
+}
+
+/// The server's reply as a result. Pure, so it is tested.
+@visibleForTesting
+SpaceResult spaceResultFromReply(Object? r) {
+  final next = r is Map ? r['next_step'] : null;
+  return next is String ? SpaceSaved(next) : const SpaceFailed(SendCopy.unreachable);
+}
+
+final spaceServiceProvider = Provider<SpaceService>((ref) => SupabaseSpaceService(ref.read(supabaseProvider)));

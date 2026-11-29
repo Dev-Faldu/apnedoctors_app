@@ -261,6 +261,33 @@ Built 2026-11-28. Reference board: `docs/design/kalighat-pop/G06Consent/` (a ref
   (GI-67). A teen without a parent's yes is sent to GS4. Short phones: the page scrolls, the button stays docked.
 - Closing the app after About you reopens here (GI-05); after agreeing, the next step (Health, GS6) once built.
 
+### GS6 your space, the welcome (built 2026-11-29)
+Decided in "ApneDoctors: the whole app, decided": every person gets a private space, shaped by the gender they chose
+(a default, never a lock). Her space for girls and women is built first and deepest.
+- **On the gender step (GS3):** choosing Woman opens a small lotus on her row, petal by petal. Every choice gets a
+  warm line under the list with its symbol: "A space just for you is waiting." (Woman), "A space of your own is
+  waiting too." (Man), "You'll choose what your space is about." (Something else), "That's okay. Your space is still
+  yours." (I'd rather not say). The line above the choices says gender "shapes a private space made for you".
+- **Arriving from your rules:** the page turns around the still toran; the space's symbol opens (her: a lotus, eight
+  heart-red petals then eight rose, a haldi heart, a ring of painted white dots; his: a peacock feather unfurls; your:
+  a diya is lit) and the a hops from its seat into it (into the lotus's heart; beside the feather or the diya).
+- **"this space is yours."** (your space: "a space for you.") A lede with her name: "from your periods to every stage
+  of life" (under 18: "from your first period on"). Three promises on the dotted card, each with a living icon: what
+  it is about; "Locked with your face. Never in your family view." (under 18: "Hidden from your parent too."); "A woman
+  doctor answers anything. Your name never shows." (his: a male doctor; your: a verified doctor).
+- **Open my space** (her) → "where are you right now?" Adults: My periods, Trying for a baby, Pregnant, Just had a
+  baby, My cycle is changing, Just care, no tracking. Under 18: My periods, My first period hasn't come yet, Just care,
+  no tracking (no fertility, pregnancy or menopause content). Continue waits for a choice; Skip for now opens the
+  space without one. His space opens straight away. Your space → "what should it be about?": Periods, Pregnancy (not
+  under 18), Men's health, Mind, Questions about my body.
+- **"your space is ready."** The symbol opens again, petals, the a celebrates in it. "It waits for you on Today. Only
+  you can open it." Continue → the emergency card (GS7), once built.
+- **Not now** keeps nothing and setup goes straight on.
+- Saved through `public.set_my_space(kind, stage, topics)`: care consent first (`consent_needed`), age-right stages
+  (`stage_not_for_age`), and it moves setup from `space` to `health`. Not now: `public.finish_onboarding_step('space')`.
+  The `spaces` table has no grants and no policies; only the person reaches it, through these functions.
+- Closing the app reopens the welcome (GI-05); which space opens comes from what About you saved on this phone.
+
 ### GS6 · G8 Health (optional)
 - **"anything doctors should know?"**
 - Blood group (or "I don't know"), allergies, conditions you already know. Chips for common ones, and type your own.

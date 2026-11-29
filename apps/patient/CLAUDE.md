@@ -59,6 +59,9 @@ lib/
                        this time, ran out, welcome to 18), the marigold thread, the message bubble, the parent's answer
                        screen, and the real service (`request_parent_consent`, `my_parent_status`, `my_parent_requests`,
                        `answer_parent_request`)
+    space/             GS6 your space: her space (the lotus), his space (a peacock feather), your space (a diya); the
+                       paintings (`space_art.dart`: `SpaceSymbol`, `LotusBloom` for the gender step, promise icons), the
+                       welcome → where are you / topics → ready, and the real service (`set_my_space`)
   shared/
     indian_phone.dart  parses Indian mobile numbers as people type and paste them (GI-20..23)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)
@@ -72,7 +75,8 @@ tool/
   frames/              renders the app frame by frame (capture_test: the opening; walk_through_test: Welcome →
                        Get started and back; code_flow_test: phone → code → verified; about_you_flow_test: code →
                        About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
-                       parent_flow_test: a teen asks, the parent says yes; for videos)
+                       parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
+                       space, then his and yours; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -101,6 +105,10 @@ About you → a parent's yes (teens): the same still toran and a, the page steps
 (`ParentArrival`). Inside, the steps cross over beside the still a, and the docked action fades out before the next
 one arrives, so two buttons never overlap. The code screen sends a parent with requests waiting to their answer first
 (`ParentAnswerArrival`), then to their own About you.
+
+Your rules → your space: the page turns around the still toran; the space's symbol opens and the a hops from its seat
+into it (`SeatFlight` to a slot inside the symbol); picking where you are, it hops back to its seat; ready, it hops in
+again among petals.
 
 ## Large text (GI-60)
 

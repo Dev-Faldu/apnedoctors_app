@@ -19,5 +19,7 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] GS4 · G11 A parent's yes: ask, send (WhatsApp or text), waiting, yes, not this time, ran out, welcome to 18,
       and the parent's answer (no board); the parent's side waits on the `parent_answers` migration deploy
 - [x] GS5 · G10 Your health, your rules, and the privacy notice (`G06Consent`, reference); saves live
-- [ ] GS6 Health, GS7 Medicines, and the rest of onboarding
+- [x] GS6 your space, the welcome: her space (lotus), his space (feather), your space (diya); the lotus on the gender
+      step; saving waits on the `setup_order_and_spaces` migration deploy
+- [ ] GS7 the emergency card, GS8 notifications, entering the app, and Today
 - [ ] Sign in (returning): phone number or Google

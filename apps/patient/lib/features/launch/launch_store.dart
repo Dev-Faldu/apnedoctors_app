@@ -52,6 +52,10 @@ abstract class LaunchStore {
   /// opens the right screen (GI-05). Null: not known on this phone.
   String? get onboardingStep;
   Future<void> setOnboardingStep(String? step);
+
+  /// Who you are, once About you is saved (JSON: first, gender, teen): which space welcomes you, and how (GS6).
+  String? get savedBasics;
+  Future<void> setSavedBasics(String? json);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -104,6 +108,15 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setOnboardingStep(String? step) =>
       step == null ? _prefs.remove(stepKey) : _prefs.setString(stepKey, step);
+
+  static const basicsKey = 'apnedoctors.saved_basics';
+
+  @override
+  String? get savedBasics => _prefs.getString(basicsKey);
+
+  @override
+  Future<void> setSavedBasics(String? json) =>
+      json == null ? _prefs.remove(basicsKey) : _prefs.setString(basicsKey, json);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -138,6 +151,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setOnboardingStep(String? step) async => onboardingStep = step;
+
+  @override
+  String? savedBasics;
+
+  @override
+  Future<void> setSavedBasics(String? json) async => savedBasics = json;
 }
 
 /// Overridden in main with the phone's own storage; on its own (tests, tools) it remembers in memory.

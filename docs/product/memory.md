@@ -3,9 +3,22 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (the whole app decided: architecture, flow, spaces).
+Last updated: 2026-11-29 (everything built aligned to the plan; the space welcome built).
 
-## The whole app, decided (founder, 2026-11-29, newest; wins over everything below)
+## Built aligned to the plan; the space welcome (GS6) built (2026-11-29, newest)
+- Founder: "what you built from the start, change it if it doesn't align with the design and whole system
+  architecture". Audited and changed: the server's setup order (new migration `20261129120000_setup_order_and_spaces`:
+  basics → parent → data_consent → space → health → notifications → done; a private `spaces` table reached only
+  through `set_my_space` / `my_space`), the app's steps and launch resume, a teen's saved-card line (chat, posts and
+  medicines wait, not doctors), the gender line, privacy notice v2 (`privacy-v2-2026-11-29`, with "Your space").
+- **The migration is written and tested (73 database tests), NOT deployed: it needs the founder's yes.** Until then
+  the live server still answers 'health' after your rules; the app handles either.
+- GS6 built (spec GS6): the lotus on the gender step, the warm line per choice; the welcome for her space (lotus, the
+  a in its heart), his space (peacock feather) and your space (diya, topics); where are you right now (age-right);
+  ready. 18 widget tests, 32 goldens, 495 app tests pass. Video shown.
+- `LaunchStore.savedBasics` keeps {first, gender, teen} after About you, so the right space opens, even after a restart.
+
+## The whole app, decided (founder, 2026-11-29; wins over everything below)
 - Founder: "the artifact is just a reference … system architecture and flow of the whole app should be decided by
   you … most amazingly, world's best". Every canvas board is a reference only; the plan is ours.
 - The plan: Claude Doc "ApneDoctors: the whole app, decided" (https://claude.ai/artifact/GwXDjXXm2TzFph2pU9F6YA):
@@ -287,7 +300,8 @@ Last updated: 2026-11-29 (the whole app decided: architecture, flow, spaces).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Approve Your health, your rules (GS5) and A parent's yes (GS4); then Health (GS6).
+- Deploy `20261129120000_setup_order_and_spaces` (setup order + spaces)?
+- Approve the space welcome (GS6); next the emergency card (GS7).
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.

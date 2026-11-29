@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show DefaultCupertinoLocalizations;
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,8 @@ import '../features/consent/notice_screen.dart';
 import '../features/parent/parent.dart';
 import '../features/parent/parent_answer_screen.dart';
 import '../features/parent/parent_screen.dart';
+import '../features/space/space.dart';
+import '../features/space/space_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -32,6 +36,7 @@ abstract final class Routes {
   static const notice = '/privacy-notice';
   static const parent = '/a-parents-yes';
   static const parentAnswer = '/answer-a-request';
+  static const space = '/your-space';
 }
 
 final router = GoRouter(
@@ -45,6 +50,7 @@ final router = GoRouter(
     GoRoute(path: Routes.notice, pageBuilder: noticePage),
     GoRoute(path: Routes.parent, pageBuilder: parentPage),
     GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
+    GoRoute(path: Routes.space, pageBuilder: spacePage),
   ],
 );
 
@@ -54,7 +60,8 @@ bool _restoreChecked = false;
 /// - a code sent in the last 10 minutes and not yet entered: the code screen (GI-29);
 /// - signed in with About you not yet saved: About you, with what they had typed (GI-05);
 /// - signed in with About you saved and the data consent next: your rules (GI-05);
-/// - signed in, a teen waiting for a parent's yes: the request, where it stands (GI-05, GI-06, GI-07).
+/// - signed in, a teen waiting for a parent's yes: the request, where it stands (GI-05, GI-06, GI-07);
+/// - signed in with your space next: its welcome (GS6).
 /// An under-13 lock on this phone wins over both (GI-16): the launch gate shows See you at 13.
 String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (_restoreChecked) return null;
@@ -69,6 +76,7 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (store.basicsDraft != null) return Routes.aboutYou;
   if (store.onboardingStep == 'data_consent') return Routes.consent;
   if (store.onboardingStep == 'parent') return Routes.parent;
+  if (store.onboardingStep == 'space') return Routes.space;
   return null;
 }
 
@@ -210,14 +218,47 @@ Page<void> consentPage(BuildContext context, GoRouterState state) => CustomTrans
   child: Builder(
     builder: (context) => ConsentScreen(
       arrival: state.extra is ConsentArrival ? state.extra! as ConsentArrival : const ConsentArrival(),
-      // Health (GS6) comes next, once designed
-      onDone: (_) {},
+      // your space comes next (the whole app, decided)
+      onDone: (_) => context.go(Routes.space),
       onReadNotice: () => context.push(Routes.notice),
       onNeedsParent: () => context.go(Routes.parent, extra: const ParentArrival(resume: true)),
     ),
   ),
   transitionsBuilder: (context, animation, secondary, child) => child,
 );
+
+/// Who About you saved, as this phone remembers it: which space welcomes them, and how (GS6).
+({SpaceKind kind, bool teen, String first}) savedWho(LaunchStore store) {
+  try {
+    final j = jsonDecode(store.savedBasics ?? '{}');
+    if (j is Map) {
+      return (
+        kind: SpaceKind.forGender(j['gender'] is String ? j['gender'] as String : null),
+        teen: j['teen'] == true,
+        first: j['first'] is String ? j['first'] as String : '',
+      );
+    }
+  } catch (_) {}
+  return (kind: SpaceKind.your, teen: false, first: '');
+}
+
+/// Your space, after your rules: the page turns around the still toran (GS6).
+Page<void> spacePage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 760),
+    reverseTransitionDuration: const Duration(milliseconds: 500),
+    child: SpaceScreen(
+      kind: who.kind,
+      teen: who.teen,
+      firstName: who.first,
+      // the emergency card (GS7) comes next, once built
+      onDone: (_) {},
+    ),
+    transitionsBuilder: (context, animation, secondary, child) => child,
+  );
+}
 
 /// The full privacy notice: slides in from the right over your rules, and back.
 Page<void> noticePage(BuildContext context, GoRouterState state) => CustomTransitionPage(

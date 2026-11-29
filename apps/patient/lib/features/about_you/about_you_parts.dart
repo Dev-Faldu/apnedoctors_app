@@ -314,6 +314,7 @@ class ChoiceList<T> extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     this.compact = false,
+    this.trailing,
   });
 
   final String label;
@@ -321,6 +322,9 @@ class ChoiceList<T> extends StatelessWidget {
   final T? selected;
   final ValueChanged<T> onSelect;
   final bool compact;
+
+  /// Something drawn at a choice's end (her space's lotus beside Woman), given whether it is chosen.
+  final Widget? Function(T value, bool on)? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -336,6 +340,7 @@ class ChoiceList<T> extends StatelessWidget {
               text: choices[i].$2,
               on: choices[i].$1 == selected,
               compact: compact,
+              trailing: trailing?.call(choices[i].$1, choices[i].$1 == selected),
               onTap: () => onSelect(choices[i].$1),
             ),
           ],
@@ -346,11 +351,12 @@ class ChoiceList<T> extends StatelessWidget {
 }
 
 class _Choice extends StatefulWidget {
-  const _Choice({required this.text, required this.on, required this.compact, required this.onTap});
+  const _Choice({required this.text, required this.on, required this.compact, required this.onTap, this.trailing});
   final String text;
   final bool on;
   final bool compact;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   State<_Choice> createState() => _ChoiceState();
@@ -450,6 +456,7 @@ class _ChoiceState extends State<_Choice> with SingleTickerProviderStateMixin {
                         child: Text(widget.text),
                       ),
                     ),
+                    ?widget.trailing,
                   ],
                 ),
               ),
