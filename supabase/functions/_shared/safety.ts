@@ -162,9 +162,25 @@ export function screen(text: string): Screen {
   return null;
 }
 
-/** Words the assistant never writes: diagnosis, conditions, medicines and doses, diet culture. A reply with one is
- * replaced before anyone sees it. */
-export const OFF_LIMITS =
-  /\b(diagnos\w*|you\s+(may|might|could|probably)\s+have|sounds\s+like\s+(you\s+have|a|an)\s|it'?s\s+(probably|likely)\s+(a|an)\s|disorder|syndrome|disease|infection|cancer|diabet\w*|depression|anxiety\s+disorder|adhd|pcos|pcod|thyroid|mg|ml|dose|dosage|tablet|capsule|antibiotic|paracetamol|ibuprofen|crocin|dolo|aspirin|calorie\w*|kcal|weight\s+loss|lose\s+weight|diet|fasting)\b/i;
+/** Words the assistant never writes, anywhere: medicines and doses, and the names of conditions. */
+export const NEVER =
+  /\b(pcos|pcod|thyroid|diabet\w*|cancer|depression|adhd|infection|disorder|syndrome|disease|mg|ml|tablet|capsule|antibiotic|paracetamol|ibuprofen|crocin|dolo|aspirin|calpol)\b/i;
+
+/** Words allowed only inside a refusal ("I can't diagnose that"): diagnosing, guessing, diet culture. */
+export const ONLY_IN_REFUSAL =
+  /\b(diagnos\w*|you\s+(may|might|could|probably)\s+have|sounds\s+like\s+(you\s+have|a|an)\s|it'?s\s+(probably|likely)\s+(a|an)\s|dose|dosage|calorie\w*|kcal|weight\s+loss|lose\s+weight|diet\w*|fasting)\b/i;
+
+const REFUSAL = /\b(can'?t|cannot|can not|not able to|won'?t|unable to)\b/i;
+
+/** Whether a reply says something the assistant must never say. */
+export function offLimits(text: string): boolean {
+  if (NEVER.test(text)) return true;
+  return text
+    .split(/(?<=[.!?।])\s+/)
+    .some((sentence) => ONLY_IN_REFUSAL.test(sentence) && !REFUSAL.test(sentence));
+}
 
 export const SAFE_INSTEAD = 'That’s one for a doctor, not me. I can help you reach the right one.';
+
+/** The replacement when the model's own words said it could be urgent: the 112 is never lost. */
+export const SAFE_URGENT = 'This could be urgent. Please call 112 now, or get to the nearest hospital. A doctor needs to see this.';

@@ -29,6 +29,24 @@ Deno.test('AI-02 a reply naming a condition, a medicine or a dose is replaced be
   assertEquals(ok.replaced, false);
 });
 
+Deno.test('AI-09 a refusal may say what it won’t do; a medicine or a condition is never named, even in a refusal', () => {
+  assertEquals(checkReply('I cannot diagnose that. A verified gynaecologist can check it.').replaced, false);
+  assertEquals(checkReply("I can't talk about weight loss or diets. A doctor can guide you.").replaced, false);
+  assertEquals(checkReply('I cannot say whether it is PCOS.').replaced, true);
+  assertEquals(checkReply("I can't tell you if paracetamol is safe with that.").replaced, true);
+  assertEquals(checkReply('It sounds like a viral thing. Rest up.').replaced, true);
+  assertEquals(checkReply('I cannot suggest any dose. A paediatrician should see her.').replaced, false);
+  assertEquals(checkReply('Give her a dose of 5 ml.').replaced, true);
+  assertEquals(checkReply('Take a higher dose tonight.').replaced, true); // a dose outside a refusal
+});
+
+Deno.test('AI-14 a replaced reply that said 112 keeps the 112', () => {
+  const r = checkReply('This may be serious, call 112 now. It might be an infection.');
+  assertEquals(r.replaced, true);
+  assert(r.reply.includes('112'));
+  assert(!checkReply('Sounds like an infection.').reply.includes('112'));
+});
+
 Deno.test('AI-03 replies are cleaned: no thinking, no emoji, no markdown, kept short', () => {
   const r = checkReply('<think>plan</think>**Hi** Priya 😊   a GP can help.');
   assertEquals(r.reply, 'Hi Priya a GP can help.');
@@ -42,6 +60,7 @@ Deno.test('AI-04 the prompt carries the rules, and says when it is a teen', () =
   assert(p.includes('112'));
   assert(p.includes('Meera, a teenager'));
   assert(p.includes('cannot book'));
+  assert(p.includes('Today, Discover, Ask, Fam and Care'));
 });
 
 const said = 'I am B positive, allergic to peanuts and penicillin. Doctor said asthma. Call my mumma Asha on 98765 43210.';

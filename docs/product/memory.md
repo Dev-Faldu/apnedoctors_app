@@ -12,9 +12,11 @@ Last updated: 2026-11-29 (deployed; the assistant on NVIDIA; the doors open onto
   home, emergency card, notification choices. The `verify-woman` function is live with its `IDENTITY_SALT`; it answers
   `not_ready` until UIDAI's certificate is added (backend.uidai.gov.in still drops connections from the cloud), so her
   space stays closed to everyone until then, as designed.
-- **The assistant runs on any OpenAI-compatible model, by settings; NVIDIA's free endpoint first.** Chosen:
-  `nvidia/nemotron-3-super-120b-a12b` (NVIDIA's model for agent work, reliable tool calling; GLM-4.7 and DeepSeek-V3.1
-  as runners-up), to be confirmed against the live catalogue once the key is in. **Caveat told to the founder:**
+- **The assistant runs on any OpenAI-compatible model, by settings; NVIDIA's free endpoint first.** The founder saved
+  an NVIDIA key as a network secret (integrate.api.nvidia.com) for testing from the cloud. Tested the live catalogue (30
+  models, 7 chat contenders) with the assistant's own rules: **`nvidia/nemotron-3.5-super-vl-120b-a12b`** won (every
+  rule kept, spoken cards perfect, ~0.7 s with thinking off, reads images). Live AI-13 with the production code: 8 kept,
+  1 replaced, 1 screened, all under 1.4 s. **Caveat told to the founder:**
   NVIDIA's free endpoints are a trial for building and testing, not production, and their trial terms reportedly let
   NVIDIA use prompts and outputs; before real health data flows, switch to a private paid endpoint (settings only).
 - Edge function `ask` (crisis screen first from the legacy tested patterns, care consent, a parent's yes for teen chat,

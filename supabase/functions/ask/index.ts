@@ -25,8 +25,10 @@ async function complete(system: string, turns: Turn[], json: boolean): Promise<s
       model,
       messages: [{ role: 'system', content: system }, ...turns],
       temperature: json ? 0 : 0.5,
-      max_tokens: json ? 500 : 300,
+      max_tokens: json ? 600 : 300,
       stream: false,
+      // NVIDIA's Nemotron models think before answering unless told not to: off, for quick, complete replies
+      ...(base.includes('nvidia.com') ? { chat_template_kwargs: { enable_thinking: false } } : {}),
     }),
     signal: AbortSignal.timeout(25_000),
   });

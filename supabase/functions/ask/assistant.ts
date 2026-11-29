@@ -1,13 +1,15 @@
 // The assistant's words and checks, with no runtime APIs, so they are tested on their own: the system prompts, the
 // reply check, and reading an emergency card from what someone said (keeping only what they actually said).
-import { OFF_LIMITS, SAFE_INSTEAD } from '../_shared/safety.ts';
+import { offLimits, SAFE_INSTEAD, SAFE_URGENT } from '../_shared/safety.ts';
 
 export type Who = { first: string; teen: boolean };
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
-/** The free NVIDIA endpoint today (build.nvidia.com); any OpenAI-compatible provider tomorrow, by settings only. */
+/** The free NVIDIA endpoint today (build.nvidia.com); any OpenAI-compatible provider tomorrow, by settings only.
+ * Chosen 2026-11-29 by testing the live catalogue against these rules: Nemotron 3.5 Super kept every rule, read both
+ * spoken cards perfectly and answered in about 0.7 s with thinking off; it also reads images (reports, later). */
 export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
-export const DEFAULT_MODEL = 'nvidia/nemotron-3-super-120b-a12b';
+export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
 export function chatPrompt(who: Who): string {
   return [
@@ -18,8 +20,10 @@ export function chatPrompt(who: Who): string {
     '- Never suggest, name or dose any medicine, home remedy or supplement.',
     '- Never talk about calories, weight, dieting or fasting.',
     '- If anything could be urgent, tell them to call 112 now.',
+    '- Never repeat the name of a condition or a medicine, even if they say it.',
     '- You cannot book, pay, message a doctor or share records yet: doctors on ApneDoctors are still being verified.',
     '  Say so honestly if they ask; never pretend something was done.',
+    "- The app's places are Today, Discover, Ask, Fam and Care. Never mention any other section, page or feature.",
     'Style: reply in the language they used (English, Hindi, Gujarati or Hinglish), 1 to 3 short sentences, warm and',
     'plain, like a kind elder sibling. No emoji, no lists, no headings.',
     `Person: ${who.first || 'unknown name'}${who.teen ? ', a teenager (13-17): keep everything age-appropriate' : ''}.`,
@@ -45,7 +49,7 @@ export function checkReply(text: string): { reply: string; replaced: boolean } {
     .replace(/\s{2,}/g, ' ')
     .trim()
     .slice(0, 600);
-  if (!clean || OFF_LIMITS.test(clean)) return { reply: SAFE_INSTEAD, replaced: true };
+  if (!clean || offLimits(clean)) return { reply: /\b112\b/.test(clean) ? SAFE_URGENT : SAFE_INSTEAD, replaced: true };
   return { reply: clean, replaced: false };
 }
 
