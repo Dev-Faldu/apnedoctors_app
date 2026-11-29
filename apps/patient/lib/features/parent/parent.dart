@@ -15,7 +15,11 @@ import '../get_started/phone_code_sender.dart' show SendCopy;
 /// Copy for the teen's side (sentence case; headlines lowercase, as on Welcome).
 abstract final class ParentCopy {
   static const askHeadline = 'one quick yes\nfrom a parent.';
-  static const askWhy = 'India’s privacy law needs a parent’s okay before you can see doctors or order medicines.';
+
+  /// What waits for a parent's yes, by law (DPDP) and by our rules: chat with doctors, public posts, medicines.
+  static String askWhy(int? age) =>
+      '${age == null ? 'You’re under 18' : 'You’re $age'}, so a parent or guardian says yes before you chat with '
+      'doctors, post or order medicines.';
   static const numberLabel = 'Your parent’s mobile number';
   static const numberHelp = 'Next, you’ll send them a message on WhatsApp or by text.';
   static const ask = 'Ask my parent';
@@ -33,12 +37,15 @@ abstract final class ParentCopy {
 
   static const waitHeadline = 'waiting for\nyour parent.';
   static String askedLine(PhoneOk p) => 'Asked +91 ${p.display}';
-  static const waitWhy = 'This page checks by itself. Until they answer, no doctor visits or medicine orders.';
+  static const waitWhy = 'This page checks by itself. Chats with doctors, posts and medicines wait for their yes.';
+  static const alreadyTitle = 'While you wait, you can already';
+  static const already = ['Book visits with them', 'See your records', 'Use your emergency card'];
+  static const theySee = 'They’ll see what they approve, and what’s done for you. You see it too.';
   static const sendAgain = 'Send it again';
   static const change = 'Change the number';
 
   static const yesHeadline = 'your parent\nsaid yes!';
-  static const yesWhy = 'You can see doctors and order medicines now. Next: your health, your rules.';
+  static const yesWhy = 'You can chat with doctors and order medicines now. Next: your health, your rules.';
   static const next = 'Continue';
 
   static const noHeadline = 'not this\ntime.';
@@ -64,10 +71,12 @@ abstract final class ParentCopy {
 /// Copy for the parent's side.
 abstract final class AnswerCopy {
   static String headline(String name) => '$name asked\nyou to say yes.';
-  static String who(String name, int age) => '$name, $age, wants to use ApneDoctors to see doctors and get medicines.';
+  static String who(String name, int age) => '$name, $age, is setting up ApneDoctors and asked for your yes.';
   static const why = 'India’s privacy law asks a parent to say yes first.';
-  static String lets(String name) => 'Your yes lets $name book doctors and order medicines and tests.';
-  static const private = 'Their health details stay between them and the doctors they choose.';
+  static String lets(String name) => 'Your yes lets $name chat with doctors, post and order medicines.';
+  static String sees(String name) =>
+      'You can book and pay for $name, and see their visits and reports. $name sees everything you do.';
+  static String ends(String name) => 'It ends on $name’s 18th birthday. Then $name decides who sees what.';
   static const yes = 'Yes, I’m the parent';
   static const no = 'No';
   static const answering = 'Saving';

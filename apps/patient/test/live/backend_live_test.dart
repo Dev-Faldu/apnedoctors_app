@@ -13,6 +13,7 @@ import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
+import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
 
@@ -110,8 +111,47 @@ void main() {
     await saver.signOut();
   }, skip: !live || testCode3.isEmpty);
 
-  // GI-41: under 13, only the birth date is sent; nothing is kept and the account waits.
+  // GS4: a teen asks; their parent signs in with that number and says yes; the teen's request reads granted.
   const testCode1 = String.fromEnvironment('TEST_CODE_1');
+  test('GS4: a parent\'s yes, both sides (GI-43 own number refused; answered once)', () async {
+    final service = SupabaseParentService(client);
+    final teenPhone = parseIndianPhone('+91 90000 00002') as PhoneOk;
+    final parentPhone = parseIndianPhone('+91 90000 00001') as PhoneOk;
+
+    // the teen: 15, so a parent's yes comes next
+    await signIn('+91 90000 00002', testCode);
+    final saved = await SupabaseBasicsSaver(client)
+        .save(Basics(firstName: 'aarav', gender: Gender.man, birth: BirthMonth(today.year - 15, 1)));
+    expect(saved, isA<Saved>().having((s) => s.nextStep, 'next', 'parent').having((s) => s.teen, 'teen', true));
+    expect((await service.ask(teenPhone)), isA<AskRefused>().having((r) => r.kind, 'kind', AskRefusal.ownNumber));
+    expect(await service.ask(parentPhone), isA<Asked>());
+    final waiting = await service.status();
+    expect(waiting?.state, ParentState.pending);
+    expect(waiting?.parent?.e164, '+919000000001');
+    expect(await service.pending(), isEmpty); // a teen never sees their own request to answer
+    await client.auth.signOut(scope: SignOutScope.local);
+
+    // the parent: signs in with that number; sees only a first name and age; says yes, once
+    await signIn('+91 90000 00001', testCode1);
+    final requests = await service.pending();
+    expect(requests, hasLength(1));
+    expect(requests!.single.firstName, 'Aarav');
+    expect(requests.single.age, 15);
+    expect(
+      await service.answer(requests.single.id, approve: true),
+      isA<Answered>().having((a) => a.approved, 'yes', true),
+    );
+    expect(await service.answer(requests.single.id, approve: false), isA<AnswerClosed>());
+    expect(await service.pending(), isEmpty);
+    await client.auth.signOut(scope: SignOutScope.local);
+
+    // the teen again: granted
+    await signIn('+91 90000 00002', testCode);
+    expect((await service.status())?.state, ParentState.granted);
+    await client.auth.signOut(scope: SignOutScope.local);
+  }, skip: !live || testCode.isEmpty || testCode1.isEmpty);
+
+  // GI-41: under 13, only the birth date is sent; nothing is kept and the account waits.
   test('GI-41: under 13 keeps nothing and the account waits', () async {
     await signIn('+91 90000 00001', testCode1);
     final saver = SupabaseBasicsSaver(client);

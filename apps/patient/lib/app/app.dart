@@ -163,7 +163,7 @@ Page<void> aboutYouPage(BuildContext context, GoRouterState state) {
         if (saved.teen) {
           context.go(
             Routes.parent,
-            extra: ParentArrival(clockFrom: handOff.clock, firstName: handOff.firstName),
+            extra: ParentArrival(clockFrom: handOff.clock, firstName: handOff.firstName, age: handOff.age),
           );
           return;
         }

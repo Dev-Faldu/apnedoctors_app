@@ -46,6 +46,11 @@ void main() {
     testWidgets('the parent’s number, then the message opens in WhatsApp, ready to send', (tester) async {
       final r = await pumpParent(tester);
       expect(findParagraph(ParentCopy.askHeadline), findsOneWidget);
+      expect(find.text(ParentCopy.askWhy(15)), findsOneWidget);
+      expect(
+        ParentCopy.askWhy(15),
+        'You’re 15, so a parent or guardian says yes before you chat with doctors, post or order medicines.',
+      );
       expect(beads(tester), 0);
       await askFor(tester, '98765 43210');
       expect(r.service.asked, ['+919876543210']);
@@ -115,6 +120,11 @@ void main() {
       await settle(tester);
       expect(findParagraph(ParentCopy.waitHeadline), findsOneWidget);
       expect(beads(tester), 2);
+      // G11: while they wait, booking with the parent, records and the emergency card already work
+      for (final line in ParentCopy.already) {
+        expect(find.text(line), findsOneWidget);
+      }
+      expect(find.text(ParentCopy.theySee), findsOneWidget);
       expect(find.text(ParentCopy.askedLine(parentPhone)), findsOneWidget);
       await tester.pump(const Duration(seconds: 8));
       await settle(tester);
@@ -202,7 +212,11 @@ void main() {
       final r = await pumpAnswer(tester);
       expect(findParagraph(AnswerCopy.headline('Aarav')), findsOneWidget);
       expect(find.text(AnswerCopy.who('Aarav', 15)), findsOneWidget);
-      expect(find.text(AnswerCopy.private), findsOneWidget);
+      // what a yes allows, what the parent sees, when it ends (canvas Y5): chat, posts and medicines wait for it
+      expect(find.text(AnswerCopy.lets('Aarav')), findsOneWidget);
+      expect(AnswerCopy.lets('Aarav'), contains('chat with doctors, post and order medicines'));
+      expect(find.text(AnswerCopy.sees('Aarav')), findsOneWidget);
+      expect(find.text(AnswerCopy.ends('Aarav')), findsOneWidget);
       await tester.tap(find.text(AnswerCopy.yes));
       await settle(tester);
       expect(r.service.answers, [('r1', true)]);
@@ -288,6 +302,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(ParentScreen), findsOneWidget);
       expect(tester.widget<ParentScreen>(find.byType(ParentScreen)).arrival.firstName, 'Aarav');
+      expect(tester.widget<ParentScreen>(find.byType(ParentScreen)).arrival.age, 15);
       await tester.pump(const Duration(seconds: 2));
     });
 

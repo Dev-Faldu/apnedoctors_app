@@ -184,7 +184,7 @@ Built 2026-11-27. Reference board: `docs/design/kalighat-pop/G05AboutYou/` (a re
 - At launch, while this phone's lock lasts, the app opens here (GI-16).
 
 ### GS4 · G11 A parent's yes (13–17 only)
-Built 2026-11-28, designed without a board (founder: "make it really very nicely"). The free way (founder,
+Built 2026-11-28; matched 2026-11-29 to the canvas board G11 (`ParentYes`) and the guardian board Y5. The free way (founder,
 2026-11-28): the teen sends the request themselves on WhatsApp or as a text; the parent signs in to ApneDoctors with
 their own number and answers. Paid SMS only with the founder's yes.
 - **Arriving from About you:** a teen's saved card says "You're 15, so next a parent says yes before you see doctors or
@@ -193,8 +193,9 @@ their own number and answers. Paid SMS only with the founder's yes.
 - **A thread of three marigolds** (a small toran of the request) under every step: Asked · Sent · Their yes. Done is a
   full marigold, the one being waited on breathes as a bud, the next is an outline; screen readers hear it in words
   (GI-61). The thread sways gently; still with reduced motion.
-- **Ask: "one quick yes from a parent."** "India's privacy law needs a parent's okay before you can see doctors or
-  order medicines." The parent's mobile number (the painted dot field from GS1), "Next, you'll send them a message on
+- **Ask: "one quick yes from a parent."** "You're 15, so a parent or guardian says yes before you chat with doctors,
+  post or order medicines." (canvas G11: booking visits with the parent, records and the emergency card already work;
+  chat, posts and medicines wait.) The parent's mobile number (the painted dot field from GS1), "Next, you'll send them a message on
   WhatsApp or by text." **Ask my parent** saves the request through `public.request_parent_consent` (a code is not sent
   by us). Refusals in plain words: the teen's own number (GI-43), not an Indian mobile, asked a minute ago ("You can
   ask again in 42 seconds."), unreachable (GI-67). Already 18 → "welcome to 18" (GI-45); already granted → the yes.
@@ -203,11 +204,14 @@ their own number and answers. Paid SMS only with the founder's yes.
   okay first. Could you open ApneDoctors, sign in with this number (+91 98765 43210) and say yes or no? Thank you!
   – Aarav". **Send on WhatsApp** (wa.me, the parent's chat with the message typed in), **Send as a text message**
   (the phone's own Messages, free) and **I've sent it**. No WhatsApp or no texts on this phone: said, with the other way.
-- **Waiting: "waiting for your parent."** (GI-06) "This page checks by itself. Until they answer, no doctor visits or
-  medicine orders." "Asked +91 98765 43210". The page checks every 8 s and when the teen comes back from WhatsApp
-  (`public.my_parent_status`). **Send it again** (the message again, free) and **Change the number**.
+- **Waiting: "waiting for your parent."** (GI-06) "This page checks by itself. Chats with doctors, posts and medicines
+  wait for their yes." "Asked +91 98765 43210". An envelope travels the dashed stretch of the thread from Sent to Their
+  yes, again and again (canvas G11). A card: "While you wait, you can already: Book visits with them · See your
+  records · Use your emergency card" and "They'll see what they approve, and what's done for you. You see it too."
+  The page checks every 8 s and when the teen comes back from WhatsApp (`public.my_parent_status`). **Send it again**
+  (the message again, free) and **Change the number**.
 - **The yes: "your parent said yes!"** The last bud blooms into a marigold, petals, the a celebrates, a haptic.
-  "You can see doctors and order medicines now. Next: your health, your rules." **Continue** → GS5.
+  "You can chat with doctors and order medicines now. Next: your health, your rules." **Continue** → GS5.
 - **Not this time / the request ran out** (GI-07, GI-44): "Your parent said no for now. Talk to them, and ask again
   whenever you're both ready." / "Requests last 7 days. Ask again whenever you're ready." The a is worried, never
   scolding. **Ask again**. **Welcome to 18** (GI-45): "You don't need a parent's yes any more." **Continue** → GS5.
@@ -215,9 +219,11 @@ their own number and answers. Paid SMS only with the founder's yes.
   the app reopens the request where it stands (GI-05).
 - **The parent's side ("Aarav asked you to say yes."):** a parent signs in with the number their teen gave (Get
   started → code). Before anything about themselves, the requests waiting for that number (`public.my_parent_requests`:
-  only the teen's first name and age) open one after another. A card: "Aarav, 15, wants to use ApneDoctors to see
-  doctors and get medicines." "Your yes lets Aarav book doctors and order medicines and tests." "Their health details
-  stay between them and the doctors they choose." **Yes, I'm the parent** / **No**, through
+  only the teen's first name and age) open one after another. A card: "Aarav, 15, is setting up ApneDoctors and asked
+  for your yes." "Your yes lets Aarav chat with doctors, post and order medicines." "You can book and pay for Aarav,
+  and see their visits and reports. Aarav sees everything you do." "It ends on Aarav's 18th birthday. Then Aarav
+  decides who sees what." (canvas Y5, a guardian for a 15-year-old; her space stays hidden from a parent.)
+  **Yes, I'm the parent** / **No**, through
   `public.answer_parent_request` (only that number, once, before it runs out). Then "thank you." (petals) or "okay."
   ("We've let Aarav know."), and **Set up ApneDoctors for yourself** → their own About you. Answered already or run
   out: "This request has already been answered, or it ran out."

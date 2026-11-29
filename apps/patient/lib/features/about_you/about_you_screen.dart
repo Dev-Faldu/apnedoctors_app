@@ -30,9 +30,12 @@ import 'helpline.dart';
 
 /// What About you hands to the screen after it: its clock, and where its card sits (global coordinates).
 class AboutHandOff {
-  const AboutHandOff({required this.clock, this.card, this.firstName = ''});
+  const AboutHandOff({required this.clock, this.card, this.firstName = '', this.age});
   final double clock;
   final Rect? card;
+
+  /// The age as saved (a teen's request says "You're 15").
+  final int? age;
 
   /// As it was saved ("Priya"), for screens that use it (a teen's message to their parent).
   final String firstName;
@@ -378,7 +381,12 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
         if (s != null) {
           widget.onDone?.call(
             s,
-            AboutHandOff(clock: _clock.value, card: _cardRect(), firstName: NameRules.friendly(_first.text)),
+            AboutHandOff(
+              clock: _clock.value,
+              card: _cardRect(),
+              firstName: NameRules.friendly(_first.text),
+              age: _years,
+            ),
           );
         }
       case AboutStep.tooYoung:

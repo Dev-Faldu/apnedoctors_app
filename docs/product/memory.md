@@ -3,9 +3,27 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-28 (A parent's yes built; its migration awaits the founder's yes).
+Last updated: 2026-11-29 (parent migration deployed; GS4 matched to the canvas; gender sections read).
 
-## A parent's yes (GS4) built; its migration NOT deployed (2026-11-28, newest)
+## Parent migration deployed; GS4 matched to the canvas; the whole canvas read (2026-11-29, newest)
+- Founder: "yes do it" → `20261128150000_parent_answers` deployed (5 of 5 migrations); live checks all pass. Live test
+  through the app's code, both sides (`test/live`, GS4): a 15-year-old saves About you (next: parent), their own number
+  is refused (GI-43), they ask with a second number, the parent signs in with it, sees only "Aarav, 15", says yes once
+  (a second answer is closed), and the teen's request reads granted. Test accounts deleted (0 users, profiles, requests).
+- Founder: "see the artifact again, you are missing many things … read every single thing first". Read all 474 boards
+  (visible text of each) and all 118 notes of the canvas, and the final screen list doc. Findings:
+  - G11 board (`ParentYes`, "a grown-up says yes.") and the guardian board Y5 (`FamTeenGuardian`) exist; GS4 had two
+    wrong lines. Fixed: what waits for a parent's yes is chat with doctors, posts and medicines; booking visits with the
+    parent, records and the emergency card already work ("While you wait, you can already" card); "They'll see what they
+    approve, and what's done for you. You see it too."; the parent can book and pay, sees visits and reports, and it
+    ends on the 18th birthday. An envelope now travels the dashed thread from Sent to Their yes (the G11 note).
+  - **Girls and women have their own section: her space (H1–H15)**, private and locked, never in the fam view, and
+    hidden from a parent for girls under 18 (periods, first period, tell someone, a woman doctor, ask anonymously,
+    trying for a baby, pregnancy, after birth, loss mode, menopause, safe circle with 181, a plain-box period kit).
+    Health (G8) offers PCOS and "Pregnant now"; Find has a woman-doctor filter and Women's health.
+  - **No men's section exists** on the canvas or in the screen list. Asked the founder whether to design one.
+
+## A parent's yes (GS4) built (2026-11-28)
 - Designed without a board (spec GS4 in `specs/getting-in.md`). The free way: the teen types their parent's number,
   then sends a ready-made message themselves on WhatsApp (wa.me) or as a text (the phone's own Messages). The parent
   signs in with that number and answers before anything about themselves. No SMS is sent by us.
@@ -17,9 +35,7 @@ Last updated: 2026-11-28 (A parent's yes built; its migration awaits the founder
   'parent' → there (GI-05/06/07); the code screen checks `my_parent_requests` (5 s cap) and sends a parent with
   requests to `/answer-a-request`, then their own About you.
 - Migration `20261128150000_parent_answers.sql` (`my_parent_requests`, `answer_parent_request`, `my_parent_status`,
-  `decided_by`): written and tested (65 database tests), **not deployed**. Until it is, the ask step works live
-  (`request_parent_consent` is deployed) but waiting never updates and the parent can't answer. The live check's
-  "every migration applied" fails until then.
+  `decided_by`): 65 database tests; deployed 2026-11-29 (see above).
 - 24 widget tests (`test/features/parent_test.dart`), 44 goldens; 445 app tests pass.
 
 ## Your health, your rules (GS5) built; consent choices deployed (2026-11-28)
@@ -238,7 +254,8 @@ Last updated: 2026-11-28 (A parent's yes built; its migration awaits the founder
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Deploy `20261128150000_parent_answers.sql` (the parent's answer and the teen's waiting screen need it)?
+- A section for men (like her space for women)? None exists on the canvas or in the screen list.
+- Health (GS6): show PCOS and "Pregnant now" only when gender is Woman, Something else or I'd rather not say?
 - Approve Your health, your rules (GS5) and A parent's yes (GS4); then Health (GS6).
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?

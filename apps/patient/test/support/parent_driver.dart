@@ -72,7 +72,7 @@ Future<({MemoryLaunchStore store, FakeParentService service, List<Uri> opened, L
       key: key,
       child: phone(
         ParentScreen(
-          arrival: ParentArrival(firstName: 'Aarav', resume: resume),
+          arrival: ParentArrival(firstName: 'Aarav', age: 15, resume: resume),
           onDone: () => done.add('consent'),
         ),
         overrides: [

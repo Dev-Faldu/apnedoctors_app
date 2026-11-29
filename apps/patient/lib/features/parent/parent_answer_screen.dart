@@ -16,7 +16,7 @@ import '../../shared/widgets/page_moves.dart';
 import '../../shared/widgets/paper_card.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/seat_flight.dart';
-import '../about_you/about_you_parts.dart' show LockMark;
+import '../consent/consent_parts.dart' show Promise, PromiseIcon;
 import '../get_started/get_started_a.dart';
 import '../get_started/petals.dart';
 import '../get_started/toran.dart';
@@ -145,14 +145,18 @@ class _ParentAnswerScreenState extends ConsumerState<ParentAnswerScreen> with Si
     );
 
     Widget point(Widget icon, String text) => Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(top: 2, right: 12), child: icon),
+          Padding(padding: const EdgeInsets.only(right: 14), child: icon),
           Expanded(child: Text(text, style: KpType.why)),
         ],
       ),
+    );
+    const tickTile = DecoratedBox(
+      decoration: BoxDecoration(color: AdColors.paper, borderRadius: BorderRadius.all(Radius.circular(14))),
+      child: SizedBox.square(dimension: 44, child: Center(child: TickMark(size: 22))),
     );
 
     final body = Column(
@@ -179,8 +183,9 @@ class _ParentAnswerScreenState extends ConsumerState<ParentAnswerScreen> with Si
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(AnswerCopy.who(name, _request.age), style: KpType.promiseTitle),
-                point(const TickMark(size: 20), AnswerCopy.lets(name)),
-                point(const LockMark(size: 20, color: AdColors.ink), AnswerCopy.private),
+                point(tickTile, AnswerCopy.lets(name)),
+                point(PromiseIcon(promise: Promise.see, time: _clock, reduced: reduced), AnswerCopy.sees(name)),
+                point(PromiseIcon(promise: Promise.control, time: _clock, reduced: reduced), AnswerCopy.ends(name)),
               ],
             ),
           ),

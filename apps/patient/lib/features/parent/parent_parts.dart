@@ -77,16 +77,26 @@ class _ThreadPainter extends CustomPainter {
     final sway = reduced ? 0.0 : math.sin(t * 2 * math.pi / 5.2) * 1.6;
     // the string: a shallow curve from edge to edge, swaying
     final dip = 18.0 + sway;
-    final string = Path()
-      ..moveTo(0, 10)
-      ..quadraticBezierTo(w / 2, 10 + dip * 2, w, 10);
-    canvas.drawPath(
-      string,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = AdColors.toranString,
-    );
+    Offset on(double u) => Offset(u * w, 10 * (1 - u) * (1 - u) + (10 + dip * 2) * 2 * (1 - u) * u + 10 * u * u);
+    final stringPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..color = AdColors.toranString;
+    // travelled: a solid string; still to travel while they wait (Sent → Their yes): dashes, as on the canvas (G11)
+    final waiting = done == 2;
+    final solidTo = waiting ? 1.5 / 3 : 1.0;
+    final solid = Path()..moveTo(0, 10);
+    for (var i = 1; i <= 40; i++) {
+      final p = on(solidTo * i / 40);
+      solid.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(solid, stringPaint);
+    if (waiting) {
+      for (var u = solidTo; u < 1; u += .03) {
+        canvas.drawLine(on(u), on(math.min(1.0, u + .016)), stringPaint);
+      }
+    }
     for (var i = 0; i < 3; i++) {
       final x = w * (i + .5) / 3;
       // on the curve: y of a quadratic at u = x / w
@@ -122,6 +132,44 @@ class _ThreadPainter extends CustomPainter {
         );
       }
     }
+    if (waiting) _envelope(canvas, on, t);
+  }
+
+  /// The envelope on its way: from the Sent bead to the Their-yes bud along the string, every 2.8 s (resting half
+  /// way with reduced motion), fading in and out at the ends.
+  void _envelope(Canvas canvas, Offset Function(double) on, double t) {
+    final from = 1.5 / 3, to = 2.5 / 3;
+    var p = .5, alpha = 1.0;
+    if (!reduced) {
+      final c = (t % 2.8) / 2.2;
+      p = Curves.easeInOutCubic.transform(c.clamp(0.0, 1.0));
+      alpha = c < .12 ? c / .12 : (c > .88 ? ((1 - c) / .12).clamp(0.0, 1.0) : 1.0);
+    }
+    final u = from + (to - from) * p;
+    final at = on(u), ahead = on(u + .01);
+    final angle = math.atan2(ahead.dy - at.dy, ahead.dx - at.dx) * .6;
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy - 9)
+      ..rotate(angle);
+    final body = RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -7, 20, 14), const Radius.circular(2.5));
+    canvas.drawRRect(body, Paint()..color = AdColors.white.withValues(alpha: alpha));
+    final ink = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeJoin = StrokeJoin.round
+      ..color = AdColors.ink.withValues(alpha: alpha);
+    canvas
+      ..drawRRect(body, ink)
+      ..drawPath(
+        Path()
+          ..moveTo(-9, -6)
+          ..lineTo(0, 1)
+          ..lineTo(9, -6),
+        ink,
+      )
+      ..drawCircle(const Offset(0, 1.5), 2.6, Paint()..color = AdColors.vermilion.withValues(alpha: alpha))
+      ..restore();
   }
 
   /// A marigold: ruffled petals in two rings and a brown heart, with an ink outline.

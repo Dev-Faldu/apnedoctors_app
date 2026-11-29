@@ -21,6 +21,8 @@ import '../get_started/get_started_a.dart';
 import '../get_started/petals.dart';
 import '../get_started/toran.dart';
 import '../launch/launch_store.dart';
+import '../../shared/widgets/paper_card.dart';
+import '../consent/consent_parts.dart' show Promise, PromiseIcon;
 import 'parent.dart';
 import 'parent_parts.dart';
 
@@ -29,11 +31,14 @@ enum ParentStep { checking, ask, send, waiting, yes, no, expired, eighteen }
 
 /// What the screen before hands over.
 class ParentArrival {
-  const ParentArrival({this.clockFrom = 0, this.firstName = '', this.resume = false});
+  const ParentArrival({this.clockFrom = 0, this.firstName = '', this.age, this.resume = false});
   final double clockFrom;
 
   /// The teen's first name, for the message they send.
   final String firstName;
+
+  /// The teen's age, when About you just saved it ("You're 15").
+  final int? age;
 
   /// Reopened (at launch, or sent back from the consent): ask the server where things stand first.
   final bool resume;
@@ -314,7 +319,7 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
     );
 
     final (title, why) = switch (_step) {
-      ParentStep.checking || ParentStep.ask => (ParentCopy.askHeadline, ParentCopy.askWhy),
+      ParentStep.checking || ParentStep.ask => (ParentCopy.askHeadline, ParentCopy.askWhy(widget.arrival.age)),
       ParentStep.send => (ParentCopy.sendHeadline, ParentCopy.sendWhy),
       ParentStep.waiting => (ParentCopy.waitHeadline, ParentCopy.waitWhy),
       ParentStep.yes => (ParentCopy.yesHeadline, ParentCopy.yesWhy),
@@ -396,6 +401,40 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
                 const PhoneMark(),
                 const SizedBox(width: 12),
                 Expanded(child: Text(ParentCopy.askedLine(_parent!), style: KpType.rowTitle)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // the canvas (G11): chat, posts and medicines wait; the rest is already theirs
+          PaperCard(
+            frame: false,
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(ParentCopy.alreadyTitle, style: KpType.promiseTitle),
+                for (final line in ParentCopy.already)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Row(
+                      children: [
+                        const TickMark(size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(line, style: KpType.why.copyWith(color: AdColors.ink)),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PromiseIcon(promise: Promise.see, time: _clock, reduced: reduced),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(ParentCopy.theySee, style: KpType.why)),
+                  ],
+                ),
               ],
             ),
           ),
