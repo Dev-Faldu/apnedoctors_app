@@ -3,9 +3,21 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (the assistant deployed; the returning person built).
+Last updated: 2026-11-29 (your card from your words; the assistant deployed).
 
-## The assistant deployed (founder's yes, 2026-11-29, newest)
+## Your card, from your words (GS7b): phase 1's last piece (founder: "start with next things", 2026-11-29, newest)
+- Spec and cases: GS7b in [`specs/getting-in.md`](specs/getting-in.md) (GI-121–GI-134). On the card's first step a
+  dark-glass pill with the Ask orb, **Say it in your words**; the sheet "tell me, like you'd tell a friend." (type, or
+  the keyboard's own mic; no microphone permission); **"here's what I heard."** as die-cut chips, each removable;
+  **Put it on my card** lands it with a shine and moves on to what's missing. Crisis words get real help instead.
+- Uses the deployed `ask` function's card mode: screen first, then the model, then every item checked against her own
+  words on the server (Hindi and Gujarati script too: AI-16, an item must be letters she wrote; "सल्फा" she never wrote
+  is dropped). Merging never removes anything; 12 items, 2 people, a number never twice.
+- 21 widget and rule tests, 12 new goldens, 853 app tests pass, 21 Deno tests. Live (no key yet): card-mode crisis →
+  14416; anything else "isn't switched on yet". Test account deleted. Video shown.
+- It works for real the moment `AI_API_KEY` is added in Supabase.
+
+## The assistant deployed (founder's yes, 2026-11-29)
 - Founder: "A yes to deploy the assistant's log table and the `ask` function … and start with next things".
 - **Deployed:** migration `20261129230000_assistant_log` (11 of 11 live, live checks pass) and the `ask` edge function
   (active, v1, `ask/` with `_shared/safety.ts`). Before deploying, fixed a safety gap: without the model key it said

@@ -23,6 +23,7 @@ import '../launch/launch_store.dart';
 import '../space/space.dart' show SpaceKind;
 import 'card.dart';
 import 'card_art.dart';
+import 'card_words.dart';
 
 /// GS7 your emergency card. The card is the hero from the first second: it rises and turns into place, and every
 /// answer lands on it as you give it (the blood group stamps on, allergies drop in as pills, the people to call appear
@@ -56,6 +57,14 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
   final _scroll = ScrollController();
   final _dockKey = GlobalKey();
   late final _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  late final _sheet = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    reverseDuration: const Duration(milliseconds: 280),
+  );
+
+  /// "Say it in your words" is open (GS7b).
+  bool _words = false;
 
   CardStep _step = CardStep.blood;
   EmergencyCard _card = const EmergencyCard();
@@ -100,6 +109,7 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
   void dispose() {
     _ticker.dispose();
     _enter.dispose();
+    _sheet.dispose();
     _clock.dispose();
     _scroll.dispose();
     for (final c in [_item, _name, _phone]) {
@@ -132,6 +142,37 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
       // the people to call live on the card's back: it turns round to show them land
       _flipped = s == CardStep.contacts;
     });
+  }
+
+  // ---- your card, from your words (GS7b) -----------------------------------------------------------------
+
+  void _openWords() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _words = true);
+    _reduced ? _sheet.value = 1 : _sheet.forward(from: 0);
+  }
+
+  Future<void> _closeWords() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _reduced ? _sheet.value = 0 : await _sheet.reverse();
+    if (mounted) setState(() => _words = false);
+  }
+
+  /// What they kept of what was heard lands on the card with a shine; then the next thing still to do: the blood
+  /// group if none was said, who to call if nobody was, otherwise making it yours (GI-121, GI-128).
+  Future<void> _applyHeard(EmergencyCard heard) async {
+    final merged = mergeHeard(_card, heard);
+    _set(merged);
+    await _closeWords();
+    if (!mounted) return;
+    setState(() => _shineAt = _clock.value + .1);
+    _go(
+      merged.blood == null
+          ? CardStep.blood
+          : merged.contacts.isEmpty
+          ? CardStep.contacts
+          : CardStep.colour,
+    );
   }
 
   CardStep get _after => CardStep.values[math.min(_step.index + 1, CardStep.values.length - 1)];
@@ -468,6 +509,35 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
             ),
           ),
         ),
+        if (_words) ...[
+          Positioned.fill(
+            child: FadeTransition(
+              opacity: _sheet,
+              child: GestureDetector(
+                onTap: _closeWords,
+                child: const ColoredBox(color: AdColors.scrim),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: mq.viewInsets.bottom,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0, 1),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: _sheet, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+              child: WordsSheet(
+                time: _clock,
+                reduced: reduced,
+                bottomPad: math.max(20, mq.viewInsets.bottom > 0 ? 16 : mq.padding.bottom),
+                onApply: _applyHeard,
+                onClose: _closeWords,
+              ),
+            ),
+          ),
+        ],
         if (_petalsAt != null && !reduced)
           Positioned.fill(
             child: IgnorePointer(
@@ -488,6 +558,8 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
       case CardStep.blood:
         final gap = (room - 4 * 64) / 3;
         return [
+          SayItPill(time: _clock, reduced: _reduced, onTap: _openWords),
+          const SizedBox(height: 18),
           Wrap(
             spacing: gap,
             runSpacing: 10,

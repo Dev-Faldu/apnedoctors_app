@@ -23,7 +23,9 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
       step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
 - [x] GS7 your emergency card: a collectible you build answer by answer (blood drops, allergy and doctor stickers,
       who to call on its back), make yours (five colours, tilt, flip), saved with a shine; kept on the phone and in the
-      account; saving waits on the deploys
+      account
+- [x] GS7b your card, from your words: say it (type or the keyboard's mic), see what was heard, put it on the card;
+      works once `AI_API_KEY` is in Supabase
 - [x] GS8 notifications: her own lock screen, alive (taps dropping in, the private one "A note for you."), what can tap
       you, quiet nights; finishes setup ("you're in."); saving waits on the deploys
 - [x] The way in (a lotus of light draws round the a, then opens like a portal onto Today)

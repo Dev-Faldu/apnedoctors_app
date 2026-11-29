@@ -71,7 +71,8 @@ lib/
     card/              GS7 your emergency card: the model and rules (`card.dart`: blood groups, relations, the five
                        colours, tidy lists, the real service `save_emergency_card` / `my_emergency_card`), the card
                        itself (`card_art.dart`: `CardStage` with tilt, flip and foil, the painted paper, front and
-                       back, drop tokens, colour swatches) and the builder screen
+                       back, drop tokens, colour swatches) and the builder screen; `card_words.dart`: GS7b, the card
+                       filled from your words (`CardReader` → the `ask` function's card mode, `mergeHeard`)
     notify/            GS8 notifications: the choices and the real service (`save_notification_choices`), the phone's
                        permission ask (`permission_handler`), the living lock screen (`notify_art.dart`) and the screen
     today/             Today: the aura (`aura.dart`: `AuraField` per part of the day, `Sparkles`, `AuraOrb`,
@@ -99,7 +100,8 @@ tool/
                        space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle;
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
                        taps dropping in, you're in; today_flow_test: the lotus of light opens onto Today, the
-                       assistant answers; returning_flow_test: Welcome back → code → Today → sign out; for videos)
+                       assistant answers; returning_flow_test: Welcome back → code → Today → sign out; card_words_flow_test: your card from your
+                       words; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 

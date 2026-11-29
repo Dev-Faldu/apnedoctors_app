@@ -126,3 +126,15 @@ Deno.test('AI-15 help is never withheld: the crisis screen answers even before t
   // with the model ready, the screen still comes first
   assertEquals(earlyAnswer('marna chahti hu', true)?.kind, 'screen');
 });
+
+Deno.test('AI-16 GI-121 words in Hindi or Gujarati script are checked the same way: said, kept; not said, dropped', () => {
+  // Hindi and Gujarati add endings to words ("મગફળીની", of peanut): an item is kept when its letters are in what she
+  // wrote, so "મગફળી" stays; "सल्फा" (sulfa), which she never wrote, never reaches her card
+  const said = 'मेरा ब्लड ग्रुप B+ है। मुझे पेनिसिलिन से एलर्जी है। મને મગફળીની એલર્જી છે.';
+  const card = readCard(
+    JSON.stringify({ blood_group: 'B+', allergies: ['पेनिसिलिन', 'મગફળી', 'सल्फा'], conditions: [], contacts: [] }),
+    said,
+  );
+  assertEquals(card.blood_group, 'B+');
+  assertEquals(card.allergies, ['पेनिसिलिन', 'મગફળી']);
+});

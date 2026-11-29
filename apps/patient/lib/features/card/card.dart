@@ -345,3 +345,155 @@ class SupabaseCardService implements CardService {
 }
 
 final cardServiceProvider = Provider<CardService>((ref) => SupabaseCardService(ref.read(supabaseProvider)));
+
+// ---- your card, from your words (GS7b) -------------------------------------------------------------------------
+
+/// Words for filling the card by saying it (GS7b).
+abstract final class WordsCopy {
+  static const pill = 'Say it in your words';
+  static const pillSub = 'I’ll fill your card. Only what you say goes on it.';
+  static const title = 'tell me, like\nyou’d tell a friend.';
+  static const lede =
+      'Your blood group, allergies, what a doctor told you, and who to call. In English, Hindi, '
+      'Gujarati or Hinglish.';
+  static const hint = 'I’m B+. Allergic to penicillin. Call Mumma, 98765 43210.';
+  static const mic = 'To talk instead, tap the mic on your keyboard.';
+  static const fill = 'Fill my card';
+  static const reading = 'Reading';
+  static const heardTitle = 'here’s what\nI heard.';
+  static const heardLede = 'Only what you said. Remove anything that isn’t right.';
+  static const blood = 'Blood group';
+  static const allergies = 'Allergic to';
+  static const conditions = 'A doctor told you';
+  static const contacts = 'Who to call';
+  static const apply = 'Put it on my card';
+  static const again = 'Say it again';
+  static const close = 'Close';
+  static String remove(String what) => 'Remove $what';
+  static const nothing =
+      'I couldn’t find anything for your card in that. Try your blood group, an allergy, or who to call.';
+  static const notReady = 'Filling your card from your words isn’t switched on yet. Tap your answers below for now.';
+  static const failed = 'I couldn’t read that just now. Try again in a moment.';
+  static const consent = 'Agree to your rules first, then I can read it.';
+  static const slowDown = 'That’s a lot for one hour. Take a breath, then try again in a bit.';
+  static String call(String number) => 'Call ${number.split('').join(' ')}';
+
+  /// What a person may type at most (the server reads up to 1200 characters).
+  static const maxLength = 600;
+}
+
+/// What the assistant made of someone's words.
+sealed class CardRead {
+  const CardRead();
+}
+
+/// What it heard: only things they said (the server checks every item against their words).
+class CardHeard extends CardRead {
+  const CardHeard(this.heard);
+  final EmergencyCard heard;
+}
+
+/// The crisis screen answered: real help, with numbers to call; the card is left alone.
+class CardScreened extends CardRead {
+  const CardScreened(this.reply, this.call);
+  final String reply;
+  final List<String> call;
+}
+
+/// It couldn't read it: `not_ready`, `consent_needed`, `slow_down`, `failed` (and anything unknown reads as failed).
+class CardReadProblem extends CardRead {
+  const CardReadProblem(this.word);
+  final String word;
+}
+
+/// The `ask` function's answer in card mode, read carefully. Pure, so every shape is tested.
+CardRead cardReadFrom(Object? data) {
+  if (data is! Map) return const CardReadProblem('failed');
+  switch (data['kind']) {
+    case 'card':
+      final c = data['card'];
+      if (c is! Map) return const CardReadProblem('failed');
+      final contacts = <CardContact>[];
+      for (final raw in (c['contacts'] is List ? c['contacts'] as List : const [])) {
+        if (raw is! Map) continue;
+        final phone = '${raw['phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+        final name = tidyItem('${raw['name'] ?? ''}');
+        // only an Indian mobile, only with a name; an unknown relation is "someone else"
+        if (name == null || !RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) continue;
+        contacts.add(CardContact(name: name, relation: Relation.from(raw['relation']) ?? Relation.other, phone: phone));
+      }
+      List<String> words(Object? x) => [
+        for (final w in (x is List ? x : const [])) ?(w is String ? tidyItem(w) : null),
+      ];
+      return CardHeard(
+        EmergencyCard(
+          blood: BloodGroup.from(c['blood_group']),
+          allergies: words(c['allergies']),
+          conditions: words(c['conditions']),
+          contacts: contacts,
+        ),
+      );
+    case 'screen':
+      final reply = data['reply'];
+      if (reply is! String) return const CardReadProblem('failed');
+      return CardScreened(reply, [
+        for (final n in (data['call'] is List ? data['call'] as List : const [])) ?(n is String ? n : null),
+      ]);
+    case final String word when const {'not_ready', 'consent_needed', 'slow_down', 'needs_parent'}.contains(word):
+      return CardReadProblem(word);
+    default:
+      return const CardReadProblem('failed');
+  }
+}
+
+/// Whether nothing at all was heard.
+bool heardNothing(EmergencyCard h) =>
+    h.blood == null && h.allergies.isEmpty && h.conditions.isEmpty && h.contacts.isEmpty;
+
+/// What was heard, added to the card: a blood group they said replaces the one picked; allergies and what a doctor told
+/// them are added once each (any case), up to the card's limit; people to call are added up to two, the same number
+/// never twice. Nothing on the card is removed. Pure, so it is tested.
+EmergencyCard mergeHeard(EmergencyCard card, EmergencyCard heard) {
+  var allergies = card.allergies;
+  for (final a in heard.allergies) {
+    allergies = withItem(allergies, a);
+  }
+  var conditions = card.conditions;
+  for (final c in heard.conditions) {
+    conditions = withItem(conditions, c);
+  }
+  final contacts = [...card.contacts];
+  for (final p in heard.contacts) {
+    if (contacts.length >= EmergencyCard.maxContacts) break;
+    if (contacts.any((c) => c.phone == p.phone)) continue;
+    contacts.add(p);
+  }
+  return card.copyWith(blood: heard.blood, allergies: allergies, conditions: conditions, contacts: contacts);
+}
+
+/// Reads someone's words for their card. The screen asks; tests swap in their own.
+abstract class CardReader {
+  Future<CardRead> read(String words);
+}
+
+/// Through the `ask` edge function's card mode: the crisis screen first, then the model, then every item checked
+/// against what they wrote, on the server.
+class SupabaseCardReader implements CardReader {
+  SupabaseCardReader(this.client, {this.timeout = const Duration(seconds: 40)});
+  final SupabaseClient client;
+  final Duration timeout;
+
+  @override
+  Future<CardRead> read(String words) async {
+    try {
+      final r = await client.functions.invoke('ask', body: {'mode': 'card', 'text': words}).timeout(timeout);
+      return cardReadFrom(r.data);
+    } on FunctionException catch (e) {
+      return cardReadFrom(e.details);
+    } catch (_) {
+      return const CardReadProblem('failed');
+    }
+  }
+}
+
+final cardReaderProvider = Provider<CardReader>((ref) => SupabaseCardReader(ref.read(supabaseProvider)));

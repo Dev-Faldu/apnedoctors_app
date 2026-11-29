@@ -359,6 +359,40 @@ copy the design from the artifact … world's most beautiful … for aesthetic g
 | GI-90 | Reduced motion | still, nothing ticking |
 | GI-91 | Your space → your card; reopened with `health` next | the card opens, for the right person |
 
+### GS7b your card, from your words (built 2026-11-29)
+Phase 1's last piece (memory, "The whole app is AI and automation"): the assistant fills the card from what someone
+says. Server: the deployed `ask` function's card mode. The crisis screen runs first; the model reads the words; then
+**every item is checked against what they wrote** (`readCard`: allergies and conditions must be words they used, the
+blood group must be said sign and all, a phone number must be digits they typed); nothing invented reaches a card.
+- On the card's first step, under the words: a pill of dark glass with the Ask orb, **Say it in your words**, "I'll
+  fill your card. Only what you say goes on it."
+- The sheet: **"tell me, like you'd tell a friend."** A roomy field ("I'm B+. Allergic to penicillin. Call Mumma,
+  98765 43210."), and "To talk instead, tap the mic on your keyboard." (the phone's own dictation; no microphone
+  permission is asked). Up to 600 characters; the count shows only near the end. **Fill my card**.
+- **"here's what I heard."** Each thing as a die-cut chip in its colour (blood vermilion, allergies haldi, what a doctor
+  told you indigo, who to call leaf), each with a cross to remove it. **Put it on my card**: it lands with a shine, and
+  the builder goes on to what's still missing (the blood group, then who to call, otherwise the colour). **Say it
+  again** keeps their words.
+- Merging: a blood group they said replaces the one picked; allergies and conditions are added once each (any case),
+  up to 12; people to call up to two, a number never twice; nothing already on the card is removed.
+
+| ID | Case | What happens |
+|---|---|---|
+| GI-121 | Said in Hindi, Gujarati or Hinglish | read the same way (the prompt and the said-check cover those scripts) |
+| GI-122 | Nothing for a card in the words | "I couldn't find anything for your card in that…", the words kept |
+| GI-123 | Crisis words in the words | real help with one-tap calls (14416, 112…), nothing goes on the card |
+| GI-124 | The model isn't switched on (no key) | "Filling your card from your words isn't switched on yet. Tap your answers below for now." |
+| GI-125 | Offline, slow or failed | "I couldn't read that just now. Try again in a moment.", the words kept |
+| GI-126 | A teen | works without a parent's yes (the card works from day one) |
+| GI-127 | Something heard is wrong | removed with its cross before anything touches the card; all removed, nothing to put on |
+| GI-128 | The card already has things | merged as above; nothing removed; still at most 12 items and 2 people |
+| GI-129 | Very long words | stops at 600 characters |
+| GI-130 | A number that isn't an Indian mobile, or a person with no name | left out |
+| GI-131 | Too many asks in an hour, or the rules not agreed | said plainly, the words kept |
+| GI-132 | Fill my card tapped twice | read once |
+| GI-133 | 360×640 and 390×844, text 100% and 200% | nothing overflows |
+| GI-134 | Reduced motion | the sheet simply appears; still orb |
+
 ### GS8 · G13–G14 ABHA (optional)
 - **"link your health ID."** Link an existing ABHA (number or address, then a code), or create one with Aadhaar
   inside the app (G14). **Skip for now**.
