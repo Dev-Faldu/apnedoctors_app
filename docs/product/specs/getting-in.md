@@ -283,6 +283,19 @@ Decided in "ApneDoctors: the whole app, decided": every person gets a private sp
 - **"your space is ready."** The symbol opens again, petals, the a celebrates in it. "It waits for you on Today. Only
   you can open it." Continue → the emergency card (GS7), once built.
 - **Not now** keeps nothing and setup goes straight on.
+- **Her space is only for women** (founder, 2026-11-29). Under her promises: "Only women can open it. You confirm it
+  once, privately, with Aadhaar." Open my space checks `public.my_gender_check()`: a confirmed woman goes on to where
+  you are; anyone not yet confirmed sees **"only for women."** — "Confirm it once with Aadhaar. We read only that
+  you're a woman, then delete the file. We never keep your Aadhaar number." Three numbered steps (open myAadhaar and
+  choose Offline eKYC; enter the Aadhaar number and UIDAI's code; pick a 4-digit share code and download the file),
+  Open myAadhaar, Choose the file, the share code, **Confirm**. The `verify-woman` edge function opens the ZIP with
+  her code, checks UIDAI's signature over the whole document, refuses files older than 3 days, checks the birth year
+  against About you (a year either way; two for an estimate), and records only F, M or T and a salted identity hash
+  (one Aadhaar, one account) through `public.record_gender_check` (service role only). F and T open her space; M sees
+  **"this space is for women."** — "Your Aadhaar says otherwise, so her space stays closed. A space of your own is
+  waiting." — and Open my space opens his space. Every refusal is said plainly (already used, birth year, share code,
+  not a UIDAI file, too old, can't check now). The server refuses `set_my_space('her')` to anyone unconfirmed
+  (`her_needs_check`), whatever the app does.
 - Saved through `public.set_my_space(kind, stage, topics)`: care consent first (`consent_needed`), age-right stages
   (`stage_not_for_age`), and it moves setup from `space` to `health`. Not now: `public.finish_onboarding_step('space')`.
   The `spaces` table has no grants and no policies; only the person reaches it, through these functions.

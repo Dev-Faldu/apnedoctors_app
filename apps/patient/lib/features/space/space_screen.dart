@@ -21,10 +21,11 @@ import '../get_started/get_started_a.dart';
 import '../get_started/petals.dart';
 import '../get_started/toran.dart';
 import '../launch/launch_store.dart';
+import '../parent/parent.dart' show openerProvider;
 import 'space.dart';
 import 'space_art.dart';
 
-enum SpaceStep { welcome, where, topics, ready }
+enum SpaceStep { welcome, confirm, notWoman, where, topics, ready }
 
 /// GS6 your space, the welcome (after your rules). Her space for girls and women: the lotus opens petal by petal and
 /// the a hops into its heart; "this space is yours."; three promises; Open my space → where are you right now? (age-
@@ -68,6 +69,10 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
   Timer? _start;
 
   SpaceStep _step = SpaceStep.welcome;
+  late SpaceKind _kind = widget.kind;
+  KycFile? _file;
+  final _code = TextEditingController();
+  final _codeFocus = FocusNode();
   HerStage? _stage;
   final _topics = <SpaceTopic>{};
   bool _busy = false;
@@ -113,6 +118,8 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
     _toHero.dispose();
     _clock.dispose();
     _scroll.dispose();
+    _code.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -169,10 +176,60 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
     }
   }
 
-  void _openSpace() {
-    switch (widget.kind) {
-      case SpaceKind.her:
+  /// Her space is only for women: confirmed once with Aadhaar, checked on the server.
+  Future<void> _checkHer() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    final c = await ref.read(spaceServiceProvider).genderCheck();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (c == null) {
+      setState(() => _note = SpaceCopy.womanProblem(WomanResult.failed));
+    } else if (c.woman) {
+      _go(SpaceStep.where);
+    } else {
+      _go(c.checked ? SpaceStep.notWoman : SpaceStep.confirm);
+    }
+  }
+
+  Future<void> _pick() async {
+    final f = await ref.read(kycPickerProvider)();
+    if (!mounted || f == null) return;
+    setState(() {
+      _file = f;
+      _note = null;
+    });
+  }
+
+  Future<void> _confirm() async {
+    final f = _file;
+    if (_busy || f == null || _code.text.length != 4) return;
+    _codeFocus.unfocus();
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    final r = await ref.read(spaceServiceProvider).confirmWoman(f.bytes, _code.text);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (r) {
+      case WomanResult.woman:
+        HapticFeedback.mediumImpact();
         _go(SpaceStep.where);
+      case WomanResult.notWoman:
+        _go(SpaceStep.notWoman);
+      default:
+        setState(() => _note = SpaceCopy.womanProblem(r));
+    }
+  }
+
+  void _openSpace() {
+    switch (_kind) {
+      case SpaceKind.her:
+        _checkHer();
       case SpaceKind.his:
         _save((s) => s.open(SpaceKind.his));
       case SpaceKind.your:
@@ -201,13 +258,15 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
       }
     });
 
-    final kind = widget.kind;
+    final kind = _kind;
     final hero = _step == SpaceStep.welcome || _step == SpaceStep.ready;
     final symbol = math.min(short ? 176.0 : 236.0, width * .6);
     final beside = width - 2 * AdSpace.side - (bigText ? 0 : 102);
     final h1 = HeadlineFit.fittedAll(HeadlineFit.fitted(KpType.h1(), 'old are you?', width - 2 * AdSpace.side - 102), [
       for (final t in [
         SpaceCopy.headline(kind),
+        SpaceCopy.confirmHeadline,
+        SpaceCopy.notWomanHeadline,
         SpaceCopy.whereHeadline,
         SpaceCopy.topicsHeadline,
         SpaceCopy.readyHeadline,
@@ -277,6 +336,14 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
       ),
     );
 
+    Widget besideSeat(String text) => Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: headline(text, beside)),
+        if (!bigText) const SizedBox(width: 102, height: 92),
+      ],
+    );
+
     final body = switch (_step) {
       SpaceStep.welcome || SpaceStep.ready => Column(
         key: ValueKey(_step),
@@ -304,7 +371,47 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
                 ],
               ),
             ),
+            if (kind == SpaceKind.her) ...[const SizedBox(height: 12), Text(SpaceCopy.onlyWomen, style: KpType.why)],
           ],
+        ],
+      ),
+      SpaceStep.confirm => Column(
+        key: const ValueKey(SpaceStep.confirm),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          besideSeat(SpaceCopy.confirmHeadline),
+          const SizedBox(height: 12),
+          Text(SpaceCopy.confirmWhy, style: KpType.why),
+          const SizedBox(height: 16),
+          PaperCard(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < SpaceCopy.confirmSteps.length; i++)
+                  _Numbered(n: i + 1, text: SpaceCopy.confirmSteps[i]),
+                TextLinkButton(
+                  label: SpaceCopy.openUidai,
+                  onTap: () => ref.read(openerProvider)(Uri.parse('https://myaadhaar.uidai.gov.in/')),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _FileButton(name: _file?.name, onTap: _busy ? null : _pick),
+          const SizedBox(height: 12),
+          Text(SpaceCopy.shareCodeLabel, style: KpType.label),
+          const SizedBox(height: 8),
+          _ShareCodeField(controller: _code, focus: _codeFocus, onChanged: (_) => setState(() => _note = null)),
+        ],
+      ),
+      SpaceStep.notWoman => Column(
+        key: const ValueKey(SpaceStep.notWoman),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          besideSeat(SpaceCopy.notWomanHeadline),
+          const SizedBox(height: 12),
+          Text(SpaceCopy.notWomanWhy, style: KpType.why),
         ],
       ),
       SpaceStep.where => Column(
@@ -364,9 +471,9 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
     final aLeft = bigText ? width - AdSpace.side - 100 * aScale + 4 : width - AdSpace.side - 100 + 6;
     final aTop = bigText
         ? safeTop + 40 + 3
-        : safeTop + 40 + (_step == SpaceStep.where || _step == SpaceStep.topics ? 64 : 24);
+        : safeTop + 40 + (_step == SpaceStep.welcome || _step == SpaceStep.ready ? 24 : 64);
     final topH = bigText ? 40.0 + 56 : 40.0;
-    final picking = _step == SpaceStep.where || _step == SpaceStep.topics;
+    final picking = _step != SpaceStep.welcome && _step != SpaceStep.ready;
 
     final action = switch (_step) {
       SpaceStep.welcome => Column(
@@ -407,6 +514,21 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
         ],
       ),
       SpaceStep.ready => PrimaryButton(label: SpaceCopy.next, onPressed: () => widget.onDone?.call(_next)),
+      SpaceStep.confirm => PrimaryButton(
+        label: SpaceCopy.confirm,
+        busyLabel: SpaceCopy.checking,
+        loading: _busy,
+        onPressed: _file != null && _code.text.length == 4 ? _confirm : null,
+      ),
+      SpaceStep.notWoman => PrimaryButton(
+        label: SpaceCopy.open,
+        busyLabel: SpaceCopy.opening,
+        loading: _busy,
+        onPressed: () {
+          setState(() => _kind = SpaceKind.his);
+          _save((s) => s.open(SpaceKind.his));
+        },
+      ),
     };
 
     return Stack(
@@ -596,4 +718,162 @@ class _TopicChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One numbered step, the number in a haldi circle.
+class _Numbered extends StatelessWidget {
+  const _Numbered({required this.n, required this.text});
+  final int n;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: AdColors.haldi, shape: BoxShape.circle),
+          child: Text('$n', style: KpType.label.copyWith(color: AdColors.ink)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, style: KpType.why.copyWith(color: AdColors.ink)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Choose UIDAI's file: a white box that says the file's name once chosen.
+class _FileButton extends StatelessWidget {
+  const _FileButton({required this.name, required this.onTap});
+  final String? name;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = name != null;
+    return Semantics(
+      button: true,
+      label: chosen ? '${SpaceCopy.chooseFile}: $name' : SpaceCopy.chooseFile,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          decoration: BoxDecoration(
+            color: AdColors.white,
+            borderRadius: const BorderRadius.all(Radius.circular(18)),
+            border: Border.all(color: chosen ? AdColors.ink : AdColors.fieldBorder, width: chosen ? 2 : 1.5),
+          ),
+          child: Row(
+            children: [
+              chosen ? const TickMark(size: 22) : const _FileMark(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  chosen ? SpaceCopy.fileChosen(name!) : SpaceCopy.chooseFile,
+                  style: KpType.choice.copyWith(color: AdColors.ink),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FileMark extends StatelessWidget {
+  const _FileMark();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: const Size.square(22), painter: _FilePainter());
+}
+
+class _FilePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    final ink = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = AdColors.ink;
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(6, 3)
+          ..lineTo(14, 3)
+          ..lineTo(19, 8)
+          ..lineTo(19, 21)
+          ..lineTo(6, 21)
+          ..close(),
+        ink,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(14, 3)
+          ..lineTo(14, 8)
+          ..lineTo(19, 8),
+        ink,
+      )
+      ..drawLine(const Offset(12.5, 11), const Offset(12.5, 18), ink..color = AdColors.vermilion)
+      ..drawLine(const Offset(9, 14.5), const Offset(16, 14.5), ink);
+  }
+
+  @override
+  bool shouldRepaint(_FilePainter old) => false;
+}
+
+/// Her 4-digit share code, the one she picked on myAadhaar.
+class _ShareCodeField extends StatelessWidget {
+  const _ShareCodeField({required this.controller, required this.focus, required this.onChanged});
+  final TextEditingController controller;
+  final FocusNode focus;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: focus,
+    builder: (context, _) => GestureDetector(
+      onTap: focus.requestFocus,
+      child: Container(
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: AdColors.white,
+          borderRadius: const BorderRadius.all(Radius.circular(18)),
+          border: Border.all(
+            color: focus.hasFocus ? AdColors.ink : AdColors.fieldBorder,
+            width: focus.hasFocus ? 2 : 1.5,
+          ),
+          boxShadow: [BoxShadow(color: focus.hasFocus ? AdColors.ring : AdColors.paperClear, spreadRadius: 4)],
+        ),
+        child: Semantics(
+          label: SpaceCopy.shareCodeLabel,
+          textField: true,
+          child: EditableText(
+            controller: controller,
+            focusNode: focus,
+            style: KpType.nameInput.copyWith(letterSpacing: 10),
+            cursorColor: AdColors.vermilion,
+            backgroundCursorColor: AdColors.placeholder,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+            onChanged: onChanged,
+          ),
+        ),
+      ),
+    ),
+  );
 }

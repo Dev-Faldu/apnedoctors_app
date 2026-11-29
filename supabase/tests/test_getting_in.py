@@ -77,6 +77,22 @@ class GettingIn(Db):
         self.basics(u, *self.years_ago(15))
         return u
 
+    def agreed(self, uid, gender='F'):
+        """Agrees to care; with a gender, the server has also recorded her Aadhaar check (as the edge function would)."""
+        if gender:
+            self.checked(uid, gender)
+        self.as_user(uid)
+        self.call("select public.agree_to_care('privacy-v2')")
+
+    def checked(self, uid, gender, identity=None):
+        """What the verify-woman edge function records, as the service role, after checking UIDAI's signature."""
+        self.as_owner()
+        self.cur.execute('set local role service_role')
+        r = self.call('select public.record_gender_check(%s, %s, %s, %s)', uid, gender, 'aadhaar_offline',
+                      identity or ('h' * 32 + str(uid).replace('-', '')))
+        self.as_owner()
+        return r
+
 
 class Profiles(GettingIn):
     def test_every_new_account_gets_a_profile_at_the_first_step(self):
@@ -618,9 +634,6 @@ if __name__ == '__main__':
 class Spaces(GettingIn):
     """Every person's private space (her, his, your): only they can open, read or change it."""
 
-    def agreed(self, uid):
-        self.as_user(uid)
-        self.call("select public.agree_to_care('privacy-v2')")
 
     def teen_with_yes(self, phone='919822222222'):
         u = self.teen(phone)
@@ -691,3 +704,48 @@ class Spaces(GettingIn):
         self.as_anon()
         self.assertIsNotNone(self.error('select * from public.spaces'))
         self.assertIsNotNone(self.error('select public.my_space()'))
+
+
+class WomenOnly(GettingIn):
+    """Her space is only for women: the server refuses it until UIDAI's file has said so (founder, 2026-11-29)."""
+
+    def test_her_space_waits_for_a_confirmed_woman(self):
+        u = self.adult()
+        self.agreed(u, gender=None)
+        self.assertEqual(self.error("select public.set_my_space('her')"), ('her_needs_check', None))
+        self.assertEqual(self.call('select public.my_gender_check()'), {'checked': False, 'woman': False})
+        # his space and your space need no check
+        self.assertEqual(self.call("select public.set_my_space('your', null, array['mind'])")['kind'], 'your')
+
+    def test_a_man_who_picked_woman_never_gets_in(self):
+        u = self.adult()  # About you said woman
+        self.agreed(u, gender=None)
+        self.assertEqual(self.checked(u, 'M'), {'result': 'not_woman'})
+        self.as_user(u)
+        self.assertEqual(self.call('select public.my_gender_check()'), {'checked': True, 'woman': False})
+        self.assertEqual(self.error("select public.set_my_space('her')"), ('her_needs_check', None))
+
+    def test_a_confirmed_woman_opens_it_and_t_is_welcome(self):
+        for g in ('F', 'T'):
+            u = self.adult()
+            self.agreed(u, gender=None)
+            self.assertEqual(self.checked(u, g), {'result': 'woman'})
+            self.as_user(u)
+            self.assertEqual(self.call('select public.my_gender_check()'), {'checked': True, 'woman': True})
+            self.assertEqual(self.call("select public.set_my_space('her', 'periods')")['kind'], 'her')
+
+    def test_one_aadhaar_confirms_one_account(self):
+        a, b = self.adult(), self.adult()
+        same = 'x' * 64
+        self.assertEqual(self.checked(a, 'F', same), {'result': 'woman'})
+        self.assertEqual(self.checked(b, 'F', same), {'result': 'identity_in_use'})
+        self.as_user(b)
+        self.assertEqual(self.call('select public.my_gender_check()'), {'checked': False, 'woman': False})
+
+    def test_nobody_but_the_server_records_a_check(self):
+        u = self.adult()
+        self.as_user(u)
+        self.assertIsNotNone(self.error("select public.record_gender_check(%s, 'F', 'aadhaar_offline', %s)", u, 'y' * 40))
+        self.assertIsNotNone(self.error('select * from public.gender_checks'))
+        self.as_anon()
+        self.assertIsNotNone(self.error("select public.record_gender_check(%s, 'F', 'aadhaar_offline', %s)", u, 'y' * 40))

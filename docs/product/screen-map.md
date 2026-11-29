@@ -20,6 +20,6 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
       and the parent's answer (no board); the parent's side waits on the `parent_answers` migration deploy
 - [x] GS5 · G10 Your health, your rules, and the privacy notice (`G06Consent`, reference); saves live
 - [x] GS6 your space, the welcome: her space (lotus), his space (feather), your space (diya); the lotus on the gender
-      step; saving waits on the `setup_order_and_spaces` migration deploy
+      step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
 - [ ] GS7 the emergency card, GS8 notifications, entering the app, and Today
 - [ ] Sign in (returning): phone number or Google

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,8 +10,28 @@ import 'harness.dart';
 
 /// Stands in for the server's side of a space: answers [result] and remembers what was asked.
 class FakeSpaceService implements SpaceService {
-  FakeSpaceService({this.result = const SpaceSaved('health')});
+  FakeSpaceService({
+    this.result = const SpaceSaved('health'),
+    this.check = const GenderCheck(checked: true, woman: true),
+    this.womanResult = WomanResult.woman,
+  });
   SpaceResult result;
+
+  /// What my_gender_check answers (null: couldn't check); confirmed women by default.
+  GenderCheck? check;
+  WomanResult womanResult;
+  final confirms = <(int, String)>[];
+
+  @override
+  Future<GenderCheck?> genderCheck() async => check;
+
+  @override
+  Future<WomanResult> confirmWoman(Uint8List zip, String shareCode) async {
+    confirms.add((zip.length, shareCode));
+    if (womanResult == WomanResult.woman) check = const GenderCheck(checked: true, woman: true);
+    return womanResult;
+  }
+
   final opened = <(SpaceKind, HerStage?, List<SpaceTopic>)>[];
   int skipped = 0;
 
@@ -47,7 +68,11 @@ Future<({MemoryLaunchStore store, FakeSpaceService service, List<String> done})>
       key: key,
       child: phone(
         SpaceScreen(kind: kind, teen: teen, firstName: teen ? 'Meera' : 'Priya', onDone: done.add),
-        overrides: [spaceServiceProvider.overrideWithValue(s), launchStoreProvider.overrideWithValue(store)],
+        overrides: [
+          spaceServiceProvider.overrideWithValue(s),
+          launchStoreProvider.overrideWithValue(store),
+          kycPickerProvider.overrideWithValue(() async => (name: 'offlineaadhaar.zip', bytes: Uint8List(1200))),
+        ],
         reducedMotion: reduced,
         textScale: textScale,
       ),

@@ -113,6 +113,99 @@ void main() {
     });
   });
 
+  group('only for women (Aadhaar offline, checked on the server)', () {
+    Future<void> openHer(WidgetTester tester) async {
+      await tapAndSettle(tester, find.text(SpaceCopy.open));
+    }
+
+    testWidgets('not confirmed yet: confirm once with UIDAI’s file and share code, then where you are', (tester) async {
+      final service = FakeSpaceService(check: const GenderCheck(checked: false, woman: false));
+      await pumpSpace(tester, service: service);
+      expect(find.text(SpaceCopy.onlyWomen), findsOneWidget);
+      await openHer(tester);
+      expect(findParagraph(SpaceCopy.confirmHeadline), findsOneWidget);
+      expect(find.text(SpaceCopy.confirmWhy), findsOneWidget);
+      expect(SpaceCopy.confirmWhy, contains('never keep your Aadhaar number'));
+      for (final step in SpaceCopy.confirmSteps) {
+        expect(find.text(step), findsOneWidget);
+      }
+      // Confirm waits for the file and all four digits
+      await tapAndSettle(tester, find.text(SpaceCopy.confirm));
+      expect(service.confirms, isEmpty);
+      await tapAndSettle(tester, find.bySemanticsLabel(SpaceCopy.chooseFile));
+      expect(find.text('offlineaadhaar.zip'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), '24a68');
+      await tester.pump();
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, '2468');
+      await tapAndSettle(tester, find.text(SpaceCopy.confirm));
+      expect(service.confirms.single, (1200, '2468'));
+      expect(findParagraph(SpaceCopy.whereHeadline), findsOneWidget);
+    });
+
+    testWidgets('a man’s Aadhaar: her space stays closed, his own space opens instead', (tester) async {
+      final service = FakeSpaceService(
+        check: const GenderCheck(checked: false, woman: false),
+        womanResult: WomanResult.notWoman,
+      );
+      await pumpSpace(tester, service: service);
+      await openHer(tester);
+      await tapAndSettle(tester, find.bySemanticsLabel(SpaceCopy.chooseFile));
+      await tester.enterText(find.byType(EditableText), '1357');
+      await tester.pump();
+      await tapAndSettle(tester, find.text(SpaceCopy.confirm));
+      expect(findParagraph(SpaceCopy.notWomanHeadline), findsOneWidget);
+      await tapAndSettle(tester, find.text(SpaceCopy.open));
+      expectOpened(service, SpaceKind.his, null, []);
+      expect(findParagraph(SpaceCopy.readyHeadline), findsOneWidget);
+    });
+
+    testWidgets('already checked and not a woman: straight to closed, never the form', (tester) async {
+      await pumpSpace(tester, service: FakeSpaceService(check: const GenderCheck(checked: true, woman: false)));
+      await openHer(tester);
+      expect(findParagraph(SpaceCopy.notWomanHeadline), findsOneWidget);
+    });
+
+    for (final r in [
+      WomanResult.identityInUse,
+      WomanResult.notMatching,
+      WomanResult.wrongCode,
+      WomanResult.invalid,
+      WomanResult.stale,
+      WomanResult.failed,
+    ]) {
+      testWidgets('${r.name}: said plainly, and she stays to try again', (tester) async {
+        final service = FakeSpaceService(check: const GenderCheck(checked: false, woman: false), womanResult: r);
+        await pumpSpace(tester, service: service);
+        await openHer(tester);
+        await tapAndSettle(tester, find.bySemanticsLabel(SpaceCopy.chooseFile));
+        await tester.enterText(find.byType(EditableText), '2468');
+        await tester.pump();
+        await tapAndSettle(tester, find.text(SpaceCopy.confirm));
+        expect(find.text(SpaceCopy.womanProblem(r)), findsOneWidget);
+        expect(findParagraph(SpaceCopy.confirmHeadline), findsOneWidget);
+      });
+    }
+
+    testWidgets('can’t reach the server to check: said, nothing opens', (tester) async {
+      await pumpSpace(tester, service: FakeSpaceService(check: null));
+      await openHer(tester);
+      expect(find.text(SpaceCopy.womanProblem(WomanResult.failed)), findsOneWidget);
+      expect(findParagraph(SpaceCopy.headline(SpaceKind.her)), findsOneWidget);
+    });
+
+    test('the server’s words', () {
+      expect(womanResultFor('woman'), WomanResult.woman);
+      expect(womanResultFor('not_woman'), WomanResult.notWoman);
+      expect(womanResultFor('identity_in_use'), WomanResult.identityInUse);
+      expect(womanResultFor('not_matching'), WomanResult.notMatching);
+      expect(womanResultFor('wrong_code'), WomanResult.wrongCode);
+      expect(womanResultFor('invalid'), WomanResult.invalid);
+      expect(womanResultFor('stale'), WomanResult.stale);
+      expect(womanResultFor('not_ready'), WomanResult.failed);
+      expect(womanResultFor(null), WomanResult.failed);
+    });
+  });
+
   group('his space and your space', () {
     testWidgets('his space: a feather, a male doctor; Open my space saves it and it is ready', (tester) async {
       final r = await pumpSpace(tester, kind: SpaceKind.his);

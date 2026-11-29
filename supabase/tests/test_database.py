@@ -125,7 +125,7 @@ class Security(Db):
                            and has_function_privilege('authenticated', p.oid, 'execute') order by 1""")
         self.assertEqual([r[0] for r in rows], [
             'agree_to_care', 'answer_parent_request', 'app_requirements', 'attach_pro_document', 'doctors_online',
-            'finish_onboarding_step', 'keep_my_account', 'mark_first_home_seen', 'my_launch_state',
+            'finish_onboarding_step', 'keep_my_account', 'mark_first_home_seen', 'my_gender_check', 'my_launch_state',
             'my_parent_requests', 'my_parent_status', 'my_space', 'record_consent', 'request_parent_consent',
             'save_pro_application', 'set_basics', 'set_doctor_presence', 'set_mode', 'set_my_space',
             'submit_pro_application',

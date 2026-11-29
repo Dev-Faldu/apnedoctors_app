@@ -3,9 +3,25 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (everything built aligned to the plan; the space welcome built).
+Last updated: 2026-11-29 (her space made women-only: Aadhaar offline check).
 
-## Keeping women's spaces real (founder asked, 2026-11-29, newest)
+## Her space is women-only, checked with Aadhaar (founder, 2026-11-29, newest; replaces "her space needs no check")
+- Founder: "I don't want a man to select the women's tab from the start, not at all; it's made just for girls".
+  Choosing Woman in About you stays free (doctors need it); **her space opens only after she confirms once with
+  UIDAI's Aadhaar paperless offline e-KYC file**, and the server enforces it (`set_my_space('her')` → `her_needs_check`).
+- Migration `20261129150000_women_only_her_space`: `gender_checks` (F, M or T; method; salted identity hash, unique:
+  one Aadhaar confirms one account), `my_gender_check()` (signed in), `record_gender_check()` (service role only).
+  78 database tests.
+- Edge function `supabase/functions/verify-woman`: opens the ZIP with her share code, checks UIDAI's XML signature over
+  the whole document and reads only from the signed part, refuses files older than 3 days, checks the birth year
+  against About you, records the answer, drops the file. Never keeps an Aadhaar number, photo or address (Aadhaar Act
+  s.8A). 9 Deno tests (a man editing his file to F is refused). Needs two secrets: `UIDAI_OFFLINE_CERT` (UIDAI's public
+  offline e-KYC certificate; uidai.gov.in is unreachable from this sandbox) and `IDENTITY_SALT`.
+- App: "Only women can open it…" under her promises; "only for women." confirm step (steps, Open myAadhaar, file,
+  share code); "this space is for women." for M, which opens his space instead. 29 space tests; 514 app tests pass.
+- **Not deployed:** both new migrations and the edge function wait for the founder's yes.
+
+## Keeping women's spaces real (founder asked, 2026-11-29)
 - Founder: "how to detect if it's a girl only, not a man who is being fake … I want real". Decided:
   - Her space itself needs no check: it is private and solo, so a faker only sees his own empty tracker.
   - Anywhere women see or talk to other women (circles, live sessions for women, replies) is for **verified women
@@ -312,7 +328,8 @@ Last updated: 2026-11-29 (everything built aligned to the plan; the space welcom
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Deploy `20261129120000_setup_order_and_spaces` (setup order + spaces)?
+- Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space` and the `verify-woman` edge
+  function (with UIDAI's public certificate and a generated salt as secrets)?
 - Approve the space welcome (GS6); next the emergency card (GS7).
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?

@@ -39,6 +39,32 @@ final Map<String, _Setup> _states = {
     await tapAndSettle(tester, find.text(SpaceCopy.next));
     await _top(tester);
   },
+  'her_confirm': (tester, size, scale, key) async {
+    await pumpSpace(
+      tester,
+      size: size,
+      textScale: scale,
+      key: key,
+      service: FakeSpaceService(check: const GenderCheck(checked: false, woman: false)),
+    );
+    await tapAndSettle(tester, find.text(SpaceCopy.open));
+    await tapAndSettle(tester, find.bySemanticsLabel(SpaceCopy.chooseFile));
+    await tester.enterText(find.byType(EditableText), '2468');
+    await tester.pump();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _top(tester);
+  },
+  'her_closed': (tester, size, scale, key) async {
+    await pumpSpace(
+      tester,
+      size: size,
+      textScale: scale,
+      key: key,
+      service: FakeSpaceService(check: const GenderCheck(checked: true, woman: false)),
+    );
+    await tapAndSettle(tester, find.text(SpaceCopy.open));
+  },
   'teen_welcome': (tester, size, scale, key) async {
     await pumpSpace(tester, teen: true, size: size, textScale: scale, key: key);
   },

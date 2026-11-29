@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -111,6 +114,34 @@ abstract final class SpaceCopy {
   static const readyWhy = 'It waits for you on Today. Only you can open it.';
 
   static const consentFirst = 'Agree to your rules first, then open your space.';
+
+  // her space is only for women: confirmed once with UIDAI's Aadhaar offline file (founder, 2026-11-29)
+  static const onlyWomen = 'Only women can open it. You confirm it once, privately, with Aadhaar.';
+  static const confirmHeadline = 'only for\nwomen.';
+  static const confirmWhy =
+      'Confirm it once with Aadhaar. We read only that you’re a woman, then delete the file. We never keep your '
+      'Aadhaar number.';
+  static const confirmSteps = [
+    'Open myAadhaar and choose Offline eKYC.',
+    'Enter your Aadhaar number and the code UIDAI sends you.',
+    'Pick a 4-digit share code, then download the file.',
+  ];
+  static const openUidai = 'Open myAadhaar';
+  static const chooseFile = 'Choose the file';
+  static String fileChosen(String name) => name;
+  static const shareCodeLabel = 'Your 4-digit share code';
+  static const confirm = 'Confirm';
+  static const checking = 'Checking';
+  static const notWomanHeadline = 'this space is\nfor women.';
+  static const notWomanWhy = 'Your Aadhaar says otherwise, so her space stays closed. A space of your own is waiting.';
+  static String womanProblem(WomanResult r) => switch (r) {
+    WomanResult.identityInUse => 'This Aadhaar has already confirmed another account.',
+    WomanResult.notMatching => 'This Aadhaar’s birth year isn’t the one you gave us. Use your own Aadhaar.',
+    WomanResult.wrongCode => 'That share code doesn’t open this file. Check the 4 digits you picked.',
+    WomanResult.invalid => 'This isn’t a file from UIDAI. Download it again from myAadhaar.',
+    WomanResult.stale => 'This file is more than 3 days old. Download a new one from myAadhaar.',
+    _ => 'We can’t check it right now. Try again in a minute.',
+  };
   static const notSaved = 'That didn’t save. Try again in a moment.';
 
   /// What the a's choice line says on the gender step, for each choice.
@@ -121,6 +152,29 @@ abstract final class SpaceCopy {
     _ => 'That’s okay. Your space is still yours.',
   };
 }
+
+/// Whether the signed-in person has confirmed with Aadhaar, and whether her space is theirs.
+@immutable
+class GenderCheck {
+  const GenderCheck({required this.checked, required this.woman});
+  final bool checked;
+  final bool woman;
+}
+
+/// What the server made of an Aadhaar offline file (the verify-woman edge function).
+enum WomanResult { woman, notWoman, identityInUse, notMatching, wrongCode, invalid, stale, failed }
+
+/// The server's word as a result. Pure, so it is tested.
+WomanResult womanResultFor(Object? word) => switch (word) {
+  'woman' => WomanResult.woman,
+  'not_woman' => WomanResult.notWoman,
+  'identity_in_use' => WomanResult.identityInUse,
+  'not_matching' => WomanResult.notMatching,
+  'wrong_code' => WomanResult.wrongCode,
+  'invalid' => WomanResult.invalid,
+  'stale' => WomanResult.stale,
+  _ => WomanResult.failed,
+};
 
 /// What happened when someone opened or skipped their space.
 sealed class SpaceResult {
@@ -148,6 +202,12 @@ class SpaceFailed extends SpaceResult {
 abstract class SpaceService {
   Future<SpaceResult> open(SpaceKind kind, {HerStage? stage, List<SpaceTopic> topics = const []});
   Future<SpaceResult> skip();
+
+  /// Null when it couldn't be checked.
+  Future<GenderCheck?> genderCheck();
+
+  /// Sends UIDAI's file and her share code to the server, which checks UIDAI's signature and keeps only the answer.
+  Future<WomanResult> confirmWoman(Uint8List zip, String shareCode);
 }
 
 class SupabaseSpaceService implements SpaceService {
@@ -165,6 +225,30 @@ class SupabaseSpaceService implements SpaceService {
 
   @override
   Future<SpaceResult> skip() => _call('finish_onboarding_step', {'step': 'space'});
+
+  @override
+  Future<GenderCheck?> genderCheck() async {
+    try {
+      final r = await client.rpc<dynamic>('my_gender_check').timeout(timeout);
+      return r is Map ? GenderCheck(checked: r['checked'] == true, woman: r['woman'] == true) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<WomanResult> confirmWoman(Uint8List zip, String shareCode) async {
+    try {
+      final r = await client.functions
+          .invoke('verify-woman', body: {'zip': base64Encode(zip), 'shareCode': shareCode})
+          .timeout(const Duration(seconds: 40));
+      return womanResultFor(r.data is Map ? (r.data as Map)['result'] : null);
+    } on FunctionException catch (e) {
+      return womanResultFor(e.details is Map ? (e.details as Map)['result'] : null);
+    } catch (_) {
+      return WomanResult.failed;
+    }
+  }
 
   Future<SpaceResult> _call(String fn, Map<String, dynamic> params) async {
     try {
@@ -186,3 +270,19 @@ SpaceResult spaceResultFromReply(Object? r) {
 }
 
 final spaceServiceProvider = Provider<SpaceService>((ref) => SupabaseSpaceService(ref.read(supabaseProvider)));
+
+/// A file chosen from the phone: its name and bytes.
+typedef KycFile = ({String name, Uint8List bytes});
+
+/// Opens the phone's file picker for UIDAI's ZIP. Null when nothing was chosen. Tests swap in their own.
+final kycPickerProvider = Provider<Future<KycFile?> Function()>(
+  (ref) => () async {
+    try {
+      final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['zip']);
+      if (f == null) return null;
+      return (name: f.name, bytes: await f.readAsBytes());
+    } catch (_) {
+      return null;
+    }
+  },
+);

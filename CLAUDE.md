@@ -18,7 +18,7 @@ medicines, lab tests, admission → records → follow-up, for yourself and your
 | Path | What lives there |
 |---|---|
 | `apps/patient/` | The patient app (Flutter, iOS + Android). How to run and test: [`apps/patient/CLAUDE.md`](apps/patient/CLAUDE.md). |
-| `supabase/` | Database: `migrations/` (append-only), `deploy.py` (applies them to the live project), `tests/`. |
+| `supabase/` | Database: `migrations/` (append-only), `deploy.py` (applies them to the live project), `tests/`; edge functions in `functions/` (Deno, tests beside the code: `deno test --allow-env --allow-read supabase/functions`). |
 | `docs/design/kalighat-pop/` | Design boards (HTML, they animate) and their generators. The source of truth for look and motion. |
 | `docs/product/` | Memory, edge cases, screen map. |
 
