@@ -20,8 +20,10 @@ import '../features/parent/parent_screen.dart';
 import '../features/space/space.dart';
 import '../features/space/space_screen.dart';
 import '../features/card/card_screen.dart';
+import '../features/card/card_view_screen.dart';
 import '../features/her/her_home_screen.dart';
 import '../features/notify/notify_screen.dart';
+import '../features/today/today_screen.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -43,6 +45,8 @@ abstract final class Routes {
   static const her = '/her-space';
   static const card = '/your-card';
   static const notify = '/notifications';
+  static const today = '/today';
+  static const cardView = '/my-card';
 }
 
 final router = GoRouter(
@@ -60,6 +64,8 @@ final router = GoRouter(
     GoRoute(path: Routes.her, pageBuilder: herPage),
     GoRoute(path: Routes.card, pageBuilder: cardPage),
     GoRoute(path: Routes.notify, pageBuilder: notifyPage),
+    GoRoute(path: Routes.today, pageBuilder: todayPage),
+    GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
   ],
 );
 
@@ -88,6 +94,7 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (store.onboardingStep == 'space') return Routes.space;
   if (store.onboardingStep == 'health') return Routes.card;
   if (store.onboardingStep == 'notifications') return Routes.notify;
+  if (store.onboardingStep == 'done') return Routes.today;
   return null;
 }
 
@@ -292,10 +299,56 @@ Page<void> notifyPage(BuildContext context, GoRouterState state) {
     reverseTransitionDuration: const Duration(milliseconds: 420),
     child: NotifyScreen(
       firstName: who.first,
-      // the doors open onto Today, next
-      onDone: (_) {},
+      onDone: (_) => context.go(Routes.today, extra: const TodayArrival(doors: true)),
     ),
     transitionsBuilder: (context, animation, secondary, child) => child,
+  );
+}
+
+/// How Today is reached: through the temple doors at the end of setup, or straight (a later launch).
+class TodayArrival {
+  const TodayArrival({this.doors = false});
+  final bool doors;
+}
+
+/// Today: through the temple doors from setup (the doors paint over the page), else a soft rise.
+Page<void> todayPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  final arrival = state.extra is TodayArrival ? state.extra! as TodayArrival : const TodayArrival();
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: Duration(milliseconds: arrival.doors ? 1 : 520),
+    reverseTransitionDuration: const Duration(milliseconds: 360),
+    child: Builder(
+      builder: (context) => TodayScreen(
+        kind: who.kind,
+        firstName: who.first,
+        doors: arrival.doors,
+        onOpenHer: () => context.push(Routes.her),
+        onOpenCard: () => context.push(Routes.cardView),
+        onMakeCard: () => context.push(Routes.card),
+      ),
+    ),
+    transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
+  );
+}
+
+/// Your card, to show: it slides up over Today and back down.
+Page<void> cardViewPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  return CustomTransitionPage(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 460),
+    reverseTransitionDuration: const Duration(milliseconds: 340),
+    child: CardViewScreen(kind: who.kind, firstName: who.first),
+    transitionsBuilder: (context, animation, secondary, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
+      final e = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+      return SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(e),
+        child: child,
+      );
+    },
   );
 }
 

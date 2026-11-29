@@ -64,6 +64,14 @@ abstract final class AdColors {
   static const noteCard = Color(0xF0FFFFFF); // white at 94%
   static const tileOn = Color(0xFFFFF1CC); // a haldi wash behind a kind that's on
 
+  // Today: India's sky through the day (night reuses the lock screen's)
+  static const skyDawnTop = Color(0xFFF6B3A0);
+  static const skyDawnBottom = Color(0xFFFFE3C4);
+  static const skyDayTop = Color(0xFFFFE7AE);
+  static const skyDuskTop = Color(0xFFD9503F);
+  static const skyDuskBottom = Color(0xFFF4A25B);
+  static const doorWood = Color(0xFF9E2A24); // the temple doors' deep vermilion
+
   // avatar tints on the "doctors online" chip
   static const avatarIndigo = Color(0xFFDCE3F5);
   static const avatarRose = Color(0xFFF9D9D6);
@@ -295,6 +303,24 @@ abstract final class KpType {
 
   /// A kind of tap to say yes to.
   static final tileLabel = anek(size: 16, weight: 700, height: 1.2);
+
+  // ---- Today ----
+
+  /// The greeting, Today's headline: the biggest words in the app after Welcome.
+  static final greeting = anek(size: 50, weight: 800, width: 114, height: .92, letterSpacing: -1.6);
+  static final todayDate = anek(size: 16, weight: 700, height: 1.2);
+
+  /// A tile's name, and the small line under it.
+  static final tileTitle = anek(size: 20, weight: 800, width: 110, height: 1.05);
+  static final tileSub = anek(size: 16, weight: 600, height: 1.25, color: AdColors.body);
+
+  /// The Ask bar's hint, a suggestion, a tab's name.
+  static final askHint = anek(size: 17, weight: 700, height: 1.2, color: AdColors.muted);
+  static final suggestion = anek(size: 16, weight: 700, height: 1.2);
+  static final tab = anek(size: 13, weight: 700, height: 1.1, color: AdColors.muted);
+
+  /// A message in the Ask sheet.
+  static final message = anek(size: 16, weight: 500, height: 1.4);
 
   // ---- Her space (HS1) ----
 

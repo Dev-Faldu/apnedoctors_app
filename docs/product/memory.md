@@ -3,9 +3,32 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (notifications built: setup is complete).
+Last updated: 2026-11-29 (deployed; the assistant on NVIDIA; the doors open onto Today).
 
-## Notifications (GS8) built: setup is complete (founder: "okay perfect … next … keep design in your mind", 2026-11-29, newest)
+## Deployed; the assistant on NVIDIA; the doors and Today built (founder, 2026-11-29, newest)
+- Founder: "okay perfect going deploy while you go … https://build.nvidia.com/ use this instead of claude api key, find
+  the best from nvidia build model, free one … keep design in your mind for genz".
+- **Deployed** (10 of 10 migrations live, live checks pass): setup order and spaces, women-only her space, her space
+  home, emergency card, notification choices. The `verify-woman` function is live with its `IDENTITY_SALT`; it answers
+  `not_ready` until UIDAI's certificate is added (backend.uidai.gov.in still drops connections from the cloud), so her
+  space stays closed to everyone until then, as designed.
+- **The assistant runs on any OpenAI-compatible model, by settings; NVIDIA's free endpoint first.** Chosen:
+  `nvidia/nemotron-3-super-120b-a12b` (NVIDIA's model for agent work, reliable tool calling; GLM-4.7 and DeepSeek-V3.1
+  as runners-up), to be confirmed against the live catalogue once the key is in. **Caveat told to the founder:**
+  NVIDIA's free endpoints are a trial for building and testing, not production, and their trial terms reportedly let
+  NVIDIA use prompts and outputs; before real health data flows, switch to a private paid endpoint (settings only).
+- Edge function `ask` (crisis screen first from the legacy tested patterns, care consent, a parent's yes for teen chat,
+  40 asks an hour, every reply checked for diagnosis/condition/medicine/diet words, card mode keeps only what the person
+  said) + migration `20261129230000_assistant_log` (one row per ask, never the words). 17 Deno tests, 109 database
+  tests. **Not deployed:** the deploy of these two was stopped by the session's safety check (only the earlier ones were
+  approved); waits for the founder's yes. The key goes in Supabase → Edge Functions → Secrets as `AI_API_KEY`.
+- **The doors open onto Today** (spec [`specs/today.md`](specs/today.md), TD-01–TD-17): temple doors swing open; India's
+  sky by the hour (dawn, day, dusk, starry night; a Kalighat sun or moon on its arc); "good evening, priya." / "still
+  up, priya?"; ask anything with sticker suggestions; a bento of her lotus (her day) and your card (a collectible that
+  opens to tilt and flip); the bar with the Ask orb in the middle; places not built yet say what they'll hold. The Ask
+  sheet talks to the assistant; screened answers come with one-tap calls. 24 widget tests, 28 goldens; video shown.
+
+## Notifications (GS8) built: setup is complete (founder: "okay perfect … next … keep design in your mind", 2026-11-29)
 - Spec and cases: GS8 in [`specs/getting-in.md`](specs/getting-in.md) (GI-100–GI-112). After your card; a reopened app
   with `notifications` next opens it.
 - **Her own lock screen, alive:** night, painted stars, a haldi crescent, the real time in India; taps drop in one after
@@ -413,11 +436,10 @@ Last updated: 2026-11-29 (notifications built: setup is complete).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
-- Deploy `20261129120000_setup_order_and_spaces`, `20261129150000_women_only_her_space`,
-  `20261129180000_her_space_home`, `20261129200000_emergency_card`, `20261129220000_notification_choices` and the
-  `verify-woman` edge function (with UIDAI's public certificate and a generated salt as secrets)?
+- Deploy `20261129230000_assistant_log` and the `ask` edge function? Then the NVIDIA key in Supabase → Edge Functions →
+  Secrets as `AI_API_KEY` (build.nvidia.com → Get API Key). Before launch: a private paid model endpoint.
+- UIDAI's offline e-KYC certificate (`UIDAI_OFFLINE_CERT`): fetched from UIDAI once its server answers.
 - A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
-- An AI model key and monthly budget (Anthropic's Claude API) for the assistant.
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase.
