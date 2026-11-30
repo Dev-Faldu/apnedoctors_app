@@ -14,6 +14,9 @@ import 'book.dart';
 import '../../shared/widgets/fill_column.dart';
 import 'book_kit.dart';
 import 'token_screens.dart' show TokenTicket;
+import '../pad/plan_screens.dart' show InRoomCard, PlanArriving, ShareAskCard, WordsOverlay;
+import '../pad/rx.dart' show Prescription, planServiceProvider;
+import '../pad/rx_paper.dart' show RxCopy;
 
 /// How often the visit is read again while its day is today and it's still open (VD-03). Tests set their own.
 final visitRefreshProvider = Provider<Duration>((ref) => const Duration(seconds: 10));
@@ -29,10 +32,14 @@ class VisitScreen extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onMove,
     required this.onBookAgain,
+    this.onPlan,
   });
   final Visit visit;
   final String firstName;
   final VoidCallback onBack;
+
+  /// V13: the signed plan.
+  final ValueChanged<Visit>? onPlan;
 
   /// The doctor's tokens, to move it; returns the moved visit, or null.
   final Future<Visit?> Function(Visit visit) onMove;
@@ -42,7 +49,7 @@ class VisitScreen extends ConsumerStatefulWidget {
   ConsumerState<VisitScreen> createState() => _VisitScreenState();
 }
 
-enum _Sheet { none, checkIn, cancel }
+enum _Sheet { none, checkIn, cancel, words }
 
 class _VisitScreenState extends ConsumerState<VisitScreen> {
   late Visit _visit = widget.visit;
@@ -51,6 +58,13 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
   String? _note;
   String? _refused;
   Timer? _tick;
+
+  /// V5: answered on this screen (true: shared), and what came of it.
+  bool? _shareSaid;
+  String? _shareNote;
+
+  /// V12: the plan as the doctor writes it.
+  Prescription? _plan;
 
   DateTime get _now => ref.read(bookClockProvider)();
 
@@ -73,9 +87,36 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
       final v = await ref.read(bookServiceProvider).live(_visit.id);
       if (!mounted || v == null) return;
       if (v.status == VisitStatus.called && _visit.status != VisitStatus.called) HapticFeedback.heavyImpact();
+      if (v.plan == 'signed' && _visit.plan != 'signed') HapticFeedback.mediumImpact();
       setState(() => _visit = v);
+      // PL-01: the draft's lines while the doctor writes (a signed plan is opened only by the person, PL-03)
+      if (v.plan == 'draft' && (v.status == VisitStatus.inRoom || v.status == VisitStatus.called)) {
+        final rx = await ref.read(planServiceProvider).plan(v.id);
+        if (mounted && rx != null) setState(() => _plan = rx);
+      }
     } catch (_) {
       // the last place stays on screen, with its "as of" time
+    }
+  }
+
+  Future<void> _share(bool share) async {
+    setState(() => _busy = true);
+    try {
+      final shared = await ref.read(planServiceProvider).share(_visit.id, share: share);
+      if (!mounted) return;
+      HapticFeedback.selectionClick();
+      setState(() {
+        _busy = false;
+        _shareSaid = share;
+        _shareNote = !share ? null : (shared ? RxCopy.shared : RxCopy.nothingShared);
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _refused = RxCopy.notSaved;
+        });
+      }
     }
   }
 
@@ -146,6 +187,10 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
           onPressed: _move,
           tone: ButtonTone.outline,
         ),
+        VisitStatus.done || VisitStatus.inRoom when v.plan == 'signed' && widget.onPlan != null => PrimaryButton(
+          label: RxCopy.seePlan,
+          onPressed: () => widget.onPlan!(v),
+        ),
         VisitStatus.done || VisitStatus.missed || VisitStatus.cancelled => PrimaryButton(
           label: v.status == VisitStatus.done && v.doctor.followUpDays > 0
               ? BookCopy.bookAgainFree(v.doctor.followUpDays)
@@ -176,6 +221,7 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
             ),
           ],
         ),
+        _Sheet.words => WordsOverlay(words: v.reason ?? '', onClose: () => setState(() => _sheet = _Sheet.none)),
         _Sheet.none => null,
       },
       body: (context, time) => CareScroll(
@@ -195,6 +241,11 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
               if (v.status == VisitStatus.booked && today && !v.runningLate)
                 CareQuiet(label: BookCopy.runningLate, onTap: _busy ? null : _late),
               if (today && v.canMove(now)) CareQuiet(label: BookCopy.change, onTap: _move),
+              if (v.status == VisitStatus.done && v.plan == 'signed' && widget.onPlan != null)
+                CareQuiet(
+                  label: v.doctor.followUpDays > 0 ? BookCopy.bookAgainFree(v.doctor.followUpDays) : BookCopy.bookAgain,
+                  onTap: () => widget.onBookAgain(v),
+                ),
               if (v.canCancel(now))
                 CareQuiet(
                   label: BookCopy.cancel,
@@ -243,15 +294,31 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
           TokenTicket(visit: v, now: now),
         ];
       case VisitStatus.inRoom:
+        final since = v.inRoomAt == null ? 0 : now.difference(v.inRoomAt!).inMinutes.clamp(0, 600);
         return [
-          CareHeadline('you’re with\n${v.doctor.fullName.split(' ').first}.', time: time, mood: GsMood.listening),
+          CareHeadline(RxCopy.inRoomTitle(v.doctor.fullName), time: time, mood: GsMood.listening),
           const SizedBox(height: 16),
-          TokenTicket(visit: v, now: now),
+          InRoomCard(minutes: since, onWords: v.reason == null ? null : () => setState(() => _sheet = _Sheet.words)),
+          const SizedBox(height: 14),
+          PlanArriving(
+            rx: v.plan == null ? null : _plan,
+            doctor: v.doctor.fullName,
+            onSee: v.plan == 'signed' && widget.onPlan != null ? () => widget.onPlan!(v) : null,
+          ),
         ];
       default:
         final live = v.live;
         if (today && live != null) {
+          final ask = v.askToShare && _shareSaid == null;
           return [
+            if (ask) ...[
+              ShareAskCard(doctor: v.doctor.fullName, busy: _busy, onAnswer: _share),
+              const SizedBox(height: 16),
+            ],
+            if (_shareNote != null || (v.shared && _shareSaid == null)) ...[
+              CareGood(_shareNote ?? RxCopy.shared),
+              const SizedBox(height: 12),
+            ],
             _LiveCard(visit: v, live: live, time: time),
             if (v.status == VisitStatus.checkedIn) ...[const SizedBox(height: 12), const CareGood(BookCopy.checkedIn)],
             if (v.runningLate) ...[const SizedBox(height: 12), Text(BookCopy.toldLate, style: KpType.help)],

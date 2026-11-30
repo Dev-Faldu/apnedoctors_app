@@ -21,6 +21,11 @@ import '../features/book/doctor_screen.dart';
 import '../features/book/find_screens.dart';
 import '../features/book/token_screens.dart';
 import '../features/book/visit_screen.dart';
+import '../features/pad/care_now.dart';
+import '../features/pad/pad_home.dart';
+import '../features/pad/pad_screens.dart';
+import '../features/pad/plan_screens.dart';
+import '../features/pad/rx.dart' show Checkin, Prescription;
 import '../features/consent/consent_screen.dart';
 import '../features/consent/notice_screen.dart';
 import '../features/parent/parent.dart';
@@ -95,6 +100,16 @@ abstract final class Routes {
   static const visits = '/care';
   static const visit = '/care/visit';
   static const myDay = '/partners/today';
+
+  // In the room and after (docs/product/specs/consult.md): the doctor's pad, the patient's plan
+  static const brief = '/partners/brief';
+  static const pad = '/partners/pad';
+  static const padHome = '/partners/pad-home';
+  static const templates = '/partners/templates';
+  static const prescriptions = '/partners/prescriptions';
+  static const plan = '/care/plan';
+  static const chemist = '/care/chemist';
+  static const checkin = '/care/checkin';
 }
 
 final router = GoRouter(
@@ -435,6 +450,12 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
         onMakeCard: () => context.push(Routes.card),
         onFindDoctor: () => context.push(Routes.find),
         onCare: () => context.push(Routes.visits),
+        careNow: CareNowCard(
+          onVisit: (v) => context.push<void>(Routes.visit, extra: v),
+          onCheckin: (c) => context.push<void>(Routes.checkin, extra: c),
+          onPlan: (v) => context.push<void>(Routes.plan, extra: v),
+          onCare: () => context.push<void>(Routes.visits),
+        ),
       ),
     ),
     transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
@@ -724,6 +745,7 @@ Page<void> applicationPage(BuildContext context, GoRouterState state) {
               onChangeKind: () => context.go(Routes.partnersJoin),
               onPractice: () => context.push<void>(Routes.practice),
               onToday: () => context.push<void>(Routes.myDay),
+              onPad: () => context.push<void>(Routes.padHome),
               // PR-17: the patient path, where it stands (setup, or Today); the application stays on the server
               onPatient: () async {
                 await c.read(launchStoreProvider).setProKind(null);
@@ -799,6 +821,14 @@ final careRoutes = [
   GoRoute(path: Routes.visits, pageBuilder: carePage),
   GoRoute(path: Routes.visit, pageBuilder: visitPage),
   GoRoute(path: Routes.myDay, pageBuilder: myDayPage),
+  GoRoute(path: Routes.brief, pageBuilder: briefPage),
+  GoRoute(path: Routes.pad, pageBuilder: padPage),
+  GoRoute(path: Routes.padHome, pageBuilder: padHomePage),
+  GoRoute(path: Routes.templates, pageBuilder: templatesPage),
+  GoRoute(path: Routes.prescriptions, pageBuilder: prescriptionsPage),
+  GoRoute(path: Routes.plan, pageBuilder: planPage),
+  GoRoute(path: Routes.chemist, pageBuilder: chemistPage),
+  GoRoute(path: Routes.checkin, pageBuilder: checkinPage),
 ];
 
 /// What the doctor's page needs: whose page, the day to open on, and the visit being moved (if any).
@@ -971,11 +1001,128 @@ Page<void> visitPage(BuildContext context, GoRouterState state) {
           extra: DoctorArgs(v.doctor.id, firstDay: v.startsAt, moving: v),
         ),
         onBookAgain: (Visit v) => context.push(Routes.doctor, extra: DoctorArgs(v.doctor.id)),
+        onPlan: (Visit v) => context.push(Routes.plan, extra: v),
       ),
     ),
   );
 }
 
-/// P5 · the doctor's Today.
-Page<void> myDayPage(BuildContext context, GoRouterState state) =>
-    _fadePage(state, Builder(builder: (context) => DayScreen(onBack: () => _back(context, Routes.application))));
+/// P5 · the doctor's Today, with each token's brief and pad.
+Page<void> myDayPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => DayScreen(
+      onBack: () => _back(context, Routes.application),
+      onBrief: (id) => context.push<void>(Routes.brief, extra: id),
+      onPad: (id) => context.push<void>(Routes.pad, extra: id),
+    ),
+  ),
+);
+
+/// P15 · the brief; Write opens the pad in its place.
+Page<void> briefPage(BuildContext context, GoRouterState state) {
+  final id = state.extra is String ? state.extra! as String : '';
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => BriefScreen(
+        visitId: id,
+        onBack: () => _back(context, Routes.myDay),
+        onWrite: () => context.pushReplacement(Routes.pad, extra: id),
+      ),
+    ),
+  );
+}
+
+/// P16–P23 · the pad for one visit; sent and seen, back to Today.
+Page<void> padPage(BuildContext context, GoRouterState state) {
+  final id = state.extra is String ? state.extra! as String : '';
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => PadScreen(
+        visitId: id,
+        onBack: () => _back(context, Routes.myDay),
+        onDone: (_) => _back(context, Routes.myDay),
+      ),
+    ),
+  );
+}
+
+/// P12 · the pad from the doctor's home.
+Page<void> padHomePage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => PadHome(
+      onBack: () => _back(context, Routes.application),
+      onBrief: (id) => context.push<void>(Routes.brief, extra: id),
+      onPad: (id) => context.push<void>(Routes.pad, extra: id),
+      onTemplates: () => context.push<void>(Routes.templates),
+      onHistory: () => context.push<void>(Routes.prescriptions),
+    ),
+  ),
+);
+
+/// P24 · your templates.
+Page<void> templatesPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, Builder(builder: (context) => TemplatesScreen(onBack: () => _back(context, Routes.padHome))));
+
+/// P25 · every prescription you signed.
+Page<void> prescriptionsPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => HistoryScreen(
+      onBack: () => _back(context, Routes.padHome),
+      onOpen: (id) => context.push<void>(Routes.pad, extra: id),
+    ),
+  ),
+);
+
+/// V13–V20 · your plan, for a visit.
+Page<void> planPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  final visit = state.extra is Visit ? state.extra! as Visit : null;
+  if (visit == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => PlanScreen(
+        visit: visit,
+        firstName: who.first,
+        onBack: () => _back(context, Routes.visits),
+        onChemist: (rx) => context.push<void>(Routes.chemist, extra: rx),
+        onFollowUp: (DateTime day) => context.push(Routes.doctor, extra: DoctorArgs(visit.doctor.id, firstDay: day)),
+      ),
+    ),
+  );
+}
+
+/// Show at the chemist: the signed prescription, big.
+Page<void> chemistPage(BuildContext context, GoRouterState state) {
+  final rx = state.extra is Prescription ? state.extra! as Prescription : null;
+  if (rx == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => ChemistScreen(rx: rx, onBack: () => _back(context, Routes.visits)),
+    ),
+  );
+}
+
+/// V21 · the next morning's check-in.
+Page<void> checkinPage(BuildContext context, GoRouterState state) {
+  final who = savedWho(ProviderScope.containerOf(context, listen: false).read(launchStoreProvider));
+  final c = state.extra is Checkin ? state.extra! as Checkin : null;
+  if (c == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => CheckinScreen(
+        checkin: c,
+        firstName: who.first,
+        onBack: () => _back(context, Routes.today),
+        onBookEarlier: (String doctorId) => context.push(Routes.doctor, extra: DoctorArgs(doctorId)),
+      ),
+    ),
+  );
+}

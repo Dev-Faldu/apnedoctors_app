@@ -536,6 +536,10 @@ class Visit {
     required this.doctor,
     required this.place,
     this.live,
+    this.inRoomAt,
+    this.shared = false,
+    this.shareDeclined = false,
+    this.plan,
   });
   final String id;
   final int token;
@@ -554,6 +558,19 @@ class Visit {
   final VisitDoctor doctor;
   final PlaceInfo place;
   final QueueLive? live;
+
+  /// When the doctor started the consult (RM-01).
+  final DateTime? inRoomAt;
+
+  /// My card shared for today (SH-01), or "Not this time" said (SH-02).
+  final bool shared;
+  final bool shareDeclined;
+
+  /// The doctor's prescription for this visit: null (none yet), 'draft' or 'signed' (PL-01, PL-02).
+  final String? plan;
+
+  /// The sharing ask still to answer (V5): checked in today, nothing said yet.
+  bool get askToShare => status == VisitStatus.checkedIn && !shared && !shareDeclined;
 
   bool isToday(DateTime now) => istDay(startsAt) == istDay(now);
 
@@ -589,6 +606,10 @@ Visit? visitFrom(Object? r) {
     status: status,
     cancelledBy: _text(r['cancelled_by']),
     runningLate: r['running_late'] == true,
+    inRoomAt: _time(r['in_room_at']),
+    shared: r['shared'] == true,
+    shareDeclined: r['share_declined'] == true,
+    plan: _text(r['plan']),
     doctor: VisitDoctor(
       id: d['id'] as String,
       fullName: _text(d['full_name']) ?? '',
@@ -622,6 +643,9 @@ class DayVisit {
     this.cancelledBy,
     this.runningLate = false,
     this.followUp = false,
+    this.inRoomAt,
+    this.shared = false,
+    this.plan,
   });
   final String id;
   final int token;
@@ -634,6 +658,13 @@ class DayVisit {
   final String? cancelledBy;
   final bool runningLate;
   final bool followUp;
+  final DateTime? inRoomAt;
+
+  /// Their card shared for today (SH-01).
+  final bool shared;
+
+  /// The prescription: null, 'draft' or 'signed'.
+  final String? plan;
 
   DayVisit withStatus(VisitStatus s) => DayVisit(
     id: id,
@@ -647,6 +678,9 @@ class DayVisit {
     cancelledBy: cancelledBy,
     runningLate: runningLate,
     followUp: followUp,
+    inRoomAt: s == VisitStatus.inRoom ? (inRoomAt ?? DateTime.now()) : inRoomAt,
+    shared: shared,
+    plan: plan,
   );
 }
 
@@ -707,6 +741,9 @@ MyDay myDayFrom(Object? raw) {
             cancelledBy: _text(r['cancelled_by']),
             runningLate: r['running_late'] == true,
             followUp: r['follow_up'] == true,
+            inRoomAt: _time(r['in_room_at']),
+            shared: r['shared'] == true,
+            plan: _text(r['plan']),
           ),
     ]..sort((a, b) => a.token.compareTo(b.token)),
   );

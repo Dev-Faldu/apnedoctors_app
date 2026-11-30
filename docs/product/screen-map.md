@@ -3,7 +3,8 @@
 The whole application: the 186 screens of the final screen list
 ([doc](https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7)), her space, and the team's tools. `[x]` built, `[~]` partly
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
-[her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md).
+[her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
+[in the room and after](specs/consult.md).
 
 
 ## Opening and getting in (19 screens)
@@ -68,20 +69,20 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **V2 You're here**: At the gate: one button, scan in *(I’m here opens check-in; the geofence comes later)*
 - [~] **V3 Scan to check in**: Scan the hospital's QR; the screen says scanning shares nothing from your record *(typing the desk code works now; the camera scan comes next)*
 - [x] **V4 Type hospital code**: When the camera can't scan *(the desk code, six letters and numbers; it only ever checks you in)*
-- [ ] **V5 Sharing request**: The hospital asks to see your history: what, why, how long; saying no never affects care
+- [x] **V5 Sharing request**: The hospital asks to see your history: what, why, how long; saying no never affects care *(after check-in: your card's allergies and conditions, for today's doctor, today only)*
 - [x] **V6 Your token**: Token as the hero, place in line, a wait from how fast this clinic is moving today, "as of 2 minutes ago" when offline *(token big, now seeing, ahead, about how long, the day as beads, read again every 10 seconds, "as of")*
 - [ ] **V7 Pre-screening**: About six questions in your language, speak or tap, Skip any, "Question 3 of about 6", the brief builds live as you answer, with the line that it is not a diagnosis
 - [ ] **V8 What the doctor reads**: The brief from your answers, every line traced to what you said
 - [ ] **V9 Step out**: Tell the desk you need to leave for a bit; your place is kept or moved, and you see which
 - [x] **V10 It's your turn**: Room number and the way there; the doctor has read your answers *(full vermilion with slow rays, the room and the doctor, I’m going in)*
-- [ ] **V11 In the consultation**: Live timeline of today's visit, the doctor's name and registration
+- [~] **V11 In the consultation**: Live timeline of today's visit, the doctor's name and registration *(in the room: minutes since it began, your words for the doctor, the plan arriving line by line; the registration is on the plan)*
 - [ ] **V12 Video call**: Doctor, live captions, drops to audio on a weak network
 - [ ] **V13 Lab results**: Values with the lab's own ranges, signed, never interpreted
-- [ ] **V14 Prescription**: Every line, who signed it and when, as the doctor wrote it
+- [x] **V14 Prescription**: Every line, who signed it and when, as the doctor wrote it *(your plan, at the chemist, Share)*
 - [ ] **V15 Pharmacy**: Received, packing, ready, collected; pickup code
 - [ ] **V16 Final bill**: One bill for the whole visit, pay in the app, receipt PDF
-- [~] **V17 Visit done**: Visit summary in plain words: each medicine as a card (what, when, how long), follow-up, reminders on *(all done, go rest; the plan arrives once prescriptions are in the app)*
-- [ ] **V18 Rate your visit**: About the visit, never a public score of the doctor
+- [~] **V17 Visit done**: Visit summary in plain words: each medicine as a card (what, when, how long), follow-up, reminders on *(your plan: medicines across the day, tests, advice, come back straight away if, the next few days, book the follow-up; reminders wait for push)*
+- [x] **V18 Rate your visit**: About the visit, never a public score of the doctor *(did you feel heard: private to the clinic; and the next morning's check-in)*
 - [ ] **V19 Referral**: The doctor sends you to a specialist; book from here
 - [ ] **V20 Ask your doctor**: Follow-up questions within the doctor's free window
 - [ ] **V21 Medicine delivery**: Prescription medicines to your door (see conflict 1)
@@ -180,20 +181,20 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **P9 Go live**: Start a live session
 - [ ] **P10 Insights**: Views, followers, questions answered
 - [ ] **P11 Earnings**: Consults and payouts
-- [ ] **P12 Pad home**: The prescription pad
+- [x] **P12 Pad home**: The prescription pad *(in your room now, your templates, signed today)*
 - [ ] **P13 Find patient**: By phone or name
 - [ ] **P14 Scan patient QR**: Open a patient who shared with you
-- [ ] **P15 Patient summary**: The brief in the patient's own words, and the history they shared
-- [ ] **P16 New prescription**: Repeat the last one, dictate in Gujarati, Hindi or English, or type
-- [ ] **P17 Add medicine**: Search the formulary
-- [ ] **P18 Dosage**: Dose, timing, duration
-- [ ] **P19 Allergy alert**: Shows the stated allergy; the doctor decides, nothing blocks
-- [ ] **P20 Advice and follow-up**: Instructions and the next visit
-- [ ] **P21 Preview**: What the patient will be handed
-- [ ] **P22 Sign**: Signed once, released to patient and pharmacy together
-- [ ] **P23 Sent**: Done, with what happens next
-- [ ] **P24 Templates**: The doctor's own reusable advice
-- [ ] **P25 History**: Past prescriptions
+- [x] **P15 Patient summary**: The brief in the patient's own words, and the history they shared *(allergies and conditions shared for today, the last visit with you and the day after)*
+- [~] **P16 New prescription**: Repeat the last one, dictate in Gujarati, Hindi or English, or type *(repeat last, templates, type; dictation waits for a transcriber)*
+- [~] **P17 Add medicine**: Search the formulary *(the doctor's own often-written names; no formulary yet, so nothing is looked up)*
+- [x] **P18 Dosage**: Dose, timing, duration *(with how the patient will read it, live)*
+- [x] **P19 Allergy alert**: Shows the stated allergy; the doctor decides, nothing blocks
+- [x] **P20 Advice and follow-up**: Instructions and the next visit *(tests, advice, see again in, come back sooner if, a note)*
+- [x] **P21 Preview**: What the patient will be handed
+- [~] **P22 Sign**: Signed once, released to patient and pharmacy together *(to the patient; pharmacies come with medicines)*
+- [x] **P23 Sent**: Done, with what happens next
+- [x] **P24 Templates**: The doctor's own reusable advice
+- [x] **P25 History**: Past prescriptions *(opened or not)*
 - [ ] **B1 Add a business**: Switcher: work profiles plus add a business
 - [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneOS on the web
 - [x] **Q1 Partner welcome**: Pharmacy joins

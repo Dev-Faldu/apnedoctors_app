@@ -99,6 +99,18 @@ lib/
                        (`review.dart`: `review_queue`, `open_application`, `decide_application`, one-minute document
                        links) and the screens (`review_screens.dart`: the queue, one application, the decision
                        sheets, a photo document, You's For the team row)
+    book/              the care journey (docs/product/specs/book.md): which kind of doctor, places near you, the place,
+                       the doctor and their tokens, who, confirm, your token, the visit day (live place, check in, your
+                       turn, and now the sharing ask, in the room and the plan arriving), your care; the doctor's Today
+                       (`day_screen.dart`, with each token's brief and pad); `book.dart` holds the models and the service
+    pad/               in the room and after, and the doctor's prescription pad (docs/product/specs/consult.md): `rx.dart`
+                       (prescriptions, lines in plain words, the allergy word match, `PadService`, `PlanService`),
+                       `rx_paper.dart` (every string, and the prescription as paper with a drawn ℞), `pad_screens.dart`
+                       (the brief, the pad, a medicine and its dose, the allergy sheet, check it once, sign, sent),
+                       `pad_home.dart` (the pad's home, templates, every prescription, the home's tile),
+                       `plan_screens.dart` (sharing for today, in the room, the plan arriving, your plan with the day's
+                       arc, at the chemist, the next morning), `care_now.dart` (Today's one care card). Every medicine and
+                       dose comes from the doctor; the app phrases their own fields and adds nothing.
     her/               HS1 her space: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the pictures (`her_art.dart`: `CycleRing`, a ring of day dots with her day in the middle;

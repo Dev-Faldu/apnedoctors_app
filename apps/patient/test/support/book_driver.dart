@@ -297,7 +297,17 @@ class FakeBookService implements BookService {
     ],
   );
 
-  Visit _with(Visit v, {VisitStatus? status, DateTime? at, int? token, bool? late, String? cancelledBy}) {
+  Visit _with(
+    Visit v, {
+    VisitStatus? status,
+    DateTime? at,
+    int? token,
+    bool? late,
+    String? cancelledBy,
+    String? plan,
+    bool? shared,
+    bool? declined,
+  }) {
     final next = Visit(
       id: v.id,
       token: token ?? v.token,
@@ -315,6 +325,10 @@ class FakeBookService implements BookService {
       runningLate: late ?? v.runningLate,
       doctor: v.doctor,
       place: v.place,
+      inRoomAt: status == VisitStatus.inRoom && v.inRoomAt == null ? _now : v.inRoomAt,
+      shared: shared ?? v.shared,
+      shareDeclined: declined ?? v.shareDeclined,
+      plan: plan ?? v.plan,
     );
     final live = next.status.open && next.isToday(_now) && next.status != VisitStatus.inRoom;
     return live ? visitWithLive(next, _live(next)) : next;
@@ -403,6 +417,18 @@ class FakeBookService implements BookService {
     visits_[i] = _with(visits_[i], status: s);
   }
 
+  /// The doctor's prescription for a visit, as the server reports it: 'draft' or 'signed'.
+  void serverPlan(String visitId, String plan) {
+    final i = visits_.indexWhere((v) => v.id == visitId);
+    visits_[i] = _with(visits_[i], plan: plan);
+  }
+
+  /// The visit's sharing answer, as the server now has it (SH-01, SH-02).
+  void serverShared(String visitId, {required bool shared}) {
+    final i = visits_.indexWhere((v) => v.id == visitId);
+    visits_[i] = _with(visits_[i], shared: shared, declined: !shared);
+  }
+
   @override
   Future<MyDay> day(DateTime day) async {
     _check();
@@ -457,6 +483,10 @@ Visit visitWithLive(Visit v, QueueLive live) => Visit(
   doctor: v.doctor,
   place: v.place,
   live: live,
+  inRoomAt: v.inRoomAt,
+  shared: v.shared,
+  shareDeclined: v.shareDeclined,
+  plan: v.plan,
 );
 
 Visit visitOf(
@@ -470,6 +500,9 @@ Visit visitOf(
   int? age = 30,
   String? reason,
   String? cancelledBy,
+  DateTime? inRoomAt,
+  String? plan,
+  bool shared = false,
 }) => Visit(
   id: id,
   token: token,
@@ -492,6 +525,9 @@ Visit visitOf(
     followUpDays: d.followUpDays,
   ),
   place: d.place,
+  inRoomAt: inRoomAt,
+  plan: plan,
+  shared: shared,
 );
 
 /// Where the phone says it is (or null, when they say no).

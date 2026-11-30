@@ -64,6 +64,14 @@ abstract final class DayCopy {
   static const checkedIn = 'Checked in';
   static const followUp = 'Free follow-up';
   static const theirWords = 'In their words';
+  static const shared = 'Card shared';
+  static const signed = 'Prescription sent';
+  static const brief = 'Read the brief';
+  static String pad(String? plan) => switch (plan) {
+    'signed' => 'See the prescription',
+    'draft' => 'Keep writing',
+    _ => 'Write prescription',
+  };
   static String refused(String word) => switch (word) {
     'not_today' => 'Only on the day of the visit.',
     'not_yet' => 'Only once its time has come.',
@@ -114,8 +122,12 @@ DayVisit? nextPatient(List<DayVisit> v) {
 /// as a mala, the next patient (their words, checked in, running late) with Call them in → Start the consult → Seen,
 /// and Didn't come once its time has come; pause new bookings; the desk code; the rest of the day.
 class DayScreen extends ConsumerStatefulWidget {
-  const DayScreen({super.key, required this.onBack});
+  const DayScreen({super.key, required this.onBack, this.onBrief, this.onPad});
   final VoidCallback onBack;
+
+  /// P15, P16: the brief and the pad for a token; the day is read again when they come back.
+  final Future<void> Function(String visitId)? onBrief;
+  final Future<void> Function(String visitId)? onPad;
 
   @override
   ConsumerState<DayScreen> createState() => _DayScreenState();
@@ -184,6 +196,28 @@ class _DayScreenState extends ConsumerState<DayScreen> {
         _refused = DayCopy.refused(word);
       }
     });
+  }
+
+  /// The brief, while the token is still open today.
+  VoidCallback? _opener(Future<void> Function(String)? open, DayVisit v) =>
+      open == null || !v.status.open || v.status == VisitStatus.booked
+      ? null
+      : () async {
+          await open(v.id);
+          if (mounted) _load();
+        };
+
+  /// The pad: once they're in the room, and after (to finish, or to see what was signed), today or the day after.
+  VoidCallback? _padOpener(DayVisit v, DateTime now) {
+    final open = widget.onPad;
+    final day = istDay(v.startsAt), today = istDay(now);
+    final inTime = !day.isAfter(today) && !day.isBefore(today.subtract(const Duration(days: 1)));
+    if (open == null) return null;
+    if (v.plan == null && !(inTime && (v.status == VisitStatus.inRoom || v.status == VisitStatus.done))) return null;
+    return () async {
+      await open(v.id);
+      if (mounted) _load();
+    };
   }
 
   Future<void> _pause(DateTime? until) async {
@@ -315,6 +349,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                 busy: _busy.contains(next.id),
                 calledLine: _called == next.id ? DayCopy.calledLine : null,
                 onAct: (s) => _advance(next, s),
+                onBrief: _opener(widget.onBrief, next),
+                onPad: _padOpener(next, now),
               ),
               const SizedBox(height: 16),
             ],
@@ -330,6 +366,8 @@ class _DayScreenState extends ConsumerState<DayScreen> {
                     actions: nextFor(x, now),
                     busy: _busy.contains(x.id),
                     onAct: (s) => _advance(x, s),
+                    onBrief: _opener(widget.onBrief, x),
+                    onPad: _padOpener(x, now),
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -479,6 +517,8 @@ class _PatientCard extends StatelessWidget {
     required this.onAct,
     this.big = false,
     this.calledLine,
+    this.onBrief,
+    this.onPad,
   });
   final DayVisit visit;
   final List<VisitStatus> actions;
@@ -486,6 +526,8 @@ class _PatientCard extends StatelessWidget {
   final ValueChanged<VisitStatus> onAct;
   final bool big;
   final String? calledLine;
+  final VoidCallback? onBrief;
+  final VoidCallback? onPad;
 
   @override
   Widget build(BuildContext context) {
@@ -547,6 +589,9 @@ class _PatientCard extends StatelessWidget {
                           if (v.runningLate && v.status.open)
                             const CarePill(DayCopy.runningLate, fill: AdColors.noteFill),
                           if (v.followUp) const CarePill(DayCopy.followUp, fill: AdColors.cream),
+                          if (v.shared) const CarePill(DayCopy.shared, fill: AdColors.okFill, ink: AdColors.okText),
+                          if (v.plan == 'signed')
+                            const CarePill(DayCopy.signed, fill: AdColors.proWash, ink: AdColors.proIndigo),
                         ],
                       ),
                     ],
@@ -577,21 +622,28 @@ class _PatientCard extends StatelessWidget {
               const SizedBox(height: 10),
               Semantics(liveRegion: true, child: Text(calledLine!, style: ProType.good)),
             ],
-            if (actions.isNotEmpty) ...[
+            if (actions.isNotEmpty || onPad != null) ...[
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
+                  if (onPad != null)
+                    _ActButton(label: DayCopy.pad(v.plan), main: v.plan != 'signed', onTap: busy ? null : onPad),
                   for (final s in actions)
                     _ActButton(
                       label: DayCopy.action(s),
-                      main: s != VisitStatus.missed,
+                      main: s != VisitStatus.missed && onPad == null,
                       onTap: busy ? null : () => onAct(s),
                     ),
                 ],
               ),
             ],
+            if (onBrief != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ProQuiet(label: DayCopy.brief, onTap: onBrief),
+              ),
           ],
         ),
       ),

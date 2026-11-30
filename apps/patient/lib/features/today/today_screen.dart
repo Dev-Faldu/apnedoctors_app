@@ -47,6 +47,7 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.onOpenYou,
     this.onFindDoctor,
     this.onCare,
+    this.careNow,
   });
 
   final SpaceKind kind;
@@ -68,6 +69,9 @@ class TodayScreen extends ConsumerStatefulWidget {
   /// "Find me the right doctor" opens find a doctor (FB1); Care opens your visits (FB5).
   final VoidCallback? onFindDoctor;
   final VoidCallback? onCare;
+
+  /// What matters now in your care (your token today, a check-in, a running plan), above "for you".
+  final Widget? careNow;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -365,6 +369,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
             SizedBox(height: short ? 16 : 22),
             rise(ask, .2),
             SizedBox(height: short ? 18 : 24),
+            if (widget.careNow != null) rise(widget.careNow!, .26),
             rise(forYou, .32),
           ],
         ),

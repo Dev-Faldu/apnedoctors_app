@@ -17,6 +17,8 @@ import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
+import 'package:apnedoctors/features/pad/plan_screens.dart' show textSharerProvider;
+import 'package:apnedoctors/features/pad/rx.dart' show padServiceProvider, planServiceProvider;
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/practice.dart';
@@ -36,6 +38,7 @@ import 'get_started_driver.dart';
 import 'harness.dart';
 import 'her_driver.dart';
 import 'notify_driver.dart';
+import 'pad_driver.dart';
 import 'parent_driver.dart';
 import 'pro_driver.dart';
 import 'review_driver.dart';
@@ -46,6 +49,7 @@ export 'account_driver.dart';
 export 'you_driver.dart';
 export 'pro_driver.dart';
 export 'book_driver.dart';
+export 'pad_driver.dart';
 
 /// Everything a returning-path test needs to look at afterwards.
 typedef AppFlow = ({
@@ -58,6 +62,7 @@ typedef AppFlow = ({
   ProviderContainer container,
   List<(String, List<int>)> shared,
   List<Uri> opened,
+  List<String> sharedText,
 });
 
 /// The real router with every page, and fakes for the server: the app as someone coming back would meet it.
@@ -88,6 +93,8 @@ Future<AppFlow> pumpFlow(
   FakeBookService? book,
   DateTime? bookClock,
   FakeLocation? location,
+  FakePadService? pad,
+  FakePlanService? plan,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -97,6 +104,7 @@ Future<AppFlow> pumpFlow(
   final verify = FakeVerifier();
   final shared = <(String, List<int>)>[];
   final opened = <Uri>[];
+  final sharedText = <String>[];
   if (restore) resetLaunchRestore();
   final r = GoRouter(
     initialLocation: initial,
@@ -179,6 +187,12 @@ Future<AppFlow> pumpFlow(
           bookClockProvider.overrideWithValue(() => bookClock ?? bookNow),
           locationSourceProvider.overrideWithValue(location ?? FakeLocation()),
           visitRefreshProvider.overrideWithValue(const Duration(seconds: 10)),
+          padServiceProvider.overrideWithValue(pad ?? FakePadService()),
+          planServiceProvider.overrideWithValue(plan ?? FakePlanService()),
+          textSharerProvider.overrideWithValue((text) async {
+            sharedText.add(text);
+            return shareWorks;
+          }),
           openerProvider.overrideWithValue((uri) async {
             opened.add(uri);
             return true;
@@ -202,6 +216,7 @@ Future<AppFlow> pumpFlow(
     container: container,
     shared: shared,
     opened: opened,
+    sharedText: sharedText,
   );
 }
 

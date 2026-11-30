@@ -3,7 +3,49 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (the care journey rebuilt to the canvas: places, tokens, the live queue, the doctor's Today).
+Last updated: 2026-12-01 (in the room and after, and the doctor's prescription pad).
+
+## In the room and after, and the doctor's prescription pad (founder: "make it amazingly very nice with everything … dont forget any single thing", 2026-12-01, newest)
+- Built from the canvas rows **In the room and after** (V11–V21), **the prescription pad** (P12–P25) and V5 (the sharing
+  ask), read first as the rule says. Spec and cases: [`specs/consult.md`](specs/consult.md) (SH, RM, PL, PD, CI, FB).
+- **The rule that never bends:** every medicine and dose comes from the doctor. The app writes down, phrases, checks and
+  sends; it never suggests a medicine, fills a dose or adds advice. Repeat last and templates copy the doctor's own
+  lines, each unchecked until the doctor checks it again; nothing signs until every line is checked. No formulary yet:
+  "you often write" is only the doctor's own earlier names. The allergy check matches the stated word in the name and
+  nothing more (it can't know drug families), so the allergy band stays on the pad; keeping a medicine is noted on the
+  prescription.
+- **The patient:** after check-in, **sharing for today** (your card's allergies and conditions, for today's doctor,
+  today only; nothing pre-ticked; "saying no never changes your place or your care"); **in the room** (an ink card, the a
+  asleep, the minutes since the doctor began, your words big for the doctor; nothing recorded); **the plan arriving**
+  line by line while the doctor writes (read every 10 s, "only the doctor can add"); **your plan** (the doctor on a
+  vermilion card, tiles, medicines across the day's arc with the sun at now, each medicine in plain words from the
+  doctor's own fields, "doses only change if the doctor changes them", tests, advice, come back straight away if with 108,
+  the note and the signature with council and registration, the next few days, did you feel heard: private to the
+  clinic); **at the chemist** (the signed paper, big; Share as text, the doctor's words only); **the next morning**
+  (Better / Same / Worse, once; Worse: the doctor is told, Call 108 first, book an earlier visit); **Today's care card**
+  (your token today, else a check-in, else a running plan). Opening a signed plan is kept (the doctor sees Opened).
+- **The doctor:** Today's tokens get **Read the brief** and, once they're in the room, **Write prescription**; the
+  **brief** (allergy band when shared, their words, the last visit with you and how they were the day after); **the pad**
+  (medicine cards in the patient's words, Add a medicine, Repeat last, Use a template, tests, advice and come back sooner
+  from the doctor's own often-written words, see again in, a note); **a medicine** (name, how much with steppers and
+  units, on a schedule or when needed with only if / at most / hours apart, food, for how long, "for …"; **how Meera will
+  read it**, live); **the allergy sheet** (Choose another / Keep it, I've checked); **check it once** (the paper on ink);
+  **sign** (the seal stamps); **sent** (Seen, back to Today; or back, still with them); **the pad's home** (who's in your
+  room, your templates, signed today), **templates**, **every prescription** (opened or not). The pad is a tile on the
+  doctor's home.
+- Migration `20261201150000_consult` (sharing, prescriptions and lines, templates, check-ins, heard; every function
+  above; `my_day` and the visit json now carry `in_room_at`, `shared`, `plan`), rewritten before any deploy (check-ins now
+  carry the doctor's id for "book an earlier visit"). 196 database tests. **Not deployed: waits for the founder's yes,
+  with 0900 and 1200 before it.**
+- App: `lib/features/pad/` (rx.dart: models, plain words, the allergy match, services; rx_paper.dart: every string and
+  the paper with a drawn ℞, since the font has none; pad_screens.dart, pad_home.dart, plan_screens.dart, care_now.dart).
+  38 tests (SH, RM, PL, PD, CI, FB named), 76 new goldens looked at (360×640, 390×844, 200%). Fixed on the way, from the
+  goldens: the ℞ was a missing glyph; the plan's tiles broke words at 200% (one a row now); bullets sat high at 200%;
+  Call 108 competed with the dock after Worse; two look-alike "Back to Today"s on Sent; Today gained an empty gap when
+  there was no care card. 1,293 app tests pass.
+- **Still to build from these rows:** get your medicines (V15, pharmacies), the blood test (V16, labs), one bill (V18,
+  Razorpay), reminders (push), find a patient and scan their QR (P13, P14), dictation (a transcriber), sending to the
+  pharmacy and lab.
 
 ## The care journey rebuilt to the canvas (founder: "are we making according to this artifact … you know better", then "okay process as the best app", 2026-12-01, newest)
 - The founder saw it first: the booking had drifted from the canvas and from our plan doc into a generic slot app (a
@@ -757,8 +799,9 @@ Last updated: 2026-12-01 (the care journey rebuilt to the canvas: places, tokens
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
-- Deploy `20261201090000_practice_and_hours` and `20261201120000_find_and_book` (together)?
+- Deploy `20261201090000_practice_and_hours`, `20261201120000_find_and_book` and `20261201150000_consult` (together)?
 - A doctor to look over the kinds of doctor and their one-line descriptions (and, later, write the pre-visit question bank).
+- A doctor to read how a medicine line is phrased for patients ("Take 1 tablet when …") and the pad's units and limits.
 - A map service (free tier) for the drawn map and travel times; Razorpay keys for UPI; push (FCM/APNs) for "it's your turn" and the lock-screen queue.
 - The first release: which city and which kind of doctor first; Google keys or an SMS provider (no real person can
   sign in until one exists); the legal blanks.

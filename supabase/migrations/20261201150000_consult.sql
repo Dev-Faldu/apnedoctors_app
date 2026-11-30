@@ -336,7 +336,7 @@ declare
   me public.profiles := private.me();
 begin
   return coalesce((
-    select jsonb_agg(jsonb_build_object('visit_id', a.id, 'due_on', c.due_on, 'doctor', d.full_name,
+    select jsonb_agg(jsonb_build_object('visit_id', a.id, 'due_on', c.due_on, 'doctor', d.full_name, 'doctor_id', d.id,
                                         'for_self', a.for_self, 'visitor_name', a.visitor_name)
                      order by c.due_on desc)
       from public.visit_checkins c

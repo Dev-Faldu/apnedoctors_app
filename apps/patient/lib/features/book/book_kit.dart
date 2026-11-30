@@ -424,6 +424,7 @@ class CareField extends StatelessWidget {
     this.onChanged,
     this.last = false,
     this.leading,
+    this.accent = AdColors.vermilion,
   });
   final String label;
   final TextEditingController controller;
@@ -442,6 +443,9 @@ class CareField extends StatelessWidget {
 
   /// A small icon before the words (a search glass).
   final Widget? leading;
+
+  /// The focused edge and cursor: vermilion on the patient side, indigo on the partner side.
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -465,7 +469,7 @@ class CareField extends StatelessWidget {
                   color: bad
                       ? AdColors.errorText
                       : focus
-                      ? AdColors.vermilion
+                      ? accent
                       : AdColors.fieldBorder,
                   width: bad || focus ? 2.5 : 1,
                 ),
@@ -515,7 +519,7 @@ class CareField extends StatelessWidget {
                                   if (digits) FilteringTextInputFormatter.digitsOnly,
                                 ],
                                 style: KpType.nameInput,
-                                cursorColor: AdColors.vermilion,
+                                cursorColor: accent,
                                 cursorWidth: 2,
                                 decoration: const InputDecoration.collapsed(hintText: ''),
                                 onChanged: onChanged,
