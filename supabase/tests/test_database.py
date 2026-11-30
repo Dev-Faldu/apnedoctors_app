@@ -76,6 +76,11 @@ class Db(unittest.TestCase):
     def as_owner(self):
         self.cur.execute('reset role')
 
+    def as_role(self, role):
+        """The server's own roles (service_role: edge functions)."""
+        self.cur.execute('reset role')
+        self.cur.execute(f'set local role {role}')
+
     def denied(self, sql, *args):
         """True when the statement is refused (no privilege, RLS or a raised rule)."""
         self.cur.execute('savepoint d')

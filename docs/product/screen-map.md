@@ -51,3 +51,12 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
       account with Try again
 - [x] You ([spec](specs/you.md)): profile card, your card, your rules, notifications, the assistant (on/off and what it
       does), your data (who looked, download it all), sign out, delete my account / take back care (30 days, then erased; the migration waits on the deploy yes)
+
+## For doctors and partners ([spec](specs/pro.md))
+- [x] PR0 · P1 partner welcome (Welcome's For doctors): the a on its sticker in a stethoscope, the four kinds
+- [x] PR1 · P2 join as a partner: doctor, pharmacy, lab, hospital or clinic
+- [x] PR2 their number and code (the account's phone and code screens, `Door.partner`); then the application
+- [x] PR3 · P3 your details, landing on the practice card as typed (the server's own rules)
+- [x] PR4 · P3 three documents: file or photo, stamped onto the card; send for checking
+- [x] PR5 · P4 where it stands: sent, being checked, approved (the foil rosette), a few things to fix, not approved
+- [ ] Partner home (approved partners), the admin app that decides applications

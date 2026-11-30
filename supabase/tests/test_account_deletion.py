@@ -102,6 +102,47 @@ class AccountDeletion(GettingIn):
         self.as_anon()
         self.assertTrue(self.denied('select public.request_account_deletion()'))
 
+    # ---- a partner's uploaded documents (PR-22) ------------------------------------------------------------------
+    def due_with_files(self):
+        u = self.ready()
+        self.as_user(u)
+        self.call('select public.request_account_deletion()')
+        self.as_owner()
+        self.q("update public.profiles set deletion_scheduled_for = now() - interval '1 minute' where id = %s", u)
+        self.q("insert into storage.objects (bucket_id, name, owner, metadata) values ('pro-docs', %s, %s, %s)",
+               f'{u}/certificate-1.pdf', u, json.dumps({'mimetype': 'application/pdf', 'size': 2048}))
+        return u
+
+    def test_pr_22_an_account_with_files_left_is_never_erased_without_them(self):
+        u = self.due_with_files()
+        self.assertEqual(self.one('select private.erase_due_accounts()'), 0)
+        self.assertEqual(self.q('select count(*) from auth.users where id = %s', u)[0][0], 1, 'kept until the files go')
+
+    def test_pr_22_the_function_finds_who_is_due_then_erases_once_the_files_are_gone(self):
+        u = self.due_with_files()
+        waiting = self.ready()
+        self.as_user(waiting)
+        self.call('select public.request_account_deletion()')
+        self.as_role('service_role')
+        self.assertEqual([r[0] for r in self.q('select id from public.accounts_due_for_erasing()')], [u])
+        self.as_owner()
+        # what the Storage API does for the function (direct deletes are refused on the hosted project)
+        self.q("delete from storage.objects where bucket_id = 'pro-docs' and name like %s", f'{u}/%')
+        self.as_role('service_role')
+        self.assertEqual(self.one('select public.erase_due_accounts_now()'), 1)
+        self.as_owner()
+        self.assertEqual(self.q('select count(*) from auth.users where id = %s', u)[0][0], 0)
+        self.assertEqual(self.q('select count(*) from auth.users where id = %s', waiting)[0][0], 1)
+
+    def test_pr_22_only_the_server_can_ask_who_is_due_or_erase(self):
+        u = self.ready()
+        for role in ('anon', 'authenticated'):
+            for fn in ('accounts_due_for_erasing', 'erase_due_accounts_now'):
+                self.assertFalse(self.one(f"select has_function_privilege('{role}', 'public.{fn}()', 'execute')"),
+                                 f'{role} {fn}')
+        self.as_user(u)
+        self.assertTrue(self.denied('select public.erase_due_accounts_now()'))
+
 
 if __name__ == '__main__':
     unittest.main()

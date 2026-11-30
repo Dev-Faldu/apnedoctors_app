@@ -16,6 +16,7 @@ import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
+import 'package:apnedoctors/features/pro/pro.dart';
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/features/you/you.dart';
@@ -29,11 +30,13 @@ import 'harness.dart';
 import 'her_driver.dart';
 import 'notify_driver.dart';
 import 'parent_driver.dart';
+import 'pro_driver.dart';
 import 'today_driver.dart';
 import 'you_driver.dart';
 
 export 'account_driver.dart';
 export 'you_driver.dart';
+export 'pro_driver.dart';
 
 /// Everything a returning-path test needs to look at afterwards.
 typedef AppFlow = ({
@@ -67,6 +70,8 @@ Future<AppFlow> pumpFlow(
   FakeYouService? you,
   bool shareWorks = true,
   FakeCardService? card,
+  FakeProService? pro,
+  FakePicker? picker,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -103,6 +108,10 @@ Future<AppFlow> pumpFlow(
       GoRoute(path: Routes.onHold, pageBuilder: onHoldPage),
       GoRoute(path: Routes.deletion, pageBuilder: deletionPage),
       GoRoute(path: Routes.you, pageBuilder: youPage),
+      GoRoute(path: Routes.partners, pageBuilder: partnersPage),
+      GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
+      GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
+      GoRoute(path: Routes.application, pageBuilder: applicationPage),
     ],
   );
   late ProviderContainer container;
@@ -138,6 +147,8 @@ Future<AppFlow> pumpFlow(
           askServiceProvider.overrideWithValue(FakeAskService()),
           todayClockProvider.overrideWithValue(() => indiaAt(20)),
           youServiceProvider.overrideWithValue(you ?? FakeYouService()),
+          proServiceProvider.overrideWithValue(pro ?? FakeProService()),
+          docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           fileSharerProvider.overrideWithValue((name, bytes) async {
             shared.add((name, bytes));
             return shareWorks;

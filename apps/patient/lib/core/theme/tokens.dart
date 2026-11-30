@@ -82,6 +82,20 @@ abstract final class AdColors {
   static const zari = Color(0xFFF5C451); // gold thread: the light the rangoli is drawn in
   static const glassInk = Color(0xE61A1410); // ink at 90%, the floating bar
 
+  // Partners (PR0–PR5, docs/product/specs/pro.md): ink is the pro colour; each kind has its accent
+  static const proInk = Color(0xFF0E0E0E);
+  static const proPharmacy = Color(0xFFFFB8E0);
+  static const proLab = Color(0xFFFF9F5A);
+  static const proHospital = Color(0xFFA9D6FF);
+  static const proInkLift = Color(0xFF25201C); // the ink card's lit corner
+  static const paperSoft = Color(0xFFE3DCCF); // body words on ink: 14:1
+  static const paperDim = Color(0xFFB9B0A3); // quieter words on ink: 9:1
+  static const proSurface = Color(0x14FFFFFF); // a tile on ink: white at 8%
+  static const proLine = Color(0x2EFFFFFF); // a tile's edge on ink: white at 18%
+  static const proBad = Color(0xFFF59AA0); // what to fix, on ink: 9:1
+  static const proGood = Color(0xFF9BD88F); // done, on ink: 12:1
+  static const black40 = Color(0x66000000); // a card's shadow on ink
+
   // avatar tints on the "doctors online" chip
   static const avatarIndigo = Color(0xFFDCE3F5);
   static const avatarRose = Color(0xFFF9D9D6);

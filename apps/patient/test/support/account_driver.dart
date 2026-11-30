@@ -47,8 +47,10 @@ AccountView account({
   DateTime? blockedUntil,
   EmergencyCard? card,
   String? national = '9876543210',
+  ProApplicationState? pro,
 }) => AccountView(
   profile: LaunchProfile(
+    proApplication: pro,
     firstName: first,
     onboardingStep: step,
     teen: teen,

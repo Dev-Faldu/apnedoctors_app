@@ -323,9 +323,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> with SingleTickerProvid
           _noteKind = _Note.help;
           _waitUntil = null;
           _code.clear();
-          _remember(
-            PendingCode(e164: _phone.e164, sentAt: _sentAt, sends: _sends, signIn: widget.arrival.door == Door.signIn),
-          );
+          _remember(PendingCode(e164: _phone.e164, sentAt: _sentAt, sends: _sends, door: widget.arrival.door.wire));
         case SendWait(:final wait):
           _waitUntil = wait == null ? null : clock.now().add(wait);
           _note = wait == null ? SendCopy.tooManyLater : null;

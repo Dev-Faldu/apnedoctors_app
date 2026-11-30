@@ -39,6 +39,7 @@ class LaunchGate extends ConsumerWidget {
     if (lock != null && lock.isAfter(clock.now())) return const AboutYouScreen(start: AboutStep.tooYoung);
     void getStarted() => context.push(Routes.getStarted, extra: DoorwayHandOff.take());
     void signIn() => context.push(Routes.signIn, extra: DoorwayHandOff.take());
+    void forDoctors() => context.push(Routes.partners);
     final remembered = ref.watch(rememberedProvider);
     if (remembered != null && (store.openedBefore || arrival != null)) {
       return WelcomeBackScreen(
@@ -51,17 +52,31 @@ class LaunchGate extends ConsumerWidget {
     }
     if (reduced) {
       if (!store.openedBefore) store.markOpened();
-      return WelcomeHost(reduced: true, doctorsOnline: online, onGetStarted: getStarted, onSignIn: signIn);
+      return WelcomeHost(
+        reduced: true,
+        doctorsOnline: online,
+        onGetStarted: getStarted,
+        onSignIn: signIn,
+        onForDoctors: forDoctors,
+      );
     }
-    if (arrival != null) return WelcomeHost(doctorsOnline: online, onGetStarted: getStarted, onSignIn: signIn);
+    if (arrival != null) {
+      return WelcomeHost(doctorsOnline: online, onGetStarted: getStarted, onSignIn: signIn, onForDoctors: forDoctors);
+    }
     return switch (kind) {
       LaunchKind.firstOpen => OpeningScreen(
         doctorsOnline: online,
         onSettled: store.markOpened,
         onGetStarted: getStarted,
         onSignIn: signIn,
+        onForDoctors: forDoctors,
       ),
-      LaunchKind.returning => WelcomeHost(doctorsOnline: online, onGetStarted: getStarted, onSignIn: signIn),
+      LaunchKind.returning => WelcomeHost(
+        doctorsOnline: online,
+        onGetStarted: getStarted,
+        onSignIn: signIn,
+        onForDoctors: forDoctors,
+      ),
     };
   }
 }

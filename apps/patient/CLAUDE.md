@@ -82,6 +82,12 @@ lib/
     you/               You (the screen behind your photo on Today): the data side (`you.dart`: `YouService` reading the
                        profile, consents and notification choices, saving switches, the export; `fileSharerProvider`)
                        and the screen (`you_screen.dart`)
+    pro/               For doctors and partners (PR0–PR5): the kinds, fields (the server's own patterns), documents and
+                       the real service (`pro.dart`: `save_pro_application`, `pro-docs` + `attach_pro_document`,
+                       `submit_pro_application`; `DocPicker` for files and photos), the paintings (`pro_art.dart`: the
+                       stethoscope the a wears, kind and document marks, the practice card with stamps and seals), the
+                       ink page (`pro_kit.dart`), the welcome and "join as a partner." (`partner_screens.dart`), and the
+                       application: details, documents, where it stands (`application_screen.dart`)
     her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the paintings (`her_art.dart`: the cycle ring, feeling icons, the safe circle mark), the home
@@ -104,7 +110,8 @@ tool/
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
                        taps dropping in, you're in; today_flow_test: the lotus of light opens onto Today, the
                        assistant answers; returning_flow_test: Welcome back → code → Today → sign out; card_words_flow_test: your card from your
-                       words; you_flow_test: Today → You → back; for videos)
+                       words; you_flow_test: Today → You → back; pro_flow_test: For doctors → join → number → the
+                       practice card filled, stamped, sent, approved; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
@@ -153,6 +160,12 @@ Welcome → Sign in is the same walk through the doorway as Get started; the two
 kept (GI-117). Welcome back → code: the number flies from the pass into the code screen's pill. After any code the
 account decides where to go (`landAfterSignIn`); signing out goes back to Welcome back, or Welcome, never the full
 opening again (`WelcomeArrival`).
+
+Welcome → For doctors: Welcome walks you through its doorway while the page settles into ink, where the a waits on a
+paper sticker in its stethoscope. "join as a partner." slides in from the right; their number is the account's own
+phone screen (`Door.partner`); after the code, the application fades in. Inside it the steps fade through each other
+(the old one leaves before the new one arrives), and the practice card stays pinned at the top, shrinking as the page
+scrolls.
 
 Notifications → Today: night falls and a rangoli draws itself in gold light round the a, turning slowly; then it opens
 from its heart like a portal, a ring of gold growing outwards, and Today rises inside it (`AuraEntrance`, started by

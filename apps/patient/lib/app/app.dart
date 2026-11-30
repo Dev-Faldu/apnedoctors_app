@@ -27,6 +27,9 @@ import '../features/her/her_home_screen.dart';
 import '../features/notify/notify_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/you/you_screen.dart';
+import '../features/pro/application_screen.dart';
+import '../features/pro/partner_screens.dart';
+import '../features/pro/pro.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -58,6 +61,12 @@ abstract final class Routes {
   static const today = '/today';
   static const cardView = '/my-card';
   static const you = '/you';
+
+  // For doctors and partners (PR0–PR5)
+  static const partners = '/partners';
+  static const partnersJoin = '/partners/join';
+  static const partnersSignIn = '/partners/sign-in';
+  static const application = '/partners/application';
 }
 
 final router = GoRouter(
@@ -86,6 +95,10 @@ final router = GoRouter(
     GoRoute(path: Routes.today, pageBuilder: todayPage),
     GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
     GoRoute(path: Routes.you, pageBuilder: youPage),
+    GoRoute(path: Routes.partners, pageBuilder: partnersPage),
+    GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
+    GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
+    GoRoute(path: Routes.application, pageBuilder: applicationPage),
   ],
 );
 
@@ -97,6 +110,7 @@ bool _restoreChecked = false;
 /// - signed in with About you saved and the data consent next: your rules (GI-05);
 /// - signed in, a teen waiting for a parent's yes: the request, where it stands (GI-05, GI-06, GI-07);
 /// - signed in with your space next: its welcome (GS6);
+/// - a partner's kind chosen on this phone: their application if signed in, else "join as a partner." (PR-02, PR-18);
 /// - signed in, with nothing known on this phone: Opening your account asks the account (GI-114, GI-115).
 /// An under-13 lock on this phone wins over both (GI-16): the launch gate shows See you at 13.
 String? restoreOnLaunch(BuildContext context, GoRouterState state) {
@@ -108,7 +122,9 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   final lock = store.under13Until;
   if (lock != null && lock.isAfter(clock.now())) return null;
   if (_pendingArrival(context) != null) return Routes.code;
-  if (!container.read(signedInProvider)) return null;
+  final partner = ProKind.from(store.proKind) != null;
+  if (!container.read(signedInProvider)) return partner ? Routes.partnersJoin : null;
+  if (partner) return Routes.application;
   if (store.basicsDraft != null) return Routes.aboutYou;
   if (store.onboardingStep == 'data_consent') return Routes.consent;
   if (store.onboardingStep == 'parent') return Routes.parent;
@@ -131,12 +147,7 @@ CodeArrival? _pendingArrival(BuildContext context) {
   if (pending == null || clock.now().difference(pending.sentAt) > CodeRules.pendingLife) return null;
   final phone = parseIndianPhone(pending.e164);
   if (phone is! PhoneOk) return null;
-  return CodeArrival(
-    phone: phone,
-    sentAt: pending.sentAt,
-    sends: pending.sends,
-    door: pending.signIn ? Door.signIn : Door.getStarted,
-  );
+  return CodeArrival(phone: phone, sentAt: pending.sentAt, sends: pending.sends, door: Door.fromWire(pending.door));
 }
 
 /// Get started, reached by walking through Welcome's doorway: Welcome grows its doorway past you (its secondary
@@ -145,6 +156,10 @@ Page<void> getStartedPage(BuildContext context, GoRouterState state) => _doorPag
 
 /// Sign in (SI1 · G6): the same walk through the doorway, its own words; never creates an account (GI-34).
 Page<void> signInPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.signIn);
+
+/// PR2: a partner's number, the same phone screen with its own words and no other door; after the code, the
+/// application (`landAfterSignIn`).
+Page<void> partnersSignInPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.partner);
 
 Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => CustomTransitionPage(
   key: state.pageKey,
@@ -157,8 +172,9 @@ Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => Cu
       initialPhone: state.extra is String ? state.extra! as String : null,
       openCode: (arrival) => context.push<String>(Routes.code, extra: arrival),
       // the other door, with the number typed so far (GI-117); it takes this one's place
-      onOtherDoor: (digits) =>
-          context.pushReplacement(door == Door.signIn ? Routes.getStarted : Routes.signIn, extra: digits),
+      onOtherDoor: door == Door.partner
+          ? null
+          : (digits) => context.pushReplacement(door == Door.signIn ? Routes.getStarted : Routes.signIn, extra: digits),
     ),
   ),
   transitionsBuilder: (context, animation, secondary, child) => child,
@@ -171,7 +187,11 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
   final arrival = extra is CodeArrival ? extra : _pendingArrival(context);
   if (arrival == null) return getStartedPage(context, state);
   final number = arrival.phone.national;
-  final doorRoute = arrival.door == Door.signIn ? Routes.signIn : Routes.getStarted;
+  final doorRoute = switch (arrival.door) {
+    Door.signIn => Routes.signIn,
+    Door.partner => Routes.partnersSignIn,
+    Door.getStarted => Routes.getStarted,
+  };
   return CustomTransitionPage(
     key: state.pageKey,
     transitionDuration: const Duration(milliseconds: 700),
@@ -572,5 +592,106 @@ Page<void> youPage(BuildContext context, GoRouterState state) {
         child: child,
       );
     },
+  );
+}
+
+/// PR0 · P1 Partner welcome, from Welcome's "For doctors": Welcome walks you through its doorway while the page
+/// settles into ink around the a with its stethoscope.
+Page<void> partnersPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 760),
+  reverseTransitionDuration: const Duration(milliseconds: 520),
+  child: Builder(
+    builder: (context) => PartnerWelcomeScreen(
+      onJoin: () => context.push(Routes.partnersJoin),
+      onBack: () => context.canPop() ? context.pop() : context.go('/', extra: const WelcomeArrival()),
+    ),
+  ),
+  transitionsBuilder: (context, animation, secondary, child) {
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(.25, .85, curve: Curves.easeOut),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
+    final grow = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: fade,
+      child: ScaleTransition(scale: Tween(begin: 1.04, end: 1.0).animate(grow), child: child),
+    );
+  },
+);
+
+/// A partner page that slides in from the right and back.
+Page<void> _sidePage(GoRouterState state, Widget child) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 420),
+  reverseTransitionDuration: const Duration(milliseconds: 340),
+  child: child,
+  transitionsBuilder: (context, animation, secondary, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
+    final e = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: e,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(.18, 0), end: Offset.zero).animate(e),
+        child: child,
+      ),
+    );
+  },
+);
+
+/// PR1 · P2 "join as a partner.": the choice is kept on this phone (PR-02); signed in, straight to the application;
+/// else their number (PR2).
+Page<void> partnersJoinPage(BuildContext context, GoRouterState state) {
+  final c = ProviderScope.containerOf(context, listen: false);
+  return _sidePage(
+    state,
+    Builder(
+      builder: (context) => PartnerJoinScreen(
+        initial: ProKind.from(c.read(launchStoreProvider).proKind),
+        onChosen: (kind) async {
+          await c.read(launchStoreProvider).setProKind(kind.server);
+          if (!context.mounted) return;
+          c.read(signedInProvider) ? context.go(Routes.application) : context.push(Routes.partnersSignIn);
+        },
+        onBack: () async {
+          if (context.canPop()) {
+            context.pop();
+            return;
+          }
+          // reopened here: back means the patient path after all
+          await c.read(launchStoreProvider).setProKind(null);
+          if (context.mounted) context.go(c.read(signedInProvider) ? Routes.opening : '/');
+        },
+      ),
+    ),
+  );
+}
+
+/// PR3–PR5: the application of the kind chosen on this phone, from the server.
+Page<void> applicationPage(BuildContext context, GoRouterState state) {
+  final c = ProviderScope.containerOf(context, listen: false);
+  final kind = ProKind.from(c.read(launchStoreProvider).proKind);
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => kind == null
+          ? PartnerJoinScreen(
+              onChosen: (k) async {
+                await c.read(launchStoreProvider).setProKind(k.server);
+                if (context.mounted) context.go(Routes.application);
+              },
+              onBack: () => context.go(Routes.opening),
+            )
+          : ApplicationScreen(
+              kind: kind,
+              onChangeKind: () => context.go(Routes.partnersJoin),
+              // PR-17: the patient path, where it stands (setup, or Today); the application stays on the server
+              onPatient: () async {
+                await c.read(launchStoreProvider).setProKind(null);
+                if (context.mounted) context.go(Routes.opening);
+              },
+            ),
+    ),
   );
 }

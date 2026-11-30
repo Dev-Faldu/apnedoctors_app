@@ -50,9 +50,27 @@ abstract final class GsCopy {
   static const newHere = 'New here? ';
   static const getStarted = 'Get started';
 
-  static String headlineFor(Door d) => d == Door.signIn ? signInHeadline : headline;
-  static String compactFor(Door d) => d == Door.signIn ? signInHeadlineCompact : headlineCompact;
-  static String ledeFor(Door d) => d == Door.signIn ? signInLede : lede;
+  // PR2 · For doctors: a partner's own number; one account, also for seeing doctors yourself
+  static const partnerHeadline = 'your\nnumber.';
+  static const partnerHeadlineCompact = 'your number.';
+  static const partnerLede =
+      'Partners sign in with their own number. It’s one account, also for seeing doctors yourself.';
+
+  static String headlineFor(Door d) => switch (d) {
+    Door.signIn => signInHeadline,
+    Door.partner => partnerHeadline,
+    Door.getStarted => headline,
+  };
+  static String compactFor(Door d) => switch (d) {
+    Door.signIn => signInHeadlineCompact,
+    Door.partner => partnerHeadlineCompact,
+    Door.getStarted => headlineCompact,
+  };
+  static String ledeFor(Door d) => switch (d) {
+    Door.signIn => signInLede,
+    Door.partner => partnerLede,
+    Door.getStarted => lede,
+  };
 }
 
 /// GS1 · G3 Sign up: "let's get you in."
@@ -247,9 +265,7 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
       }
     });
     if (result is CodeSent) {
-      ref
-          .read(launchStoreProvider)
-          .setPendingCode(PendingCode(e164: p.e164, sentAt: _sentAt!, signIn: widget.door == Door.signIn));
+      ref.read(launchStoreProvider).setPendingCode(PendingCode(e164: p.e164, sentAt: _sentAt!, door: widget.door.wire));
       widget.onCodeSent?.call(p);
       await _openCode(p);
     }
@@ -612,37 +628,39 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> with Single
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Semantics(
-            link: true,
-            label: widget.door == Door.signIn
-                ? '${GsCopy.newHere}${GsCopy.getStarted}'
-                : '${GsCopy.signInQuestion}${GsCopy.signIn}',
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onOtherDoor == null ? null : () => widget.onOtherDoor!(_digitsSoFar),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Center(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: widget.door == Door.signIn ? GsCopy.newHere : GsCopy.signInQuestion,
-                          style: KpType.signIn,
-                        ),
-                        TextSpan(
-                          text: widget.door == Door.signIn ? GsCopy.getStarted : GsCopy.signIn,
-                          style: KpType.signInStrong,
-                        ),
-                      ],
+          // a partner's path has no other door: they came for the application (PR2)
+          if (widget.door != Door.partner)
+            Semantics(
+              link: true,
+              label: widget.door == Door.signIn
+                  ? '${GsCopy.newHere}${GsCopy.getStarted}'
+                  : '${GsCopy.signInQuestion}${GsCopy.signIn}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onOtherDoor == null ? null : () => widget.onOtherDoor!(_digitsSoFar),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Center(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: widget.door == Door.signIn ? GsCopy.newHere : GsCopy.signInQuestion,
+                            style: KpType.signIn,
+                          ),
+                          TextSpan(
+                            text: widget.door == Door.signIn ? GsCopy.getStarted : GsCopy.signIn,
+                            style: KpType.signInStrong,
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

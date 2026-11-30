@@ -33,7 +33,7 @@ enum AMood {
 /// The living "a", drawn with CustomPainter. Decorative for screen readers unless [semanticLabel] is given (GI-61).
 /// With reduced motion each mood holds one still pose (GI-62).
 class LivingA extends StatefulWidget {
-  const LivingA({super.key, this.mood = AMood.breathing, this.size = 72, this.lookAt, this.semanticLabel});
+  const LivingA({super.key, this.mood = AMood.breathing, this.size = 72, this.lookAt, this.semanticLabel, this.wear});
 
   final AMood mood;
 
@@ -44,6 +44,10 @@ class LivingA extends StatefulWidget {
   final double? lookAt;
 
   final String? semanticLabel;
+
+  /// Something the a wears (a partner's stethoscope), painted over it in the a's own units (bowl centre at the
+  /// origin), so it moves with every hop and breath.
+  final void Function(Canvas canvas)? wear;
 
   @override
   State<LivingA> createState() => _LivingAState();
@@ -207,6 +211,7 @@ class _LivingAState extends State<LivingA> with SingleTickerProviderStateMixin {
         painter: _APainter(
           clock: _clock,
           scale: s,
+          wear: widget.wear,
           build: (t) {
             final local = t - _moodStart;
             var face = _face(widget.mood, local, reduced);
@@ -254,9 +259,10 @@ class _Pose {
 }
 
 class _APainter extends CustomPainter {
-  _APainter({required this.clock, required this.scale, required this.build}) : super(repaint: clock);
+  _APainter({required this.clock, required this.scale, required this.build, this.wear}) : super(repaint: clock);
   final ValueNotifier<double> clock;
   final double scale;
+  final void Function(Canvas canvas)? wear;
   final (AFace, _Pose) Function(double t) build;
 
   @override
@@ -271,6 +277,7 @@ class _APainter extends CustomPainter {
     canvas.scale(pose.sx, pose.sy);
     canvas.translate(0, -53);
     paintLivingA(canvas, face);
+    wear?.call(canvas);
   }
 
   @override

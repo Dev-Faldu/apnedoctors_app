@@ -5,19 +5,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// A code that was sent and not yet entered, kept so closing the app doesn't lose it (GI-29). Lives 10 minutes.
 class PendingCode {
-  const PendingCode({required this.e164, required this.sentAt, this.sends = 1, this.signIn = false});
+  const PendingCode({required this.e164, required this.sentAt, this.sends = 1, this.door = 'get_started'});
   final String e164;
   final DateTime sentAt;
   final int sends;
 
-  /// Asked for from Sign in: reopened, the code screen keeps Sign in's words and never creates an account.
-  final bool signIn;
+  /// Which door asked for it (`Door.wire`): reopened, the code screen keeps that door's words, and Sign in never
+  /// creates an account.
+  final String door;
+
+  bool get signIn => door == 'sign_in';
 
   Map<String, Object> toJson() => {
     'phone': e164,
     'sentAt': sentAt.millisecondsSinceEpoch,
     'sends': sends,
-    if (signIn) 'door': 'sign_in',
+    if (door != 'get_started') 'door': door,
   };
 
   static PendingCode? fromJson(String? raw) {
@@ -28,7 +31,7 @@ class PendingCode {
         e164: m['phone'] as String,
         sentAt: DateTime.fromMillisecondsSinceEpoch(m['sentAt'] as int),
         sends: (m['sends'] as int?) ?? 1,
-        signIn: m['door'] == 'sign_in',
+        door: m['door'] is String ? m['door'] as String : 'get_started',
       );
     } catch (_) {
       return null;
@@ -73,6 +76,11 @@ abstract class LaunchStore {
   bool get assistantOff;
   Future<void> setAssistantOff(bool off);
   Future<void> setEmergencyCard(String? json);
+
+  /// The kind of partner chosen on "join as a partner" ('doctor', 'pharmacy', 'lab', 'hospital'): the partner path
+  /// resumes there (PR-02, PR-18). Null: the patient path.
+  String? get proKind;
+  Future<void> setProKind(String? kind);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -151,6 +159,14 @@ class PrefsLaunchStore implements LaunchStore {
 
   @override
   Future<void> setAssistantOff(bool off) => off ? _prefs.setBool(assistantKey, true) : _prefs.remove(assistantKey);
+
+  static const proKey = 'apnedoctors.pro-kind';
+
+  @override
+  String? get proKind => _prefs.getString(proKey);
+
+  @override
+  Future<void> setProKind(String? kind) => kind == null ? _prefs.remove(proKey) : _prefs.setString(proKey, kind);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -203,6 +219,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setAssistantOff(bool off) async => assistantOff = off;
+
+  @override
+  String? proKind;
+
+  @override
+  Future<void> setProKind(String? kind) async => proKind = kind;
 }
 
 final launchStoreProvider = Provider<LaunchStore>((ref) => MemoryLaunchStore());

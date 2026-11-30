@@ -49,7 +49,7 @@ final Map<String, _Setup> _states = {
   'sign_in_code': (tester, size, scale, key) async {
     final store = MemoryLaunchStore()
       ..openedBefore = true
-      ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), signIn: true);
+      ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), door: 'sign_in');
     await pumpFlow(tester, initial: Routes.code, store: store, size: size, textScale: scale, key: key);
     await play(tester, 2);
   },

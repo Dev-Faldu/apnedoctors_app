@@ -127,7 +127,9 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> with Tick
     switch (result) {
       case CodeSent():
         final sentAt = clock.now();
-        await ref.read(launchStoreProvider).setPendingCode(PendingCode(e164: phone.e164, sentAt: sentAt, signIn: true));
+        await ref
+            .read(launchStoreProvider)
+            .setPendingCode(PendingCode(e164: phone.e164, sentAt: sentAt, door: 'sign_in'));
         final open = widget.openCode;
         if (open != null) {
           await open(

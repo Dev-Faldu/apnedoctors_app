@@ -3,9 +3,38 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-30 (deleting your account decided and built; You built).
+Last updated: 2026-11-30 (For doctors and partners built; partner documents erased with the account).
 
-## Deleting your account and taking back care: decided and built (founder left it to us, 2026-11-30, newest)
+## For doctors and partners (PR0–PR5) built (founder: "move to next screens", 2026-11-30, newest)
+- Phase 4, "doctors become real", starts here: doctors, pharmacies, labs and hospitals apply on the live server
+  (`20261124210100_pro_applications`, deployed 2026-11-28). Spec and cases: [`specs/pro.md`](specs/pro.md) (PR-01–PR-22).
+- **The look:** ink pages, the kind's colour glowing softly in a corner, the a on a paper sticker wearing a stethoscope
+  (`LivingA.wear`; on ink its own ink eyes need paper behind them). **Your practice card:** ink paper, grain, white dot
+  border, foil; what you type lands on it; each document lands as a stamp; sent, a "being checked" seal; approved, a
+  foil rosette, "VERIFIED PARTNER". It stays pinned at the top while you fill it in, shrinking on frosted ink glass.
+- **The path:** Welcome's For doctors → "care for patients, your way." → "join as a partner." (four tiles, the choice
+  kept on this phone: `LaunchStore.proKind`) → "your number." (the same phone and code screens, `Door.partner`: may make
+  an account, no other door) → the application, never the patient setup: details (one screen, every field checked as
+  typed with the server's own patterns, tested against the migration), three documents (file or photo; selfie with the
+  front camera; PDF/JPG/PNG up to 10 MB, refused on the phone first), Send for checking → where it stands (Sent →
+  Checking → Approved; Check again, and again whenever the app comes back), needs changes (only what was named opens; a
+  document asked for again needs a new one), not approved (the reason, the grievance blank), approved ("Your partner home
+  is being built next.", honest). Always: Use ApneDoctors as a patient. A new phone with an application and no patient
+  setup goes to the application; signing out forgets the choice.
+- **A gap closed:** a partner's uploaded documents now go with their account. Storage deletes files only through its
+  API (the live project refuses a direct delete, checked), so the daily erase is a new edge function, `erase-accounts`
+  (pg_cron + pg_net at 00:30 IST): removes each due person's `pro-docs/<id>/` folder, then erases the accounts. The SQL
+  job skips any account whose files are still there. Migration `20261130120000_erase_partner_files`.
+- Verified: 35 partner tests (983 app tests pass), 44 goldens, 120 database tests, 28 Deno tests. Live through the app's
+  own service with a test number: a draft saved and read back, the server refusing 1932 on the year, sending with no
+  documents refused naming the certificate. No file was uploaded live (only Storage could delete it, so it would be left
+  behind). Test account deleted (0 users, 0 applications, 0 files). Video shown.
+- **Waiting on the founder's yes, together:** deploy `20261130100000_account_deletion`, `20261130120000_erase_partner_files`
+  and the `erase-accounts` function (verify_jwt off). Until then deleting an account says it isn't switched on yet.
+- Not yet: an admin app to decide applications (today a decision is made on the server), push when it's decided, the
+  partner home, and the phone/code screens in ink for partners (they're the account's paper screens today).
+
+## Deleting your account and taking back care: decided and built (founder left it to us, 2026-11-30)
 - Founder: "think as per you like the best recommended you decided and move to next screens".
 - **Decided: 30 days, then erased.** Asking locks everything at once (every consent taken back, so every care function
   refuses), the account is set to be deleted 30 days on; signing in before then offers Keep my account (consents stay
@@ -22,7 +51,8 @@ Last updated: 2026-11-30 (deleting your account decided and built; You built).
   so nobody had to agree again. 904 app tests pass.
 - Still a gap, said honestly: the notice promises "you can delete all of [your space] any time"; deleting the account
   does that, but a separate "clear my space" belongs with her space's next screens.
-- Pro applicants' uploaded documents live in Storage and need their own erasing: built with the doctors' sign-up.
+- Pro applicants' uploaded documents live in Storage and need their own erasing: built with the doctors' sign-up (the
+  `erase-accounts` function, above).
 
 ## You built (founder: "now next screens", 2026-11-29)
 - Phase 2 of the build order is the assistant and automations. **Automations are not built yet, on purpose:** their
@@ -564,7 +594,8 @@ Last updated: 2026-11-30 (deleting your account decided and built; You built).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase
-  was decided: 30). Deploy `20261130100000_account_deletion`?
+  was decided: 30). Deploy `20261130100000_account_deletion` with `20261130120000_erase_partner_files` and the
+  `erase-accounts` function?
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.

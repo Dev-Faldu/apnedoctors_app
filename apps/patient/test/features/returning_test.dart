@@ -166,7 +166,7 @@ void main() {
     });
 
     test('GI-29 a code asked for by Sign in comes back with Sign in\'s door', () {
-      final p = PendingCode(e164: '+919876543210', sentAt: DateTime(2026), signIn: true);
+      final p = PendingCode(e164: '+919876543210', sentAt: DateTime(2026), door: 'sign_in');
       expect(PendingCode.fromJson(jsonEncode(p.toJson()))?.signIn, isTrue);
       expect(
         PendingCode.fromJson(jsonEncode(PendingCode(e164: '+919876543210', sentAt: DateTime(2026)).toJson()))?.signIn,
@@ -256,7 +256,7 @@ void main() {
     Future<AppFlow> signIn(WidgetTester tester, {required FakeAccountService account, Door door = Door.signIn}) async {
       final store = MemoryLaunchStore()
         ..openedBefore = true
-        ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), signIn: door == Door.signIn);
+        ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), door: door.wire);
       final f = await pumpFlow(tester, initial: Routes.code, store: store, account: account);
       await tester.pump(const Duration(milliseconds: 600));
       await tester.enterText(codeInput, '482913');
@@ -681,7 +681,7 @@ void main() {
   testWidgets('YOU-26 signing in after keeping the account: your rules again', (tester) async {
     final store = MemoryLaunchStore()
       ..openedBefore = true
-      ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), signIn: true);
+      ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), door: 'sign_in');
     final kept = AccountView(
       profile: const LaunchProfile(firstName: 'Priya', onboardingStep: OnboardingStep.done),
       careAgreed: false,

@@ -121,6 +121,11 @@ Future<void> landAfterSignIn(BuildContext context, {required Door door, double c
   }
   await takeAccount(c, load.view);
   if (!context.mounted) return;
+  final landing = landingFor(load.view.profile, door: door, now: clock.now(), careAgreed: load.view.careAgreed);
+  if (landing is LandTooYoung || landing is LandOnHold || landing is LandDeletion) {
+    await goLanding(context, landing, clockAt: clockAt);
+    return;
+  }
   if (asked != null && asked.isNotEmpty) {
     context.go(
       Routes.parentAnswer,
@@ -128,11 +133,19 @@ Future<void> landAfterSignIn(BuildContext context, {required Door door, double c
     );
     return;
   }
-  await goLanding(
-    context,
-    landingFor(load.view.profile, door: door, now: clock.now(), careAgreed: load.view.careAgreed),
-    clockAt: clockAt,
-  );
+  // a partner: came by For doctors, chose a kind on this phone, or (a new phone) has an application and no patient
+  // setup yet: the application, not the patient setup (PR-03, PR-18)
+  final store = c.read(launchStoreProvider);
+  final app = load.view.profile.proApplication;
+  if (door == Door.partner ||
+      store.proKind != null ||
+      (app != null && load.view.profile.onboardingStep == OnboardingStep.basics)) {
+    if (store.proKind == null && app != null) await store.setProKind(app.kind);
+    if (!context.mounted) return;
+    context.go(store.proKind == null ? Routes.partnersJoin : Routes.application);
+    return;
+  }
+  await goLanding(context, landing, clockAt: clockAt);
 }
 
 /// Signs out on this phone (GI-50, GI-51): the session goes first, then everything personal this phone kept (GI-116);
