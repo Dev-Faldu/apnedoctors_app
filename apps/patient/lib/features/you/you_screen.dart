@@ -39,6 +39,7 @@ class YouScreen extends ConsumerStatefulWidget {
     this.onOpenHer,
     this.onReadNotice,
     this.onSignOut,
+    this.onDeleted,
   });
 
   final SpaceKind kind;
@@ -52,6 +53,9 @@ class YouScreen extends ConsumerStatefulWidget {
   final Future<void> Function()? onOpenHer;
   final Future<void> Function()? onReadNotice;
   final ValueChanged<bool>? onSignOut;
+
+  /// After a deletion was asked and seen: sign out and forget this account on the phone.
+  final VoidCallback? onDeleted;
 
   @override
   ConsumerState<YouScreen> createState() => _YouScreenState();
@@ -68,6 +72,17 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
   String? _notifyNote;
   String? _dataNote;
   bool _exporting = false;
+
+  // deleting the account (YOU-23–YOU-27): which question is open, and how it went
+  late final _sheet = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    reverseDuration: const Duration(milliseconds: 280),
+  );
+  String? _confirm;
+  bool _deleting = false;
+  DateTime? _deletedOn;
+  String? _deleteNote;
 
   @override
   void initState() {
@@ -86,8 +101,48 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
   @override
   void dispose() {
     _ticker.dispose();
+    _sheet.dispose();
     _clock.dispose();
     super.dispose();
+  }
+
+  void _ask(String kind) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _confirm = kind;
+      _deleteNote = null;
+    });
+    MediaQuery.disableAnimationsOf(context) ? _sheet.value = 1 : _sheet.forward(from: 0);
+  }
+
+  Future<void> _closeSheet() async {
+    if (_deleting || _deletedOn != null) return; // a request in flight, or done: only Okay closes it
+    MediaQuery.disableAnimationsOf(context) ? _sheet.value = 0 : await _sheet.reverse();
+    if (mounted) setState(() => _confirm = null);
+  }
+
+  Future<void> _delete() async {
+    if (_deleting) return;
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _deleting = true;
+      _deleteNote = null;
+    });
+    final r = await ref.read(youServiceProvider).requestDeletion();
+    if (!mounted) return;
+    setState(() {
+      _deleting = false;
+      switch (r) {
+        case DeletionSet(:final on):
+          _deletedOn = on;
+        case DeletionRefused(:final word):
+          _deleteNote = switch (word) {
+            'not_ready' => YouCopy.deleteNotReady,
+            'on_hold' => YouCopy.deleteOnHold,
+            _ => YouCopy.notSaved,
+          };
+      }
+    });
   }
 
   Future<void> _load() async {
@@ -251,7 +306,7 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
     final d = _data;
     final notLoaded = !_loading && d == null;
 
-    return ColoredBox(
+    final page = ColoredBox(
       color: AdColors.paper,
       child: SingleChildScrollView(
         child: Column(
@@ -342,6 +397,7 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
                           onChanged: _saving.contains('research') ? null : (v) => _setUse('research', v),
                         ),
                         if (_rulesNote != null) _Note(_rulesNote!),
+                        TextLinkButton(label: YouCopy.takeBackCare, onTap: () => _ask('care')),
                       ],
                       TextLinkButton(label: YouCopy.readNotice, onTap: () => _after(widget.onReadNotice)),
                     ],
@@ -437,6 +493,7 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
                           },
                         ),
                         TextLinkButton(label: YouCopy.signOutForget, onTap: () => widget.onSignOut!(true)),
+                        TextLinkButton(label: YouCopy.deleteAccount, onTap: () => _ask('delete')),
                       ],
                     ),
                   const SizedBox(height: 8),
@@ -449,6 +506,44 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
           ],
         ),
       ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: page),
+        if (_confirm != null) ...[
+          Positioned.fill(
+            child: FadeTransition(
+              opacity: _sheet,
+              child: GestureDetector(
+                onTap: _closeSheet,
+                child: const ColoredBox(color: AdColors.scrim),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0, 1),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: _sheet, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+              child: _DeleteSheet(
+                care: _confirm == 'care',
+                deleting: _deleting,
+                deletedOn: _deletedOn,
+                note: _deleteNote,
+                bottomPad: math.max(20, mq.padding.bottom),
+                onConfirm: _delete,
+                onKeep: _closeSheet,
+                onDownload: _download,
+                onOkay: () => widget.onDeleted?.call(),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -739,4 +834,77 @@ class _Retry extends StatelessWidget {
       TextLinkButton(label: YouCopy.tryAgain, onTap: onTap),
     ],
   );
+}
+
+/// Delete my account / Take back your yes to care: what happens, in plain words, before anything happens (YOU-23,
+/// YOU-25). Once asked: the date, and Okay (YOU-24).
+class _DeleteSheet extends StatelessWidget {
+  const _DeleteSheet({
+    required this.care,
+    required this.deleting,
+    required this.deletedOn,
+    required this.note,
+    required this.bottomPad,
+    required this.onConfirm,
+    required this.onKeep,
+    required this.onDownload,
+    required this.onOkay,
+  });
+  final bool care;
+  final bool deleting;
+  final DateTime? deletedOn;
+  final String? note;
+  final double bottomPad;
+  final VoidCallback onConfirm;
+  final VoidCallback onKeep;
+  final VoidCallback onDownload;
+  final VoidCallback onOkay;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = deletedOn;
+    return Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
+      decoration: const BoxDecoration(
+        color: AdColors.paper,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: done != null
+              ? [
+                  Semantics(header: true, child: Text(YouCopy.deletedTitle, style: KpType.sheetTitle)),
+                  const SizedBox(height: 10),
+                  Semantics(liveRegion: true, child: Text(YouCopy.deletedOn(done), style: KpType.why)),
+                  const SizedBox(height: 8),
+                  Text(YouCopy.changeMind, style: KpType.help),
+                  const SizedBox(height: 18),
+                  PrimaryButton(label: YouCopy.okay, tone: ButtonTone.ink, onPressed: onOkay),
+                ]
+              : [
+                  Semantics(
+                    header: true,
+                    child: Text(care ? YouCopy.careTitle : YouCopy.deleteTitle, style: KpType.sheetTitle),
+                  ),
+                  const SizedBox(height: 10),
+                  if (care) ...[Text(YouCopy.careWhy, style: KpType.why), const SizedBox(height: 8)],
+                  for (final line in const [YouCopy.lockedNow, YouCopy.erasedIn30, YouCopy.changeMind]) _Fact(line),
+                  const SizedBox(height: 6),
+                  TextLinkButton(label: YouCopy.copyFirst, onTap: onDownload),
+                  if (note != null) _Note(note!),
+                  const SizedBox(height: 12),
+                  PrimaryButton(
+                    label: care ? YouCopy.confirmCare : YouCopy.confirmDelete,
+                    busyLabel: YouCopy.deleting,
+                    loading: deleting,
+                    onPressed: onConfirm,
+                  ),
+                  TextLinkButton(label: YouCopy.keepIt, onTap: onKeep),
+                ],
+        ),
+      ),
+    );
+  }
 }

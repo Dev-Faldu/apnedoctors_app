@@ -652,4 +652,52 @@ void main() {
     expect(code, isNot(contains('SignOutScope.others')));
     expect(code, contains('SignOutScope.local'));
   });
+
+  test('YOU-26 the care consent taken back and the account kept: rules first, then where setup stands', () {
+    final now = DateTime.utc(2026, 12, 1);
+    const done = LaunchProfile(onboardingStep: OnboardingStep.done);
+    expect(
+      (landingFor(done, door: Door.signIn, now: now, careAgreed: false) as LandStep).step,
+      OnboardingStep.dataConsent,
+    );
+    // before your rules in setup, nothing changes
+    expect(
+      (landingFor(const LaunchProfile(), door: Door.signIn, now: now, careAgreed: false) as LandStep).step,
+      OnboardingStep.basics,
+    );
+    expect(stepFrom('done'), OnboardingStep.done);
+    expect(stepFrom('space'), OnboardingStep.space);
+    expect(accountViewFrom(careConsent: const []).careAgreed, isFalse);
+    expect(
+      accountViewFrom(
+        careConsent: [
+          {'purpose': 'care'},
+        ],
+      ).careAgreed,
+      isTrue,
+    );
+  });
+
+  testWidgets('YOU-26 signing in after keeping the account: your rules again', (tester) async {
+    final store = MemoryLaunchStore()
+      ..openedBefore = true
+      ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), signIn: true);
+    final kept = AccountView(
+      profile: const LaunchProfile(firstName: 'Priya', onboardingStep: OnboardingStep.done),
+      careAgreed: false,
+      national: '9876543210',
+    );
+    final f = await pumpFlow(
+      tester,
+      initial: Routes.code,
+      store: store,
+      account: FakeAccountService(answer: AccountLoaded(kept)),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.enterText(codeInput, '482913');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1700));
+    await play(tester, 5);
+    expect(where(f), Routes.consent);
+  });
 }

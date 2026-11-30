@@ -19,7 +19,10 @@ import '../space/space.dart';
 /// `my_launch_state()`, the person's own row of `profiles` (gender), `my_space()` and `my_emergency_card()`.
 @immutable
 class AccountView {
-  const AccountView({required this.profile, this.gender, this.space, this.card, this.national});
+  const AccountView({required this.profile, this.gender, this.space, this.card, this.national, this.careAgreed = true});
+
+  /// Their yes to care stands (taken back with a deletion request, kept or not: they agree again first, YOU-26).
+  final bool careAgreed;
 
   final LaunchProfile profile;
 
@@ -36,7 +39,14 @@ class AccountView {
 
 /// Builds the view from the four answers. Pure, so every shape is tested. A missing profile row (an account made a
 /// moment ago, before its row existed) reads as a fresh account at About you.
-AccountView accountViewFrom({Object? launch, Object? profileRow, Object? space, Object? card, String? phone}) {
+AccountView accountViewFrom({
+  Object? launch,
+  Object? profileRow,
+  Object? space,
+  Object? card,
+  String? phone,
+  Object? careConsent,
+}) {
   final profile = launch is Map ? LaunchProfile.fromJson(launch.cast<String, Object?>()) : const LaunchProfile();
   final gender = profileRow is Map && profileRow['gender'] is String ? profileRow['gender'] as String : null;
   SpaceKind? kind;
@@ -52,6 +62,8 @@ AccountView accountViewFrom({Object? launch, Object? profileRow, Object? space, 
     space: kind,
     card: EmergencyCard.fromJson(card),
     national: parsed is PhoneOk ? parsed.national : null,
+    // unknown (not asked) counts as agreed; asked and empty means taken back
+    careAgreed: careConsent is! List || careConsent.isNotEmpty,
   );
 }
 
@@ -103,6 +115,7 @@ class SupabaseAccountService implements AccountService {
         client.from('profiles').select('gender').eq('id', user.id).maybeSingle(),
         client.rpc<dynamic>('my_space'),
         client.rpc<dynamic>('my_emergency_card'),
+        client.from('consents').select('purpose').eq('purpose', 'care').isFilter('withdrawn_at', null),
       ]).timeout(timeout);
       return AccountLoaded(
         accountViewFrom(
@@ -111,6 +124,7 @@ class SupabaseAccountService implements AccountService {
           space: answers[2],
           card: answers[3],
           phone: user.phone,
+          careConsent: answers[4],
         ),
       );
     } on PostgrestException catch (e) {
@@ -212,12 +226,15 @@ class LandToday extends Landing {
 
 /// Where the account says to go. Pure, so every row is tested. The order matches the launch router's: the block,
 /// the account's status, then setup.
-Landing landingFor(LaunchProfile p, {required Door door, required DateTime now}) {
+Landing landingFor(LaunchProfile p, {required Door door, required DateTime now, bool careAgreed = true}) {
   final blocked = p.blockedUntil;
   if (blocked != null && blocked.isAfter(now)) return LandTooYoung(blocked);
   if (p.accountStatus == AccountStatus.suspended) return LandOnHold(p.suspendedReason);
   final on = p.deletionScheduledFor;
   if (p.accountStatus == AccountStatus.deletionScheduled && on != null && on.isAfter(now)) return LandDeletion(on);
+  // their yes to care was taken back (and the account kept): they agree again before anything is used (YOU-26)
+  const afterRules = {OnboardingStep.space, OnboardingStep.health, OnboardingStep.notifications, OnboardingStep.done};
+  if (!careAgreed && afterRules.contains(p.onboardingStep)) return const LandStep(OnboardingStep.dataConsent);
   if (p.onboardingStep != OnboardingStep.done) return LandStep(p.onboardingStep);
   return LandToday(alreadyHad: door == Door.getStarted);
 }

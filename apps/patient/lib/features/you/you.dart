@@ -75,6 +75,28 @@ abstract final class YouCopy {
   static const signOutForget = 'Sign out and forget me';
   static const signOutWhy = 'Your card, your space and your answers stay safe in your account.';
 
+  // deleting your account (decided: locked now, erased after 30 days; YOU-16–YOU-27)
+  static const deleteAccount = 'Delete my account';
+  static const takeBackCare = 'Take back your yes to care';
+  static const deleteTitle = 'delete your\naccount?';
+  static const careTitle = 'take back your\nyes to care?';
+  static const careWhy =
+      'Looking after your health is what ApneDoctors is for, so taking back this yes works like deleting your account.';
+  static const lockedNow = 'From now, nothing about you is used or kept: your card, your space, your answers.';
+  static const erasedIn30 = 'In 30 days, all of it is erased for good.';
+  static const changeMind = 'Changed your mind? Sign in before then and choose Keep my account.';
+  static const copyFirst = 'Want a copy? Download it all first.';
+  static const confirmDelete = 'Delete my account';
+  static const confirmCare = 'Take it back';
+  static const deleting = 'Deleting';
+  static const keepIt = 'Keep it';
+  static const deletedTitle = 'set to be\ndeleted.';
+  static String deletedOn(DateTime t) =>
+      'Your account will be erased on ${_date(t)}. You’re signed out on this phone now.';
+  static const okay = 'Okay';
+  static const deleteNotReady = 'Deleting accounts isn’t switched on yet. It will be soon.';
+  static const deleteOnHold = 'Your account is on hold. To ask for it to be deleted, write to our grievance officer.';
+
   // footer
   static const help =
       'Questions or a complaint? Write to our grievance officer, ${Legal.grievanceOfficer}, at ${Legal.grievanceEmail}.';
@@ -186,6 +208,23 @@ YouData youDataFrom({Object? profile, Object? consents, Object? notify}) {
 /// What saving a choice came to.
 enum YouSave { saved, failed, parentFirst }
 
+/// What asking to delete the account came to.
+sealed class YouDeletion {
+  const YouDeletion();
+}
+
+/// Set: locked now, erased on [on].
+class DeletionSet extends YouDeletion {
+  const DeletionSet(this.on);
+  final DateTime on;
+}
+
+/// It couldn't be asked: [word] is 'not_ready' (the server doesn't have it yet), 'on_hold' or 'failed'.
+class DeletionRefused extends YouDeletion {
+  const DeletionRefused(this.word);
+  final String word;
+}
+
 /// Talks to the account for You. Tests swap in their own.
 abstract class YouService {
   /// Null: it couldn't be reached (YOU-07).
@@ -198,6 +237,9 @@ abstract class YouService {
 
   /// Everything this app can read about the person, as one JSON document. Null: it couldn't be made.
   Future<Map<String, Object?>?> export();
+
+  /// `request_account_deletion()`: every consent taken back now, erased after 30 days.
+  Future<YouDeletion> requestDeletion();
 }
 
 class SupabaseYouService implements YouService {
@@ -256,6 +298,18 @@ class SupabaseYouService implements YouService {
   }
 
   @override
+  Future<YouDeletion> requestDeletion() async {
+    try {
+      final r = await client.rpc<dynamic>('request_account_deletion').timeout(timeout);
+      return deletionFrom(r);
+    } on PostgrestException catch (e) {
+      return deletionRefusalFor(e);
+    } catch (_) {
+      return const DeletionRefused('failed');
+    }
+  }
+
+  @override
   Future<Map<String, Object?>?> export() async {
     final me = _me;
     if (me == null) return null;
@@ -295,6 +349,21 @@ class SupabaseYouService implements YouService {
     }
   }
 }
+
+/// The server's answer to a deletion request. Pure.
+YouDeletion deletionFrom(Object? r) {
+  final on = r is Map && r['deletion_scheduled_for'] is String
+      ? DateTime.tryParse(r['deletion_scheduled_for'] as String)
+      : null;
+  return on == null ? const DeletionRefused('failed') : DeletionSet(on);
+}
+
+/// A refusal, in the screen's words: not on the server yet (PGRST202), on hold, or simply failed. Pure.
+YouDeletion deletionRefusalFor(PostgrestException e) => switch (e.code) {
+  'PGRST202' => const DeletionRefused('not_ready'),
+  _ when e.message == 'account_on_hold' => const DeletionRefused('on_hold'),
+  _ => const DeletionRefused('failed'),
+};
 
 /// The downloaded document: everything readable, labelled in plain words, and what isn't in it (YOU-11). Pure.
 Map<String, Object?> exportDocument({

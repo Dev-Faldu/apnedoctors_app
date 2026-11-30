@@ -11,7 +11,10 @@ class FakeYouService implements YouService {
     this.save = YouSave.saved,
     this.doc = const {'about': 'test'},
     this.holdSave = false,
-  });
+    YouDeletion? deletion,
+  }) : deletion = deletion ?? DeletionSet(DateTime.utc(2026, 12, 29, 18));
+  YouDeletion deletion;
+  int deletions = 0;
   YouData? data;
   YouSave save;
   Map<String, Object?>? doc;
@@ -39,6 +42,12 @@ class FakeYouService implements YouService {
   Future<YouSave> saveNotify(NotifyChoices c, {required bool osAllowed}) async {
     notifies.add((c, osAllowed));
     return save;
+  }
+
+  @override
+  Future<YouDeletion> requestDeletion() async {
+    deletions++;
+    return deletion;
   }
 
   @override

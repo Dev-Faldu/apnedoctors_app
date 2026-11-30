@@ -72,9 +72,9 @@ class NoticeSection {
 
 /// The privacy notice this consent is given against. A new wording is a new [version]: people agree again.
 abstract final class Notice {
-  static const version = 'privacy-v2-2026-11-29';
+  static const version = 'privacy-v3-2026-11-30';
   static const title = 'privacy notice.';
-  static const meta = 'Version 2 · 29 November 2026';
+  static const meta = 'Version 3 · 30 November 2026';
 
   static const sections = [
     NoticeSection(
@@ -110,8 +110,9 @@ abstract final class Notice {
     NoticeSection(
       'How long we keep it',
       text:
-          'While your account is open. When you delete it, we erase your data within [DAYS] days, except records a '
-          'hospital must keep by law.',
+          'While your account is open. When you ask us to delete it, nothing about you is used from that moment, and '
+          'everything is erased 30 days later (sign in before then to keep it), except records a hospital must keep '
+          'by law.',
     ),
     NoticeSection(
       'Your rights',

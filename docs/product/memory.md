@@ -3,9 +3,28 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-29 (You built; the assistant switched on, English only).
+Last updated: 2026-11-30 (deleting your account decided and built; You built).
 
-## You built (founder: "now next screens", 2026-11-29, newest)
+## Deleting your account and taking back care: decided and built (founder left it to us, 2026-11-30, newest)
+- Founder: "think as per you like the best recommended you decided and move to next screens".
+- **Decided: 30 days, then erased.** Asking locks everything at once (every consent taken back, so every care function
+  refuses), the account is set to be deleted 30 days on; signing in before then offers Keep my account (consents stay
+  taken back: they agree to their rules again first). A daily job at 00:30 IST erases accounts whose day has come,
+  everything theirs cascading with them. **Taking back the yes to care = the same request** (care is what the account
+  is for; DPDP: stop and erase on withdrawal unless a law needs it kept; none does yet). A lawyer should confirm before
+  launch. Spec: [`specs/you.md`](specs/you.md) (YOU-16–YOU-27).
+- Migration `20261130100000_account_deletion` (`request_account_deletion`, `private.erase_due_accounts`, the cron
+  job): 117 database tests pass. **Not deployed: waits for the founder's yes** (until then the app says "Deleting
+  accounts isn't switched on yet").
+- App: Delete my account (You → Account) and Take back your yes to care (You → Your rules), one honest sheet; asked:
+  the day, signed out, forgotten on this phone. Landing sends anyone whose care consent is gone to Your rules first.
+  The privacy notice is now version 3 (`privacy-v3-2026-11-30`) with "erased 30 days later"; no live consents existed,
+  so nobody had to agree again. 904 app tests pass.
+- Still a gap, said honestly: the notice promises "you can delete all of [your space] any time"; deleting the account
+  does that, but a separate "clear my space" belongs with her space's next screens.
+- Pro applicants' uploaded documents live in Storage and need their own erasing: built with the doctors' sign-up.
+
+## You built (founder: "now next screens", 2026-11-29)
 - Phase 2 of the build order is the assistant and automations. **Automations are not built yet, on purpose:** their
   triggers (medicines, reports, visits, claims) and push delivery don't exist, so they would be fake. What could be
   real now is You (your photo on Today), which holds phase 2's AI controls.
@@ -544,8 +563,8 @@ Last updated: 2026-11-29 (You built; the assistant switched on, English only).
 - A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
-- The notice's legal blanks: legal entity name, city/state, grievance officer name and email, days to erase. "Days to
-  erase" also unblocks Delete my account in You; and decide what taking back the care consent does to someone's data.
+- The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase
+  was decided: 30). Deploy `20261130100000_account_deletion`?
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.

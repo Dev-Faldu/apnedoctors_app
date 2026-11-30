@@ -65,9 +65,9 @@ void main() {
       expect(find.byType(MoharSeal), findsOneWidget);
       expect(find.bySemanticsLabel('Sealed: your health, your rules'), findsOneWidget);
       expect(find.textContaining(ConsentCopy.saved), findsOneWidget);
-      expect(r.store.onboardingStep, 'health'); // closing the app now doesn't ask again
+      expect(r.store.onboardingStep, 'space'); // closing the app now doesn't ask again
       await tester.tap(find.text(ConsentCopy.next));
-      expect(r.done, ['health']);
+      expect(r.done, ['space']);
     });
 
     testWidgets('the seal lands with the a: it flies down, becomes the seal, and pops back happy', (tester) async {
@@ -179,8 +179,9 @@ void main() {
           .expand((s) => [s.text, ...s.points])
           .expand((t) => RegExp(r'\[([^\]]+)\]').allMatches(t).map((m) => m.group(1)))
           .toSet();
-      expect(blanks, {'LEGAL ENTITY NAME', 'CITY, STATE', 'DAYS', 'NAME', 'EMAIL'});
-      expect(Notice.version, startsWith('privacy-v2'));
+      // days to erase was decided (30, 2026-11-29): version 3; the rest wait on the founder
+      expect(blanks, {'LEGAL ENTITY NAME', 'CITY, STATE', 'NAME', 'EMAIL'});
+      expect(Notice.version, startsWith('privacy-v3'));
     });
   });
 

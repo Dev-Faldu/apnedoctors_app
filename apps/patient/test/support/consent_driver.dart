@@ -25,7 +25,8 @@ class FakeConsentSaver implements ConsentSaver {
       pending = Completer<ConsentResult>();
       return pending!.future;
     }
-    return Future.value(next ?? const Agreed('health'));
+    // what the live server answers after your rules since the setup order changed (2026-11-29): your space
+    return Future.value(next ?? const Agreed('space'));
   }
 }
 

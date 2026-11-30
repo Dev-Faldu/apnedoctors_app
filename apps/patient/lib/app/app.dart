@@ -36,7 +36,7 @@ import '../features/welcome/doorway_hand_off.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart';
 
-export 'account_flow.dart' show OnHoldArrival, WelcomeArrival, authExpiredProvider;
+export 'account_flow.dart' show OnHoldArrival, WelcomeArrival, authExpiredProvider, stepFrom;
 
 /// Routes. Welcome lives under the launch gate; each door opens its own path.
 abstract final class Routes {
@@ -266,8 +266,8 @@ Page<void> consentPage(BuildContext context, GoRouterState state) => CustomTrans
   child: Builder(
     builder: (context) => ConsentScreen(
       arrival: state.extra is ConsentArrival ? state.extra! as ConsentArrival : const ConsentArrival(),
-      // your space comes next (the whole app, decided)
-      onDone: (_) => context.go(Routes.space),
+      // your space comes next in setup (the whole app, decided); agreeing again later goes on where setup stands
+      onDone: (next) => context.go(stepLocation(stepFrom(next))),
       onReadNotice: () => context.push(Routes.notice),
       onNeedsParent: () => context.go(Routes.parent, extra: const ParentArrival(resume: true)),
     ),
@@ -501,7 +501,10 @@ Page<void> openingPage(BuildContext context, GoRouterState state) => _fadePage(
       onLoaded: (view) async {
         await takeAccount(ProviderScope.containerOf(context, listen: false), view);
         if (!context.mounted) return;
-        await goLanding(context, landingFor(view.profile, door: Door.signIn, now: clock.now()));
+        await goLanding(
+          context,
+          landingFor(view.profile, door: Door.signIn, now: clock.now(), careAgreed: view.careAgreed),
+        );
       },
       onSignOut: () => signOutHere(context),
     ),
@@ -530,7 +533,10 @@ Page<void> deletionPage(BuildContext context, GoRouterState state) => _fadePage(
             onContinue: () => signOutHere(context),
           )
         : OpeningAccountScreen(
-            onLoaded: (view) => goLanding(context, landingFor(view.profile, door: Door.signIn, now: clock.now())),
+            onLoaded: (view) => goLanding(
+              context,
+              landingFor(view.profile, door: Door.signIn, now: clock.now(), careAgreed: view.careAgreed),
+            ),
             onSignOut: () => signOutHere(context),
           ),
   ),
@@ -554,6 +560,8 @@ Page<void> youPage(BuildContext context, GoRouterState state) {
         onOpenHer: () => context.push(Routes.her),
         onReadNotice: () => context.push(Routes.notice),
         onSignOut: (forget) => signOutHere(context, forget: forget),
+        // asked to be deleted: signed out, and this phone forgets the account (YOU-24)
+        onDeleted: () => signOutHere(context, forget: true),
       ),
     ),
     transitionsBuilder: (context, animation, secondary, child) {

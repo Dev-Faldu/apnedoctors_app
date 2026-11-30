@@ -16,6 +16,8 @@ import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
 import 'package:apnedoctors/features/you/you.dart';
 import 'package:apnedoctors/features/you/you_screen.dart';
+import 'package:apnedoctors/features/welcome/welcome_host.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../support/card_driver.dart' show fullCard, pumpCard, FakeCardReader, FakeCardService;
 import '../support/fonts.dart';
@@ -333,5 +335,87 @@ void main() {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
     }
     expect(find.byType(TodayScreen), findsNothing);
+  });
+
+  group('deleting your account', () {
+    test('YOU-24 YOU-27 the server\'s answers read carefully', () {
+      expect(
+        (deletionFrom({'deletion_scheduled_for': '2026-12-29T18:00:00Z'}) as DeletionSet).on,
+        DateTime.utc(2026, 12, 29, 18),
+      );
+      expect((deletionFrom('nope') as DeletionRefused).word, 'failed');
+      expect(
+        (deletionRefusalFor(const PostgrestException(message: 'not found', code: 'PGRST202')) as DeletionRefused).word,
+        'not_ready',
+      );
+      expect(
+        (deletionRefusalFor(
+          const PostgrestException(message: 'account_on_hold', code: '42501'),
+        ) as DeletionRefused).word,
+        'on_hold',
+      );
+      expect(
+        (deletionRefusalFor(const PostgrestException(message: 'boom', code: 'XX000')) as DeletionRefused).word,
+        'failed',
+      );
+    });
+
+    testWidgets('YOU-23 Delete my account says what happens first; Keep it asks nothing', (tester) async {
+      final you = FakeYouService(data: loaded);
+      await openYou(tester, you: you);
+      await tapYou(tester, find.bySemanticsLabel(YouCopy.deleteAccount));
+      expect(find.text(YouCopy.deleteTitle), findsOneWidget);
+      expect(find.text(YouCopy.lockedNow), findsOneWidget);
+      expect(find.text(YouCopy.erasedIn30), findsOneWidget);
+      await tapYou(tester, find.bySemanticsLabel(YouCopy.keepIt));
+      expect(find.text(YouCopy.deleteTitle), findsNothing);
+      expect(you.deletions, 0);
+    });
+
+    testWidgets('YOU-24 asked: the day it will be erased, then signed out and forgotten on this phone', (tester) async {
+      final you = FakeYouService(data: loaded);
+      final f = await openYou(tester, you: you);
+      await tapYou(tester, find.bySemanticsLabel(YouCopy.deleteAccount));
+      await tapYou(tester, find.text(YouCopy.confirmDelete).last);
+      expect(you.deletions, 1);
+      expect(find.text(YouCopy.deletedOn(DateTime.utc(2026, 12, 29, 18))), findsOneWidget);
+      // India's date: 18:00 UTC is 23:30 in India, still the 29th; 19:00 UTC is already the 30th
+      expect(YouCopy.deletedOn(DateTime.utc(2026, 12, 29, 18)), contains('29 December 2026'));
+      expect(YouCopy.deletedOn(DateTime.utc(2026, 12, 29, 19)), contains('30 December 2026'));
+      await tapYou(tester, find.text(YouCopy.okay));
+      await play(tester, 2);
+      expect(f.account.signedOut, 1);
+      expect(f.memory.value, isNull);
+      expect(f.store.onboardingStep, isNull);
+      expect(find.byType(WelcomeHost), findsOneWidget);
+    });
+
+    testWidgets('YOU-25 taking back the yes to care: the same, said as what it is', (tester) async {
+      final you = FakeYouService(data: loaded);
+      await openYou(tester, you: you);
+      await tapYou(tester, find.bySemanticsLabel(YouCopy.takeBackCare));
+      expect(find.text(YouCopy.careTitle), findsOneWidget);
+      expect(find.text(YouCopy.careWhy), findsOneWidget);
+      await tapYou(tester, find.text(YouCopy.confirmCare));
+      expect(you.deletions, 1);
+      expect(find.text(YouCopy.deletedTitle), findsOneWidget);
+    });
+
+    for (final (word, line) in [
+      ('not_ready', YouCopy.deleteNotReady),
+      ('on_hold', YouCopy.deleteOnHold),
+      ('failed', YouCopy.notSaved),
+    ]) {
+      testWidgets('YOU-27 when it can\'t be asked ($word): said plainly, nothing changes', (tester) async {
+        final f = await openYou(
+          tester,
+          you: FakeYouService(data: loaded, deletion: DeletionRefused(word)),
+        );
+        await tapYou(tester, find.bySemanticsLabel(YouCopy.deleteAccount));
+        await tapYou(tester, find.text(YouCopy.confirmDelete).last);
+        expect(find.text(line), findsOneWidget);
+        expect(f.account.signedOut, 0);
+      });
+    }
   });
 }

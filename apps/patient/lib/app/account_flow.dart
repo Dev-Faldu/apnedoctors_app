@@ -33,6 +33,17 @@ String stepLocation(OnboardingStep s) => switch (s) {
   OnboardingStep.done => Routes.today,
 };
 
+/// The server's name for a step, read back ('data_consent' → dataConsent); unknown reads as your space, setup's next.
+OnboardingStep stepFrom(String wire) => switch (wire) {
+  'basics' => OnboardingStep.basics,
+  'parent' => OnboardingStep.parent,
+  'data_consent' => OnboardingStep.dataConsent,
+  'health' => OnboardingStep.health,
+  'notifications' => OnboardingStep.notifications,
+  'done' => OnboardingStep.done,
+  _ => OnboardingStep.space,
+};
+
 /// The places someone is still setting up in; the launch check moves them on if the account says setup moved on.
 const setupLocations = {
   Routes.aboutYou,
@@ -119,7 +130,7 @@ Future<void> landAfterSignIn(BuildContext context, {required Door door, double c
   }
   await goLanding(
     context,
-    landingFor(load.view.profile, door: door, now: clock.now()),
+    landingFor(load.view.profile, door: door, now: clock.now(), careAgreed: load.view.careAgreed),
     clockAt: clockAt,
   );
 }
@@ -208,7 +219,7 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
         await takeAccount(ProviderScope.containerOf(context, listen: false), view);
         if (!mounted) return;
         final here = _location;
-        final landing = landingFor(view.profile, door: Door.signIn, now: clock.now());
+        final landing = landingFor(view.profile, door: Door.signIn, now: clock.now(), careAgreed: view.careAgreed);
         switch (landing) {
           case LandTooYoung() || LandOnHold() || LandDeletion():
             final ctx = router.routerDelegate.navigatorKey.currentContext;

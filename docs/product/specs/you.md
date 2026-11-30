@@ -5,9 +5,7 @@ rules, your notifications, what the assistant may do, your data and your account
 "AI controls" here; automations come once their triggers (medicines, reports, visits) and push exist, never as a
 pretend feature.
 
-Every sentence on this screen must be true of the app as it is. Where something isn't built (deleting the account,
-taking back the care consent) it isn't shown as if it were; those wait on the founder's decisions (days to erase, what
-happens to data).
+Every sentence on this screen must be true of the app as it is.
 
 ## The screen
 - From your photo on Today, it slides up; Back or a swipe down returns (YOU-01). **"you."**
@@ -33,7 +31,27 @@ happens to data).
 - **Your data:** "Who looked: only you. No doctor or family member can see your health details yet." **Download it
   all**: a file with everything this app can read about you (profile, rules, space, card, notifications, her space
   logs if any), through the phone's own share sheet; it goes nowhere else (YOU-10, YOU-11).
-- **Account:** Sign out, Sign out and forget me (GI-50, GI-52).
+- **Account:** Sign out, Sign out and forget me (GI-50, GI-52), **Delete my account**.
+
+## Deleting your account (decided 2026-11-29)
+The founder asked for the recommendation and left it to us: **30 days, then erased.** Asking locks everything at once
+(every consent is taken back, so no care function reads or keeps anything: each checks the care consent), and the
+account is set to be deleted 30 days on. Signing in before then shows the date with Keep my account; their consents stay
+taken back, so they agree to their rules again before anything is used. A daily job (00:30 IST) erases every account
+whose day has come; everything theirs goes with it (every table references the profile `on delete cascade`).
+**Taking back the yes to care is the same request:** caring for your health is what the account is for, and the DPDP
+Act asks that data stop being used and be erased once consent is withdrawn, unless a law needs it kept (none does yet).
+A lawyer should confirm before launch. An account on hold can't schedule its own deletion (it writes to the grievance
+officer). Migration `20261130100000_account_deletion` (`request_account_deletion`, `private.erase_due_accounts`).
+Pro applicants' uploaded documents (Storage) aren't rows and need their own erasing, built with the doctors' sign-up.
+
+- In You: **Delete my account** (Account) and **Take back your yes to care** (Your rules) open the same sheet: "delete
+  your account?" / "take back your yes to care?", then plain lines: nothing about you is used from now; in 30 days all
+  of it is erased for good; changed your mind, sign in before then and choose Keep my account; "Want a copy? Download
+  it all first." **Delete my account** / **Take it back**, or **Keep it**. Asked: "set to be deleted.", the day (India's
+  date), Okay: signed out, and this phone forgets the account.
+- The privacy notice now says it (version 3, `privacy-v3-2026-11-30`): "When you ask us to delete it, nothing about you
+  is used from that moment, and everything is erased 30 days later (sign in before then to keep it)…".
 - Footer: "Questions or a complaint? Write to our grievance officer, [NAME], at [EMAIL]." (the notice's marked legal
   blank) and "In an emergency, call 112."
 
@@ -55,3 +73,15 @@ happens to data).
 | YOU-13 | 360×640 and 390×844, text 100% and 200% | nothing overflows |
 | YOU-14 | Reduced motion | still, nothing ticking |
 | YOU-15 | Screen reader | every switch and button labelled with what it does |
+| YOU-16 | Asking to delete | the day is set 30 days on; every consent is taken back |
+| YOU-17 | Locked at once | care functions refuse straight away (the care consent is gone) |
+| YOU-18 | Asking twice | the first day stays |
+| YOU-19 | Keep my account within the 30 days | active again; consents stay taken back until they agree again |
+| YOU-20 | The daily job | erases only accounts whose day has come, and everything theirs with them |
+| YOU-21 | An account on hold | can't schedule its own deletion; writes to the grievance officer |
+| YOU-22 | Who can erase | only the server; nobody can ask for someone else |
+| YOU-23 | Delete my account tapped | says what happens first; Keep it asks nothing |
+| YOU-24 | Asked | the day it will be erased (India's date); Okay signs out and forgets this account on the phone |
+| YOU-25 | Take back your yes to care | the same sheet, said as what it is |
+| YOU-26 | Signing in after keeping the account | Your rules first, then where setup stands |
+| YOU-27 | It can't be asked (not on the server yet, on hold, failed) | said plainly; nothing changes |
