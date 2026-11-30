@@ -17,6 +17,7 @@ import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/pro/doctor.dart';
+import 'package:apnedoctors/features/pro/practice.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
 import 'package:apnedoctors/features/review/review.dart';
 import 'package:apnedoctors/features/review/review_screens.dart';
@@ -77,6 +78,7 @@ Future<AppFlow> pumpFlow(
   FakeProService? pro,
   FakeReviewService? review,
   FakeDoctorService? doctor,
+  FakePracticeService? practice,
   FakePicker? picker,
 }) async {
   setPhone(tester, size);
@@ -118,6 +120,7 @@ Future<AppFlow> pumpFlow(
       GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
       GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
       GoRoute(path: Routes.application, pageBuilder: applicationPage),
+      GoRoute(path: Routes.practice, pageBuilder: practicePage),
       GoRoute(path: Routes.review, pageBuilder: reviewPage),
       GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
       GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
@@ -159,6 +162,7 @@ Future<AppFlow> pumpFlow(
           proServiceProvider.overrideWithValue(pro ?? FakeProService()),
           reviewServiceProvider.overrideWithValue(review ?? FakeReviewService(reviewer: false)),
           doctorServiceProvider.overrideWithValue(doctor ?? FakeDoctorService()),
+          practiceServiceProvider.overrideWithValue(practice ?? FakePracticeService()),
           reviewClockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 12)),
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           fileSharerProvider.overrideWithValue((name, bytes) async {

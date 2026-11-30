@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apnedoctors/features/pro/doctor.dart';
+import 'package:apnedoctors/features/pro/practice.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
 import 'package:apnedoctors/features/review/review.dart';
 
@@ -117,3 +118,53 @@ class FakeDoctorService implements DoctorService {
     return true;
   }
 }
+
+/// Stands in for the server's practice functions: keeps what was saved, refuses what it's told to, remembers calls.
+class FakePracticeService implements PracticeService {
+  FakePracticeService({MyPractice? mine, this.unreachable = false, this.refuse, this.refuseHours})
+    : mine_ = mine ?? const MyPractice();
+
+  MyPractice mine_;
+  bool unreachable;
+  PracticeRefused? refuse;
+  PracticeRefused? refuseHours;
+  final saved = <Practice>[];
+  final savedHours = <List<HoursRange>>[];
+
+  @override
+  Future<MyPractice> mine() async {
+    if (unreachable) throw TimeoutException('offline');
+    return mine_;
+  }
+
+  @override
+  Future<PracticeSave> save(Practice p) async {
+    if (unreachable) return const PracticeRefused('failed');
+    final r = refuse;
+    if (r != null) return r;
+    saved.add(p);
+    mine_ = MyPractice(practice: p, hours: mine_.hours);
+    return const PracticeSaved();
+  }
+
+  @override
+  Future<PracticeSave> saveHours(List<HoursRange> hours) async {
+    if (unreachable) return const PracticeRefused('failed');
+    final r = refuseHours;
+    if (r != null) return r;
+    savedHours.add(hours);
+    mine_ = MyPractice(practice: mine_.practice, hours: hours);
+    return const PracticeSaved();
+  }
+}
+
+const ashaPractice = Practice(
+  feeRupees: 500,
+  clinicName: 'Rao Clinic',
+  address: '12 Station Road, Navrangpura',
+  city: 'Ahmedabad',
+  pincode: '380009',
+  about: 'General physician. I listen first.',
+  languages: ['English', 'Gujarati', 'Hindi'],
+  visitMinutes: 15,
+);

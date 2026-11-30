@@ -29,6 +29,7 @@ import '../features/today/today_screen.dart';
 import '../features/you/you_screen.dart';
 import '../features/pro/application_screen.dart';
 import '../features/pro/partner_screens.dart';
+import '../features/pro/practice_screen.dart';
 import '../features/pro/pro.dart';
 import '../features/review/review.dart' show QueueItem;
 import '../features/review/review_screens.dart';
@@ -69,6 +70,7 @@ abstract final class Routes {
   static const partnersJoin = '/partners/join';
   static const partnersSignIn = '/partners/sign-in';
   static const application = '/partners/application';
+  static const practice = '/partners/practice';
 
   // Reviewing partners (PR6–PR7, reviewers only; the server checks every call)
   static const review = '/review';
@@ -106,6 +108,7 @@ final router = GoRouter(
     GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
     GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
     GoRoute(path: Routes.application, pageBuilder: applicationPage),
+    GoRoute(path: Routes.practice, pageBuilder: practicePage),
     GoRoute(path: Routes.review, pageBuilder: reviewPage),
     GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
     GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
@@ -697,6 +700,7 @@ Page<void> applicationPage(BuildContext context, GoRouterState state) {
           : ApplicationScreen(
               kind: kind,
               onChangeKind: () => context.go(Routes.partnersJoin),
+              onPractice: () => context.push<void>(Routes.practice),
               // PR-17: the patient path, where it stands (setup, or Today); the application stays on the server
               onPatient: () async {
                 await c.read(launchStoreProvider).setProKind(null);
@@ -748,3 +752,14 @@ Page<void> reviewPhotoPage(BuildContext context, GoRouterState state) {
     ),
   );
 }
+
+/// PR9 · a verified doctor's practice, then hours; done, back to their home (which shows what changed).
+Page<void> practicePage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => PracticeScreen(
+      onBack: () => context.canPop() ? context.pop() : context.go(Routes.application),
+      onDone: () => context.canPop() ? context.pop() : context.go(Routes.application),
+    ),
+  ),
+);

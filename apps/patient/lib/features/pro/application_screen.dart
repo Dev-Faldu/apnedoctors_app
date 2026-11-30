@@ -14,6 +14,7 @@ import '../../shared/widgets/living_a.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../launch/launch_state.dart' show ProStatus;
 import 'doctor.dart';
+import 'practice_screen.dart' show YourPracticeTile;
 import 'pro.dart';
 import 'pro_art.dart';
 import 'pro_kit.dart';
@@ -28,8 +29,17 @@ enum DocLoad { idle, sending, failed, attached }
 /// top (shrinking as the page scrolls) and fills as you go. Everything comes from the server and goes back to it:
 /// nothing about the application is kept on the phone except which kind was chosen.
 class ApplicationScreen extends ConsumerStatefulWidget {
-  const ApplicationScreen({super.key, required this.kind, required this.onChangeKind, required this.onPatient});
+  const ApplicationScreen({
+    super.key,
+    required this.kind,
+    required this.onChangeKind,
+    required this.onPatient,
+    this.onPractice,
+  });
   final ProKind kind;
+
+  /// A verified doctor's practice and hours (PR9); returns when that page closes.
+  final Future<void> Function()? onPractice;
 
   /// Back from a fresh application's details: choose another kind (the draft stays on the server).
   final VoidCallback onChangeKind;
@@ -572,6 +582,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         if (app.status == ProStatus.approved && widget.kind == ProKind.doctor) ...[
           const SizedBox(height: 18),
           const HereForPatients(),
+          if (widget.onPractice != null) ...[const SizedBox(height: 12), YourPracticeTile(onOpen: widget.onPractice!)],
         ],
         if (app.status == ProStatus.submitted || app.status == ProStatus.checking) ...[
           const SizedBox(height: 6),
@@ -691,7 +702,9 @@ class ProFieldBox extends StatelessWidget {
   final bool locked;
   final bool last;
 
-  int get _max => switch (field.key) {
+  int get _max => field.max ?? _fromPattern;
+
+  int get _fromPattern => switch (field.key) {
     'registration_year' => 4,
     'hpr_id' => 14,
     'gstin' => 15,
@@ -753,13 +766,28 @@ class ProFieldBox extends StatelessWidget {
                       controller: controller,
                       focusNode: focusNode,
                       readOnly: locked,
-                      keyboardType: field.digits ? TextInputType.number : TextInputType.text,
+                      keyboardType: field.digits
+                          ? TextInputType.number
+                          : field.lines > 1
+                          ? TextInputType.multiline
+                          : TextInputType.text,
                       textCapitalization: field.key == 'gstin'
                           ? TextCapitalization.characters
-                          : field.key.contains('name') || field.key == 'speciality' || field.key == 'contact_person'
+                          : field.key.contains('name') ||
+                                field.key == 'speciality' ||
+                                field.key == 'contact_person' ||
+                                field.key == 'city'
                           ? TextCapitalization.words
+                          : field.lines > 1
+                          ? TextCapitalization.sentences
                           : TextCapitalization.none,
-                      textInputAction: last ? TextInputAction.done : TextInputAction.next,
+                      textInputAction: field.lines > 1
+                          ? TextInputAction.newline
+                          : last
+                          ? TextInputAction.done
+                          : TextInputAction.next,
+                      minLines: 1,
+                      maxLines: field.lines,
                       autocorrect: false,
                       enableSuggestions: false,
                       inputFormatters: [

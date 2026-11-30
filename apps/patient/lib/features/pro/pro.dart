@@ -43,7 +43,17 @@ enum ProKind {
 /// One thing a partner tells us. [pattern] is the server's own (`private.pro_fields`), checked on the trimmed value.
 @immutable
 class ProField {
-  const ProField(this.key, this.label, this.pattern, this.rule, {this.required = true, this.hint, this.digits = false});
+  const ProField(
+    this.key,
+    this.label,
+    this.pattern,
+    this.rule, {
+    this.required = true,
+    this.hint,
+    this.digits = false,
+    this.max,
+    this.lines = 1,
+  });
   final String key;
   final String label;
   final String pattern;
@@ -53,6 +63,12 @@ class ProField {
   final bool required;
   final String? hint;
   final bool digits;
+
+  /// The most letters it takes (otherwise read from the pattern).
+  final int? max;
+
+  /// How many lines it may grow to (a short story, like "about you").
+  final int lines;
 
   RegExp get regex => RegExp(pattern);
 

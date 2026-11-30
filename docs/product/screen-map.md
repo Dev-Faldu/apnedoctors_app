@@ -63,4 +63,12 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] PR7 · one application: their card, what they told us, their documents (photos in the app, PDFs in the phone's
       viewer), approve / ask for changes / not approved, each confirmed in a sheet; every step logged on the server
 - [x] PR8 · the verified doctor's home: Here for patients, the switch that puts them in Welcome's live count
-- [ ] Homes for pharmacies, labs and hospitals; booking, patients and the rest of a doctor's day
+- [x] PR9 · your practice and your hours (verified doctors): fee, clinic, city, languages, visit length; one or two times
+      a day; the practice card on the doctor's home ([spec](specs/book.md))
+- [ ] Homes for pharmacies, labs and hospitals; PR10 today's patients and the rest of a doctor's day
+
+## Find and book: the first release's loop ([spec](specs/book.md))
+- [ ] FB1 find a doctor
+- [ ] FB2 the doctor (their page, next free times)
+- [ ] FB3–FB4 book a time; booked
+- [ ] FB5 your visits (Care)

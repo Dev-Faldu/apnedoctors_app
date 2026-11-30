@@ -3,9 +3,26 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-30 (partner review, account deletion and the daily erase deployed; 14 of 14 migrations live).
+Last updated: 2026-12-01 (the first release's loop decided; screen 1, a doctor's practice and hours, built).
 
-## Doctors become real: reviewing partners and the verified doctor (founder: "now next ?? … do it", 2026-11-30, newest)
+## The first release's care loop, screen by screen; screen 1 built (founder: "build every single screen … one by one", 2026-12-01, newest)
+- Founder agreed the direction ("are we going in the direction we should go" → the honest answer: foundations right,
+  now the core loop with real people). **Order** ([`specs/book.md`](specs/book.md)): PR9 your practice and hours
+  (doctor) → FB1 find a doctor → FB2 the doctor → FB3–FB4 book, booked → FB5 your visits (Care) → PR10 today's
+  patients (doctor) → visit day and live queue → the doctor's note. Clinic visits first; paying in the app (Razorpay),
+  video visits and push wait for their keys and costs; patients pay at the clinic, and nothing pretends otherwise.
+  Design is frozen (the one system); no re-skins unless a real person shows a problem.
+- **Screen 1 built: PR9 your practice and hours** (PR-41–PR-51). From the verified doctor's home: a YOUR PRACTICE card
+  (what's missing, or "₹500 · Rao Clinic, Ahmedabad · Mon–Sat"). Your practice: fee (0–10,000, 0 = free), clinic,
+  address, city, PIN code, about you (≤300), languages (11, at least one), visit length (10/15/20/30). Your hours: each
+  day closed or one or two times (a morning and an evening), a quarter hour at a time with − and + (a screen reader turns
+  them up and down), never overlapping, each at least one visit long; Same every weekday copies Monday to Tue–Sat.
+- Migration `20261201090000_practice_and_hours` (`doctor_practices`, `doctor_hours`, no grants; `my_practice`,
+  `save_my_practice`, `save_my_hours`, each for a verified doctor with an active account only). 155 database tests (9
+  new). **Not deployed: waits for the founder's yes.** App: `lib/features/pro/practice.dart`, `practice_screen.dart`;
+  10 tests, 20 new goldens; 1,079 app tests pass.
+
+## Doctors become real: reviewing partners and the verified doctor (founder: "now next ?? … do it", 2026-11-30)
 - Phase 4's missing half. Spec and cases: [`specs/pro.md`](specs/pro.md) PR6–PR8, PR-23–PR-40.
 - **Reviewers** are people at ApneDoctors, added on the server only (`private.reviewers`, SQL with the service role);
   the app never makes anyone a reviewer. They see **For the team → Review partners** in You.
@@ -677,5 +694,8 @@ Last updated: 2026-11-30 (partner review, account deletion and the daily erase d
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
-- Who reviews partners: add each reviewer with SQL (memory, newest section). None yet.
+- Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
+- Deploy `20261201090000_practice_and_hours`?
+- The first release: which city and which kind of doctor first; Google keys or an SMS provider (no real person can
+  sign in until one exists); the legal blanks.
 - Connect a Mac to record iOS simulator videos?

@@ -92,7 +92,9 @@ lib/
                        partner page (`pro_kit.dart`: soft white, indigo actions), the welcome and "join as a partner." (`partner_screens.dart`), and the
                        application: details, documents, where it stands (`application_screen.dart`); the verified
                        doctor (`doctor.dart`: `my_doctor`, `set_doctor_presence`, `HereForPatients`, the switch that
-                       says "I'm here" every minute while their home is open and the app is in front)
+                       says "I'm here" every minute while their home is open and the app is in front); their practice
+                       and hours (PR9: `practice.dart`, the rules and `my_practice` / `save_my_practice` /
+                       `save_my_hours`; `practice_screen.dart`, the two steps and the home's YOUR PRACTICE card)
     review/            PR6–PR7 reviewing partners (reviewers only; the server decides who): the data side
                        (`review.dart`: `review_queue`, `open_application`, `decide_application`, one-minute document
                        links) and the screens (`review_screens.dart`: the queue, one application, the decision
