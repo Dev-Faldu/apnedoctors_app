@@ -16,7 +16,16 @@ import 'pro_art.dart';
 /// that drifts slowly (still with reduced motion), a top bar with Back, the body, and the main action docked above
 /// the keyboard.
 class ProPage extends StatefulWidget {
-  const ProPage({super.key, required this.body, this.dock, this.onBack, this.backLabel = 'Back', this.glow});
+  const ProPage({
+    super.key,
+    required this.body,
+    this.dock,
+    this.onBack,
+    this.backLabel = 'Back',
+    this.glow,
+    this.label = 'APNEDOCTORS FOR PARTNERS',
+    this.overlay,
+  });
 
   /// Builds the scrolling body with the page's clock.
   final Widget Function(BuildContext context, ValueListenable<double> time) body;
@@ -24,6 +33,12 @@ class ProPage extends StatefulWidget {
   final VoidCallback? onBack;
   final String backLabel;
   final Color? glow;
+
+  /// The words in indigo beside Back.
+  final String label;
+
+  /// Drawn over the whole page (a sheet).
+  final Widget? overlay;
 
   @override
   State<ProPage> createState() => _ProPageState();
@@ -74,7 +89,7 @@ class _ProPageState extends State<ProPage> with SingleTickerProviderStateMixin {
                       Flexible(
                         child: ExcludeSemantics(
                           child: Text(
-                            'APNEDOCTORS FOR PARTNERS',
+                            widget.label,
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.fade,
@@ -101,6 +116,7 @@ class _ProPageState extends State<ProPage> with SingleTickerProviderStateMixin {
                 SizedBox(height: mq.viewInsets.bottom),
               ],
             ),
+            ?widget.overlay,
           ],
         ),
       ),

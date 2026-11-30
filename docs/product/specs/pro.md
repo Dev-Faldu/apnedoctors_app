@@ -91,9 +91,51 @@ net and now skips any account whose files are still there. Migration `2026113012
 together with account deletion, on the founder's yes. The function takes no input and acts only on accounts the
 database says are due, so it runs without a person's token (verify_jwt off).
 
+## Doctors become real: review and the verified doctor (PR6–PR8, 2026-11-30)
+
+A person at ApneDoctors (a **reviewer**) checks every application in the app, and a verified doctor gets a home with a
+real "Go online". Reviewers are added on the server only (`private.reviewers`, SQL with the service role); the app
+never makes anyone a reviewer. Migration `20261130140000_partner_review`; deployed on the founder's yes.
+
+- **PR6 · partners waiting (reviewers only, from You → For the team).** Oldest first: each application's kind, name,
+  when it was sent, and whether it's new, being checked by you, or by someone else. Your own application is shown but
+  can't be opened. Empty: "nobody's waiting." Check again.
+- **PR7 · one application.** Opening it moves it to Checking (the applicant's timeline moves) and logs who opened it.
+  Their practice card as it will look, every detail they gave (label and value), the three documents (open each:
+  photos inside the app, PDFs in the phone's viewer, through links that last a minute). A warning when the registration
+  is already on a verified doctor. Three decisions, each confirmed in a sheet:
+  - **Approve**: they become verified. A doctor joins the verified directory (council + registration, or HPR ID) and can
+    go online; pharmacies, labs and hospitals get their role (their homes come later).
+  - **Ask for changes**: pick what needs fixing (any field or document) and say why; only those open for them.
+  - **Not approved**: say why; they see it with the grievance line.
+- **PR8 · the verified doctor's home.** Where it stands, approved, now goes on: **Here for patients** (a switch).
+  On, the app says "I'm here" every minute while this screen is open, so Welcome's live count includes them; off, or
+  leaving the screen, or the app going to the background, they're away at once. Honest: booking comes next.
+
+| ID | Case | Expected |
+|---|---|---|
+| PR-23 | Not a reviewer | no For the team row; every review function refuses (`not_a_reviewer`); documents can't be read |
+| PR-24 | The queue | submitted and checking applications only, oldest first; drafts and decided ones never |
+| PR-25 | Opening one | it moves to Checking, says who has it, logged; opening it again changes nothing |
+| PR-26 | Someone else is checking it | the queue says so; opening it takes it over and is logged |
+| PR-27 | Their own application | shown as "Yours: someone else checks it"; opening or deciding refused (`own_application`) |
+| PR-28 | Documents | only reviewers, only files of an application waiting to be checked, through a link that lasts 60 s |
+| PR-29 | Approve a doctor | status approved, role added, a verified directory entry with their council and registration |
+| PR-30 | The registration is already verified for someone else | warned on the screen; approving refused (`registration_taken`) |
+| PR-31 | Ask for changes | needs at least one thing to fix and a reason; unknown fields refused (`fix_field_unknown`) |
+| PR-32 | Not approved | needs a reason (up to 500 letters) |
+| PR-33 | Decided while you were looking (someone else decided first) | "Someone already decided this one." and back to the queue |
+| PR-34 | Every decision | logged with who, what, why and when; never shown to the applicant who decided |
+| PR-35 | A verified doctor goes online | Welcome's count includes them within a minute; off removes them at once |
+| PR-36 | They leave the screen or the app goes to the background | away at once; back on when they return (if the switch was on) |
+| PR-37 | Account on hold or set to be deleted | can't go online; already online, they leave the count |
+| PR-38 | The account is erased | their directory entry goes with their application |
+| PR-39 | Can't reach the server | the switch goes back, "Couldn't change that. Try again."; the queue says it couldn't load, with Try again |
+| PR-40 | 360×640, 390×844, text 100% and 200%, reduced motion, screen reader | nothing overflows; every row and decision labelled |
+
 ## Not yet
 - A replaced document stays in the person's private folder (only Storage can delete it, and there is no tool for that
   yet) until the account is deleted. The newest one is what's checked.
-- No admin app: a decision is made on the server (`private.decide_pro_application`). No message when it's decided
-  (push isn't set up): the status screen asks again when the app is opened.
-- Approved partners have nowhere to go yet: the partner home is next ("Your partner home is being built next.").
+- No message when it's decided (push isn't set up): the status screen asks again when the app is opened.
+- Pharmacies, labs and hospitals have no home yet once approved ("Your partner home is being built next.").
+- Reviewers can't be added from the app (on purpose): the founder adds them with SQL.

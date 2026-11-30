@@ -16,6 +16,7 @@ import 'package:apnedoctors/features/get_started/get_started_screen.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pro/application_screen.dart';
+import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
 import 'package:apnedoctors/features/pro/pro_art.dart';
 
@@ -23,6 +24,7 @@ import '../support/code_driver.dart' show codeInput;
 import '../support/fonts.dart';
 import '../support/harness.dart' show findParagraph;
 import '../support/returning_driver.dart';
+import '../support/review_driver.dart';
 
 MemoryLaunchStore partnerStore({String? kind = 'doctor'}) => MemoryLaunchStore()
   ..openedBefore = true
@@ -35,6 +37,7 @@ Future<AppFlow> openApplication(
   FakePicker? picker,
   MemoryLaunchStore? store,
   FakeAccountService? account,
+  FakeDoctorService? doctor,
   Size size = const Size(390, 844),
   double textScale = 1,
 }) async {
@@ -46,6 +49,7 @@ Future<AppFlow> openApplication(
     pro: pro ?? FakeProService(),
     picker: picker,
     account: account,
+    doctor: doctor,
     size: size,
     textScale: textScale,
   );
@@ -448,8 +452,97 @@ void main() {
       pro.app = pro.app!.copyWith(status: ProStatus.approved);
       await tapText(tester, 'Check again');
       expect(find.bySemanticsLabel('you’re verified.'), findsOneWidget);
-      expect(find.text(ProCopy.verifiedNext), findsOneWidget);
+      // a verified doctor's home goes on: booking is honestly next, and the switch that puts them online (PR8)
+      expect(find.text(DoctorCopy.next), findsOneWidget);
       expect(find.bySemanticsLabel('Sent, checked and approved.'), findsOneWidget);
+      await tester.pump();
+      expect(find.bySemanticsLabel(DoctorCopy.title), findsWidgets);
+    });
+
+    testWidgets('PR-35 a verified doctor goes online and off; on, they say so every minute', (tester) async {
+      final doctor = FakeDoctorService();
+      await openApplication(
+        tester,
+        pro: FakeProService(
+          app: doctorApp(status: ProStatus.approved, documents: ProDoc.values.toSet()),
+        ),
+        doctor: doctor,
+      );
+      await tester.pump();
+      expect(find.text(DoctorCopy.offLine), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(DoctorCopy.title).last);
+      await tester.pump();
+      expect(doctor.sent, [true]);
+      expect(find.text(DoctorCopy.onLine), findsOneWidget);
+      await tester.pump(presenceBeat);
+      await tester.pump(presenceBeat);
+      expect(doctor.sent, [true, true, true]);
+      await tester.tap(find.bySemanticsLabel(DoctorCopy.title).last);
+      await tester.pump();
+      expect(doctor.sent.last, false);
+      await tester.pump(presenceBeat * 2);
+      expect(doctor.sent, [true, true, true, false], reason: 'off: nothing more is sent');
+    });
+
+    testWidgets('PR-36 leaving the screen or the app going to the background: away at once; back on return', (
+      tester,
+    ) async {
+      final doctor = FakeDoctorService();
+      await openApplication(
+        tester,
+        pro: FakeProService(
+          app: doctorApp(status: ProStatus.approved, documents: ProDoc.values.toSet()),
+        ),
+        doctor: doctor,
+      );
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel(DoctorCopy.title).last);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      expect(doctor.sent.last, false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(doctor.sent.last, true);
+      // leaving the screen
+      await tester.pumpWidget(const SizedBox());
+      expect(doctor.sent.last, false);
+    });
+
+    testWidgets('PR-39 the switch can\'t reach the server: it stays as it was, with Try again words', (tester) async {
+      final doctor = FakeDoctorService(works: false);
+      await openApplication(
+        tester,
+        pro: FakeProService(
+          app: doctorApp(status: ProStatus.approved, documents: ProDoc.values.toSet()),
+        ),
+        doctor: doctor,
+      );
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel(DoctorCopy.title).last);
+      await tester.pump();
+      expect(find.text(DoctorCopy.failed), findsOneWidget);
+      expect(find.text(DoctorCopy.offLine), findsOneWidget);
+    });
+
+    testWidgets('PR8 pharmacies, labs and hospitals: no switch yet, their home comes next', (tester) async {
+      await openApplication(
+        tester,
+        store: partnerStore(kind: 'pharmacy'),
+        pro: FakeProService(
+          app: ProApplication(
+            id: 'p',
+            kind: ProKind.pharmacy,
+            status: ProStatus.approved,
+            documents: ProDoc.values.toSet(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text(ProCopy.verifiedNext), findsOneWidget);
+      expect(find.bySemanticsLabel(DoctorCopy.title), findsNothing);
     });
 
     testWidgets('PR-15 needs changes: the reason; only what was named opens; sending again works', (tester) async {

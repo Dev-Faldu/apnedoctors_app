@@ -42,10 +42,19 @@ class PromiseIcon extends StatelessWidget {
 /// An on/off switch in the app's own hand: off is a warm grey track, on is ink with a small vermilion dot in the paper
 /// knob. A soft tick when flipped. Screen readers hear a toggle with its [label].
 class KpSwitch extends StatelessWidget {
-  const KpSwitch({super.key, required this.value, required this.onChanged, required this.label});
+  const KpSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.label,
+    this.onColour = AdColors.ink,
+  });
   final bool value;
   final ValueChanged<bool>? onChanged;
   final String label;
+
+  /// The track when on: ink on the patient side, the partner indigo on theirs.
+  final Color onColour;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +84,7 @@ class KpSwitch extends StatelessWidget {
               width: 52,
               height: 32,
               decoration: BoxDecoration(
-                color: value ? AdColors.ink : AdColors.placeholder,
+                color: value ? onColour : AdColors.placeholder,
                 borderRadius: const BorderRadius.all(Radius.circular(16)),
               ),
               child: AnimatedAlign(

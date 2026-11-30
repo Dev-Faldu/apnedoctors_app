@@ -30,6 +30,8 @@ import '../features/you/you_screen.dart';
 import '../features/pro/application_screen.dart';
 import '../features/pro/partner_screens.dart';
 import '../features/pro/pro.dart';
+import '../features/review/review.dart' show QueueItem;
+import '../features/review/review_screens.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/get_started_screen.dart';
@@ -67,6 +69,11 @@ abstract final class Routes {
   static const partnersJoin = '/partners/join';
   static const partnersSignIn = '/partners/sign-in';
   static const application = '/partners/application';
+
+  // Reviewing partners (PR6–PR7, reviewers only; the server checks every call)
+  static const review = '/review';
+  static const reviewApplication = '/review/application';
+  static const reviewPhoto = '/review/photo';
 }
 
 final router = GoRouter(
@@ -99,6 +106,9 @@ final router = GoRouter(
     GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
     GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
     GoRoute(path: Routes.application, pageBuilder: applicationPage),
+    GoRoute(path: Routes.review, pageBuilder: reviewPage),
+    GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
+    GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
   ],
 );
 
@@ -579,6 +589,7 @@ Page<void> youPage(BuildContext context, GoRouterState state) {
         onEditCard: () => context.push(Routes.card),
         onOpenHer: () => context.push(Routes.her),
         onReadNotice: () => context.push(Routes.notice),
+        onReview: () => context.push(Routes.review),
         onSignOut: (forget) => signOutHere(context, forget: forget),
         // asked to be deleted: signed out, and this phone forgets the account (YOU-24)
         onDeleted: () => signOutHere(context, forget: true),
@@ -692,6 +703,48 @@ Page<void> applicationPage(BuildContext context, GoRouterState state) {
                 if (context.mounted) context.go(Routes.opening);
               },
             ),
+    ),
+  );
+}
+
+/// PR6 · partners waiting (You → For the team). Each application opens over it; deciding comes back with a line.
+Page<void> reviewPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => ReviewQueueScreen(
+      onBack: () => context.canPop() ? context.pop() : context.go(Routes.you),
+      onOpen: (QueueItem item) => context.push<String>(Routes.reviewApplication, extra: item.id),
+    ),
+  ),
+);
+
+/// PR7 · one application, opened for checking.
+Page<void> reviewApplicationPage(BuildContext context, GoRouterState state) {
+  final id = state.extra is String ? state.extra as String : '';
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => ReviewApplicationScreen(
+        id: id,
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.review),
+        onDecided: (line) => context.canPop() ? context.pop(line) : context.go(Routes.review),
+        onViewPhoto: (title, link) => context.push(Routes.reviewPhoto, extra: (title, link)),
+      ),
+    ),
+  );
+}
+
+/// A photo document, shown inside the app (nothing kept on the phone).
+Page<void> reviewPhotoPage(BuildContext context, GoRouterState state) {
+  final (title, link) = state.extra is (String, Uri) ? state.extra as (String, Uri) : ('', Uri());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => DocPhotoScreen(
+        title: title,
+        link: link,
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.review),
+      ),
     ),
   );
 }

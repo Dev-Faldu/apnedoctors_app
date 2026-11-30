@@ -13,6 +13,7 @@ import '../../shared/widgets/hold_scroll.dart';
 import '../../shared/widgets/living_a.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../launch/launch_state.dart' show ProStatus;
+import 'doctor.dart';
 import 'pro.dart';
 import 'pro_art.dart';
 import 'pro_kit.dart';
@@ -548,7 +549,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
           liveRegion: true,
           child: Text(
             switch (app.status) {
-              ProStatus.approved => ProCopy.verifiedNext,
+              ProStatus.approved => widget.kind == ProKind.doctor ? DoctorCopy.next : ProCopy.verifiedNext,
               ProStatus.needsChanges => reason == null || reason.isEmpty ? 'A person asked for a few changes.' : reason,
               ProStatus.rejected =>
                 reason == null || reason.isEmpty ? 'A person looked at it and couldn’t approve it.' : reason,
@@ -566,6 +567,11 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         if (app.status == ProStatus.rejected) ...[
           const SizedBox(height: 14),
           Text(ProCopy.rejectedAsk, style: ProType.body),
+        ],
+        // PR8: a verified doctor's home goes on from here: the switch that puts them online
+        if (app.status == ProStatus.approved && widget.kind == ProKind.doctor) ...[
+          const SizedBox(height: 18),
+          const HereForPatients(),
         ],
         if (app.status == ProStatus.submitted || app.status == ProStatus.checking) ...[
           const SizedBox(height: 6),
@@ -1111,10 +1117,19 @@ class StatusLine extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        names[i],
-                        textAlign: TextAlign.center,
-                        style: ProType.label.copyWith(fontSize: 15, color: i < at ? AdColors.ink : AdColors.muted),
+                      // a word never breaks: with very large text on a narrow phone it shrinks a little instead
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.6,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            names[i],
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: ProType.label.copyWith(fontSize: 15, color: i < at ? AdColors.ink : AdColors.muted),
+                          ),
+                        ),
                       ),
                     ],
                   ),

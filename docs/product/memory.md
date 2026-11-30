@@ -3,9 +3,34 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-30 (one icon set; no lotus, stickers or cartoon marks anywhere).
+Last updated: 2026-11-30 (doctors become real: reviewers check partners in the app; verified doctors go online).
 
-## One icon set; no lotus, stickers or cartoon marks (founder, 2026-11-30, newest; wins over older art lines)
+## Doctors become real: reviewing partners and the verified doctor (founder: "now next ?? … do it", 2026-11-30, newest)
+- Phase 4's missing half. Spec and cases: [`specs/pro.md`](specs/pro.md) PR6–PR8, PR-23–PR-40.
+- **Reviewers** are people at ApneDoctors, added on the server only (`private.reviewers`, SQL with the service role);
+  the app never makes anyone a reviewer. They see **For the team → Review partners** in You.
+- **The queue** (submitted and checking, oldest first; who has each one; their own shown but closed). **One
+  application**: opening moves it to Checking (the applicant's timeline moves) and is logged; their practice card, every
+  detail, the three documents (links that last 60 s: photos inside the app, PDFs in the phone's viewer), what was asked
+  before, a warning when the registration is already verified. **Approve / Ask for changes / Not approved**, each in a
+  sheet; changes and not approved always say why (≤500); every step logged with who, what, why, when.
+- **Decided:** a doctor is verified by council + registration number (what councils issue) or HPR ID; the same
+  registration is never verified twice (`registration_taken`). Approving a doctor adds them to the directory; a
+  directory entry made by approval goes when the account is erased (hand-added ones stay, unlinked, as before).
+  Pharmacies, labs and hospitals get their role; their homes come later.
+- **The verified doctor's home:** where it stands, approved, goes on: **Here for patients**, a switch that says "I'm
+  here" every minute while the screen is open and the app is in front; off, leaving, or the background: away at once.
+  Welcome's live count includes them. An account on hold or set to be deleted can't go online and leaves the count.
+- Migration `20261130140000_partner_review` (reviewers, review log, directory columns, `am_i_reviewer`, `review_queue`,
+  `open_application`, `decide_application`, `reviewer_may_read` + a Storage read policy, `my_doctor`; `set_doctor_presence`
+  and `doctors_online` now check the account). 146 database tests (26 new). **Not deployed: waits for the founder's yes**
+  (with account deletion and the erase function, all three in order).
+- App: `lib/features/review/`, `lib/features/pro/doctor.dart`. 1,049 app tests pass; 40 new goldens looked at. Fixed on
+  the way: the status timeline broke "Checking" and "Approved" mid-word at 200% text on a small phone.
+- To start reviewing after the deploy, the founder adds themselves once (SQL editor): `insert into private.reviewers
+  (user_id) select id from auth.users where phone = '91XXXXXXXXXX';`
+
+## One icon set; no lotus, stickers or cartoon marks (founder, 2026-11-30, wins over older art lines)
 - Founder: "the hospital, labs and all and lotus and all emojis and lotus center everything is not good, make it really
   amazing, not childish emojis … check once again in every single screen every design is perfect or not".
 - **Decided: every small picture comes from one monoline set, `AdIcon`** (`lib/shared/widgets/ad_icon.dart`: 24-unit
@@ -80,8 +105,8 @@ Last updated: 2026-11-30 (one icon set; no lotus, stickers or cartoon marks anyw
   behind). Test account deleted (0 users, 0 applications, 0 files). Video shown.
 - **Waiting on the founder's yes, together:** deploy `20261130100000_account_deletion`, `20261130120000_erase_partner_files`
   and the `erase-accounts` function (verify_jwt off). Until then deleting an account says it isn't switched on yet.
-- Not yet: an admin app to decide applications (today a decision is made on the server), push when it's decided, the
-  partner home, and the phone/code screens in ink for partners (they're the account's paper screens today).
+- Not yet: push when it's decided, homes for pharmacies, labs and hospitals. (Reviewing in the app and the verified
+  doctor's home: built, see the newest section.)
 
 ## Deleting your account and taking back care: decided and built (founder left it to us, 2026-11-30)
 - Founder: "think as per you like the best recommended you decided and move to next screens".
@@ -649,5 +674,6 @@ Last updated: 2026-11-30 (one icon set; no lotus, stickers or cartoon marks anyw
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
-- How doctors get verified (HPR check, who approves) before any doctor can appear online.
+- Who reviews partners: add each reviewer with SQL once the review migration is deployed (memory, newest section).
+- Deploy `20261130140000_partner_review` (after account deletion and the erase function)?
 - Connect a Mac to record iOS simulator videos?

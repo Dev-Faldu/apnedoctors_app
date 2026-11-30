@@ -16,7 +16,10 @@ import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
+import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
+import 'package:apnedoctors/features/review/review.dart';
+import 'package:apnedoctors/features/review/review_screens.dart';
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/features/you/you.dart';
@@ -31,6 +34,7 @@ import 'her_driver.dart';
 import 'notify_driver.dart';
 import 'parent_driver.dart';
 import 'pro_driver.dart';
+import 'review_driver.dart';
 import 'today_driver.dart';
 import 'you_driver.dart';
 
@@ -71,6 +75,8 @@ Future<AppFlow> pumpFlow(
   bool shareWorks = true,
   FakeCardService? card,
   FakeProService? pro,
+  FakeReviewService? review,
+  FakeDoctorService? doctor,
   FakePicker? picker,
 }) async {
   setPhone(tester, size);
@@ -112,6 +118,9 @@ Future<AppFlow> pumpFlow(
       GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
       GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
       GoRoute(path: Routes.application, pageBuilder: applicationPage),
+      GoRoute(path: Routes.review, pageBuilder: reviewPage),
+      GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
+      GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
     ],
   );
   late ProviderContainer container;
@@ -148,6 +157,9 @@ Future<AppFlow> pumpFlow(
           todayClockProvider.overrideWithValue(() => indiaAt(20)),
           youServiceProvider.overrideWithValue(you ?? FakeYouService()),
           proServiceProvider.overrideWithValue(pro ?? FakeProService()),
+          reviewServiceProvider.overrideWithValue(review ?? FakeReviewService(reviewer: false)),
+          doctorServiceProvider.overrideWithValue(doctor ?? FakeDoctorService()),
+          reviewClockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 12)),
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           fileSharerProvider.overrideWithValue((name, bytes) async {
             shared.add((name, bytes));

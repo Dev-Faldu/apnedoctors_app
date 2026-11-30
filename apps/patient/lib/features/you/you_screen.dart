@@ -20,6 +20,8 @@ import '../consent/consent_parts.dart' show KpSwitch;
 import '../launch/launch_store.dart';
 import '../notify/notify.dart';
 import '../space/space.dart';
+import '../review/review.dart' show ReviewCopy, reviewServiceProvider;
+import '../review/review_screens.dart' show ReviewEntry;
 import '../space/space_art.dart';
 import '../get_started/get_started_a.dart';
 import '../today/today.dart' show todayClockProvider;
@@ -41,6 +43,7 @@ class YouScreen extends ConsumerStatefulWidget {
     this.onReadNotice,
     this.onSignOut,
     this.onDeleted,
+    this.onReview,
   });
 
   final SpaceKind kind;
@@ -57,6 +60,9 @@ class YouScreen extends ConsumerStatefulWidget {
 
   /// After a deletion was asked and seen: sign out and forget this account on the phone.
   final VoidCallback? onDeleted;
+
+  /// For the team (reviewers only, PR6): the partners waiting to be checked.
+  final VoidCallback? onReview;
 
   @override
   ConsumerState<YouScreen> createState() => _YouScreenState();
@@ -85,10 +91,18 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
   DateTime? _deletedOn;
   String? _deleteNote;
 
+  /// Whether this person checks partners (the server decides; PR-23).
+  bool _reviewer = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+    if (widget.onReview != null) {
+      ref.read(reviewServiceProvider).amReviewer().then((yes) {
+        if (mounted && yes) setState(() => _reviewer = true);
+      });
+    }
   }
 
   @override
@@ -467,6 +481,12 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
                       if (_dataNote != null) _Note(_dataNote!),
                     ],
                   ),
+                  // ---- for the team: only the people at ApneDoctors who check partners
+                  if (_reviewer && widget.onReview != null)
+                    _Section(
+                      label: ReviewCopy.forTheTeam,
+                      children: [ReviewEntry(onTap: widget.onReview!)],
+                    ),
                   // ---- account
                   if (widget.onSignOut != null)
                     _Section(

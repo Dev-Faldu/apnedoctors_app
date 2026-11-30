@@ -59,4 +59,8 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] PR3 · P3 your details, landing on the practice card as typed (the server's own rules)
 - [x] PR4 · P3 three documents: file or photo, stamped onto the card; send for checking
 - [x] PR5 · P4 where it stands: sent, being checked, approved (the foil rosette), a few things to fix, not approved
-- [ ] Partner home (approved partners), the admin app that decides applications
+- [x] PR6 · partners waiting (reviewers only, You → For the team): the queue, oldest first, who has each one
+- [x] PR7 · one application: their card, what they told us, their documents (photos in the app, PDFs in the phone's
+      viewer), approve / ask for changes / not approved, each confirmed in a sheet; every step logged on the server
+- [x] PR8 · the verified doctor's home: Here for patients, the switch that puts them in Welcome's live count
+- [ ] Homes for pharmacies, labs and hospitals; booking, patients and the rest of a doctor's day
