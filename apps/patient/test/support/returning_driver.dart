@@ -7,6 +7,7 @@ import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
+import 'package:apnedoctors/features/book/book.dart';
 import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
@@ -27,6 +28,7 @@ import 'package:apnedoctors/features/you/you.dart';
 
 import 'about_driver.dart' show FakeSaver;
 import 'account_driver.dart';
+import 'book_driver.dart';
 import 'card_driver.dart' show FakeCardService;
 import 'code_driver.dart';
 import 'get_started_driver.dart';
@@ -42,6 +44,7 @@ import 'you_driver.dart';
 export 'account_driver.dart';
 export 'you_driver.dart';
 export 'pro_driver.dart';
+export 'book_driver.dart';
 
 /// Everything a returning-path test needs to look at afterwards.
 typedef AppFlow = ({
@@ -80,6 +83,8 @@ Future<AppFlow> pumpFlow(
   FakeDoctorService? doctor,
   FakePracticeService? practice,
   FakePicker? picker,
+  FakeBookService? book,
+  DateTime? bookClock,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -124,6 +129,13 @@ Future<AppFlow> pumpFlow(
       GoRoute(path: Routes.review, pageBuilder: reviewPage),
       GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
       GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
+      GoRoute(path: Routes.find, pageBuilder: findPage),
+      GoRoute(path: Routes.doctor, pageBuilder: doctorPage),
+      GoRoute(path: Routes.book, pageBuilder: bookPage),
+      GoRoute(path: Routes.booked, pageBuilder: bookedPage),
+      GoRoute(path: Routes.visits, pageBuilder: visitsPage),
+      GoRoute(path: Routes.visit, pageBuilder: visitPage),
+      GoRoute(path: Routes.myDay, pageBuilder: myDayPage),
     ],
   );
   late ProviderContainer container;
@@ -165,6 +177,8 @@ Future<AppFlow> pumpFlow(
           practiceServiceProvider.overrideWithValue(practice ?? FakePracticeService()),
           reviewClockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 12)),
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
+          bookServiceProvider.overrideWithValue(book ?? FakeBookService()),
+          bookClockProvider.overrideWithValue(() => bookClock ?? bookNow),
           fileSharerProvider.overrideWithValue((name, bytes) async {
             shared.add((name, bytes));
             return shareWorks;

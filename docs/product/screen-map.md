@@ -1,74 +1,229 @@
-# ApneDoctors: screens
+# ApneDoctors: every screen
 
-The full patient screen list (by journey step, with IDs) is the founder's private Claude Doc. This file
-tracks what is built in this repo. `[x]` built · `[ ]` to build.
+The whole application: the 186 screens of the final screen list
+([doc](https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7)), her space, and the team's tools. `[x]` built, `[~]` partly
+built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
+[her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md).
 
-## Patient app
 
-### Getting in
-- [x] App icon (vermilion "a" with ink eyes on paper)
-- [x] Native splash (paper, the "a" at scale 1)
-- [x] Opening: splash with alpana, the name writing itself (`N00Splash`)
-- [x] Hand-off into Welcome (`N00Splash`)
-- [x] Welcome (`N01Welcome`)
-- [x] GS1 · G3 Get started: your phone number (`G03GetStarted`, reference)
-- [x] GS2 · G4 Code (`G04Code`, reference)
-- [x] GS3 · G7 About you: name, birth month and year or age, gender (`G05AboutYou`, reference); saves live
-- [x] G12 See you at 13 (in About you, and at launch while this phone is locked)
-- [ ] Google sign-in (keys from the founder)
-- [x] GS4 · G11 A parent's yes: ask, send (WhatsApp or text), waiting, yes, not this time, ran out, welcome to 18,
-      and the parent's answer (no board); the parent's side waits on the `parent_answers` migration deploy
-- [x] GS5 · G10 Your health, your rules, and the privacy notice (`G06Consent`, reference); saves live
-- [x] GS6 your space, the welcome: her space, his space, your space, each a ring of dots in its colour with a lock;
-      a small ring on the gender step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
-- [x] GS7 your emergency card: a collectible you build answer by answer (blood drops, allergy and doctor stickers,
-      who to call on its back), make yours (five colours, tilt, flip), saved with a shine; kept on the phone and in the
-      account
-- [x] GS7b your card, from your words: say it (type or the keyboard's mic), see what was heard, put it on the card;
-      works once `AI_API_KEY` is in Supabase
-- [x] GS8 notifications: her own lock screen, alive (taps dropping in, the private one "A note for you."), what can tap
-      you, quiet nights; finishes setup ("you're in."); saving waits on the deploys
-- [x] The way in (two rings of dots arrive round the a, then it opens like a portal onto Today)
+## Opening and getting in (19 screens)
+- [x] **G1 Splash**: Tap the icon; the a wakes, the alpana blooms, the name writes itself
+- [x] **G2 Welcome**: "doctors who feel like family.", Get started, I already have an account, For doctors
+- [~] **G3 Sign up**: Phone number or Google *(phone works; Google waits for keys)*
+- [x] **G4 Enter code**: 6-digit code, autofill, resend timer, "Having trouble? Go to the reception desk"
+- [x] **G5 Welcome back**: Signed out before: "welcome back, Priya", continue in one tap
+- [x] **G6 Sign in**: Existing account only, never creates one
+- [x] **G7 Basics**: Name, date of birth or just your age, gender
+- [x] **G8 Health**: Blood group, allergies, conditions you already know, all optional *(in your emergency card)*
+- [x] **G9 Medicines and contact**: What you take now, an emergency contact *(who to call, on your card)*
+- [x] **G10 Your data, your rules**: What we keep, who sees it, consent per purpose (DPDP)
+- [x] **G11 Parent consent**: Ages 13–17: a parent says yes before consults or medicines
+- [x] **G12 Under 13**: Can't join alone; a parent adds them as family
+- [ ] **G13 Link ABHA**: Link your national health ID, or skip for now
+- [ ] **G14 Create ABHA**: Make one with Aadhaar inside the app
+- [ ] **G15 Connect your apps**: Health Connect or Apple Health, read only
+- [~] **G16 Permissions**: Notifications, location, camera, each with its one job *(notifications; camera and location ask at first use)*
+- [~] **G17 Home, first time**: One clear first action, nothing empty-looking *(Today)*
+- [ ] **G18 Hospital landing**: Opened by scanning a hospital's QR: the hospital's name, Check in, I have a token already. Works as a web page too
+- [ ] **G19 I have a token already**: Token from the desk + phone number, then follow it live
 
-### Today and the assistant ([spec](specs/today.md))
-- [x] Today, a place page on soft white: the date and the part of the day, the greeting with the a beside it, the ink
-      Ask card and its chips, "for you" (her ring, your card, SOS; his: card, Report, SOS), the SOS sheet, the ink bar
-      with the vermilion Ask button; places not built yet say what they'll hold
-- [x] The Ask sheet: the assistant (the `ask` edge function: crisis screen first, replies checked); waits on the deploy
-      and the NVIDIA key
-- [x] Your card, to show (tilt and flip)
-- [ ] Discover, Fam, Care; his space and your space homes
+## Today, Discover and the living a (16 screens)
+- [x] **T1 Today**: The home: one primary action, then your day
+- [~] **T2 The a sheet**: See a doctor, find a hospital, scan in, order medicines, book a test, ask a doctor, SOS *(the Ask sheet and the SOS sheet)*
+- [ ] **T3 Updates**: Notifications and inbox in one list: visits, reports, orders, family
+- [~] **T4 Search**: Doctors, hospitals, departments, medicines, tests *(doctors, in find a doctor)*
+- [ ] **T5 Discover feed**: Shorts from verified doctors only, every claim stamped "doctor checked"
+- [ ] **T6 Comments**: On a short; screened for crisis and abuse
+- [ ] **T7 Report a post**: Two taps
+- [ ] **T8 Doctor channel**: Their shorts and answers, follow, book them
+- [ ] **T9 Following**: Doctors you follow
+- [ ] **T10 Watch live**: A doctor live, send a question
+- [ ] **T11 Ask a doctor**: Ask anonymously: one free a month, unlimited on Plus. A verified doctor answers
+- [ ] **T12 Answers**: Your question with doctors' answers, book the one who answered
+- [ ] **T13 You're caught up**: The feed ends, with one useful next step
+- [ ] **T14 Snap camera**: Point at a medicine strip, a prescription or a report to add it
+- [ ] **T15 Snap the strip**: A strip read and added to your list; you confirm it
+- [ ] **T16 Speak instead**: Talk rather than type, in any language, on every text box
 
-### Her space ([spec](specs/her-space.md))
-- [x] HS1 her space (home): her ring of day dots with her day in the middle, period started/ended (or a day she picks, with an undo),
-      how's today, her safe circle; opens from "your space is ready"; saving waits on the deploys
-- [ ] Log today in full, first period, ask privately, worth a doctor's look, yours only, period kit
-- [x] Sign in (returning, SI1 · G6) and its code (SI2): never creates an account, never says who has one; Google
-      waits on the founder's keys
-- [x] Welcome back (WB1 · G5): the pass, Continue, Use another account, Not you? Remove, the signed-out-for-safety
-      banner
-- [x] After the code: the account decides (setup step, Today, on hold, set to be deleted, see you at 13); Opening your
-      account with Try again
-- [x] You ([spec](specs/you.md)): profile card, your card, your rules, notifications, the assistant (on/off and what it
-      does), your data (who looked, download it all), sign out, delete my account / take back care (30 days, then erased; the migration waits on the deploy yes)
+## Find care and book (15 screens)
+- [ ] **F1 Find a hospital**: Map and list near you: open now, shortest wait, nearest
+- [ ] **F2 Hospital info**: Departments, timings, emergency 24×7, pharmacy, parking, wheelchair access, directions
+- [ ] **F3 Pick a department**: Plain-word department cards. If you type what's wrong, it suggests a department and says "Not a diagnosis" (see conflict 2)
+- [~] **F4 Pick a doctor**: Who is in today, queue length, wait *(find a doctor: verified doctors by name, speciality, clinic and city, soonest free first, here now; queue length comes with visit day)*
+- [x] **F5 Doctor profile**: Verified registration, qualifications, languages, fee, timings. Facts only, no public star rating *(the doctor: verified council and number, practice, week, 14 days of free times)*
+- [x] **F6 Who is visiting?**: You or anyone on your number; their details go with the token, not yours *(you, or someone else with their name and age; what it's about, optional)*
+- [~] **F7 Pay and confirm token**: Walk-in token or a slot, fee, pay by UPI app (one tap, no card form) *(a slot, fee paid at the clinic; UPI waits for Razorpay keys)*
+- [~] **F8 Payment done**: Token number, refund rule, what to do next *(booked: the ticket; tokens come with visit day, refunds with payment)*
+- [ ] **F9 Video consult: book**: Follow-ups, reports and small worries, in your language
+- [ ] **F10 What a package includes**: A hospital's fixed-price package (delivery, surgery): what's in, what's extra
+- [ ] **F11 Book again**: The follow-up the doctor asked for; join the queue the moment it opens
+- [x] **F12 Change or cancel visit**: New slot, or cancel with the refund rule shown first *(nothing is paid in the app yet, so no refund rule to show)*
+- [ ] **F13 Refund status**: Where your money is, and when
+- [ ] **F14 Payment history**: Every payment, for the whole family
+- [ ] **F15 Insurance**: Your policy or scheme card, cashless at the desk
+- [x] **Your visits (Care)**: Coming up, soonest first, then earlier; one visit's ticket, change the time, cancel
 
-## For doctors and partners ([spec](specs/pro.md))
-- [x] PR0 · P1 partner welcome (Welcome's For doctors): the a on its sticker in a stethoscope, the four kinds
-- [x] PR1 · P2 join as a partner: doctor, pharmacy, lab, hospital or clinic
-- [x] PR2 their number and code (the account's phone and code screens, `Door.partner`); then the application
-- [x] PR3 · P3 your details, landing on the practice card as typed (the server's own rules)
-- [x] PR4 · P3 three documents: file or photo, stamped onto the card; send for checking
-- [x] PR5 · P4 where it stands: sent, being checked, approved (the foil rosette), a few things to fix, not approved
-- [x] PR6 · partners waiting (reviewers only, You → For the team): the queue, oldest first, who has each one
-- [x] PR7 · one application: their card, what they told us, their documents (photos in the app, PDFs in the phone's
-      viewer), approve / ask for changes / not approved, each confirmed in a sheet; every step logged on the server
-- [x] PR8 · the verified doctor's home: Here for patients, the switch that puts them in Welcome's live count
-- [x] PR9 · your practice and your hours (verified doctors): fee, clinic, city, languages, visit length; one or two times
-      a day; the practice card on the doctor's home ([spec](specs/book.md))
-- [ ] Homes for pharmacies, labs and hospitals; PR10 today's patients and the rest of a doctor's day
+## The visit day (21 screens)
+- [ ] **V1 On the way**: Directions, time to reach, your place held
+- [ ] **V2 You're here**: At the gate: one button, scan in
+- [ ] **V3 Scan to check in**: Scan the hospital's QR; the screen says scanning shares nothing from your record
+- [ ] **V4 Type hospital code**: When the camera can't scan
+- [ ] **V5 Sharing request**: The hospital asks to see your history: what, why, how long; saying no never affects care
+- [ ] **V6 Your token**: Token as the hero, place in line, a wait from how fast this clinic is moving today, "as of 2 minutes ago" when offline
+- [ ] **V7 Pre-screening**: About six questions in your language, speak or tap, Skip any, "Question 3 of about 6", the brief builds live as you answer, with the line that it is not a diagnosis
+- [ ] **V8 What the doctor reads**: The brief from your answers, every line traced to what you said
+- [ ] **V9 Step out**: Tell the desk you need to leave for a bit; your place is kept or moved, and you see which
+- [ ] **V10 It's your turn**: Room number and the way there; the doctor has read your answers
+- [ ] **V11 In the consultation**: Live timeline of today's visit, the doctor's name and registration
+- [ ] **V12 Video call**: Doctor, live captions, drops to audio on a weak network
+- [ ] **V13 Lab results**: Values with the lab's own ranges, signed, never interpreted
+- [ ] **V14 Prescription**: Every line, who signed it and when, as the doctor wrote it
+- [ ] **V15 Pharmacy**: Received, packing, ready, collected; pickup code
+- [ ] **V16 Final bill**: One bill for the whole visit, pay in the app, receipt PDF
+- [ ] **V17 Visit done**: Visit summary in plain words: each medicine as a card (what, when, how long), follow-up, reminders on
+- [ ] **V18 Rate your visit**: About the visit, never a public score of the doctor
+- [ ] **V19 Referral**: The doctor sends you to a specialist; book from here
+- [ ] **V20 Ask your doctor**: Follow-up questions within the doctor's free window
+- [ ] **V21 Medicine delivery**: Prescription medicines to your door (see conflict 1)
 
-## Find and book: the first release's loop ([spec](specs/book.md))
-- [ ] FB1 find a doctor
-- [ ] FB2 the doctor (their page, next free times)
-- [ ] FB3–FB4 book a time; booked
-- [ ] FB5 your visits (Care)
+## Medicines and lab tests (9 screens)
+- [ ] **M1 Medicine reminders**: Set from the prescription; mark taken or skipped
+- [ ] **M2 Medicine info**: How the doctor said to take it and common side effects, in plain words (see conflict 6)
+- [ ] **M3 Order from a pharmacy**: Nearby licensed pharmacies, price, delivery time (see conflict 1)
+- [ ] **M4 Substitute?**: Same salt, same strength, other brand: you approve or say no
+- [ ] **M5 Track delivery**: Rx checked, packed, out, delivered
+- [ ] **M6 Book a lab test**: Tests your doctor ordered, home collection or walk-in
+- [ ] **M7 Home collection tracking**: Collector on the way with a code to check at the door
+- [ ] **M8 Report detail**: One report in full, share PDF
+- [ ] **M9 Health trends**: Your own readings over time (BP, sugar), as recorded, no verdicts
+
+## Records, sharing and consent (11 screens)
+- [ ] **R1 Records**: Visits, reports, trends, vaccines, from every hospital
+- [ ] **R2 Visit detail**: One visit: what the doctor found and prescribed
+- [ ] **R3 Search records**: Search the way you remember it: "that BP report from summer"
+- [ ] **R4 Upload a report**: Old paper reports in; you check what was read before it's saved
+- [ ] **R5 Vaccinations**: Yours and your kids' immunisation schedule: due, overdue, done
+- [~] **R6 Sharing**: Consent centre: who can see what, per category; withdraw any time *(your rules (care and two optional uses))*
+- [ ] **R7 Share with any doctor**: A QR that shares chosen records for a set time, even with a doctor not on ApneDoctors
+- [ ] **R8 Who's looked**: Every read of your record, including emergency access, kept forever
+- [ ] **R9 Your health ID**: ABHA, blood group, allergies, profile
+- [ ] **R10 Edit health ID**: Change what you're allowed to change
+- [x] **R11 Your data**: Download everything, correct it, delete my data (DPDP) *(download it all, delete my account)*
+
+## Ghar: family (8 screens)
+- [ ] **Y1 Ghar**: Family feed: "Ba took her tablet", "Papa's report is ready"
+- [ ] **Y2 Family members**: Everyone on your phone, and what you manage for each
+- [ ] **Y3 Add family member**: Child, parent or partner; adults approve on their own phone
+- [ ] **Y4 Home, managing Ba**: The whole app switched to act for one person, "Back to me"
+- [ ] **Y5 Guardian access**: Who can act for you or your child, and how to take it back
+- [ ] **Y6 Pregnancy visits**: The antenatal visit schedule, booked one by one
+- [ ] **Y7 Admitted: family view**: Ward, doctor, today from the care team, with the patient's permission
+- [ ] **Y8 Discharge summary**: What was done, medicines to take home, follow-up booked
+
+## Safety and the companion (6 screens)
+- [x] **E1 Emergency card**: Blood group, allergies, medicines, who to call; works offline and from the lock screen
+- [ ] **E2 SOS in progress**: Calling 108, family told your live location, emergency card on the lock screen
+- [x] **E3 Help in one tap**: 112, ambulance 108, Tele-MANAS 14416 *(the SOS sheet)*
+- [ ] **C1 Companion**: Check-in chat with the organs, on by default; can be turned off in settings
+- [x] **C2 Crisis support**: Helplines first, before any reply *(the assistant screens crisis words first)*
+- [ ] **C3 Talk to a doctor**: The companion hands you to a real doctor
+
+## You, settings, lock screen and widgets (18 screens)
+- [x] **S1 You and settings**: Profile, health ID, family, emergency card, privacy, help *(You)*
+- [ ] **S2 Switch account**: Personal, pro and work profiles in one switcher
+- [x] **S3 Notifications**: App, WhatsApp or SMS for each kind; quiet hours; nothing clinical in the text
+- [ ] **S4 Accessibility and display**: Text size, contrast, dark mode, read aloud
+- [ ] **S5 App lock**: Fingerprint, face or PIN; emergency card still opens
+- [ ] **S6 Help**: Chat, and a phone number a person answers
+- [~] **S7 Grievance officer**: Name, contact, response time (DPDP and IT Rules) *(the line is there; the name and email are legal blanks)*
+- [x] **S8 Terms and privacy**: The fine print, made plain *(the privacy notice)*
+- [x] **S9 Delete my account**: Statutory, and it actually works
+- [ ] **W1 Lock screen: live queue**: Token and wait as a Live Activity
+- [ ] **W2 Dynamic Island**: Token and turn alert on iPhone
+- [ ] **W3 Lock screen: medicine**: Next dose, Took it, In 15 min
+- [ ] **W4 Home screen widgets**: Token, next dose, blood group and allergy
+- [ ] **W5 Widget gallery**: Pick the widgets you want
+- [ ] **W6 Home, large text**: The home at the largest text size
+- [ ] **W7 Prescription, large text**: Readable for parents and grandparents, read aloud
+- [ ] **W8 Dark mode**: Home, token and prescription in dark
+- [ ] **W9 Lock screen: on its way**: Medicines or the sample collector, live
+
+## States and edge screens (16 screens)
+- [x] **X1 Wrong code**: The code didn't match; tries left, send a new one
+- [x] **X2 Age only**: No birth certificate; "about 52" is enough
+- [ ] **X3 No doctors free**: Token for later today, or another place
+- [ ] **X4 Running late**: Your spot held till a time; the desk gets your ETA, not your location
+- [ ] **X5 Doctor running late**: Queue paused, place kept, the real new wait
+- [ ] **X6 Missed your turn**: Rejoin today's queue, and where you'd land
+- [ ] **X7 Wrong QR code**: Another hospital's code, or an expired one
+- [ ] **X8 Payment failed**: Spot safe for 10 min; try again or pay at the desk
+- [ ] **X9 Empty records**: Bring old ones in with ABHA or a photo
+- [~] **X10 Offline**: Token, emergency card and saved prescriptions still work *(your card works offline)*
+- [ ] **X11 Permission off**: Why we need it, how to turn it on, or type the code
+- [x] **X12 Signed out**: After 30 days or a new phone; everything is still there *(Welcome back with the banner)*
+- [ ] **X13 Update required**: Why, what's new, nothing gets lost
+- [ ] **X14 Down for maintenance**: Back by a time; what still works
+- [x] **X15 Something went wrong**: What happened and what to do
+- [x] **X16 Account on hold**: Reason and how to appeal
+
+## Pro mode and partners (34 screens)
+- [x] **P1 Pro mode welcome**: The switch into ink: the a gets its stethoscope and verified tick
+- [x] **P2 Who are you?**: Doctor, pharmacy, lab, hospital or clinic
+- [x] **P3 Verify registration**: NMC or state council number, documents, selfie
+- [x] **P4 Under review**: Status, what happens next
+- [~] **P5 Pro home**: Today's patients, questions, earnings at a glance *(verified home: here for patients, today's patients, your practice and hours; questions and earnings later)*
+- [x] **Your practice and hours (PR9)**: Fee, clinic, languages, visit length; each day closed or one or two times
+- [x] **Today's patients (PR10)**: The day's visits with their words; they're here, seen, didn't come
+- [ ] **P6 Question inbox**: Patients' free questions to answer
+- [ ] **P7 Answer a question**: Write or record an answer
+- [ ] **P8 Record a short**: Film a short for Discover; checked before it goes out
+- [ ] **P9 Go live**: Start a live session
+- [ ] **P10 Insights**: Views, followers, questions answered
+- [ ] **P11 Earnings**: Consults and payouts
+- [ ] **P12 Pad home**: The prescription pad
+- [ ] **P13 Find patient**: By phone or name
+- [ ] **P14 Scan patient QR**: Open a patient who shared with you
+- [ ] **P15 Patient summary**: The brief in the patient's own words, and the history they shared
+- [ ] **P16 New prescription**: Repeat the last one, dictate in Gujarati, Hindi or English, or type
+- [ ] **P17 Add medicine**: Search the formulary
+- [ ] **P18 Dosage**: Dose, timing, duration
+- [ ] **P19 Allergy alert**: Shows the stated allergy; the doctor decides, nothing blocks
+- [ ] **P20 Advice and follow-up**: Instructions and the next visit
+- [ ] **P21 Preview**: What the patient will be handed
+- [ ] **P22 Sign**: Signed once, released to patient and pharmacy together
+- [ ] **P23 Sent**: Done, with what happens next
+- [ ] **P24 Templates**: The doctor's own reusable advice
+- [ ] **P25 History**: Past prescriptions
+- [ ] **B1 Add a business**: Switcher: work profiles plus add a business
+- [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneOS on the web
+- [x] **Q1 Partner welcome**: Pharmacy joins
+- [x] **Q2 Store details and documents**: Licences, GST, pharmacist registration
+- [ ] **Q3 Orders**: Incoming prescription orders
+- [ ] **Q4 Order detail**: Verify the Rx, offer a same-salt substitute
+- [ ] **Q5 Packing and rider handover**: Pack, hand over, logged
+- [ ] **Q6 Stock**: On hand, add stock
+- [ ] **Q7 Payouts**: Money owed and paid
+
+## Plans, prices and how we sell them (13 screens)
+- [ ] **L1 Plans**: Free, Plus and Family, monthly or yearly toggle, "Try 7 days free"
+- [ ] **L2 Checkout**: 7 days free, UPI autopay or card, reminder 3 days before the charge
+- [ ] **L3 Subscribe on iPhone**: The App Store sheet where Apple requires it
+- [ ] **L4 Welcome to Plus**: What you just got, and one next step
+- [ ] **L5 Your plan**: Renewal date, monthly or yearly, change plan, payment method, receipts
+- [ ] **L6 Family plan members**: Who's on it, add or remove, up to 5
+- [ ] **L7 Trial ends soon**: 3 days before the first charge: what you've used, keep or cancel
+- [ ] **L8 Cancel plan**: What you keep and the day it ends; no guilt screens
+- [ ] **L9 Renewal didn't go through**: Grace days left, pay now
+- [ ] **L10 Plan ended**: Back on Free; nothing in your records is lost
+- [ ] **L11 Give a month, get a month**: Your invite link and who joined
+- [ ] **L12 Pro plan**: For doctors: Free and Pro side by side, ₹499 a month, pays for itself above ₹10,000
+- [ ] **L13 Booking link and desk QR**: Pro: share your link, print the QR for your clinic
+
+## Her space (the whole app, decided)
+- [x] **HS1 Her space home**: her ring of days, period started/ended, how's today, safe circle
+- [ ] **H2–H15**: log today in full, first period, tell someone, a woman doctor, ask anonymously, trying for a baby,
+  pregnancy, after birth, loss mode, menopause, a plain-box period kit, clear my space
+
+## The team's tools (HQ console)
+- [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved
+- [ ] Reports, users and roles, orders, partners overview

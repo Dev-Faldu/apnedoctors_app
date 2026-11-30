@@ -45,6 +45,8 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.onOpenCard,
     this.onMakeCard,
     this.onOpenYou,
+    this.onFindDoctor,
+    this.onCare,
   });
 
   final SpaceKind kind;
@@ -62,6 +64,10 @@ class TodayScreen extends ConsumerStatefulWidget {
 
   /// Your photo opens You (docs/product/specs/you.md).
   final VoidCallback? onOpenYou;
+
+  /// "Find me the right doctor" opens find a doctor (FB1); Care opens your visits (FB5).
+  final VoidCallback? onFindDoctor;
+  final VoidCallback? onCare;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -289,7 +295,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
       ),
     );
 
-    final ask = _AskWidget(time: _clock, reduced: reduced, onOpen: () => _ask(), onSuggest: (s) => _ask(s));
+    final ask = _AskWidget(
+      time: _clock,
+      reduced: reduced,
+      onOpen: () => _ask(),
+      onSuggest: (s) => s == TodayCopy.suggestions[1] && widget.onFindDoctor != null ? widget.onFindDoctor!() : _ask(s),
+    );
 
     final her = widget.kind == SpaceKind.her;
     final cardWidget = _CardWidget(
@@ -364,7 +375,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
               time: _clock,
               reduced: reduced,
               onAsk: () => _ask(),
-              onTab: (i) => _show(_Sheet.soon, tab: TodayCopy.tabs[i]),
+              onTab: (i) => TodayCopy.tabs[i] == 'Care' && widget.onCare != null
+                  ? widget.onCare!()
+                  : _show(_Sheet.soon, tab: TodayCopy.tabs[i]),
             ),
             .4,
           ),

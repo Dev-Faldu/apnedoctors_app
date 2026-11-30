@@ -207,7 +207,7 @@ abstract final class PracticeCopy {
   }
 
   static const noHours = 'No hours yet, so patients can’t book you.';
-  static const bookingNext = 'Patients will find you here when booking opens in the app.';
+  static const bookingNext = 'Patients can find you and book your free times.';
 
   static const practice = 'your\npractice.';
   static const practiceLede = 'What patients see before they book you.';

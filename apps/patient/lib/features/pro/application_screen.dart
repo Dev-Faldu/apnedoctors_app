@@ -12,6 +12,7 @@ import '../../core/theme/tokens.dart';
 import '../../shared/widgets/hold_scroll.dart';
 import '../../shared/widgets/living_a.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../book/day_screen.dart' show TodaysPatientsTile;
 import '../launch/launch_state.dart' show ProStatus;
 import 'doctor.dart';
 import 'practice_screen.dart' show YourPracticeTile;
@@ -35,8 +36,12 @@ class ApplicationScreen extends ConsumerStatefulWidget {
     required this.onChangeKind,
     required this.onPatient,
     this.onPractice,
+    this.onToday,
   });
   final ProKind kind;
+
+  /// A verified doctor's day (PR10); returns when that page closes.
+  final Future<void> Function()? onToday;
 
   /// A verified doctor's practice and hours (PR9); returns when that page closes.
   final Future<void> Function()? onPractice;
@@ -582,6 +587,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         if (app.status == ProStatus.approved && widget.kind == ProKind.doctor) ...[
           const SizedBox(height: 18),
           const HereForPatients(),
+          if (widget.onToday != null) ...[const SizedBox(height: 12), TodaysPatientsTile(onOpen: widget.onToday!)],
           if (widget.onPractice != null) ...[const SizedBox(height: 12), YourPracticeTile(onOpen: widget.onPractice!)],
         ],
         if (app.status == ProStatus.submitted || app.status == ProStatus.checking) ...[

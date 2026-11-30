@@ -14,6 +14,9 @@ import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
 import '../features/about_you/about_you_screen.dart';
 import '../features/about_you/basics.dart';
+import '../features/book/book.dart' show DoctorProfile, FoundDoctor, Visit;
+import '../features/book/book_screens.dart';
+import '../features/book/day_screen.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/notice_screen.dart';
 import '../features/parent/parent.dart';
@@ -76,6 +79,15 @@ abstract final class Routes {
   static const review = '/review';
   static const reviewApplication = '/review/application';
   static const reviewPhoto = '/review/photo';
+
+  // Find care and book (FB1–FB5), and the doctor's day (PR10)
+  static const find = '/find';
+  static const doctor = '/find/doctor';
+  static const book = '/find/book';
+  static const booked = '/find/booked';
+  static const visits = '/visits';
+  static const visit = '/visits/visit';
+  static const myDay = '/partners/today';
 }
 
 final router = GoRouter(
@@ -112,6 +124,13 @@ final router = GoRouter(
     GoRoute(path: Routes.review, pageBuilder: reviewPage),
     GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
     GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
+    GoRoute(path: Routes.find, pageBuilder: findPage),
+    GoRoute(path: Routes.doctor, pageBuilder: doctorPage),
+    GoRoute(path: Routes.book, pageBuilder: bookPage),
+    GoRoute(path: Routes.booked, pageBuilder: bookedPage),
+    GoRoute(path: Routes.visits, pageBuilder: visitsPage),
+    GoRoute(path: Routes.visit, pageBuilder: visitPage),
+    GoRoute(path: Routes.myDay, pageBuilder: myDayPage),
   ],
 );
 
@@ -413,6 +432,8 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
         onOpenHer: () => context.push(Routes.her),
         onOpenCard: () => context.push(Routes.cardView),
         onMakeCard: () => context.push(Routes.card),
+        onFindDoctor: () => context.push(Routes.find),
+        onCare: () => context.push(Routes.visits),
       ),
     ),
     transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
@@ -701,6 +722,7 @@ Page<void> applicationPage(BuildContext context, GoRouterState state) {
               kind: kind,
               onChangeKind: () => context.go(Routes.partnersJoin),
               onPractice: () => context.push<void>(Routes.practice),
+              onToday: () => context.push<void>(Routes.myDay),
               // PR-17: the patient path, where it stands (setup, or Today); the application stays on the server
               onPatient: () async {
                 await c.read(launchStoreProvider).setProKind(null);
@@ -761,5 +783,119 @@ Page<void> practicePage(BuildContext context, GoRouterState state) => _fadePage(
       onBack: () => context.canPop() ? context.pop() : context.go(Routes.application),
       onDone: () => context.canPop() ? context.pop() : context.go(Routes.application),
     ),
+  ),
+);
+
+/// What the doctor's page needs: whose page, the day to open on, and the visit being moved (if any).
+class DoctorArgs {
+  const DoctorArgs(this.id, {this.firstDay, this.moving});
+  final String id;
+  final DateTime? firstDay;
+  final Visit? moving;
+}
+
+/// FB1 · find a doctor.
+Page<void> findPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => FindDoctorScreen(
+      onBack: () => context.canPop() ? context.pop() : context.go(Routes.today),
+      onOpen: (FoundDoctor d) => context.push(Routes.doctor, extra: DoctorArgs(d.id, firstDay: d.nextFree)),
+    ),
+  ),
+);
+
+/// FB2 · the doctor; with a visit to move, it moves it and goes back with the moved visit (FB-19).
+Page<void> doctorPage(BuildContext context, GoRouterState state) {
+  final args = state.extra is DoctorArgs ? state.extra! as DoctorArgs : const DoctorArgs('');
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => DoctorScreen(
+        id: args.id,
+        firstDay: args.firstDay,
+        moving: args.moving,
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.find),
+        onPick: (DoctorProfile d, DateTime t) => context.push(Routes.book, extra: (d, t)),
+        onMoved: (Visit v) => context.canPop() ? context.pop(v) : context.go(Routes.visits),
+      ),
+    ),
+  );
+}
+
+/// FB3 · book the time picked, for yourself or someone else.
+Page<void> bookPage(BuildContext context, GoRouterState state) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final who = savedWho(container.read(launchStoreProvider));
+  final picked = state.extra is (DoctorProfile, DateTime) ? state.extra! as (DoctorProfile, DateTime) : null;
+  if (picked == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => BookScreen(
+        doctor: picked.$1,
+        startsAt: picked.$2,
+        firstName: who.first,
+        teen: who.teen,
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.find),
+        // booked: the ticket, with nothing to go back to (the time is taken)
+        onBooked: (Visit v) => context.go(Routes.booked, extra: v),
+      ),
+    ),
+  );
+}
+
+/// FB4 · booked.
+Page<void> bookedPage(BuildContext context, GoRouterState state) {
+  final visit = state.extra is Visit ? state.extra! as Visit : null;
+  if (visit == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => BookedScreen(
+        visit: visit,
+        onVisits: () => context.go(Routes.visits),
+        onToday: () => context.go(Routes.today),
+      ),
+    ),
+  );
+}
+
+/// FB5 · your visits (Care).
+Page<void> visitsPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => VisitsScreen(
+      onBack: () => context.canPop() ? context.pop() : context.go(Routes.today),
+      onOpen: (Visit v) => context.push(Routes.visit, extra: v),
+      onFind: () => context.push(Routes.find),
+    ),
+  ),
+);
+
+/// One visit: change the time (the doctor's page in moving mode) or cancel.
+Page<void> visitPage(BuildContext context, GoRouterState state) {
+  final visit = state.extra is Visit ? state.extra! as Visit : null;
+  if (visit == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => VisitScreen(
+        visit: visit,
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.visits),
+        onChange: (Visit v) => context.push<Visit>(
+          Routes.doctor,
+          extra: DoctorArgs(v.doctor.id, firstDay: v.startsAt, moving: v),
+        ),
+      ),
+    ),
+  );
+}
+
+/// PR10 · the doctor's day.
+Page<void> myDayPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => DayScreen(onBack: () => context.canPop() ? context.pop() : context.go(Routes.application)),
   ),
 );

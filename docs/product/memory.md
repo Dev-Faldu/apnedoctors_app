@@ -3,9 +3,33 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (the first release's loop decided; screen 1, a doctor's practice and hours, built).
+Last updated: 2026-12-01 (find a doctor, book, your visits and the doctor's day built: the first loop's booking half).
 
-## The first release's care loop, screen by screen; screen 1 built (founder: "build every single screen … one by one", 2026-12-01, newest)
+## Find a doctor, book, your visits, the doctor's day: built in one go (founder: "what you are making is way way way too less … do it", 2026-12-01, newest)
+- Founder wants the whole application, not one small screen a turn. `docs/product/screen-map.md` is now the full
+  inventory of the 186 screens plus her space and the team's tools (39 built, 12 partly, 142 not yet), worked through
+  in big sections. This section: **FB1–FB5 and PR10** ([`specs/book.md`](specs/book.md), FB-01–FB-20, PR-52–PR-56).
+- **Patients:** Today's "Find me the right doctor" opens **find a doctor** (verified, bookable doctors only, soonest
+  free first, search by name/speciality/clinic, city chips, "Here now"); **the doctor** (verified council and number,
+  14 India days of free times, practice, week); **book** (Me or someone else with their name and age; their words,
+  optional, only the doctor reads them; the fee is paid at the clinic, nothing in the app; a teen is told to take a
+  grown-up); **booked** (a ticket with a stamp); **your visits** (Care on the bar: coming up, earlier; change the time,
+  cancel). The app never picks a doctor from symptoms.
+- **Doctors:** **Today's patients** on the verified home and the day (yesterday to a week on): name, age, their words;
+  They're here, Seen, Didn't come, each only when the server allows it.
+- **Decided:** free times are inside the doctor's hours, one visit long, at least 30 minutes ahead, within 14 days; one
+  visit per time (a unique index, so two taps can't both win); one visit a day with the same doctor, five coming up at
+  most; cancel or move only before it starts; an account set to be deleted or put on hold gives up its visits still to
+  come (as patient or doctor). No payment, video or push yet: those wait for keys and costs.
+- Migration `20261201120000_find_and_book` (`appointments`, no grants; `find_doctors`, `doctor_page`,
+  `doctor_free_times`, `book_visit`, `my_visits`, `cancel_visit`, `move_visit`, `my_day`, `mark_visit`; the
+  `visits_follow_account` trigger). 179 database tests (24 new); two new live checks. **Not deployed: waits for the
+  founder's yes, with `20261201090000_practice_and_hours` before it.**
+- App: `lib/features/book/` (book.dart, book_kit.dart, book_screens.dart, day_screen.dart); new `AdGlyph.search`;
+  booking type in `tokens.dart`. 24 widget and rule tests, 52 new goldens looked at (360×640, 390×844, 200%); 1,155 app
+  tests pass.
+
+## The first release's care loop, screen by screen; screen 1 built (founder: "build every single screen … one by one", 2026-12-01)
 - Founder agreed the direction ("are we going in the direction we should go" → the honest answer: foundations right,
   now the core loop with real people). **Order** ([`specs/book.md`](specs/book.md)): PR9 your practice and hours
   (doctor) → FB1 find a doctor → FB2 the doctor → FB3–FB4 book, booked → FB5 your visits (Care) → PR10 today's
@@ -695,7 +719,7 @@ Last updated: 2026-12-01 (the first release's loop decided; screen 1, a doctor's
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
-- Deploy `20261201090000_practice_and_hours`?
+- Deploy `20261201090000_practice_and_hours` and `20261201120000_find_and_book` (together)?
 - The first release: which city and which kind of doctor first; Google keys or an SMS provider (no real person can
   sign in until one exists); the legal blanks.
 - Connect a Mac to record iOS simulator videos?

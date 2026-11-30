@@ -130,11 +130,11 @@ class Security(Db):
                            and has_function_privilege('authenticated', p.oid, 'execute') order by 1""")
         self.assertEqual([r[0] for r in rows], [
             'agree_to_care', 'am_i_reviewer', 'answer_parent_request', 'app_requirements', 'attach_pro_document',
-            'decide_application', 'doctors_online',
-            'finish_onboarding_step', 'her_log_day', 'her_period_ended', 'her_period_started', 'her_period_undo',
-            'keep_my_account', 'mark_first_home_seen', 'my_doctor', 'my_emergency_card', 'my_gender_check',
+            'book_visit', 'cancel_visit', 'decide_application', 'doctor_free_times', 'doctor_page', 'doctors_online',
+            'find_doctors', 'finish_onboarding_step', 'her_log_day', 'her_period_ended', 'her_period_started', 'her_period_undo',
+            'keep_my_account', 'mark_first_home_seen', 'mark_visit', 'move_visit', 'my_day', 'my_doctor', 'my_emergency_card', 'my_gender_check',
             'my_her_space', 'my_launch_state', 'my_notification_choices',
-            'my_parent_requests', 'my_parent_status', 'my_practice', 'my_space', 'open_application', 'record_consent',
+            'my_parent_requests', 'my_parent_status', 'my_practice', 'my_space', 'my_visits', 'open_application', 'record_consent',
             'request_account_deletion', 'request_parent_consent', 'review_queue', 'reviewer_may_read',
             'save_emergency_card', 'save_my_hours', 'save_my_practice', 'save_notification_choices', 'save_pro_application', 'set_basics', 'set_doctor_presence', 'set_mode', 'set_my_space',
             'submit_pro_application',

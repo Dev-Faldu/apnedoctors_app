@@ -67,7 +67,7 @@ abstract final class DoctorCopy {
   static const offLine = 'When it’s on, people opening ApneDoctors see that a verified doctor is here.';
   static const onLine = 'Online now. You stay online while this screen is open.';
   static const failed = 'Couldn’t change that. Try again.';
-  static const next = 'Booking and your patients come next.';
+  static const next = 'Patients can book you once your practice and hours are in.';
 }
 
 /// How often a doctor who is here says so (the server counts the last two minutes).

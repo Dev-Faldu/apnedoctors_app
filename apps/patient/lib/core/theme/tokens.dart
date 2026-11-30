@@ -384,6 +384,28 @@ abstract final class KpType {
   /// A day to pick: the weekday small, the date big.
   static final tileDay = anek(size: 14, weight: 700, height: 1.1, color: AdColors.muted);
   static final tileDate = anek(size: 24, weight: 800, width: 108, height: 1.05);
+
+  // ---- Find and book (FB1–FB5, PR10) ----
+
+  /// A doctor's name, in its own case (never lowercased): heavy and wide.
+  static final doctorName = anek(size: 32, weight: 800, width: 110, height: 1.02, letterSpacing: -.6);
+
+  /// The initials in a doctor's round, small and big.
+  static final initials = anek(size: 18, weight: 800, width: 110, height: 1);
+  static final initialsBig = anek(size: 30, weight: 800, width: 110, height: 1);
+
+  /// A free time to pick.
+  static final slot = anek(size: 17, weight: 800, height: 1.1);
+
+  /// The visit ticket: the day, and the time big.
+  static final ticketDay = anek(size: 22, weight: 800, width: 108, height: 1.1);
+  static final ticketTime = anek(size: 44, weight: 800, width: 112, height: .95, letterSpacing: -1.2);
+
+  /// A status in a small pill.
+  static final pill = anek(size: 14, weight: 800, height: 1.1);
+
+  /// The word in the ticket's round stamp (BOOKED): a mark, not reading text, so smaller than body.
+  static final stamp = anek(size: 11, weight: 800, width: 115, height: 1, letterSpacing: 1.4, color: AdColors.okText);
 }
 
 /// The one card in the app (the chosen system: soft white, floating cards): pure white, no border, lifted on a soft

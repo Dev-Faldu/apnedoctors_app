@@ -1,0 +1,757 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show Material, MaterialType, TextField, InputDecoration;
+
+import '../../core/theme/tokens.dart';
+import '../../shared/headline_fit.dart';
+import '../../shared/widgets/ad_icon.dart';
+import '../../shared/widgets/fill_column.dart';
+import '../../shared/widgets/hold_scroll.dart';
+import '../../shared/widgets/kp_icons.dart';
+import '../get_started/get_started_a.dart';
+
+/// The patient's detail page for find and book, in the app's one system: soft white, Back and the section's name in
+/// caps, the body, and the main action docked at the bottom (above the keyboard). The page's clock drives the a and any
+/// gentle motion; it stops with reduced motion.
+class CarePage extends StatefulWidget {
+  const CarePage({super.key, required this.label, required this.body, this.onBack, this.dock, this.overlay});
+
+  /// The section's name, in caps beside Back.
+  final String label;
+  final Widget Function(BuildContext context, ValueListenable<double> time) body;
+  final VoidCallback? onBack;
+  final Widget? dock;
+
+  /// Drawn over the whole page (a sheet).
+  final Widget? overlay;
+
+  @override
+  State<CarePage> createState() => _CarePageState();
+}
+
+class _CarePageState extends State<CarePage> with SingleTickerProviderStateMixin {
+  final _clock = ValueNotifier<double>(0);
+  late final Ticker _ticker = createTicker((e) => _clock.value = e.inMicroseconds / 1e6);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced && _ticker.isActive) _ticker.stop();
+    if (!reduced && !_ticker.isActive) _ticker.start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final dock = widget.dock;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: ColoredBox(
+        color: AdColors.paper,
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                SizedBox(height: mq.padding.top),
+                SizedBox(
+                  height: 56,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 8),
+                      if (widget.onBack != null) KpBackButton(onTap: widget.onBack) else const SizedBox(width: 16),
+                      Flexible(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.fade,
+                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                            style: KpType.sectionLabel,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                    ],
+                  ),
+                ),
+                Expanded(child: widget.body(context, _clock)),
+                if (dock != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AdSpace.side,
+                      8,
+                      AdSpace.side,
+                      math.max(16, mq.viewInsets.bottom > 0 ? 12 : mq.padding.bottom),
+                    ),
+                    child: SizedBox(width: double.infinity, child: dock),
+                  ),
+                SizedBox(height: mq.viewInsets.bottom),
+              ],
+            ),
+            ?widget.overlay,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A scrolling body: [top] from the top, [bottom] at the bottom of the screen when there's room.
+class CareScroll extends StatelessWidget {
+  const CareScroll({super.key, required this.top, this.bottom = const SizedBox.shrink(), this.controller});
+  final List<Widget> top;
+  final Widget bottom;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      controller: controller,
+      child: FillColumn(
+        minHeight: box.maxHeight,
+        top: Padding(
+          padding: const EdgeInsets.fromLTRB(AdSpace.side, 8, AdSpace.side, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: top),
+        ),
+        bottom: Padding(padding: const EdgeInsets.fromLTRB(AdSpace.side, 0, AdSpace.side, 16), child: bottom),
+      ),
+    ),
+  );
+}
+
+/// The page's one headline, lowercase, with the a in its seat beside it (breathing, or in [mood]).
+class CareHeadline extends StatelessWidget {
+  const CareHeadline(this.text, {super.key, required this.time, this.mood = GsMood.happy, this.seat = true});
+  final String text;
+  final ValueListenable<double> time;
+  final GsMood mood;
+  final bool seat;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final room = mq.size.width - 2 * AdSpace.side - (seat ? 92 : 0);
+    final h1 = HeadlineFit.fitted(KpType.h1(), text, room);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            label: HeadlineFit.flow(text),
+            excludeSemantics: true,
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: HeadlineFit.grow(h1, text, room),
+              child: Text(text, style: h1),
+            ),
+          ),
+        ),
+        if (seat) ...[
+          const SizedBox(width: 8),
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: SizedBox(
+                width: 84,
+                height: 84 * GetStartedA.size.height / GetStartedA.size.width,
+                child: FittedBox(
+                  child: GetStartedA(time: time, mood: mood, reduced: mq.disableAnimations),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A section's label in caps over its cards.
+class CareLabel extends StatelessWidget {
+  const CareLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+      style: KpType.sectionLabel,
+    ),
+  );
+}
+
+/// A floating white card.
+class CareCard extends StatelessWidget {
+  const CareCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.label});
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+
+  /// What a screen reader says for the whole card, when it's one thing to tap.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      padding: padding,
+      decoration: const BoxDecoration(
+        color: AdColors.white,
+        borderRadius: BorderRadius.all(Radius.circular(22)),
+        boxShadow: AdShadow.card,
+      ),
+      child: child,
+    );
+    if (onTap == null) return card;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: label != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap!();
+        },
+        child: card,
+      ),
+    );
+  }
+}
+
+/// A doctor's round: their initials on a soft colour picked from their name (always the same for the same name).
+class DoctorRound extends StatelessWidget {
+  const DoctorRound({super.key, required this.name, this.size = 52, this.online = false});
+  final String name;
+  final double size;
+  final bool online;
+
+  static const _fills = [AdColors.avatarIndigo, AdColors.avatarRose, AdColors.avatarLeaf, AdColors.cream];
+
+  static String initialsOf(String name) {
+    final words = name
+        .replaceAll(RegExp(r'^(dr\.?\s+)', caseSensitive: false), '')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '';
+    final first = words.first.characters.first;
+    final last = words.length > 1 ? words.last.characters.first : '';
+    return (first + last).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = _fills[name.codeUnits.fold<int>(0, (a, c) => a + c) % _fills.length];
+    final big = size >= 72;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+                child: Center(
+                  child: MediaQuery.withNoTextScaling(
+                    child: Text(initialsOf(name), style: big ? KpType.initialsBig : KpType.initials),
+                  ),
+                ),
+              ),
+            ),
+            if (online)
+              Positioned(
+                right: big ? 2 : -1,
+                bottom: big ? 2 : -1,
+                child: Container(
+                  width: big ? 20 : 15,
+                  height: big ? 20 : 15,
+                  decoration: BoxDecoration(
+                    color: AdColors.green,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AdColors.white, width: 3),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Verified by ApneDoctors", with the shield.
+class VerifiedLine extends StatelessWidget {
+  const VerifiedLine({super.key, required this.text, this.sub, this.quiet = false});
+  final String text;
+  final String? sub;
+
+  /// A lede under a headline: the shield in green, the words in the body's quiet voice.
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Padding(
+        padding: EdgeInsets.only(top: 1),
+        child: AdIcon(AdGlyph.shield, size: 22, color: AdColors.okText, weight: 2),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text, style: quiet ? KpType.why : KpType.helpGood),
+            if (sub != null) Text(sub!, style: KpType.help),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// A small pill: a status, a fee, "Here now".
+class CarePill extends StatelessWidget {
+  const CarePill(this.text, {super.key, this.fill = AdColors.cream, this.ink = AdColors.ink, this.dot});
+  final String text;
+  final Color fill;
+  final Color ink;
+
+  /// A small dot before the words (green for "Here now").
+  final Color? dot;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(color: fill, borderRadius: const BorderRadius.all(Radius.circular(99))),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dot != null) ...[
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(text, style: KpType.pill.copyWith(color: ink)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A choice as a chip. Chosen, it takes the haldi wash with an ink edge (what's chosen, in the one system).
+class CareChip extends StatelessWidget {
+  const CareChip({super.key, required this.label, required this.on, required this.onTap, this.semantics});
+  final String label;
+  final bool on;
+  final VoidCallback? onTap;
+  final String? semantics;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: on,
+    enabled: onTap != null,
+    label: semantics ?? label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+      child: AnimatedContainer(
+        duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 160),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: on ? AdColors.tileOn : AdColors.white,
+          borderRadius: const BorderRadius.all(Radius.circular(99)),
+          border: Border.all(color: on ? AdColors.ink : AdColors.fieldBorder, width: on ? 2 : 1.5),
+          boxShadow: on ? null : AdShadow.lift,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (on) ...[
+              const AdIcon(AdGlyph.check, size: 16, color: AdColors.ink, weight: 2.6),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(label, style: AdType.chip.copyWith(color: onTap == null ? AdColors.muted : AdColors.ink)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A text field on a white card: its label above, the words below, vermilion when focused, what to fix under it.
+class CareField extends StatelessWidget {
+  const CareField({
+    super.key,
+    required this.label,
+    required this.controller,
+    required this.focusNode,
+    this.hint,
+    this.error,
+    this.digits = false,
+    this.max = 60,
+    this.lines = 1,
+    this.words = false,
+    this.onSubmitted,
+    this.onChanged,
+    this.last = false,
+    this.leading,
+  });
+  final String label;
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String? hint;
+  final String? error;
+  final bool digits;
+  final int max;
+  final int lines;
+
+  /// Capitalise each word (a name).
+  final bool words;
+  final VoidCallback? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final bool last;
+
+  /// A small icon before the words (a search glass).
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final bad = error != null;
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, _) {
+        final focus = focusNode.hasFocus;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedContainer(
+              duration: Duration(milliseconds: reduced ? 0 : 160),
+              constraints: const BoxConstraints(minHeight: 62),
+              padding: const EdgeInsets.fromLTRB(18, 9, 16, 8),
+              decoration: BoxDecoration(
+                color: AdColors.white,
+                borderRadius: const BorderRadius.all(Radius.circular(18)),
+                border: Border.all(
+                  color: bad
+                      ? AdColors.errorText
+                      : focus
+                      ? AdColors.vermilion
+                      : AdColors.fieldBorder,
+                  width: bad || focus ? 2.5 : 1,
+                ),
+                boxShadow: AdShadow.card,
+              ),
+              child: Row(
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 10)],
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ExcludeSemantics(child: Text(label, style: KpType.label)),
+                        const SizedBox(height: 2),
+                        HoldScroll(
+                          hold: true,
+                          child: Semantics(
+                            label: label,
+                            hint: bad ? error : hint,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: TextField(
+                                controller: controller,
+                                focusNode: focusNode,
+                                keyboardType: digits
+                                    ? TextInputType.number
+                                    : lines > 1
+                                    ? TextInputType.multiline
+                                    : TextInputType.text,
+                                textCapitalization: words
+                                    ? TextCapitalization.words
+                                    : lines > 1
+                                    ? TextCapitalization.sentences
+                                    : TextCapitalization.none,
+                                textInputAction: lines > 1
+                                    ? TextInputAction.newline
+                                    : last
+                                    ? TextInputAction.done
+                                    : TextInputAction.next,
+                                minLines: 1,
+                                maxLines: lines,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                inputFormatters: [
+                                  LengthLimitingTextInputFormatter(max),
+                                  if (digits) FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                style: KpType.nameInput,
+                                cursorColor: AdColors.vermilion,
+                                cursorWidth: 2,
+                                decoration: const InputDecoration.collapsed(hintText: ''),
+                                onChanged: onChanged,
+                                onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (bad || hint != null) ...[
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Semantics(
+                  liveRegion: bad,
+                  child: Text(bad ? error! : hint!, style: bad ? KpType.helpBad : KpType.help),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A quiet second action, underlined, 48 px tall.
+class CareQuiet extends StatelessWidget {
+  const CareQuiet({super.key, required this.label, required this.onTap, this.color = AdColors.vermilion});
+  final String label;
+  final VoidCallback? onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    enabled: onTap != null,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: Text(
+            label,
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
+            style: KpType.textLink.copyWith(color: color, decorationColor: color.withValues(alpha: .5)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// What went wrong, and Try again.
+class CareRetry extends StatelessWidget {
+  const CareRetry({super.key, required this.text, required this.onRetry, this.retryLabel = 'Try again'});
+  final String text;
+  final VoidCallback? onRetry;
+  final String retryLabel;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(liveRegion: true, child: Text(text, style: KpType.helpBad)),
+      const SizedBox(height: 2),
+      CareQuiet(label: retryLabel, onTap: onRetry),
+    ],
+  );
+}
+
+/// A line that says something went well (a cancel, a move).
+class CareGood extends StatelessWidget {
+  const CareGood(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: AdIcon(AdGlyph.check, size: 20, color: AdColors.okText, weight: 2.4),
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: KpType.helpGood)),
+      ],
+    ),
+  );
+}
+
+/// The chevron at the end of a card that opens something.
+class CareChevron extends StatelessWidget {
+  const CareChevron({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const SizedBox.square(dimension: 18, child: CustomPaint(painter: _ChevronPainter()));
+}
+
+class _ChevronPainter extends CustomPainter {
+  const _ChevronPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width * .36, size.height * .18)
+        ..lineTo(size.width * .72, size.height * .5)
+        ..lineTo(size.width * .36, size.height * .82),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = AdColors.muted,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChevronPainter old) => false;
+}
+
+/// A sheet that rises from the bottom over a scrim (a tap on the scrim closes it). Reduced motion: it's just there.
+class CareSheet extends StatefulWidget {
+  const CareSheet({super.key, required this.title, required this.children, required this.onClose});
+  final String title;
+  final List<Widget> children;
+  final VoidCallback onClose;
+
+  @override
+  State<CareSheet> createState() => _CareSheetState();
+}
+
+class _CareSheetState extends State<CareSheet> with SingleTickerProviderStateMixin {
+  late final _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _in.value = 1;
+    } else if (_in.value == 0 && !_in.isAnimating) {
+      _in.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final room = mq.size.width - 2 * AdSpace.side;
+    return AnimatedBuilder(
+      animation: _in,
+      builder: (context, child) {
+        final e = Curves.easeOutCubic.transform(_in.value);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: widget.onClose,
+                child: ColoredBox(color: AdColors.scrim.withValues(alpha: AdColors.scrim.a * e)),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionalTranslation(translation: Offset(0, 1 - e), child: child),
+            ),
+          ],
+        );
+      },
+      child: BlockSemantics(
+        child: Semantics(
+          scopesRoute: true,
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: HeadlineFit.flow(widget.title),
+          child: Container(
+            width: double.infinity,
+            constraints: BoxConstraints(maxHeight: mq.size.height * .9),
+            decoration: const BoxDecoration(
+              color: AdColors.paper,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              boxShadow: [BoxShadow(color: Color(0x261A1410), blurRadius: 30, offset: Offset(0, -6))],
+            ),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(AdSpace.side, 12, AdSpace.side, math.max(20, mq.padding.bottom + 12)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        color: AdColors.line,
+                        borderRadius: BorderRadius.all(Radius.circular(3)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Semantics(
+                    header: true,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: HeadlineFit.grow(
+                        KpType.sheetTitle,
+                        HeadlineFit.longestWord(KpType.sheetTitle, widget.title),
+                        room,
+                      ),
+                      child: Text(widget.title, style: KpType.sheetTitle),
+                    ),
+                  ),
+                  ...widget.children,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -39,6 +39,7 @@ enum AdGlyph {
   clock,
   drop,
   ring,
+  search,
 }
 
 class AdIcon extends StatelessWidget {
@@ -241,6 +242,9 @@ class AdIconPainter extends CustomPainter {
             ..close(),
         );
         circle(12, 12, 3);
+      case AdGlyph.search:
+        circle(10.5, 10.5, 6.5);
+        seg(15.4, 15.4, 20.5, 20.5);
       case AdGlyph.sliders:
         seg(4, 7, 11, 7);
         seg(17, 7, 20, 7);
