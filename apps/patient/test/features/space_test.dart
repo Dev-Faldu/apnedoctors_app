@@ -333,7 +333,7 @@ void main() {
       expect(find.text(SpaceCopy.later), findsOneWidget);
       await tapAndSettle(tester, find.text(SpaceCopy.open), const Duration(milliseconds: 2400));
       expect(find.byType(HerHomeScreen), findsOneWidget);
-      expect(findParagraph('your lotus.'), findsOneWidget);
+      expect(findParagraph('your rhythm.'), findsOneWidget);
       await tapAndSettle(tester, find.bySemanticsLabel('Back'));
       expect(find.byType(HerHomeScreen), findsNothing);
       expect(findParagraph(SpaceCopy.readyHeadline), findsOneWidget);

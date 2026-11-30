@@ -7,10 +7,10 @@ import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/ask_mark.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
 import '../her/her_art.dart' show CallMark;
 import '../parent/parent.dart' show openerProvider;
-import '../today/aura.dart' show AuraOrb;
 import 'card.dart';
 
 /// "Say it in your words": a pill of dark glass on the card's first step, the Ask orb in it. One tap opens the sheet.
@@ -42,7 +42,7 @@ class SayItPill extends StatelessWidget {
         ),
         child: Row(
           children: [
-            AuraOrb(time: time, size: 44, reduced: reduced),
+            const AskMark(size: 44),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -186,7 +186,7 @@ class _WordsSheetState extends ConsumerState<WordsSheet> {
           ),
         ),
         const SizedBox(width: 12),
-        AuraOrb(time: widget.time, size: 44, reduced: widget.reduced),
+        const AskMark(size: 44),
       ],
     );
   }

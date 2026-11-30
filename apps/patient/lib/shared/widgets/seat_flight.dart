@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Paints the a (its [child], laid out at [size]) in its seat, wherever the page has put the box keyed [seatKey]: beside
@@ -79,6 +80,30 @@ class RenderSeatFlight extends RenderProxyBox {
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => false;
 
+  Rect? _painted;
+  bool _watching = false;
+
+  /// Where the slot was when the a was last painted there (null while it sits in its seat).
+  @visibleForTesting
+  Rect? get paintedSlot => _painted;
+
+  /// The page can still move round the slot after it was painted (a box above it growing, a list settling): after
+  /// every frame, look again, and paint again if the slot moved. Costs nothing between frames.
+  void _watch() {
+    if (_watching) return;
+    _watching = true;
+    void look(Duration _) {
+      if (!attached || _painted == null || progress.value <= 0) {
+        _watching = false;
+        return;
+      }
+      if (_rect(toKey) != _painted) markNeedsPaint();
+      SchedulerBinding.instance.addPostFrameCallback(look);
+    }
+
+    SchedulerBinding.instance.addPostFrameCallback(look);
+  }
+
   Rect? _rect(GlobalKey key) {
     final box = key.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached || !box.hasSize) return null;
@@ -95,6 +120,8 @@ class RenderSeatFlight extends RenderProxyBox {
     var scale = seat.width / childSize.width;
     final v = progress.value;
     final slot = v > 0 ? _rect(toKey) : null;
+    _painted = slot;
+    if (slot != null) _watch();
     if (slot != null) {
       // a hop: up a little, then down onto the sheet
       final e = Curves.easeInOutCubic.transform(v);

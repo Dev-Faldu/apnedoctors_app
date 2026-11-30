@@ -338,6 +338,8 @@ abstract final class KpType {
   static final helloName = anek(size: 72, weight: 800, width: 125, height: .9, letterSpacing: -2.5);
 
   /// A widget's big number ("13") and the small word beside it.
+  /// Her day, big in the middle of her ring (sized to the ring).
+  static final ringDay = anek(size: 72, weight: 800, width: 112, height: .9, letterSpacing: -2);
   static final widgetNumber = anek(size: 84, weight: 800, width: 75, height: .86, letterSpacing: -2);
   static final widgetLabel = anek(size: 14, weight: 800, width: 115, height: 1, letterSpacing: 1.4);
 

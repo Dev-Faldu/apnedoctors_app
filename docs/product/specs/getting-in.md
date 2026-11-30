@@ -1,5 +1,10 @@
 # Getting in: every way into ApneDoctors (Flutter build spec)
 
+> **Look replaced (2026-11-30):** every page is in the one design system (soft white, floating cards, one icon set). The
+> space welcome (GS6) shows each space as a ring of dots in its colour with a lock in the middle, and the a sits beside
+> the headline (it no longer hops into a lotus); the parent's yes (GS4) is a bead timeline, not marigolds; the card's
+> seal is a medical cross. The flows and edge cases stand.
+
 > **2026-11-29: the setup order is decided in "ApneDoctors: the whole app, decided"** (https://claude.ai/artifact/GwXDjXXm2TzFph2pU9F6YA): after your rules come the space welcome (her, his, your space), the emergency card (G8 health and G9's contact on one screen), notifications and entering the app. Medicines, ABHA and Connect your apps move out of setup. The sections below for those screens are kept as reference until each is rewritten when it is built.
 
 Status: approved direction, to build (founder, 2026-11-24). Revision 2 (2026-11-24): matched to the final screen

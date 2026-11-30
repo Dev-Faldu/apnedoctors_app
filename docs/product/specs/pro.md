@@ -1,6 +1,6 @@
 # For doctors and partners (PR0–PR5): build spec
 
-> **Look replaced (2026-11-30):** the partner pages are now soft white with floating cards in the partner palette (deep indigo actions, an indigo wash for chosen things); the practice card stays the one ink object. The ink pages described below are gone; the flow and edge cases stand.
+> **Look replaced (2026-11-30):** the partner pages are now soft white with floating cards in the partner palette (deep indigo actions, an indigo wash for chosen things); the practice card stays the one ink object, its kind and document marks are line icons from the app's one set, and approval is a smooth gold medallion. The ink pages and painted marks described below are gone; the flow and edge cases stand.
 
 Phase 4 of the build order, "doctors become real": doctors, pharmacies, labs and hospitals apply, and a person checks
 each one before anyone can find them. Everything here runs on what is already live (migration

@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/brand/living_a.dart';
 import '../../core/theme/tokens.dart';
 import '../space/space.dart' show SpaceKind;
-import '../space/space_art.dart';
+import '../../shared/widgets/ad_icon.dart';
 import 'card.dart';
 
 /// The emergency card as an object you want to keep: a collectible in the colour you picked, painted paper with a
@@ -343,67 +343,66 @@ class _FoilPainter extends CustomPainter {
   bool shouldRepaint(_FoilPainter old) => true;
 }
 
-/// A painted blood drop: the card's accent, an ink outline heavier down one side, a white shine.
+/// A blood drop, in the set's shape: a clean fill, and a fine outline when it sits on white.
 class BloodDrop extends StatelessWidget {
-  const BloodDrop({super.key, required this.fill, this.size = const Size(26, 34), this.outline = AdColors.ink});
+  const BloodDrop({super.key, required this.fill, this.size = const Size(24, 30), this.outline, this.lifted = false});
   final Color fill;
   final Size size;
-  final Color outline;
+  final Color? outline;
+
+  /// A soft shadow under it, like a chip lifted off the page.
+  final bool lifted;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: size, painter: _DropPainter(fill, outline)),
+    child: CustomPaint(size: size, painter: _DropPainter(fill, outline, lifted)),
   );
 }
 
-Path dropPath(Size s) => Path()
-  ..moveTo(s.width / 2, 0)
-  ..cubicTo(s.width * .72, s.height * .3, s.width, s.height * .48, s.width, s.height * .66)
-  ..arcToPoint(Offset(0, s.height * .66), radius: Radius.circular(s.width / 2))
-  ..cubicTo(0, s.height * .48, s.width * .28, s.height * .3, s.width / 2, 0)
-  ..close();
+Path dropPath(Size s) {
+  final w = s.width, h = s.height;
+  return Path()
+    ..moveTo(w / 2, 0)
+    ..cubicTo(w * .78, h * .26, w, h * .46, w, h * .64)
+    ..cubicTo(w, h * .86, w * .78, h, w / 2, h)
+    ..cubicTo(w * .22, h, 0, h * .86, 0, h * .64)
+    ..cubicTo(0, h * .46, w * .22, h * .26, w / 2, 0)
+    ..close();
+}
 
 class _DropPainter extends CustomPainter {
-  _DropPainter(this.fill, this.outline);
+  _DropPainter(this.fill, this.outline, this.lifted);
   final Color fill;
-  final Color outline;
+  final Color? outline;
+  final bool lifted;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = dropPath(size);
-    final k = size.width / 26;
-    canvas
-      ..drawPath(p, Paint()..color = fill)
-      ..drawPath(
+    final line = outline;
+    final p = dropPath(line == null ? size : Size(size.width - 2, size.height - 2))
+        .shift(line == null ? Offset.zero : const Offset(1, 1));
+    if (lifted) {
+      canvas.drawPath(
+        p.shift(const Offset(0, 4)),
+        Paint()
+          ..color = AdColors.stickerShadow
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+    }
+    canvas.drawPath(p, Paint()..color = fill);
+    if (line != null) {
+      canvas.drawPath(
         p,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6 * k
-          ..color = outline,
-      )
-      // heavier down one side
-      ..drawPath(
-        Path()
-          ..moveTo(size.width / 2, 0)
-          ..cubicTo(size.width * .72, size.height * .3, size.width, size.height * .48, size.width, size.height * .66),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3 * k
-          ..strokeCap = StrokeCap.round
-          ..color = outline,
-      )
-      ..drawLine(
-        Offset(size.width * .3, size.height * .58),
-        Offset(size.width * .34, size.height * .74),
-        Paint()
-          ..strokeWidth = 2.2 * k
-          ..strokeCap = StrokeCap.round
-          ..color = AdColors.white.withValues(alpha: .8),
+          ..strokeWidth = 1.5
+          ..color = line,
       );
+    }
   }
 
   @override
-  bool shouldRepaint(_DropPainter old) => old.fill != fill || old.outline != outline;
+  bool shouldRepaint(_DropPainter old) => old.fill != fill || old.outline != outline || old.lifted != lifted;
 }
 
 /// The a, pressed into the card like a seal.
@@ -502,24 +501,13 @@ class _CardFront extends StatelessWidget {
               children: [
                 Text(CardCopy.cardTitle.toUpperCase(), style: KpType.cardLabel.copyWith(color: c.onPaper)),
                 const Spacer(),
-                // the emblem of your space, in a white seal
+                // a medical cross in a white seal: this card is for an emergency
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 40,
+                  height: 40,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AdColors.paper,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AdColors.white, width: 2),
-                  ),
-                  child: SpaceSymbol(
-                    kind: kind,
-                    open: kAlwaysCompleteAnimation,
-                    time: time,
-                    size: 36,
-                    reduced: reduced,
-                    ring: false,
-                  ),
+                  decoration: const BoxDecoration(color: AdColors.white, shape: BoxShape.circle),
+                  child: const AdIcon(AdGlyph.plus, size: 24, color: AdColors.vermilion, weight: 3),
                 ),
               ],
             ),
@@ -538,7 +526,7 @@ class _CardFront extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: BloodDrop(fill: c.accent),
+                          child: BloodDrop(fill: c.onPaper.withValues(alpha: .92)),
                         ),
                         const SizedBox(width: 10),
                         _Lands(
@@ -736,8 +724,8 @@ class _CardBack extends StatelessWidget {
   }
 }
 
-/// A blood group to pick: a painted drop with the group inside it. Picked, it fills vermilion and the group turns
-/// white; it bounces when tapped.
+/// A blood group to pick: a white drop lifted off the page with the group inside it. Picked, it fills vermilion and
+/// the group turns white; it bounces when tapped.
 class DropToken extends StatelessWidget {
   const DropToken({super.key, required this.group, required this.on, required this.onTap});
   final BloodGroup group;
@@ -770,8 +758,9 @@ class DropToken extends StatelessWidget {
               children: [
                 BloodDrop(
                   fill: on ? AdColors.vermilion : AdColors.white,
-                  size: const Size(60, 74),
-                  outline: on ? AdColors.ink : AdColors.ink.withValues(alpha: .55),
+                  size: const Size(56, 70),
+                  outline: on ? null : AdColors.white,
+                  lifted: true,
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 22),

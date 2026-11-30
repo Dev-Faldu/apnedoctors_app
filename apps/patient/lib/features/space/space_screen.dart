@@ -63,10 +63,12 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
   final _scroll = ScrollController();
   late final Listenable _repaint = Listenable.merge([_clock, _scroll]);
   final _seatKey = GlobalKey();
-  final _heroAKey = GlobalKey();
+  // where the a sits beside each hero step's headline (its own key for each, as both can be on screen while one fades)
+  final _heroAKeys = {SpaceStep.welcome: GlobalKey(), SpaceStep.ready: GlobalKey()};
+  SpaceStep _heroStep = SpaceStep.welcome;
   final _dockKey = GlobalKey();
 
-  /// The symbol opening (1.6 s), and the a's flight from its seat into the symbol (0.9 s).
+  /// The emblem's ring arriving (1.6 s), and the a's move from its seat to beside the headline under it (0.9 s).
   late final _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
   late final _toHero = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   late final _flight = CurvedAnimation(parent: _toHero, curve: Curves.easeInOutCubic);
@@ -88,7 +90,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
   @override
   void initState() {
     super.initState();
-    // after the page has turned: the symbol opens and the a hops in
+    // after the page has turned: the emblem's ring arrives and the a comes down beside the headline
     _start = Timer(const Duration(milliseconds: 380), () {
       if (!mounted) return;
       if (MediaQuery.disableAnimationsOf(context)) {
@@ -131,6 +133,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
 
   void _go(SpaceStep step) {
     final hero = step == SpaceStep.welcome || step == SpaceStep.ready;
+    if (hero) _heroStep = step;
     if (_reduced) {
       _toHero.value = hero ? 1 : 0;
     } else if (hero) {
@@ -264,7 +267,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
 
     final kind = _kind;
     final hero = _step == SpaceStep.welcome || _step == SpaceStep.ready;
-    final symbol = math.min(short ? 176.0 : 236.0, width * .6);
+    final symbol = math.min(short ? 150.0 : 196.0, width * .52);
     final beside = width - 2 * AdSpace.side - (bigText ? 0 : 102);
     final h1 = HeadlineFit.fittedAll(HeadlineFit.fitted(KpType.h1(), 'old are you?', width - 2 * AdSpace.side - 102), [
       for (final t in [
@@ -285,19 +288,6 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
       ),
     );
 
-    // the symbol, with the a's place in it: in the lotus's heart; beside the feather or the diya
-    final aSpot = switch (kind) {
-      SpaceKind.her => Positioned(
-        left: symbol / 2 - 26,
-        top: symbol / 2 - 25,
-        child: SizedBox(key: _heroAKey, width: 52, height: 46),
-      ),
-      SpaceKind.his || SpaceKind.your => Positioned(
-        left: -symbol * .08,
-        bottom: 0,
-        child: SizedBox(key: _heroAKey, width: 62, height: 55),
-      ),
-    };
     final heroBox = AnimatedContainer(
       duration: move,
       curve: Curves.easeInOutCubic,
@@ -312,13 +302,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
             child: Center(
               child: SizedBox.square(
                 dimension: symbol,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    SpaceSymbol(kind: kind, open: _open, time: _clock, size: symbol, reduced: reduced),
-                    aSpot,
-                  ],
-                ),
+                child: SpaceSymbol(kind: kind, open: _open, time: _clock, size: symbol, reduced: reduced),
               ),
             ),
           ),
@@ -354,7 +338,35 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: short ? 4 : 10),
-          headline(_step == SpaceStep.ready ? SpaceCopy.readyHeadline : SpaceCopy.headline(kind), width),
+          // the a comes down from its seat to sit beside the headline, under the emblem
+          if (bigText) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                key: _heroAKeys[_step],
+                width: 56,
+                height: 56 * GetStartedA.size.height / GetStartedA.size.width,
+              ),
+            ),
+            headline(_step == SpaceStep.ready ? SpaceCopy.readyHeadline : SpaceCopy.headline(kind), width),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: headline(
+                    _step == SpaceStep.ready ? SpaceCopy.readyHeadline : SpaceCopy.headline(kind),
+                    beside,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  key: _heroAKeys[_step],
+                  width: 84,
+                  height: 84 * GetStartedA.size.height / GetStartedA.size.width,
+                ),
+              ],
+            ),
           const SizedBox(height: 12),
           Text(
             _step == SpaceStep.ready
@@ -652,7 +664,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
               away: away,
               child: SeatFlight(
                 seatKey: _seatKey,
-                toKey: _heroAKey,
+                toKey: _heroAKeys[_heroStep]!,
                 progress: _flight,
                 repaint: _repaint,
                 size: GetStartedA.size,

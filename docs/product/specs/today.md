@@ -1,6 +1,6 @@
 # Today and the assistant: build spec
 
-> **Look replaced (2026-11-30):** Today is now a place page in the one design system (soft white, floating cards; see memory.md). The aura, glass and thin/huge greeting described below are gone; the content and edge cases stand.
+> **Look replaced (2026-11-30):** Today is now a place page in the one design system (soft white, floating cards; see memory.md). The aura, glass and thin/huge greeting described below are gone, and the way in is two rings of dots round the a (no lotus, no sparkles); the content and edge cases stand.
 
 Today is the home everything lives in (the plan: five places, Today · Discover · **Ask** · Fam · Care). Built under the
 design bar (memory: "The design bar for the whole app"): original, made for how Gen Z girls and guys in India use apps.

@@ -81,7 +81,9 @@ final Map<String, _Setup> _states = {
       scale,
       key,
       app: doctorApp(documents: {ProDoc.certificate}),
-      picker: FakePicker(file: PickedDoc(name: 'id.heic', bytes: Uint8List(9))),
+      picker: FakePicker(
+        file: PickedDoc(name: 'id.heic', bytes: Uint8List(9)),
+      ),
     );
     final choose = find.text(ProCopy.chooseFile).first;
     await tester.ensureVisible(choose);
@@ -89,12 +91,27 @@ final Map<String, _Setup> _states = {
     await tester.tap(choose);
     await play(tester, 1);
   },
-  'sent': (tester, size, scale, key) async =>
-      _app(tester, size, scale, key, app: doctorApp(status: ProStatus.submitted, documents: ProDoc.values.toSet())),
-  'checking': (tester, size, scale, key) async =>
-      _app(tester, size, scale, key, app: doctorApp(status: ProStatus.checking, documents: ProDoc.values.toSet())),
-  'approved': (tester, size, scale, key) async =>
-      _app(tester, size, scale, key, app: doctorApp(status: ProStatus.approved, documents: ProDoc.values.toSet())),
+  'sent': (tester, size, scale, key) async => _app(
+    tester,
+    size,
+    scale,
+    key,
+    app: doctorApp(status: ProStatus.submitted, documents: ProDoc.values.toSet()),
+  ),
+  'checking': (tester, size, scale, key) async => _app(
+    tester,
+    size,
+    scale,
+    key,
+    app: doctorApp(status: ProStatus.checking, documents: ProDoc.values.toSet()),
+  ),
+  'approved': (tester, size, scale, key) async => _app(
+    tester,
+    size,
+    scale,
+    key,
+    app: doctorApp(status: ProStatus.approved, documents: ProDoc.values.toSet()),
+  ),
   'needs_changes': (tester, size, scale, key) async => _app(
     tester,
     size,

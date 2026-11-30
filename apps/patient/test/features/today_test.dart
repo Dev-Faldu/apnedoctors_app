@@ -68,7 +68,6 @@ void main() {
     expect(find.bySemanticsLabel('good evening, priya'), findsOneWidget);
     expect(find.text('SUN · 29 NOV'), findsOneWidget);
     expect(find.bySemanticsLabel('Sunday, 29 November'), findsOneWidget);
-    expect(find.byType(AuraField), findsNothing, reason: 'the page is soft white, like every page');
   });
 
   testWidgets('TD-04 her lotus tile shows her day and opens her space', (tester) async {

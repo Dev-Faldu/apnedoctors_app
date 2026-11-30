@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../shared/widgets/ad_icon.dart';
 import '../launch/launch_state.dart' show ProStatus;
 import 'pro.dart';
 
@@ -57,226 +58,39 @@ void paintStethoscope(Canvas canvas, {Color tube = AdColors.ink, Color piece = A
     ..drawCircle(const Offset(-36, 75), 2.6, Paint()..color = AdColors.white.withValues(alpha: .8));
 }
 
-/// A drawn mark for each kind of partner: a stethoscope, a capsule, a flask, a hospital.
+/// Each kind of partner's icon, from the app's one icon set: a stethoscope, a capsule, a flask, a hospital.
 class KindMark extends StatelessWidget {
   const KindMark({super.key, required this.kind, this.size = 40, this.color});
   final ProKind kind;
   final double size;
   final Color? color;
 
+  static AdGlyph glyphOf(ProKind k) => switch (k) {
+    ProKind.doctor => AdGlyph.stethoscope,
+    ProKind.pharmacy => AdGlyph.pill,
+    ProKind.lab => AdGlyph.flask,
+    ProKind.hospital => AdGlyph.hospital,
+  };
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.square(size), painter: _KindPainter(kind, color ?? kind.accent)),
-  );
+  Widget build(BuildContext context) => AdIcon(glyphOf(kind), size: size, color: color ?? AdColors.proIndigo);
 }
 
-class _KindPainter extends CustomPainter {
-  _KindPainter(this.kind, this.color);
-  final ProKind kind;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 40);
-    final fill = Paint()..color = color;
-    final ink = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..color = AdColors.ink;
-    final glint = Paint()..color = AdColors.white.withValues(alpha: .7);
-    void shape(Path p) {
-      canvas.drawPath(p.shift(const Offset(1.4, 1.4)), Paint()..color = AdColors.ink.withValues(alpha: .35));
-      canvas
-        ..drawPath(p, fill)
-        ..drawPath(p, ink);
-    }
-
-    switch (kind) {
-      case ProKind.doctor:
-        final tube = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.4
-          ..strokeCap = StrokeCap.round
-          ..color = color;
-        final p = Path()
-          ..moveTo(10, 5)
-          ..cubicTo(6, 18, 10, 25, 20, 26)
-          ..cubicTo(30, 25, 34, 18, 30, 5)
-          ..moveTo(20, 26)
-          ..cubicTo(20, 33, 26, 36, 31, 32);
-        canvas
-          ..drawPath(p.shift(const Offset(1.2, 1.2)), tube..color = AdColors.ink.withValues(alpha: .35))
-          ..drawPath(p, tube..color = color);
-        final ear = Paint()..color = AdColors.ink;
-        canvas
-          ..drawCircle(const Offset(10, 5), 2.8, ear)
-          ..drawCircle(const Offset(30, 5), 2.8, ear)
-          ..drawCircle(const Offset(32, 30), 5.6, ear)
-          ..drawCircle(const Offset(32, 30), 3.6, fill)
-          ..drawCircle(const Offset(31, 29), 1.2, glint);
-      case ProKind.pharmacy:
-        canvas
-          ..save()
-          ..translate(20, 20)
-          ..rotate(-math.pi / 4)
-          ..translate(-20, -20);
-        final body = RRect.fromRectAndRadius(const Rect.fromLTWH(6, 13, 28, 14), const Radius.circular(7));
-        shape(Path()..addRRect(body));
-        canvas
-          ..drawRRect(
-            RRect.fromRectAndCorners(
-              const Rect.fromLTWH(6, 13, 14, 14),
-              topLeft: const Radius.circular(7),
-              bottomLeft: const Radius.circular(7),
-            ),
-            Paint()..color = AdColors.white,
-          )
-          ..drawRRect(body, ink)
-          ..drawLine(const Offset(20, 13), const Offset(20, 27), ink)
-          ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(10, 16, 6, 2.4), const Radius.circular(2)), glint)
-          ..restore();
-      case ProKind.lab:
-        final flask = Path()
-          ..moveTo(15, 5)
-          ..lineTo(25, 5)
-          ..moveTo(17, 5)
-          ..lineTo(17, 15)
-          ..lineTo(7, 31)
-          ..quadraticBezierTo(5, 35, 10, 35)
-          ..lineTo(30, 35)
-          ..quadraticBezierTo(35, 35, 33, 31)
-          ..lineTo(23, 15)
-          ..lineTo(23, 5);
-        final liquid = Path()
-          ..moveTo(11.3, 24)
-          ..quadraticBezierTo(20, 21, 28.7, 24)
-          ..lineTo(33, 31)
-          ..quadraticBezierTo(35, 35, 30, 35)
-          ..lineTo(10, 35)
-          ..quadraticBezierTo(5, 35, 7, 31)
-          ..close();
-        canvas
-          ..drawPath(liquid.shift(const Offset(1.4, 1.4)), Paint()..color = AdColors.ink.withValues(alpha: .35))
-          ..drawPath(liquid, fill)
-          ..drawPath(flask, ink)
-          ..drawCircle(const Offset(17, 29), 1.8, glint)
-          ..drawCircle(const Offset(23, 27), 1.2, glint);
-      case ProKind.hospital:
-        final house = Path()
-          ..moveTo(6, 35)
-          ..lineTo(6, 15)
-          ..lineTo(20, 6)
-          ..lineTo(34, 15)
-          ..lineTo(34, 35)
-          ..close();
-        shape(house);
-        final cross = Paint()..color = AdColors.white;
-        canvas
-          ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(17.5, 13, 5, 14), const Radius.circular(1)), cross)
-          ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(13, 17.5, 14, 5), const Radius.circular(1)), cross)
-          ..drawLine(const Offset(3, 35), const Offset(37, 35), ink);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_KindPainter old) => old.kind != kind || old.color != color;
-}
-
-/// A drawn mark for each document: a certificate with its ribbon, an ID card, a face.
+/// Each document's icon, from the same set: a certificate with its rosette, an ID card, a face in a frame.
 class DocMark extends StatelessWidget {
-  const DocMark({super.key, required this.doc, this.size = 32, this.color = AdColors.ink, this.fill});
+  const DocMark({super.key, required this.doc, this.size = 32, this.color = AdColors.ink});
   final ProDoc doc;
   final double size;
   final Color color;
-  final Color? fill;
+
+  static AdGlyph glyphOf(ProDoc d) => switch (d) {
+    ProDoc.certificate => AdGlyph.certificate,
+    ProDoc.governmentId => AdGlyph.idCard,
+    ProDoc.selfie => AdGlyph.selfie,
+  };
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.square(size), painter: _DocPainter(doc, color, fill)),
-  );
-}
-
-class _DocPainter extends CustomPainter {
-  _DocPainter(this.doc, this.color, this.fill);
-  final ProDoc doc;
-  final Color color;
-  final Color? fill;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 32);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    final solid = Paint()..color = color;
-    final back = fill;
-    switch (doc) {
-      case ProDoc.certificate:
-        final paper = RRect.fromRectAndRadius(const Rect.fromLTWH(5, 4, 22, 20), const Radius.circular(2.5));
-        if (back != null) canvas.drawRRect(paper, Paint()..color = back);
-        canvas
-          ..drawRRect(paper, line)
-          ..drawLine(const Offset(10, 10), const Offset(22, 10), line)
-          ..drawLine(const Offset(10, 15), const Offset(18, 15), line)
-          ..drawCircle(const Offset(21, 23), 4.5, solid)
-          ..drawPath(
-            Path()
-              ..moveTo(18.5, 26)
-              ..lineTo(17.5, 30)
-              ..lineTo(20, 28.6)
-              ..moveTo(23.5, 26)
-              ..lineTo(24.5, 30)
-              ..lineTo(22, 28.6),
-            line,
-          );
-      case ProDoc.governmentId:
-        final card = RRect.fromRectAndRadius(const Rect.fromLTWH(3, 7, 26, 18), const Radius.circular(3));
-        if (back != null) canvas.drawRRect(card, Paint()..color = back);
-        canvas
-          ..drawRRect(card, line)
-          ..drawCircle(const Offset(10.5, 14), 3, solid)
-          ..drawPath(
-            Path()
-              ..moveTo(6, 22)
-              ..quadraticBezierTo(10.5, 16.5, 15, 22),
-            line,
-          )
-          ..drawLine(const Offset(18, 13), const Offset(25, 13), line)
-          ..drawLine(const Offset(18, 18), const Offset(23, 18), line);
-      case ProDoc.selfie:
-        final frame = Path()
-          ..moveTo(4, 10)
-          ..lineTo(4, 4)
-          ..lineTo(10, 4)
-          ..moveTo(22, 4)
-          ..lineTo(28, 4)
-          ..lineTo(28, 10)
-          ..moveTo(28, 22)
-          ..lineTo(28, 28)
-          ..lineTo(22, 28)
-          ..moveTo(10, 28)
-          ..lineTo(4, 28)
-          ..lineTo(4, 22);
-        if (back != null) canvas.drawCircle(const Offset(16, 15), 7, Paint()..color = back);
-        canvas
-          ..drawPath(frame, line)
-          ..drawCircle(const Offset(16, 13), 5, line)
-          ..drawPath(
-            Path()
-              ..moveTo(9, 25)
-              ..quadraticBezierTo(16, 17.5, 23, 25),
-            line,
-          );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DocPainter old) => old.doc != doc || old.color != color || old.fill != fill;
+  Widget build(BuildContext context) => AdIcon(glyphOf(doc), size: size, color: color);
 }
 
 /// What lands on the practice card: its kind's title field and the lines under it, each joined with " · ".
@@ -583,7 +397,7 @@ class _Face extends StatelessWidget {
           right: 26,
           child: Row(
             children: [
-              KindMark(kind: kind, size: 22),
+              KindMark(kind: kind, size: 20, color: kind.accent),
               const SizedBox(width: 8),
               Text(kind.label.toUpperCase(), style: ProType.cardKind.copyWith(color: kind.accent)),
               const Spacer(),
@@ -710,17 +524,18 @@ class _StampState extends State<_Stamp> with SingleTickerProviderStateMixin {
                 if (v > 0)
                   Opacity(
                     opacity: v.clamp(0.0, 1.0),
-                    child: Transform.rotate(
-                      angle: -.14,
-                      child: Transform.scale(
-                        scale: 1.5 - .5 * e,
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(color: widget.accent, shape: BoxShape.circle),
-                          alignment: Alignment.center,
-                          child: DocMark(doc: widget.doc, size: 24),
+                    child: Transform.scale(
+                      scale: 1.3 - .3 * e,
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: widget.accent.withValues(alpha: .14),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: widget.accent, width: 1.6),
                         ),
+                        alignment: Alignment.center,
+                        child: DocMark(doc: widget.doc, size: 22, color: widget.accent),
                       ),
                     ),
                   ),
@@ -860,23 +675,16 @@ class _CheckingSeal extends CustomPainter {
   bool shouldRepaint(_CheckingSeal old) => old.accent != accent;
 }
 
+/// Approved: a smooth gold medallion with a fine inner ring and a tick (no scalloped badge).
 class _Rosette extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final path = Path();
-    const n = 14;
-    for (var i = 0; i <= n * 2; i++) {
-      final a = i * math.pi / n - math.pi / 2;
-      final r = i.isEven ? 35.0 : 30.0;
-      final p = c + Offset(math.cos(a), math.sin(a)) * r;
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    path.close();
-    final rect = Rect.fromCircle(center: c, radius: 35);
+    final rect = Rect.fromCircle(center: c, radius: 32);
     canvas
-      ..drawPath(
-        path,
+      ..drawCircle(
+        c,
+        32,
         Paint()
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
@@ -885,21 +693,22 @@ class _Rosette extends CustomPainter {
             stops: [0, .35, .7, 1],
           ).createShader(rect),
       )
-      ..drawPath(
-        path,
+      ..drawCircle(
+        c,
+        26.5,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..color = AdColors.ink,
+          ..strokeWidth = 1.2
+          ..color = AdColors.ink.withValues(alpha: .35),
       )
       ..drawPath(
         Path()
-          ..moveTo(c.dx - 12, c.dy + 1)
-          ..lineTo(c.dx - 3, c.dy + 10)
-          ..lineTo(c.dx + 14, c.dy - 9),
+          ..moveTo(c.dx - 10, c.dy + 1)
+          ..lineTo(c.dx - 3, c.dy + 8)
+          ..lineTo(c.dx + 11, c.dy - 7),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 5.5
+          ..strokeWidth = 3.6
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..color = AdColors.ink,

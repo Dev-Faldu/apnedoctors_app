@@ -13,10 +13,10 @@ void main() {
   }) => HerRhythm.of(HerSpaceData(today: today, stage: stage, periods: periods, days: days));
 
   group('HS-20 nothing logged', () {
-    test('tracking with nothing logged is the empty lotus, 28 petals as a drawing only', () {
+    test('tracking with nothing logged is the empty ring, 28 days as a drawing only', () {
       final r = rhythm(stage: HerStage.periods);
       expect((r.mode, r.day, r.cycleLength, r.nextIn, r.petals), (HerMode.empty, null, null, null, 28));
-      expect(HerCopy.headline(r), 'your lotus.');
+      expect(HerCopy.headline(r), 'your rhythm.');
       expect(HerCopy.lede(r), contains('from you, nobody else'));
     });
 
@@ -43,7 +43,7 @@ void main() {
   });
 
   group('HS-23 after it ended', () {
-    test('an ended period paints its own days and the lotus moves on', () {
+    test('an ended period paints its own days and the ring moves on', () {
       final r = rhythm(periods: [HerPeriod(ago(9), ago(5))]);
       expect((r.mode, r.day), (HerMode.between, 10));
       expect(r.periodDays, {1, 2, 3, 4, 5});
@@ -233,6 +233,6 @@ void main() {
       HerCopy.ringLabel(rhythm(periods: [HerPeriod(ago(9), ago(5))])),
       'Day 10 of your cycle. Period logged on days 1 to 5.',
     );
-    expect(HerCopy.ringLabel(rhythm()), 'Your lotus. Nothing logged yet.');
+    expect(HerCopy.ringLabel(rhythm()), 'Your rhythm. Nothing logged yet.');
   });
 }

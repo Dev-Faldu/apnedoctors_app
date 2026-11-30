@@ -7,11 +7,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../shared/widgets/ask_mark.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
 import '../her/her_art.dart' show CallMark;
 import '../parent/parent.dart' show openerProvider;
 import 'today.dart';
-import 'aura.dart';
 
 /// The Ask sheet: the assistant, ApneDoctors. It rises from the orb. Her words on the right in ink, its words on the
 /// left on paper beside the orb; while it thinks, three dots breathe. When the safety screen answers (a crisis, an
@@ -113,7 +113,7 @@ class _AskSheetState extends ConsumerState<AskSheet> {
             padding: const EdgeInsets.fromLTRB(AdSpace.side, 6, AdSpace.side - 8, 0),
             child: Row(
               children: [
-                AuraOrb(time: widget.time, size: 48, reduced: reduced),
+                const AskMark(size: 48),
                 const Spacer(),
                 TextLinkButton(label: TodayCopy.close, onTap: widget.onClose),
               ],

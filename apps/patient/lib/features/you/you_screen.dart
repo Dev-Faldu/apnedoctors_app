@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../shared/widgets/ad_icon.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/widgets/kp_icons.dart';
 import '../../shared/widgets/primary_button.dart';
@@ -569,7 +570,7 @@ class _ProfileCard extends StatelessWidget {
     };
     final chip = Container(
       constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.fromLTRB(6, 4, 14, 4),
+      padding: const EdgeInsets.fromLTRB(8, 4, 14, 4),
       decoration: BoxDecoration(
         color: AdColors.paper,
         borderRadius: const BorderRadius.all(Radius.circular(22)),
@@ -578,18 +579,15 @@ class _ProfileCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox.square(
-            dimension: 34,
-            child: SpaceSymbol(
-              kind: kind,
-              open: kAlwaysCompleteAnimation,
-              time: time,
-              size: 34,
-              reduced: reduced,
-              ring: false,
-            ),
+          // a private space: the set's lock on a wash of the space's colour
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: kind.dots.withValues(alpha: .14), shape: BoxShape.circle),
+            child: AdIcon(AdGlyph.lock, size: 17, color: kind.onWhite),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text(spaceLabel, style: KpType.cardTitle.copyWith(fontSize: 16)),
         ],
       ),
@@ -599,30 +597,27 @@ class _ProfileCard extends StatelessWidget {
       decoration: const BoxDecoration(
         color: AdColors.white,
         borderRadius: BorderRadius.all(Radius.circular(28)),
-        boxShadow: [BoxShadow(color: AdColors.stickerShadow, blurRadius: 22, offset: Offset(0, 10))],
+        boxShadow: AdShadow.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Transform.rotate(
-                angle: -.1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AdColors.vermilion,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AdColors.white, width: 4),
-                    boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 10, offset: Offset(0, 4))],
-                  ),
-                  child: SizedBox.square(
-                    dimension: 64,
-                    child: Center(
-                      child: MediaQuery.withNoTextScaling(
-                        child: Text(
-                          (first.isEmpty ? 'a' : first[0]).toUpperCase(),
-                          style: KpType.tileTitle.copyWith(color: AdColors.white, fontSize: 28),
-                        ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AdColors.vermilion,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AdColors.white, width: 4),
+                  boxShadow: AdShadow.lift,
+                ),
+                child: SizedBox.square(
+                  dimension: 64,
+                  child: Center(
+                    child: MediaQuery.withNoTextScaling(
+                      child: Text(
+                        (first.isEmpty ? 'a' : first[0]).toUpperCase(),
+                        style: KpType.tileTitle.copyWith(color: AdColors.white, fontSize: 28),
                       ),
                     ),
                   ),

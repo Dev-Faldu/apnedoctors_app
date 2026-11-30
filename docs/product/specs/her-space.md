@@ -1,5 +1,11 @@
 # Her space: build spec
 
+> **Look replaced (2026-11-30):** her space is a detail page in the one design system: Back and HER SPACE, the headline
+> with the a beside it, then her ring on a white card (a dot for each day: her period in vermilion, the days since in
+> rani, the days to come faint, today ringed; her day big in the middle), feelings as round chips with line icons, the
+> shield for her safe circle. The lotus, alpana, diya, petals, day sticker, brushstroke and mood stickers described below
+> are gone; "your lotus." is now "your rhythm.". The content, motion of the dots arriving and edge cases stand.
+
 Her space is the private place for girls and women, from the first period to menopause (the plan: Claude Doc
 "ApneDoctors: the whole app, decided", section "Her space"). It feels like an elder sister who knows things, never a
 tracker that judges. The canvas boards (`HerSpace`, `HerLog`, `HerPrivate`, `HerFirst`, `HerDoctor`, `HerSafe` …) are

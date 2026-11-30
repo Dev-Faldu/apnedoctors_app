@@ -859,11 +859,11 @@ class DocRow extends StatelessWidget {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                      color: attached ? AdColors.proIndigo : AdColors.lockedFill,
+                      color: attached ? AdColors.proIndigo : AdColors.proWash,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: DocMark(doc: doc, size: 28, color: attached ? AdColors.white : AdColors.ink),
+                    child: DocMark(doc: doc, size: 24, color: attached ? AdColors.white : AdColors.proIndigo),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

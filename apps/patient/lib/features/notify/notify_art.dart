@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/brand/living_a.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/widgets/ad_icon.dart';
 import 'notify.dart';
 
 /// The living lock screen: night, painted stars, the real time in India, and taps that drop in one after another
@@ -282,7 +283,7 @@ class _TinyLockPainter extends CustomPainter {
   bool shouldRepaint(_TinyLockPainter old) => false;
 }
 
-/// The night behind the lock screen: deep indigo, painted white dots for stars (a few twinkling), a haldi crescent.
+/// The night behind the lock screen: deep indigo, fine white dots for stars (a few twinkling).
 class _NightPainter extends CustomPainter {
   _NightPainter(this.time, this.reduced) : super(repaint: reduced ? null : time);
   final ValueListenable<double> time;
@@ -316,14 +317,6 @@ class _NightPainter extends CustomPainter {
         if (q != null) canvas.drawCircle(q.position, 1, dot);
       }
     }
-    // the crescent moon
-    final c = Offset(size.width * .84, size.height * .09);
-    final moon = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: c, radius: 13)),
-      Path()..addOval(Rect.fromCircle(center: c + const Offset(6, -4), radius: 11)),
-    );
-    canvas.drawPath(moon, Paint()..color = AdColors.haldi);
   }
 
   @override
@@ -360,12 +353,13 @@ class NotifyTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: on ? AdColors.tileOn : AdColors.white,
             borderRadius: const BorderRadius.all(Radius.circular(20)),
-            border: Border.all(color: on ? AdColors.ink : AdColors.line, width: on ? 2 : 1.5),
+            border: Border.all(color: on ? AdColors.ink : AdColors.white, width: 2),
+            boxShadow: on ? null : AdShadow.card,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CustomPaint(size: const Size.square(26), painter: _KindPainter(kind, on)),
+              AdIcon(_glyph(kind), size: 24, color: on ? AdColors.ink : AdColors.muted),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(kind.label, style: KpType.tileLabel.copyWith(color: on ? AdColors.ink : AdColors.muted)),
@@ -414,111 +408,19 @@ class _TickPainter extends CustomPainter {
   bool shouldRepaint(_TickPainter old) => false;
 }
 
-/// The kinds, drawn: a doorway with a toran (visits), a clock (medicine times), two heads (family), a sparkle
-/// (handled for you).
-class _KindPainter extends CustomPainter {
-  _KindPainter(this.kind, this.on);
-  final NotifyKind kind;
-  final bool on;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 24);
-    final ink = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = on ? AdColors.ink : AdColors.muted;
-    final fill = Paint()..color = on ? AdColors.vermilion : AdColors.lockedFill;
-    switch (kind) {
-      case NotifyKind.visits:
-        final door = Path()
-          ..moveTo(6, 21)
-          ..lineTo(6, 10)
-          ..arcToPoint(const Offset(18, 10), radius: const Radius.circular(6))
-          ..lineTo(18, 21);
-        canvas
-          ..drawPath(door..close(), fill)
-          ..drawPath(door, ink)
-          ..drawLine(const Offset(3, 21), const Offset(21, 21), ink);
-        for (final x in [8.0, 12.0, 16.0]) {
-          canvas.drawCircle(Offset(x, 6.5), 1.3, Paint()..color = on ? AdColors.haldi : AdColors.muted);
-        }
-      case NotifyKind.medicines:
-        canvas
-          ..drawCircle(const Offset(12, 12), 8.5, fill)
-          ..drawCircle(const Offset(12, 12), 8.5, ink)
-          ..drawLine(const Offset(12, 12), const Offset(12, 7.5), ink..color = on ? AdColors.white : AdColors.muted)
-          ..drawLine(const Offset(12, 12), const Offset(15.5, 13.5), ink);
-      case NotifyKind.family:
-        canvas
-          ..drawCircle(const Offset(8.5, 8), 3, fill)
-          ..drawCircle(const Offset(8.5, 8), 3, ink)
-          ..drawCircle(const Offset(16, 9.5), 2.5, fill)
-          ..drawCircle(const Offset(16, 9.5), 2.5, ink)
-          ..drawPath(
-            Path()
-              ..moveTo(3, 20)
-              ..quadraticBezierTo(8.5, 11, 14, 20),
-            ink,
-          )
-          ..drawPath(
-            Path()
-              ..moveTo(12, 20)
-              ..quadraticBezierTo(16, 13, 21, 20),
-            ink,
-          );
-      case NotifyKind.handled:
-        Path star(Offset c, double r) => Path()
-          ..moveTo(c.dx, c.dy - r)
-          ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
-          ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
-          ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
-          ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
-          ..close();
-        canvas
-          ..drawPath(star(const Offset(11, 13), 8), fill)
-          ..drawPath(star(const Offset(11, 13), 8), ink)
-          ..drawPath(star(const Offset(19, 5), 3.5), Paint()..color = on ? AdColors.haldi : AdColors.muted);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_KindPainter old) => old.kind != kind || old.on != on;
-}
+/// The kinds, from the app's one icon set: a calendar (visits), a capsule (medicine times), two people (family), a
+/// sparkle (handled for you).
+AdGlyph _glyph(NotifyKind k) => switch (k) {
+  NotifyKind.visits => AdGlyph.calendar,
+  NotifyKind.medicines => AdGlyph.pill,
+  NotifyKind.family => AdGlyph.family,
+  NotifyKind.handled => AdGlyph.sparkle,
+};
 
 /// A moon for quiet nights.
 class MoonMark extends StatelessWidget {
   const MoonMark({super.key});
 
   @override
-  Widget build(BuildContext context) => const CustomPaint(size: Size.square(26), painter: _MoonPainter());
-}
-
-class _MoonPainter extends CustomPainter {
-  const _MoonPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 24);
-    final moon = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: const Offset(11, 12), radius: 9)),
-      Path()..addOval(Rect.fromCircle(center: const Offset(16, 8), radius: 7.5)),
-    );
-    canvas
-      ..drawPath(moon, Paint()..color = AdColors.haldi)
-      ..drawPath(
-        moon,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = AdColors.ink,
-      )
-      ..drawCircle(const Offset(19, 17), 1.4, Paint()..color = AdColors.ink);
-  }
-
-  @override
-  bool shouldRepaint(_MoonPainter old) => false;
+  Widget build(BuildContext context) => const AdIcon(AdGlyph.moon, size: 24);
 }

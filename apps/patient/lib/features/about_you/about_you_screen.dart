@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/widgets/ad_icon.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/widgets/docked_action.dart';
 import '../../shared/widgets/fill_column.dart';
@@ -837,7 +838,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
               choices: [for (final g in Gender.values) (g, g.label)],
               selected: _gender,
               compact: short,
-              // her space's lotus opens on her choice
+              // a small ring gathers on her choice: her space
               trailing: (g, on) => g == Gender.woman ? LotusBloom(on: on, size: short ? 36 : 40) : null,
               onSelect: (g) {
                 if (_saving) return;
@@ -861,14 +862,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> with TickerProv
                   : Row(
                       key: ValueKey(_gender),
                       children: [
-                        SpaceSymbol(
-                          kind: SpaceKind.forGender(_gender!.server),
-                          open: kAlwaysCompleteAnimation,
-                          time: _clock,
-                          size: 30,
-                          reduced: reduced,
-                          ring: false,
-                        ),
+                        AdIcon(AdGlyph.lock, size: 22, color: SpaceKind.forGender(_gender!.server).onWhite),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

@@ -7,10 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/brand/living_a.dart' show AShape;
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
+import '../../shared/widgets/ad_icon.dart';
+import '../../shared/widgets/ask_mark.dart';
 import '../../shared/widgets/kp_icons.dart' show ChevronMark;
 import '../../shared/widgets/primary_button.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
@@ -23,16 +24,14 @@ import '../her/her_art.dart';
 import '../launch/launch_store.dart';
 import '../parent/parent.dart' show openerProvider;
 import '../space/space.dart' show SpaceKind;
-import '../space/space_art.dart';
 import 'ask_sheet.dart';
 import 'aura.dart';
 import 'today.dart';
-import 'today_art.dart' show TabMark;
 
 /// Today: the home everything lives in. The whole screen is her aura: big soft glows in India's colours for this part
 /// of the day, drifting, with film grain and mirror-work sparkles. The greeting is the hero, thin "good evening" over a
 /// huge "priya." with sparkles; the a beside it. Then home-screen widgets: Ask (the orb and a suggestion typing itself
-/// out), her space (the day as a big number in its lotus), your card (a collectible), SOS. A floating ink bar holds the
+/// out), her space (the day as a big number beside her ring), your card (a collectible), SOS. A floating ink bar holds the
 /// places, the Ask orb raised in the middle. From setup, Today arrives through a rangoli drawn in light ([doors]).
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({
@@ -538,7 +537,7 @@ class _AskWidget extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const _AskButton(size: 56),
+                const AskMark(size: 56),
               ],
             ),
           ),
@@ -557,53 +556,6 @@ class _AskWidget extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// The Ask button: vermilion, the a in paper inside it. In the bar it wears a paper ring and rises above it.
-class _AskButton extends StatelessWidget {
-  const _AskButton({required this.size, this.ring = false});
-  final double size;
-  final bool ring;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: AdColors.vermilion,
-      shape: BoxShape.circle,
-      border: ring ? Border.all(color: AdColors.paper, width: 4) : null,
-      boxShadow: ring ? AdShadow.lift : null,
-    ),
-    alignment: Alignment.center,
-    child: CustomPaint(
-      size: Size(size * .5, size * .5 * AShape.bounds.height / AShape.bounds.width),
-      painter: _PaperA(),
-    ),
-  );
-}
-
-class _PaperA extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final k = size.width / AShape.bounds.width;
-    canvas
-      ..scale(k)
-      ..translate(-AShape.bounds.left, -AShape.bounds.top);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = AShape.stroke
-      ..strokeCap = StrokeCap.round
-      ..color = AdColors.paper;
-    canvas
-      ..drawCircle(Offset.zero, AShape.bowlRadius, stroke)
-      ..drawPath(AShape.stem, stroke)
-      ..drawCircle(const Offset(-AShape.eyeDx, AShape.eyeY), AShape.eyeRadius, Paint()..color = AdColors.paper)
-      ..drawCircle(const Offset(AShape.eyeDx, AShape.eyeY), AShape.eyeRadius, Paint()..color = AdColors.paper);
-  }
-
-  @override
-  bool shouldRepaint(_PaperA old) => false;
 }
 
 /// What people really ask, typing itself out with a caret, holding, then the next. Two lines are kept for it, so
@@ -654,7 +606,7 @@ class _Typing extends StatelessWidget {
   }
 }
 
-/// Her space as a widget: her day as a big number, her lotus in its alpana ring, on a blush glow.
+/// Her space as a widget: her day as a big number beside her ring of days.
 class _HerWidget extends StatelessWidget {
   const _HerWidget({required this.rhythm, required this.time, required this.reduced, this.onTap});
   final HerRhythm? rhythm;
@@ -671,7 +623,7 @@ class _HerWidget extends StatelessWidget {
             HerMode.onPeriod => 'Be gentle.',
             HerMode.between when r.strongDays => 'Your strong days.',
             HerMode.between => 'Your rhythm.',
-            _ => 'Your lotus is waiting.',
+            _ => 'Your space is waiting.',
           };
     final day = r?.day;
     return _Widget(
@@ -686,25 +638,20 @@ class _HerWidget extends StatelessWidget {
             child: Text('HER SPACE', style: KpType.sectionLabel.copyWith(color: AdColors.raniText)),
           ),
           Positioned(
-            right: 6,
-            top: 28,
+            right: 10,
+            top: 30,
             child: SizedBox.square(
-              dimension: 78,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (r != null)
-                    CycleRing(rhythm: r, open: kAlwaysCompleteAnimation, time: time, size: 78, reduced: reduced),
-                  SpaceSymbol(
-                    kind: SpaceKind.her,
-                    open: kAlwaysCompleteAnimation,
-                    time: time,
-                    size: 40,
-                    reduced: reduced,
-                    ring: false,
-                  ),
-                ],
-              ),
+              dimension: 74,
+              child: r != null
+                  ? CycleRing(
+                      rhythm: r,
+                      open: kAlwaysCompleteAnimation,
+                      time: time,
+                      size: 74,
+                      reduced: reduced,
+                      showDay: false,
+                    )
+                  : const Center(child: AdIcon(AdGlyph.ring, size: 44, color: AdColors.rani)),
             ),
           ),
           Positioned(
@@ -835,7 +782,7 @@ class _SosWidget extends StatelessWidget {
   );
 }
 
-/// Explain a report, as a widget (his Today): a painted report with a sparkle, ask what it means.
+/// Explain a report, as a widget (his Today): the set's page icon, ask what it means.
 class _ReportWidget extends StatelessWidget {
   const _ReportWidget({required this.onTap});
   final VoidCallback onTap;
@@ -847,11 +794,7 @@ class _ReportWidget extends StatelessWidget {
     onTap: onTap,
     child: Stack(
       children: [
-        const Positioned(
-          right: 12,
-          top: 12,
-          child: SizedBox(width: 44, height: 52, child: CustomPaint(painter: _ReportPainter())),
-        ),
+        const Positioned(right: 14, top: 14, child: AdIcon(AdGlyph.doc, size: 40, color: AdColors.ink)),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
           child: Column(
@@ -866,37 +809,6 @@ class _ReportWidget extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// A report sheet: paper with an ink outline heavier on one side, a few lines, and a sparkle on its corner.
-class _ReportPainter extends CustomPainter {
-  const _ReportPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = RRect.fromRectAndRadius(Rect.fromLTWH(2, 6, size.width - 12, size.height - 8), const Radius.circular(6));
-    canvas.drawRRect(r.shift(const Offset(3, 3)), Paint()..color = AdColors.ink);
-    canvas.drawRRect(r, Paint()..color = AdColors.paper);
-    canvas.drawRRect(
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = AdColors.ink,
-    );
-    final line = Paint()
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..color = AdColors.ink;
-    for (final (y, w) in [(16.0, .7), (24.0, .5), (32.0, .62)]) {
-      canvas.drawLine(Offset(9, y), Offset(9 + (size.width - 26) * w, y), line);
-    }
-    canvas.drawLine(const Offset(9, 40), Offset(size.width * .42, 40), line..color = AdColors.vermilion);
-    paintSparkle(canvas, Offset(size.width - 8, 8), 7, AdColors.vermilion);
-  }
-
-  @override
-  bool shouldRepaint(_ReportPainter old) => false;
 }
 
 /// The part of the day as a tiny drawn mark in the date chip: a rising sun, the sun, a setting sun, the moon.
@@ -972,9 +884,11 @@ class _Bar extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ColorFiltered(
-                  colorFilter: ColorFilter.mode(i == 0 ? AdColors.haldi : AdColors.paperDim, BlendMode.srcIn),
-                  child: TabMark(index: i, on: i == 0),
+                AdIcon(
+                  const [AdGlyph.sun, AdGlyph.compass, AdGlyph.sparkle, AdGlyph.family, AdGlyph.heart][i],
+                  size: 24,
+                  color: i == 0 ? AdColors.haldi : AdColors.paperDim,
+                  weight: 2,
                 ),
                 const SizedBox(height: 3),
                 MediaQuery.withClampedTextScaling(
@@ -1027,7 +941,7 @@ class _Bar extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onAsk,
-                  child: const Padding(padding: EdgeInsets.only(top: 6), child: _AskButton(size: 66, ring: true)),
+                  child: const Padding(padding: EdgeInsets.only(top: 6), child: AskMark(size: 66, ring: true)),
                 ),
               ),
             ),

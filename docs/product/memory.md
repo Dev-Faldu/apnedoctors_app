@@ -3,9 +3,33 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-30 (one design system for the whole app: soft white, floating cards; partners in indigo).
+Last updated: 2026-11-30 (one icon set; no lotus, stickers or cartoon marks anywhere).
 
-## One design system for the whole app: soft white, floating cards (founder chose, 2026-11-30, newest; wins over every older look)
+## One icon set; no lotus, stickers or cartoon marks (founder, 2026-11-30, newest; wins over older art lines)
+- Founder: "the hospital, labs and all and lotus and all emojis and lotus center everything is not good, make it really
+  amazing, not childish emojis … check once again in every single screen every design is perfect or not".
+- **Decided: every small picture comes from one monoline set, `AdIcon`** (`lib/shared/widgets/ad_icon.dart`: 24-unit
+  grid, one even line, round ends, one colour, no faces). Partner kinds (stethoscope, capsule, flask, hospital) and
+  documents (certificate, ID card, selfie frame); moods (sun, waves, spiral, cloud, dots, moon); promises (page, eye,
+  sliders; heart, chat, lock, stethoscope); notification kinds (calendar, capsule, two people, sparkle); the bar's tabs
+  (sun, compass, people, heart); phone, lock, shield, drop, plus.
+- **Spaces are a ring of fine dots in their colour** (her rani, his indigo, your haldi) with a lock in the middle on the
+  welcome; the a sits beside the headline and never hops into a symbol. Lotus, peacock feather and diya are gone.
+- **Her space**: a detail page (Back + HER SPACE, the headline with the a beside it), her ring on a white card (a dot
+  per day: period vermilion, days since rani, to come faint, today ringed) with **her day big in the middle**; feelings
+  as round white chips (chosen: haldi wash, ink edge); the shield for her safe circle. Gone: the lotus with the a's face,
+  alpana petals, diya, drifting petals, the "day 13" sticker, the brushstroke, the face stickers. "your lotus." is now
+  "your rhythm.". Today's her tile shows the same ring, small.
+- Also: the Ask orb is now the vermilion a button everywhere (`AskMark`); the parent's yes is a bead timeline like the
+  partners' (no marigolds, no envelope); the card's seal is a medical cross; blood drops are clean (the old drop shape
+  drew a notch under each drop); the approved badge is a smooth gold medallion (no scalloped "verified" star); the way
+  into Today is two rings of dots round the a (no lotus, no sparkles); the lock screen lost its cartoon moon.
+- Fixed on the way: the a could stay in its old seat after a step change (space ready); `SeatFlight` now follows its
+  slot after every frame until the page settles.
+- Kept on purpose (the brand, Kalighat pop): the living a, the toran on flow pages, painted dot borders, the doorway
+  art on the opening and Welcome. 985 app tests pass; all 110 screens re-rendered and looked at (390×844, 360×640, 200%).
+
+## One design system for the whole app: soft white, floating cards (founder chose, 2026-11-30, wins over every older look)
 - Founder: "you are fucking up the design … there is no similarities in the whole app … understand how an app should be
   first then design". The app had become four apps (paper and toran; Today's pastel/purple aura; her space's blush;
   the doctors' black pages). Board: [ApneDoctors: one app](https://claude.ai/artifact/VyT6arKEitTWw8DwEmfDoD) (what was

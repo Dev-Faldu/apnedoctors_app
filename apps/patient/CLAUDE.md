@@ -65,8 +65,9 @@ lib/
                        this time, ran out, welcome to 18), the marigold thread, the message bubble, the parent's answer
                        screen, and the real service (`request_parent_consent`, `my_parent_status`, `my_parent_requests`,
                        `answer_parent_request`)
-    space/             GS6 your space: her space (the lotus), his space (a peacock feather), your space (a diya); the
-                       paintings (`space_art.dart`: `SpaceSymbol`, `LotusBloom` for the gender step, promise icons), the
+    space/             GS6 your space: her space, his space, your space, each a ring of dots in its colour; the
+                       pictures (`space_art.dart`: `SpaceSymbol`, `SpaceColours`, `LotusBloom` (now a small ring) for
+                       the gender step, promise icons), the
                        welcome → where are you / topics → ready, and the real service (`set_my_space`)
     card/              GS7 your emergency card: the model and rules (`card.dart`: blood groups, relations, the five
                        colours, tidy lists, the real service `save_emergency_card` / `my_emergency_card`), the card
@@ -77,29 +78,33 @@ lib/
                        permission ask (`permission_handler`), the living lock screen (`notify_art.dart`) and the screen
     today/             Today, a place page on soft white: the date with its small sun/moon mark, the greeting as the one
                        headline with the a beside it, the ink Ask card and its chips, "for you" cards (her space, your
-                       card), SOS, the ink bar with the raised vermilion Ask button; `aura.dart` keeps `AuraEntrance`
-                       (the rangoli way in, on soft white) and helpers; tab marks (`today_art.dart`), the Ask sheet and
-                       the assistant client (`ask` edge function)
+                       card), SOS, the ink bar with the raised vermilion Ask button (tabs drawn with `AdIcon`);
+                       `aura.dart` keeps only `AuraEntrance` (the way in: two rings of dots round the a, on soft
+                       white), the Ask sheet and the assistant client (`ask` edge function)
     you/               You (the screen behind your photo on Today): the data side (`you.dart`: `YouService` reading the
                        profile, consents and notification choices, saving switches, the export; `fileSharerProvider`)
                        and the screen (`you_screen.dart`)
     pro/               For doctors and partners (PR0–PR5): the kinds, fields (the server's own patterns), documents and
                        the real service (`pro.dart`: `save_pro_application`, `pro-docs` + `attach_pro_document`,
                        `submit_pro_application`; `DocPicker` for files and photos), the paintings (`pro_art.dart`: the
-                       stethoscope the a wears, kind and document marks, the practice card with stamps and seals), the
+                       stethoscope the a wears, kind and document icons from `AdIcon`, the practice card with its
+                       stamps and the gold medallion), the
                        partner page (`pro_kit.dart`: soft white, indigo actions), the welcome and "join as a partner." (`partner_screens.dart`), and the
                        application: details, documents, where it stands (`application_screen.dart`)
-    her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
+    her/               HS1 her space: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
-                       the paintings (`her_art.dart`: the cycle ring, feeling icons, the safe circle mark), the home
-                       with its day sheet and safe circle sheet
+                       the pictures (`her_art.dart`: `CycleRing`, a ring of day dots with her day in the middle;
+                       `FeelingChip`; the shield, phone and lock marks), the home with its day sheet and safe circle
+                       sheet
   shared/
     indian_phone.dart  parses Indian mobile numbers as people type and paste them (GI-20..23)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)
     widgets/           the Getting-in kit: PhoneField (painted dot slots), CodeTiles (six painted tiles), PrimaryButton,
                        GoogleButton, LivingA (moods), KpScaffold, FillColumn, HoldScroll, kp_icons, page_moves
                        (HideWhile, StepLeft, SlideIn: the moves between screens), DockedAction (the one main action,
-                       docked), SeatFlight (the a painted on top, hopping onto a sheet), PaperCard (the dotted card)
+                       docked), SeatFlight (the a painted on top, hopping onto a sheet; follows its slot as the page
+                       settles), PaperCard (the dotted card), `ad_icon.dart` (`AdIcon`, the one icon set),
+                       `ask_mark.dart` (the vermilion a button, wherever you can ask)
 test/                  unit, widget and golden tests (edge-case IDs in names)
 tool/
   gen_opening_spec.py  writes opening_spec.g.dart and lockup_glyphs.g.dart from the board's own maths
@@ -107,9 +112,9 @@ tool/
                        Get started and back; code_flow_test: phone → code → verified; about_you_flow_test: code →
                        About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
                        parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
-                       space, then his and yours; her_home_flow_test: ready → her lotus → a start → safe circle;
+                       space, then his and yours; her_home_flow_test: ready → her space → a start → safe circle;
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
-                       taps dropping in, you're in; today_flow_test: the lotus of light opens onto Today, the
+                       taps dropping in, you're in; today_flow_test: the rings of dots open onto Today, the
                        assistant answers; returning_flow_test: Welcome back → code → Today → sign out; card_words_flow_test: your card from your
                        words; you_flow_test: Today → You → back; pro_flow_test: For doctors → join → number → the
                        practice card filled, stamped, sent, approved; for videos)
@@ -122,6 +127,13 @@ Soft white pages (`AdColors.paper`), pure white cards with no border on `AdShado
 `AdShadow.deep`; three kinds of page (flow, place, detail); one headline style; section labels in caps. The partner side
 uses the same layout in its own palette (`AdColors.proIndigo`, `ButtonTone.pro`). Board:
 https://claude.ai/artifact/VyT6arKEitTWw8DwEmfDoD. Don't add a page-wide colour, gradient or new card style.
+
+**Icons: one set, `AdIcon` (`lib/shared/widgets/ad_icon.dart`).** A 24-unit grid, one even line (1.8) with round
+ends, one colour, no faces and no fills beyond a small dot. Every small picture in the app comes from it: partner kinds
+and documents, moods, promises, notification kinds, tabs, phone, lock, shield. Need a new one? Add a glyph there; never
+draw an illustrated, filled or face-wearing icon in a screen. Spaces show as a ring of fine dots in their colour
+(`SpaceSymbol`, `SpaceColours`: her rani, his indigo, your haldi), the same dots as her cycle ring; no lotus, feather,
+diya, petals or stickers.
 
 ## Moving between screens
 
@@ -149,13 +161,13 @@ About you → a parent's yes (teens): the same still toran and a, the page steps
 one arrives, so two buttons never overlap. The code screen sends a parent with requests waiting to their answer first
 (`ParentAnswerArrival`), then to their own About you.
 
-Your rules → your space: the page turns around the still toran; the space's symbol opens and the a hops from its seat
-into it (`SeatFlight` to a slot inside the symbol); picking where you are, it hops back to its seat; ready, it hops in
-again among petals.
+Your rules → your space: the page turns around the still toran; the space's ring of dots arrives and the a comes down
+from its seat to sit beside the headline under it (`SeatFlight` to a slot beside each hero step's headline); picking
+where you are, it goes back to its seat; ready, it comes down again among petals.
 
-Your space is ready → her space (HS1): the route pushes her lotus, which rises out of the paper with a soft bloom;
-the lotus opens, the a hops into its heart once its petals are open, and the day petals arrive round the ring. Back
-sinks it into the paper again.
+Your space is ready → her space (HS1): the route pushes her space, which rises out of the paper with a soft bloom;
+her day dots arrive round the ring one after another and her day fades in at its middle. Back sinks it into the paper
+again.
 
 Your space → your card (GS7): the page turns around the still toran while the card rises from below and turns into
 place; the a perches on its top edge. Inside, the steps slide in beside the still card, which flips round for who to
@@ -175,7 +187,7 @@ phone screen (`Door.partner`); after the code, the application fades in. Inside 
 (the old one leaves before the new one arrives), and the practice card stays pinned at the top, shrinking as the page
 scrolls.
 
-Notifications → Today: the page clears to soft white and a rangoli draws itself in vermilion and haldi round the a,
+Notifications → Today: the page clears to soft white and two rings of dots arrive round the a (vermilion, then haldi),
 turning slowly; then it opens from its heart like a portal, a ring growing outwards, and Today rises inside it (`AuraEntrance`, started by
 `TodayArrival(doors: true)`; a tap skips it). Later launches go straight to Today with a soft rise.
 

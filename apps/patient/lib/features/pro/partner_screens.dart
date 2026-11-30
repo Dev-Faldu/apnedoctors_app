@@ -77,7 +77,7 @@ class _Kinds extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    KindMark(kind: k, size: 24),
+                    KindMark(kind: k, size: 20),
                     const SizedBox(width: 8),
                     Text(
                       k.label,
@@ -179,12 +179,9 @@ class KindTile extends StatelessWidget {
                   duration: d,
                   width: 52,
                   height: 52,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: on ? kind.accent : kind.accent.withValues(alpha: .14),
-                  ),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: on ? AdColors.proIndigo : AdColors.proWash),
                   alignment: Alignment.center,
-                  child: KindMark(kind: kind, size: 32, color: on ? AdColors.white : kind.accent),
+                  child: KindMark(kind: kind, size: 26, color: on ? AdColors.white : AdColors.proIndigo),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

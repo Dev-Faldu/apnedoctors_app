@@ -19,8 +19,8 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
 - [x] GS4 · G11 A parent's yes: ask, send (WhatsApp or text), waiting, yes, not this time, ran out, welcome to 18,
       and the parent's answer (no board); the parent's side waits on the `parent_answers` migration deploy
 - [x] GS5 · G10 Your health, your rules, and the privacy notice (`G06Consent`, reference); saves live
-- [x] GS6 your space, the welcome: her space (lotus), his space (feather), your space (diya); the lotus on the gender
-      step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
+- [x] GS6 your space, the welcome: her space, his space, your space, each a ring of dots in its colour with a lock;
+      a small ring on the gender step; her space women-only through the Aadhaar offline check (`verify-woman`); saving waits on the deploys
 - [x] GS7 your emergency card: a collectible you build answer by answer (blood drops, allergy and doctor stickers,
       who to call on its back), make yours (five colours, tilt, flip), saved with a shine; kept on the phone and in the
       account
@@ -28,19 +28,19 @@ tracks what is built in this repo. `[x]` built · `[ ]` to build.
       works once `AI_API_KEY` is in Supabase
 - [x] GS8 notifications: her own lock screen, alive (taps dropping in, the private one "A note for you."), what can tap
       you, quiet nights; finishes setup ("you're in."); saving waits on the deploys
-- [x] The way in (a lotus of light draws round the a, then opens like a portal onto Today)
+- [x] The way in (two rings of dots arrive round the a, then it opens like a portal onto Today)
 
 ### Today and the assistant ([spec](specs/today.md))
-- [x] Today, "the aura": India's light by the hour (dawn, day, dusk, starry night), the editorial greeting with the a
-      sticker, the glass Ask card with its glowing edge, a bento (her lotus, your card, SOS; his: card, SOS, Report), the
-      SOS sheet, the floating bar with the Ask orb; places not built yet say what they'll hold
+- [x] Today, a place page on soft white: the date and the part of the day, the greeting with the a beside it, the ink
+      Ask card and its chips, "for you" (her ring, your card, SOS; his: card, Report, SOS), the SOS sheet, the ink bar
+      with the vermilion Ask button; places not built yet say what they'll hold
 - [x] The Ask sheet: the assistant (the `ask` edge function: crisis screen first, replies checked); waits on the deploy
       and the NVIDIA key
 - [x] Your card, to show (tilt and flip)
 - [ ] Discover, Fam, Care; his space and your space homes
 
 ### Her space ([spec](specs/her-space.md))
-- [x] HS1 the lotus (home): the ring of her cycle's petals, period started/ended (or a day she picks, with an undo),
+- [x] HS1 her space (home): her ring of day dots with her day in the middle, period started/ended (or a day she picks, with an undo),
       how's today, her safe circle; opens from "your space is ready"; saving waits on the deploys
 - [ ] Log today in full, first period, ask privately, worth a doctor's look, yours only, period kit
 - [x] Sign in (returning, SI1 · G6) and its code (SI2): never creates an account, never says who has one; Google

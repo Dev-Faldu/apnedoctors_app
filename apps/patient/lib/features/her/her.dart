@@ -8,7 +8,7 @@ import '../../core/backend/backend.dart';
 import '../about_you/basics.dart' show istToday;
 import '../space/space.dart' show HerStage;
 
-/// HS1 her space, the lotus (the whole app, decided, 2026-11-29): her periods and how she feels, learned only from her
+/// HS1 her space (the whole app, decided, 2026-11-29): her periods and how she feels, learned only from her
 /// own logs, kept where only she can read them (`public.my_her_space` and friends).
 
 /// "How's today?": what she can say about a day. The server keeps the same words.
@@ -68,7 +68,7 @@ class HerPeriod {
   String toString() => 'HerPeriod(${dayWord(start)}, ${end == null ? '…' : dayWord(end!)})';
 }
 
-/// Everything the lotus draws, as the server sent it.
+/// Everything her ring shows, as the server sent it.
 @immutable
 class HerSpaceData {
   const HerSpaceData({
@@ -135,7 +135,7 @@ class HerSpaceData {
   Set<Feeling> feelingsOn(DateTime day) => days[day] ?? const {};
 }
 
-/// What the lotus shows.
+/// What her ring shows.
 enum HerMode {
   /// Her first period hasn't come yet (girls): nothing to track, a promise to be ready.
   waitingFirst,
@@ -277,20 +277,9 @@ class HerRhythm {
 abstract final class HerCopy {
   static const title = 'her space';
 
-  /// The word of the headline that gets a haldi brushstroke behind it.
-  static String? accent(HerRhythm r) => switch (r.mode) {
-    HerMode.waitingFirst => 'ready.',
-    HerMode.empty => 'lotus.',
-    HerMode.noTracking => 'pace.',
-    HerMode.onPeriod when r.firstEver => 'okay.',
-    HerMode.onPeriod when r.day == 1 => 'gentle.',
-    HerMode.between when r.strongDays => 'strong',
-    _ => '${r.day}.',
-  };
-
   static String headline(HerRhythm r) => switch (r.mode) {
     HerMode.waitingFirst => 'when it comes,\nyou’ll be ready.',
-    HerMode.empty => 'your lotus.',
+    HerMode.empty => 'your rhythm.',
     HerMode.noTracking => 'your space,\nyour pace.',
     HerMode.onPeriod when r.firstEver => 'it’s here.\nyou’re okay.',
     HerMode.onPeriod when r.day == 1 => 'day 1.\nbe gentle.',
@@ -369,7 +358,7 @@ abstract final class HerCopy {
 
   /// Screen readers hear the ring as words.
   static String ringLabel(HerRhythm r) {
-    if (r.day == null) return 'Your lotus. Nothing logged yet.';
+    if (r.day == null) return 'Your rhythm. Nothing logged yet.';
     final period = r.periodDays.isEmpty
         ? ''
         : r.periodDays.length == 1

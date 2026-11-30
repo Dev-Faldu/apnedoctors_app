@@ -26,13 +26,13 @@ void main() {
   bool headline(String text) =>
       find.byWidgetPredicate((w) => w is CssParagraph && w.text == text).evaluate().isNotEmpty;
 
-  testWidgets('HS-20 nothing logged: your lotus, one tap to say it started', (tester) async {
+  testWidgets('HS-20 nothing logged: your rhythm, one tap to say it started', (tester) async {
     final h = await pumpHer(tester);
-    expect(headline('your lotus.'), isTrue);
+    expect(headline('your rhythm.'), isTrue);
     expect(find.text(HerCopy.started), findsOneWidget);
     expect(find.text(HerCopy.startedEarlier), findsOneWidget);
     expect(find.text(HerCopy.private(teen: false)), findsOneWidget);
-    expect(find.bySemanticsLabel('Your lotus. Nothing logged yet.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Your rhythm. Nothing logged yet.'), findsOneWidget);
     expect(h.service.calls, ['load']);
   });
 
@@ -50,13 +50,13 @@ void main() {
     expect(find.text(HerCopy.endedEarlier), findsOneWidget);
   });
 
-  testWidgets('HS-21 not yet? undo forgets it and the lotus is as it was', (tester) async {
+  testWidgets('HS-21 not yet? undo forgets it and her ring is as it was', (tester) async {
     final h = await pumpHer(tester);
     await tap(tester, find.text(HerCopy.started));
     await tap(tester, find.text(HerCopy.undo));
     expect(h.service.calls.last, 'undo 2026-11-29');
     expect(h.service.periods, isEmpty);
-    expect(headline('your lotus.'), isTrue);
+    expect(headline('your rhythm.'), isTrue);
     expect(find.text(HerCopy.started), findsOneWidget);
   });
 
@@ -83,7 +83,7 @@ void main() {
     expect(h.service.calls, ['load']);
   });
 
-  testWidgets('HS-23 my period ended: the lotus moves on to between periods', (tester) async {
+  testWidgets('HS-23 my period ended: the ring moves on to between periods', (tester) async {
     final h = await pumpHer(tester, service: FakeHerService(periods: [HerPeriod(herAgo(4))]));
     expect(headline('day 5.'), isTrue);
     await tap(tester, find.text(HerCopy.ended));
@@ -133,7 +133,7 @@ void main() {
     expect(headline('your space,\nyour pace.'), isTrue);
     expect(find.text(HerCopy.started), findsNothing);
     expect(find.text(HerCopy.ended), findsNothing);
-    expect(find.text(HerCopy.howsToday), findsOneWidget);
+    expect(find.bySemanticsLabel(HerCopy.howsToday), findsOneWidget);
   });
 
   testWidgets('HS-29 how’s today saves once after a pause, and says only she sees it', (tester) async {
@@ -164,7 +164,7 @@ void main() {
     expect(find.text(HerCopy.started), findsNothing);
     s.loads = true;
     await tap(tester, find.text(HerCopy.tryAgain), const Duration(milliseconds: 2400));
-    expect(headline('your lotus.'), isTrue);
+    expect(headline('your rhythm.'), isTrue);
   });
 
   testWidgets('HS-31 refused by the server: plain words, never a code', (tester) async {
@@ -178,7 +178,7 @@ void main() {
     h.service.refuse = 'day_out_of_range';
     await tap(tester, find.text(HerCopy.started));
     expect(find.text('Pick a day in the last two months.'), findsOneWidget);
-    expect(headline('your lotus.'), isTrue);
+    expect(headline('your rhythm.'), isTrue);
   });
 
   testWidgets('HS-32 her safe circle: Childline first for a teen, one tap calls', (tester) async {
