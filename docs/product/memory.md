@@ -35,8 +35,9 @@ Last updated: 2026-12-01 (in the room and after, and the doctor's prescription p
   doctor's home.
 - Migration `20261201150000_consult` (sharing, prescriptions and lines, templates, check-ins, heard; every function
   above; `my_day` and the visit json now carry `in_room_at`, `shared`, `plan`), rewritten before any deploy (check-ins now
-  carry the doctor's id for "book an earlier visit"). 196 database tests. **Not deployed: waits for the founder's yes,
-  with 0900 and 1200 before it.**
+  carry the doctor's id for "book an earlier visit"). 196 database tests. **Deployed (founder: "okay deploy", 2026-12-01)
+  with 0900 and 1200 before it: 18 of 18 migrations live, every live check passes** (the public can't read visits or
+  prescriptions, search places or read a plan).
 - App: `lib/features/pad/` (rx.dart: models, plain words, the allergy match, services; rx_paper.dart: every string and
   the paper with a drawn ℞, since the font has none; pad_screens.dart, pad_home.dart, plan_screens.dart, care_now.dart).
   38 tests (SH, RM, PL, PD, CI, FB named), 76 new goldens looked at (360×640, 390×844, 200%). Fixed on the way, from the
@@ -74,7 +75,7 @@ Last updated: 2026-12-01 (in the room and after, and the doctor's prescription p
   Razorpay; "their app shows it's their turn when they look" until push exists (no "we'll buzz you" claims).
 - Migrations `20261201090000_practice_and_hours` (places, practice fields, desk code, pause, clinic location) and
   `20261201120000_find_and_book` (people I manage, visits as tokens, the queue, every function above), both rewritten
-  before any deploy. 180 database tests. **Not deployed: wait for the founder's yes.** New dependency: `geolocator`
+  before any deploy. 180 database tests. **Deployed 2026-12-01 (founder: "okay deploy").** New dependency: `geolocator`
   (location at first use; iOS and Android reasons say a patient's location stays on the phone).
 - App: `lib/features/book/` (book.dart, book_kit.dart with the Mala, find_screens, doctor_screen, token_screens,
   visit_screen, care_screen, day_screen). 32 journey tests, 68 new goldens looked at (360×640, 390×844, 200%; two
@@ -799,7 +800,6 @@ Last updated: 2026-12-01 (in the room and after, and the doctor's prescription p
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
-- Deploy `20261201090000_practice_and_hours`, `20261201120000_find_and_book` and `20261201150000_consult` (together)?
 - A doctor to look over the kinds of doctor and their one-line descriptions (and, later, write the pre-visit question bank).
 - A doctor to read how a medicine line is phrased for patients ("Take 1 tablet when …") and the pad's units and limits.
 - A map service (free tier) for the drawn map and travel times; Razorpay keys for UPI; push (FCM/APNs) for "it's your turn" and the lock-screen queue.
