@@ -39,6 +39,7 @@ create table public.visits (
   running_late boolean not null default false,
   checked_in_at timestamptz,
   called_at timestamptz,
+  in_room_at timestamptz,
   seen_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -183,7 +184,7 @@ begin
     'person_id', a.person_id, 'for_self', a.for_self,
     'visitor_name', a.visitor_name, 'visitor_age', a.visitor_age, 'reason', a.reason, 'fee_rupees', a.fee_rupees,
     'follow_up', a.follow_up, 'status', a.status, 'cancelled_by', a.cancelled_by, 'running_late', a.running_late,
-    'checked_in_at', a.checked_in_at, 'called_at', a.called_at,
+    'checked_in_at', a.checked_in_at, 'called_at', a.called_at, 'in_room_at', a.in_room_at,
     'doctor', jsonb_build_object('id', d.id, 'full_name', d.full_name, 'speciality', d.speciality,
                                  'department', dp.department, 'room', dp.room, 'follow_up_days', dp.follow_up_days),
     'place', jsonb_build_object('id', pl.id, 'name', pl.name, 'address', pl.address, 'city', pl.city,
@@ -833,6 +834,7 @@ begin
   update public.visits x
      set status = to_status, updated_at = now(),
          called_at = case when to_status = 'called' then now() else x.called_at end,
+         in_room_at = case when to_status = 'in_room' then now() else x.in_room_at end,
          seen_at = case when to_status = 'done' then now() else x.seen_at end
    where x.id = a.id returning * into a;
   return jsonb_build_object('id', a.id, 'status', a.status);

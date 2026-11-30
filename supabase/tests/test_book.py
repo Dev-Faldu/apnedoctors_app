@@ -22,7 +22,9 @@ def soon(n):
     return today() + datetime.timedelta(days=n)
 
 
-class Book(GettingIn):
+class BookHelpers(GettingIn):
+    """Doctors with practices and hours, patients, tokens: shared with test_consult."""
+
     # ---- helpers -------------------------------------------------------------------------------
     def doctor(self, name='Asha Rao', department='general', practice=PRACTICE, hours=WEEK, follow=0,
                facilities=('lab',), woman=True):
@@ -85,6 +87,7 @@ class Book(GettingIn):
             "now() - make_interval(mins => %s) + interval '15 minutes', 'Kamla Sharma', 500, %s) returning id",
             patient, d, place, token, minutes_ago, token, minutes_ago, status)
 
+class Book(BookHelpers):
     # ---- FC · find care ------------------------------------------------------------------------
     def test_fc_01_kinds_of_doctor_with_how_many(self):
         self.doctor('Asha Rao', 'general')
