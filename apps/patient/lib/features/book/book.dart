@@ -1,14 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
-import '../pro/practice.dart' show HoursRange, Practice, clock12, myPracticeFrom;
+import '../pro/practice.dart' show HoursRange, clock12, myPracticeFrom;
 
-/// Find and book (docs/product/specs/book.md, FB1–FB5, PR10): verified doctors, their free times, booking for yourself
-/// or someone else, your visits, and the doctor's day. Clinic visits; the fee is paid at the clinic. The rules are the
-/// server's (`find_doctors`, `doctor_page`, `doctor_free_times`, `book_visit`, `my_visits`, `cancel_visit`,
-/// `move_visit`, `my_day`, `mark_visit`).
+/// The care journey, as the canvas has it (docs/product/specs/book.md: FC, BK, VD, CR, PT): which kind of doctor,
+/// places near you with their live wait, the place, the doctor, who it's for, a token (your place in line), the visit
+/// day (check in with the desk code, your place live, your turn), your care, and the doctor's Today. The rules are the
+/// server's (migration 20261201120000_find_and_book).
+
+// ---------------------------------------------------------------------------------------------------------------------
+// time in India
 
 /// India time for a moment: the same instant shifted by +5:30, read with .hour, .day and so on (no DST in India).
 DateTime ist(DateTime t) => t.toUtc().add(const Duration(hours: 5, minutes: 30));
@@ -25,213 +31,588 @@ String dayKey(DateTime day) =>
 
 DateTime? _time(Object? raw) => raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
 String? _text(Object? raw) => raw is String && raw.trim().isNotEmpty ? raw : null;
+int? _int(Object? raw) => raw is int ? raw : (raw is num ? raw.toInt() : null);
+double? _num(Object? raw) => raw is num ? raw.toDouble() : null;
 List<String> _texts(Object? raw) => [for (final l in (raw is List ? raw : const [])) ?(l is String ? l : null)];
+int? _minutes(Object? raw) {
+  if (raw is! String) return null;
+  final m = RegExp(r'^([01][0-9]|2[0-3]):([0-5][0-9])').firstMatch(raw);
+  return m == null ? null : int.parse(m[1]!) * 60 + int.parse(m[2]!);
+}
 
-/// A doctor in the search results (FB1).
+/// Kilometres between two points (haversine). Worked out on the phone: the person's location never leaves it (FC-03).
+double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+  const r = 6371.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+  final a =
+      math.sin(dLat / 2) * math.sin(dLat / 2) +
+      math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.sin(dLng / 2) * math.sin(dLng / 2);
+  return 2 * r * math.asin(math.sqrt(a));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// kinds of doctor
+
+/// The kinds of doctor, in plain words (FC-01). The line says what each is for, never what anyone has. A doctor should
+/// look these over before launch (open question in memory).
+enum Department {
+  general('general', 'General medicine', 'Fever, cough, body ache and most everyday problems.'),
+  children('children', 'Children', 'Babies and children.'),
+  women('women', 'Women’s health', 'Periods, pregnancy and women’s health.'),
+  skin('skin', 'Skin', 'Skin, hair and nails.'),
+  bones('bones', 'Bones and joints', 'Bones, joints, back and sprains.'),
+  eyes('eyes', 'Eyes', 'Eyes and sight.'),
+  ent('ent', 'Ear, nose, throat', 'Ears, nose and throat.'),
+  teeth('teeth', 'Teeth', 'Teeth and gums.'),
+  mind('mind', 'Mind', 'Stress, mood, sleep and worries.'),
+  other('other', 'Other specialists', 'When a doctor has sent you to one.');
+
+  const Department(this.key, this.label, this.line);
+  final String key;
+  final String label;
+  final String line;
+
+  static Department? of(Object? raw) {
+    for (final d in values) {
+      if (d.key == raw) return d;
+    }
+    return null;
+  }
+}
+
+/// A kind of doctor with how many doctors there are, and how many are still in today.
 @immutable
-class FoundDoctor {
-  const FoundDoctor({
+class DepartmentCount {
+  const DepartmentCount(this.department, {this.doctors = 0, this.today = 0});
+  final Department department;
+  final int doctors;
+  final int today;
+}
+
+List<DepartmentCount> departmentsFrom(Object? raw) => [
+  for (final r in (raw is List ? raw : const []))
+    if (r is Map && Department.of(r['key']) != null)
+      DepartmentCount(Department.of(r['key'])!, doctors: _int(r['doctors']) ?? 0, today: _int(r['today']) ?? 0),
+];
+
+/// What a place can have on site (BK-01).
+enum Facility {
+  lab('lab', 'Lab'),
+  pharmacy('pharmacy', 'Pharmacy'),
+  xray('xray', 'X-ray'),
+  parking('parking', 'Parking'),
+  wheelchair('wheelchair', 'Wheelchair access'),
+  emergency('emergency', 'Emergency 24 hours');
+
+  const Facility(this.key, this.label);
+  final String key;
+  final String label;
+
+  static Facility? of(Object? raw) {
+    for (final f in values) {
+      if (f.key == raw) return f;
+    }
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// doctors and places
+
+/// A doctor's queue today.
+@immutable
+class DoctorToday {
+  const DoctorToday({
+    this.nowSeeing,
+    this.waiting = 0,
+    this.waitMinutes = 0,
+    this.inToday = false,
+    this.inTill,
+    this.seen = 0,
+    this.booked = 0,
+  });
+  final int? nowSeeing;
+  final int waiting;
+  final int waitMinutes;
+
+  /// Their last time today hasn't ended.
+  final bool inToday;
+
+  /// Minutes after midnight their day ends, or null when they're closed today.
+  final int? inTill;
+  final int seen;
+  final int booked;
+}
+
+DoctorToday _today(Object? r) => r is Map
+    ? DoctorToday(
+        nowSeeing: _int(r['now_seeing']),
+        waiting: _int(r['waiting']) ?? 0,
+        waitMinutes: _int(r['wait_minutes']) ?? 0,
+        inToday: r['in_today'] == true,
+        inTill: _minutes(r['in_till']),
+        seen: _int(r['seen']) ?? 0,
+        booked: _int(r['booked']) ?? 0,
+      )
+    : const DoctorToday();
+
+/// A token: a doctor's numbered time.
+@immutable
+class TokenTime {
+  const TokenTime(this.token, this.at, {this.free = true});
+  final int token;
+  final DateTime at;
+  final bool free;
+}
+
+TokenTime? _token(Object? r) => r is Map && _int(r['token']) != null && _time(r['at']) != null
+    ? TokenTime(_int(r['token'])!, _time(r['at'])!, free: r['free'] != false)
+    : null;
+
+/// A bookable doctor, as a row in a place.
+@immutable
+class DoctorRow {
+  const DoctorRow({
     required this.id,
     required this.fullName,
     this.speciality,
-    required this.clinicName,
-    required this.city,
+    this.department = Department.general,
     required this.feeRupees,
     this.languages = const [],
+    this.visitMinutes = 15,
+    this.woman = false,
+    this.since,
     this.online = false,
+    this.pausedUntil,
+    this.today = const DoctorToday(),
     this.nextFree,
   });
   final String id;
   final String fullName;
   final String? speciality;
-  final String clinicName;
-  final String city;
+  final Department department;
   final int feeRupees;
   final List<String> languages;
-  final bool online;
+  final int visitMinutes;
+  final bool woman;
 
-  /// The soonest free time in the next 14 days, or null.
-  final DateTime? nextFree;
+  /// The year they registered (years seeing patients come from it).
+  final int? since;
+  final bool online;
+  final DateTime? pausedUntil;
+  final DoctorToday today;
+  final TokenTime? nextFree;
 }
 
-/// Reads `find_doctors()`. Pure; a row it can't read is left out.
-List<FoundDoctor> foundFrom(Object? raw) => [
-  for (final r in (raw is List ? raw : const []))
-    if (r is Map && r['id'] is String && r['full_name'] is String && r['fee_rupees'] is int)
-      FoundDoctor(
-        id: r['id'] as String,
-        fullName: r['full_name'] as String,
-        speciality: _text(r['speciality']),
-        clinicName: _text(r['clinic_name']) ?? '',
-        city: _text(r['city']) ?? '',
-        feeRupees: r['fee_rupees'] as int,
-        languages: _texts(r['languages']),
-        online: r['online'] == true,
-        nextFree: _time(r['next_free']),
-      ),
-];
-
-/// One doctor's page (FB2): who they are, as verified, their practice and their week.
-@immutable
-class DoctorProfile {
-  const DoctorProfile({
-    required this.id,
-    required this.fullName,
-    this.speciality,
-    this.council,
-    this.registrationNumber,
-    this.own = false,
-    this.online = false,
-    required this.practice,
-    this.hours = const [],
-  });
-  final String id;
-  final String fullName;
-  final String? speciality;
-  final String? council;
-  final String? registrationNumber;
-
-  /// Their own page (a doctor looking at how patients see them): no booking.
-  final bool own;
-  final bool online;
-  final Practice practice;
-  final List<HoursRange> hours;
-}
-
-/// Reads `doctor_page()`; null when the doctor can't be booked (FB-06).
-DoctorProfile? doctorFrom(Object? raw) {
-  if (raw is! Map || raw['id'] is! String || raw['full_name'] is! String) return null;
-  final mine = myPracticeFrom({'practice': raw['practice'], 'hours': raw['hours']});
-  if (mine.practice == null) return null;
-  return DoctorProfile(
-    id: raw['id'] as String,
-    fullName: raw['full_name'] as String,
-    speciality: _text(raw['speciality']),
-    council: _text(raw['council']),
-    registrationNumber: _text(raw['registration_number']),
-    own: raw['own'] == true,
-    online: raw['online'] == true,
-    practice: mine.practice!,
-    hours: mine.hours,
+DoctorRow? _doctorRow(Object? r) {
+  if (r is! Map || r['id'] is! String || r['full_name'] is! String || _int(r['fee_rupees']) == null) return null;
+  return DoctorRow(
+    id: r['id'] as String,
+    fullName: r['full_name'] as String,
+    speciality: _text(r['speciality']),
+    department: Department.of(r['department']) ?? Department.other,
+    feeRupees: _int(r['fee_rupees'])!,
+    languages: _texts(r['languages']),
+    visitMinutes: _int(r['visit_minutes']) ?? 15,
+    woman: r['woman'] == true,
+    since: _int(r['since']),
+    online: r['online'] == true,
+    pausedUntil: _time(r['paused_until']),
+    today: _today(r['today']),
+    nextFree: _token(r['next_free']),
   );
 }
 
-/// Free times from `doctor_free_times()`, soonest first.
-List<DateTime> timesFrom(Object? raw) => [for (final t in (raw is List ? raw : const [])) ?_time(t)]..sort();
+/// A place's address and location.
+@immutable
+class PlaceInfo {
+  const PlaceInfo({
+    required this.id,
+    required this.name,
+    this.kind = 'clinic',
+    this.address = '',
+    this.city = '',
+    this.pincode = '',
+    this.lat,
+    this.lng,
+    this.facilities = const [],
+  });
+  final String id;
+  final String name;
+  final String kind;
+  final String address;
+  final String city;
+  final String pincode;
+  final double? lat;
+  final double? lng;
+  final List<Facility> facilities;
+
+  String get where => [address, city, pincode].where((s) => s.isNotEmpty).join(', ');
+
+  /// A maps link for directions: the location when the doctor set it, else the address.
+  Uri get directions => lat != null && lng != null
+      ? Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')
+      : Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$name, $where'});
+
+  double? kmFrom(Here? here) =>
+      here == null || lat == null || lng == null ? null : distanceKm(here.lat, here.lng, lat!, lng!);
+}
+
+PlaceInfo? _placeInfo(Object? r) => r is Map && r['id'] is String && r['name'] is String
+    ? PlaceInfo(
+        id: r['id'] as String,
+        name: r['name'] as String,
+        kind: _text(r['kind']) ?? 'clinic',
+        address: _text(r['address']) ?? '',
+        city: _text(r['city']) ?? '',
+        pincode: _text(r['pincode']) ?? '',
+        lat: _num(r['lat']),
+        lng: _num(r['lng']),
+        facilities: [for (final f in (r['facilities'] is List ? r['facilities'] as List : const [])) ?Facility.of(f)],
+      )
+    : null;
+
+/// A place with its bookable doctors (FC-04, BK-01).
+@immutable
+class Place {
+  const Place(this.info, this.doctors);
+  final PlaceInfo info;
+  final List<DoctorRow> doctors;
+
+  List<DoctorRow> get inToday => [
+    for (final d in doctors)
+      if (d.today.inToday) d,
+  ];
+  bool get openNow => inToday.isNotEmpty;
+
+  /// Minutes after midnight the last doctor in today leaves.
+  int? get openTill =>
+      inToday.map((d) => d.today.inTill).whereType<int>().fold<int?>(null, (a, b) => a == null || b > a ? b : a);
+
+  /// The doctor in today with the shortest wait (BK-01: "~18 min wait right now").
+  DoctorRow? get shortest {
+    final open = [...inToday]..sort((a, b) => a.today.waitMinutes.compareTo(b.today.waitMinutes));
+    return open.isEmpty ? null : open.first;
+  }
+
+  int get feeMin => doctors.map((d) => d.feeRupees).fold(1 << 30, math.min);
+  int get feeMax => doctors.map((d) => d.feeRupees).fold(0, math.max);
+
+  /// The soonest free token here.
+  TokenTime? get nextFree {
+    TokenTime? best;
+    for (final d in doctors) {
+      final t = d.nextFree;
+      if (t != null && (best == null || t.at.isBefore(best.at))) best = t;
+    }
+    return best;
+  }
+
+  Set<String> get languages => {for (final d in doctors) ...d.languages};
+  bool get womanDoctor => doctors.any((d) => d.woman);
+}
+
+Place? _place(Object? r) {
+  final info = _placeInfo(r);
+  if (info == null || r is! Map) return null;
+  return Place(info, [for (final d in (r['doctors'] is List ? r['doctors'] as List : const [])) ?_doctorRow(d)]);
+}
+
+/// Reads `find_places()`. Pure; a row it can't read is left out.
+List<Place> placesFrom(Object? raw) => [for (final r in (raw is List ? raw : const [])) ?_place(r)];
+
+/// Reads `place_page()`; null when nobody there can be booked.
+Place? placeFrom(Object? raw) => _place(raw);
+
+/// One doctor's page (BK-02).
+@immutable
+class DoctorProfile {
+  const DoctorProfile({
+    required this.row,
+    this.council,
+    this.registrationNumber,
+    this.own = false,
+    this.about,
+    this.room,
+    this.followUpDays = 0,
+    required this.place,
+    this.hours = const [],
+  });
+  final DoctorRow row;
+  final String? council;
+  final String? registrationNumber;
+  final bool own;
+  final String? about;
+  final String? room;
+  final int followUpDays;
+  final PlaceInfo place;
+  final List<HoursRange> hours;
+
+  String get id => row.id;
+  String get fullName => row.fullName;
+}
+
+/// Reads `doctor_page()`; null when the doctor can't be booked.
+DoctorProfile? doctorFrom(Object? raw) {
+  final row = _doctorRow(raw);
+  if (row == null || raw is! Map) return null;
+  final place = _placeInfo(raw['place']);
+  if (place == null) return null;
+  return DoctorProfile(
+    row: row,
+    council: _text(raw['council']),
+    registrationNumber: _text(raw['registration_number']),
+    own: raw['own'] == true,
+    about: _text(raw['about']),
+    room: _text(raw['room']),
+    followUpDays: _int(raw['follow_up_days']) ?? 0,
+    place: place,
+    hours: myPracticeFrom({'hours': raw['hours']}).hours,
+  );
+}
+
+/// Reads `doctor_tokens()`, by token.
+List<TokenTime> tokensFrom(Object? raw) =>
+    [for (final t in (raw is List ? raw : const [])) ?_token(t)]..sort((a, b) => a.token.compareTo(b.token));
+
+// ---------------------------------------------------------------------------------------------------------------------
+// people I manage
+
+const relations = ['mother', 'father', 'grandmother', 'grandfather', 'child', 'partner', 'sibling', 'other'];
+
+String relationLabel(String r) => switch (r) {
+  'mother' => 'Mother',
+  'father' => 'Father',
+  'grandmother' => 'Grandmother',
+  'grandfather' => 'Grandfather',
+  'child' => 'Child',
+  'partner' => 'Partner',
+  'sibling' => 'Brother or sister',
+  _ => 'Someone else',
+};
+
+@immutable
+class Person {
+  const Person({required this.id, required this.name, required this.relation, required this.birthYear, this.age});
+  final String id;
+  final String name;
+  final String relation;
+  final int birthYear;
+  final int? age;
+}
+
+Person? personFrom(Object? r) => r is Map && r['id'] is String && r['name'] is String && _int(r['birth_year']) != null
+    ? Person(
+        id: r['id'] as String,
+        name: r['name'] as String,
+        relation: _text(r['relation']) ?? 'other',
+        birthYear: _int(r['birth_year'])!,
+        age: _int(r['age']),
+      )
+    : null;
+
+List<Person> peopleFrom(Object? raw) => [for (final r in (raw is List ? raw : const [])) ?personFrom(r)];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// visits
 
 enum VisitStatus {
   booked,
-  arrived,
+  checkedIn,
+  called,
+  inRoom,
   done,
   missed,
   cancelled;
 
-  static VisitStatus? of(Object? raw) => switch (raw) {
-    'booked' => booked,
-    'arrived' => arrived,
-    'done' => done,
-    'missed' => missed,
-    'cancelled' => cancelled,
-    _ => null,
+  String get wire => switch (this) {
+    checkedIn => 'checked_in',
+    inRoom => 'in_room',
+    _ => name,
   };
+
+  static VisitStatus? of(Object? raw) {
+    for (final s in values) {
+      if (s.wire == raw) return s;
+    }
+    return null;
+  }
+
+  /// Still to happen (or happening).
+  bool get open => this == booked || this == checkedIn || this == called || this == inRoom;
 }
 
-/// The doctor of a visit, and where to go.
+/// A bead on the day's string: one token and where it stands.
+enum BeadState { seen, now, waiting, you, gone }
+
+@immutable
+class Bead {
+  const Bead(this.token, this.state);
+  final int token;
+  final BeadState state;
+}
+
+/// Where a visit stands in line today (VD-03).
+@immutable
+class QueueLive {
+  const QueueLive({
+    this.nowSeeing,
+    required this.ahead,
+    required this.waitMinutes,
+    required this.turnAt,
+    required this.beThereBy,
+    required this.asOf,
+    this.beads = const [],
+  });
+  final int? nowSeeing;
+  final int ahead;
+  final int waitMinutes;
+  final DateTime turnAt;
+  final DateTime beThereBy;
+  final DateTime asOf;
+  final List<Bead> beads;
+}
+
+QueueLive? _live(Object? r) {
+  if (r is! Map) return null;
+  final turn = _time(r['turn_at']), by = _time(r['be_there_by']), asOf = _time(r['as_of']);
+  if (turn == null || by == null || asOf == null) return null;
+  return QueueLive(
+    nowSeeing: _int(r['now_seeing']),
+    ahead: _int(r['ahead']) ?? 0,
+    waitMinutes: _int(r['wait_minutes']) ?? 0,
+    turnAt: turn,
+    beThereBy: by,
+    asOf: asOf,
+    beads: [
+      for (final b in (r['beads'] is List ? r['beads'] as List : const []))
+        if (b is Map && _int(b['token']) != null)
+          Bead(
+            _int(b['token'])!,
+            BeadState.values.firstWhere((s) => s.name == b['state'], orElse: () => BeadState.waiting),
+          ),
+    ],
+  );
+}
+
+/// The doctor of a visit.
 @immutable
 class VisitDoctor {
   const VisitDoctor({
     required this.id,
     required this.fullName,
     this.speciality,
-    this.clinicName = '',
-    this.address = '',
-    this.city = '',
-    this.pincode = '',
+    this.department,
+    this.room,
+    this.followUpDays = 0,
   });
   final String id;
   final String fullName;
   final String? speciality;
-  final String clinicName;
-  final String address;
-  final String city;
-  final String pincode;
-
-  String get where => [address, city, pincode].where((s) => s.isNotEmpty).join(', ');
+  final Department? department;
+  final String? room;
+  final int followUpDays;
 }
 
-/// A visit as the patient sees it (FB4, FB5).
+/// A visit (a token) as the patient sees it.
 @immutable
 class Visit {
   const Visit({
     required this.id,
+    required this.token,
     required this.startsAt,
     required this.endsAt,
+    this.personId,
     this.forSelf = true,
     required this.visitorName,
     this.visitorAge,
     this.reason,
     required this.feeRupees,
+    this.followUp = false,
     required this.status,
     this.cancelledBy,
+    this.runningLate = false,
     required this.doctor,
+    required this.place,
+    this.live,
   });
   final String id;
+  final int token;
   final DateTime startsAt;
   final DateTime endsAt;
+  final String? personId;
   final bool forSelf;
   final String visitorName;
   final int? visitorAge;
   final String? reason;
   final int feeRupees;
+  final bool followUp;
   final VisitStatus status;
-
-  /// 'patient' or 'doctor'.
   final String? cancelledBy;
+  final bool runningLate;
   final VisitDoctor doctor;
+  final PlaceInfo place;
+  final QueueLive? live;
 
-  /// Booked and still to come: it can be changed or cancelled.
-  bool open(DateTime now) => status == VisitStatus.booked && startsAt.isAfter(now);
+  bool isToday(DateTime now) => istDay(startsAt) == istDay(now);
+
+  /// Can still be moved or cancelled by the patient (CR-02).
+  bool canCancel(DateTime now) =>
+      (status == VisitStatus.booked || status == VisitStatus.checkedIn) && !istDay(startsAt).isBefore(istDay(now));
+  bool canMove(DateTime now) => status == VisitStatus.booked && startsAt.isAfter(now);
+
+  /// Still coming (Care's "next").
+  bool upcoming(DateTime now) => status.open && !istDay(startsAt).isBefore(istDay(now));
 }
 
-Visit? _visit(Object? r) {
-  if (r is! Map || r['id'] is! String || r['fee_rupees'] is! int) return null;
+Visit? visitFrom(Object? r) {
+  if (r is! Map || r['id'] is! String || _int(r['token']) == null || _int(r['fee_rupees']) == null) return null;
   final starts = _time(r['starts_at']), ends = _time(r['ends_at']), status = VisitStatus.of(r['status']);
   final d = r['doctor'];
-  if (starts == null || ends == null || status == null || d is! Map || d['id'] is! String) return null;
+  final place = _placeInfo(r['place']);
+  if (starts == null || ends == null || status == null || d is! Map || d['id'] is! String || place == null) {
+    return null;
+  }
   return Visit(
     id: r['id'] as String,
+    token: _int(r['token'])!,
     startsAt: starts,
     endsAt: ends,
+    personId: _text(r['person_id']),
     forSelf: r['for_self'] != false,
     visitorName: _text(r['visitor_name']) ?? '',
-    visitorAge: r['visitor_age'] is int ? r['visitor_age'] as int : null,
+    visitorAge: _int(r['visitor_age']),
     reason: _text(r['reason']),
-    feeRupees: r['fee_rupees'] as int,
+    feeRupees: _int(r['fee_rupees'])!,
+    followUp: r['follow_up'] == true,
     status: status,
     cancelledBy: _text(r['cancelled_by']),
+    runningLate: r['running_late'] == true,
     doctor: VisitDoctor(
       id: d['id'] as String,
       fullName: _text(d['full_name']) ?? '',
       speciality: _text(d['speciality']),
-      clinicName: _text(d['clinic_name']) ?? '',
-      address: _text(d['address']) ?? '',
-      city: _text(d['city']) ?? '',
-      pincode: _text(d['pincode']) ?? '',
+      department: Department.of(d['department']),
+      room: _text(d['room']),
+      followUpDays: _int(d['follow_up_days']) ?? 0,
     ),
+    place: place,
+    live: _live(r['live']),
   );
 }
 
-/// Reads one visit (`book_visit`, `cancel_visit`, `move_visit`).
-Visit? visitFrom(Object? raw) => _visit(raw);
+/// Reads `my_visits()`, in the server's order (still to come first, soonest first; then the rest, newest first).
+List<Visit> visitsFrom(Object? raw) => [for (final r in (raw is List ? raw : const [])) ?visitFrom(r)];
 
-/// Reads `my_visits()`, in the server's order (coming up first, soonest first; then the rest, newest first).
-List<Visit> visitsFrom(Object? raw) => [for (final r in (raw is List ? raw : const [])) ?_visit(r)];
+// ---------------------------------------------------------------------------------------------------------------------
+// the doctor's day
 
-/// One visit on the doctor's day (PR10).
 @immutable
 class DayVisit {
   const DayVisit({
     required this.id,
+    required this.token,
     required this.startsAt,
     required this.endsAt,
     required this.visitorName,
@@ -239,8 +620,11 @@ class DayVisit {
     this.reason,
     required this.status,
     this.cancelledBy,
+    this.runningLate = false,
+    this.followUp = false,
   });
   final String id;
+  final int token;
   final DateTime startsAt;
   final DateTime endsAt;
   final String visitorName;
@@ -248,9 +632,12 @@ class DayVisit {
   final String? reason;
   final VisitStatus status;
   final String? cancelledBy;
+  final bool runningLate;
+  final bool followUp;
 
   DayVisit withStatus(VisitStatus s) => DayVisit(
     id: id,
+    token: token,
     startsAt: startsAt,
     endsAt: endsAt,
     visitorName: visitorName,
@@ -258,70 +645,134 @@ class DayVisit {
     reason: reason,
     status: s,
     cancelledBy: cancelledBy,
+    runningLate: runningLate,
+    followUp: followUp,
   );
 }
 
-/// Reads `my_day()`, by time.
-List<DayVisit> dayFrom(Object? raw) => [
-  for (final r in (raw is List ? raw : const []))
-    if (r is Map &&
-        r['id'] is String &&
-        _time(r['starts_at']) != null &&
-        _time(r['ends_at']) != null &&
-        VisitStatus.of(r['status']) != null)
-      DayVisit(
-        id: r['id'] as String,
-        startsAt: _time(r['starts_at'])!,
-        endsAt: _time(r['ends_at'])!,
-        visitorName: _text(r['visitor_name']) ?? '',
-        visitorAge: r['visitor_age'] is int ? r['visitor_age'] as int : null,
-        reason: _text(r['reason']),
-        status: VisitStatus.of(r['status'])!,
-        cancelledBy: _text(r['cancelled_by']),
-      ),
-]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+@immutable
+class MyDay {
+  const MyDay({
+    this.placeName = '',
+    this.city = '',
+    this.deskCode,
+    this.pausedUntil,
+    this.visitMinutes = 15,
+    this.visits = const [],
+  });
+  final String placeName;
+  final String city;
+  final String? deskCode;
+  final DateTime? pausedUntil;
+  final int visitMinutes;
+  final List<DayVisit> visits;
 
-/// What the doctor can mark next on a visit, on [today] (an India day), at [now] (PR-53, PR-54). The server's rule.
-List<VisitStatus> marksFor(DayVisit v, DateTime now) {
+  MyDay copyWith({List<DayVisit>? visits, DateTime? pausedUntil, bool clearPause = false}) => MyDay(
+    placeName: placeName,
+    city: city,
+    deskCode: deskCode,
+    pausedUntil: clearPause ? null : (pausedUntil ?? this.pausedUntil),
+    visitMinutes: visitMinutes,
+    visits: visits ?? this.visits,
+  );
+}
+
+/// Reads `my_day()`.
+MyDay myDayFrom(Object? raw) {
+  if (raw is! Map) return const MyDay();
+  final p = raw['place'];
+  return MyDay(
+    placeName: p is Map ? _text(p['name']) ?? '' : '',
+    city: p is Map ? _text(p['city']) ?? '' : '',
+    deskCode: p is Map ? _text(p['desk_code']) : null,
+    pausedUntil: _time(raw['paused_until']),
+    visitMinutes: _int(raw['visit_minutes']) ?? 15,
+    visits: [
+      for (final r in (raw['visits'] is List ? raw['visits'] as List : const []))
+        if (r is Map &&
+            r['id'] is String &&
+            _int(r['token']) != null &&
+            _time(r['starts_at']) != null &&
+            _time(r['ends_at']) != null &&
+            VisitStatus.of(r['status']) != null)
+          DayVisit(
+            id: r['id'] as String,
+            token: _int(r['token'])!,
+            startsAt: _time(r['starts_at'])!,
+            endsAt: _time(r['ends_at'])!,
+            visitorName: _text(r['visitor_name']) ?? '',
+            visitorAge: _int(r['visitor_age']),
+            reason: _text(r['reason']),
+            status: VisitStatus.of(r['status'])!,
+            cancelledBy: _text(r['cancelled_by']),
+            runningLate: r['running_late'] == true,
+            followUp: r['follow_up'] == true,
+          ),
+    ]..sort((a, b) => a.token.compareTo(b.token)),
+  );
+}
+
+/// What the doctor can do next with a token, now (PT-03). The server's rule.
+List<VisitStatus> nextFor(DayVisit v, DateTime now) {
   final onToday = istDay(v.startsAt) == istDay(now);
   final started = !v.startsAt.isAfter(now);
   return switch (v.status) {
-    VisitStatus.booked => [if (onToday) VisitStatus.arrived, if (started) VisitStatus.missed],
-    VisitStatus.arrived => [if (onToday) VisitStatus.done],
-    VisitStatus.missed => [if (onToday) VisitStatus.arrived],
+    VisitStatus.booked || VisitStatus.checkedIn => [if (onToday) VisitStatus.called, if (started) VisitStatus.missed],
+    VisitStatus.called => [if (onToday) VisitStatus.inRoom, if (started) VisitStatus.missed],
+    VisitStatus.inRoom => [if (onToday) VisitStatus.done],
+    VisitStatus.missed => [if (onToday) VisitStatus.called],
     VisitStatus.done || VisitStatus.cancelled => const [],
   };
 }
 
-/// The days patients can book: today and the next 13 (India days), with the doctor's open weekdays marked.
+/// The days patients can book: today and the next 13 (India days).
 List<DateTime> bookingDays(DateTime now) {
   final today = istDay(now);
   return [for (var i = 0; i < 14; i++) today.add(Duration(days: i))];
 }
 
-/// The words of find and book.
-abstract final class BookCopy {
-  // FB1
-  static const findLabel = 'FIND CARE';
-  static const find = 'find a\ndoctor.';
-  static const findLede =
-      'Every doctor here is checked by a person at ApneDoctors: their council registration, '
-      'their documents and their face.';
-  static const search = 'Name, speciality or clinic';
-  static const allCities = 'Every city';
-  static const noneYet = 'no doctors\nyet.';
-  static const noneYetWhy =
-      'Doctors join once we’ve checked them. The first ones are being checked now. Look again '
-      'soon.';
-  static const noMatch = 'No verified doctor matches that yet. Try a name, a speciality like “skin”, or another city.';
-  static const couldNotLoad = 'Doctors couldn’t load just now. Check your connection, then try again.';
-  static const tryAgain = 'Try again';
-  static const hereNow = 'Here now';
-  static String fee(int rupees) => rupees == 0 ? 'Free' : '₹$rupees';
-  static String nextFree(DateTime? t, DateTime now) =>
-      t == null ? 'No free times in the next 2 weeks' : 'Next free: ${when(t, now)}';
+// ---------------------------------------------------------------------------------------------------------------------
+// where the person is (on the phone only)
 
-  // dates and times, in India time
+/// The person's location, kept on the phone to sort by distance.
+@immutable
+class Here {
+  const Here(this.lat, this.lng);
+  final double lat;
+  final double lng;
+}
+
+/// Asks the phone for its location at first use (FC-03). Null when they say no or it can't be had.
+abstract class LocationSource {
+  Future<Here?> here();
+}
+
+class DeviceLocation implements LocationSource {
+  const DeviceLocation();
+
+  @override
+  Future<Here?> here() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 15)),
+      );
+      return Here(pos.latitude, pos.longitude);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+final locationSourceProvider = Provider<LocationSource>((ref) => const DeviceLocation());
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the words
+
+abstract final class BookCopy {
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static const longWeekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -332,7 +783,7 @@ abstract final class BookCopy {
     return clock12(i.hour * 60 + i.minute);
   }
 
-  /// "Today", "Tomorrow", or "Tue 3 Dec".
+  /// "Today", "Tomorrow", "Yesterday", or "Tue 3 Dec".
   static String day(DateTime t, DateTime now) {
     final d = istDay(t), today = istDay(now);
     final diff = d.difference(today).inDays;
@@ -348,114 +799,250 @@ abstract final class BookCopy {
     return '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
   }
 
-  /// A day chip's two lines: "Tue" and "3".
   static String chipWeekday(DateTime day, DateTime now) => istDay(now) == day ? 'Today' : _weekdays[day.weekday - 1];
   static String chipMonth(DateTime day) => _months[day.month - 1];
 
   /// "Today, 9:30 am".
   static String when(DateTime t, DateTime now) => '${day(t, now)}, ${time(t)}';
+  static String fee(int rupees) => rupees == 0 ? 'Free' : '₹$rupees';
+  static String feeRange(int a, int b) => a == b ? fee(a) : '₹$a–$b';
+  static String km(double k) => k < 1 ? '${(k * 1000).round()} m' : '${k.toStringAsFixed(k < 10 ? 1 : 0)} km';
 
-  // FB2
-  static const doctorLabel = 'THE DOCTOR';
-  static const verified = 'Verified by ApneDoctors';
-  static String registered(String? council, String? number) =>
-      council == null || number == null ? 'Registration checked by a person' : 'Registered with $council · $number';
-  static const practice = 'THE PRACTICE';
-  static String visitLength(int m) => '$m-minute visits';
+  /// "about 18 min · 2 ahead", "No one waiting".
+  static String wait(DoctorToday t) =>
+      t.waiting == 0 ? 'No one waiting' : 'about ${t.waitMinutes} min · ${t.waiting} ahead';
+
+  static const veryUnwell = 'Very unwell right now?';
+  static const call108 = 'Call 108';
+
+  // FC-01 where to start
+  static const findLabel = 'FIND CARE';
+  static const whichKind = 'which kind\nof doctor?';
+  static const whichKindLede = 'This only picks the kind of doctor. It isn’t a diagnosis. The doctor decides.';
+  static const notSure = 'Not sure?';
+  static const notSureLine =
+      'Start with General medicine. They see most everyday problems, and send you on if you '
+      'need a specialist.';
+  static String freeToday(int n, int all) =>
+      n > 0 ? '$n in today' : (all > 0 ? '$all ${all == 1 ? 'doctor' : 'doctors'}' : 'No doctors yet');
+  static const couldNotLoad = 'This couldn’t load just now. Check your connection, then try again.';
+  static const tryAgain = 'Try again';
+
+  // FC-02 places near you
+  static const places = 'places\nnear you.';
+  static const neverPaid = 'Sorted by shortest wait or distance, never by who pays.';
+  static const shortestWait = 'Shortest wait';
+  static const nearest = 'Nearest';
+  static const findingYou = 'Finding where you are';
+  static const noLocation = 'We couldn’t find where you are, so these are by wait. Your location stays on this phone.';
+  static const filters = 'Filters';
+  static const openNow = 'Open now';
+  static const under = 'Under';
+  static const womanDoctor = 'A woman doctor';
+  static const wheelchair = 'Wheelchair access';
+  static const labOnSite = 'Lab on site';
   static const speaks = 'Speaks';
+  static const clearFilters = 'Clear the filters';
+  static const nothingMatches = 'Nothing matches those filters.';
+  static const nobodyYet = 'no doctors\nhere yet.';
+  static const nobodyYetWhy =
+      'Doctors join once a person at ApneDoctors has checked their registration. The first '
+      'ones are being checked now. Look again soon.';
+  static const nobodyOpen = 'nobody’s open\nright now.';
+  static const nobodyOpenWhy = 'Get a token for when they open next.';
+  static String openTill(int m) => 'Open now · till ${clock12(m)}';
+  static String opensAt(TokenTime t, DateTime now) => 'Opens ${when(t.at, now)}';
+  static const noTimes = 'No free times in the next 2 weeks';
+  static String inToday(int n) => n == 1 ? '1 doctor in today' : '$n doctors in today';
+  static String waitRightNow(DoctorToday t) =>
+      t.waiting == 0 ? 'No one waiting right now' : 'about ${t.waitMinutes} min wait right now';
+
+  // BK-01 the place
+  static const placeLabel = 'THE PLACE';
+  static const directions = 'Directions';
+  static const inTodayLabel = 'IN TODAY · SHORTEST WAIT FIRST';
+  static const laterLabel = 'NOT IN TODAY';
+  static String inTill(int m) => 'In till ${clock12(m)}';
+  static String nextAt(TokenTime? t, DateTime now) => t == null ? noTimes : 'Next: ${when(t.at, now)}';
+  static String visitFee(int rupees) => rupees == 0 ? 'Free visit' : '₹$rupees visit';
+  static String years(int? since, DateTime now) {
+    if (since == null) return '';
+    final y = istDay(now).year - since;
+    return y <= 0 ? 'Registered this year' : '$y yrs';
+  }
+
+  static String backAt(DateTime t, DateTime now) => 'Taking new bookings again ${when(t, now)}';
+
+  // BK-02 the doctor
+  static const doctorLabel = 'THE DOCTOR';
+  static const checked = 'Registration checked';
+  static String registered(String? council, String? number) =>
+      council == null || number == null ? 'Checked by a person at ApneDoctors' : '$council · $number';
+  static String todayAt(String place) => 'TODAY AT ${place.toUpperCase()}';
+  static String nowSeeing(int? n) => n == null ? 'Not started yet' : 'Now seeing $n';
+  static String ahead(int n) => n == 0 ? 'No one ahead' : (n == 1 ? '1 ahead' : '$n ahead');
+  static const visitFeeLabel = 'Visit fee';
+  static const followUpLabel = 'Free follow-up';
+  static String followUp(int days) => days == 0 ? 'Not offered' : 'Within $days days';
+  static const roomLabel = 'Room';
+  static const noStars =
+      'We don’t show star ratings for doctors. Facts help you choose; ratings don’t tell you who '
+      'listens.';
+  static const pickTime = 'PICK A TIME';
+  static const indiaTime = 'Times are India time.';
+  static String tokenNo(int n) => 'token $n';
+  static const taken = 'taken';
+  static const noTimesThatDay = 'No free times this day. Try another.';
+  static const closedThatDay = 'They don’t see patients this day.';
+  static String nextToken(TokenTime t, DateTime now) => 'Next token: ${when(t.at, now)}';
+  static const pickATime = 'Pick a time';
+  static String takeToken(int n) => 'Take token $n';
+  static String moveTo(TokenTime t, DateTime now) => 'Move to ${when(t.at, now)} · token ${t.token}';
+  static const own = 'This is your practice, as patients see it. You can’t book yourself.';
+  static const gone = 'This doctor can’t take bookings right now.';
   static const about = 'ABOUT';
   static const week = 'THEIR WEEK';
   static const closed = 'Closed';
-  static const pickTime = 'PICK A TIME';
-  static const indiaTime = 'Times are India time.';
-  static const noTimesThatDay = 'No free times this day. Try another.';
-  static const closedThatDay = 'They don’t see patients this day.';
-  static const loadingTimes = 'Finding free times';
-  static const couldNotLoadTimes = 'Free times couldn’t load. Try again.';
-  static const pickATime = 'Pick a time';
-  static String bookAt(DateTime t, DateTime now) => 'Book ${when(t, now)}';
-  static String moveTo(DateTime t, DateTime now) => 'Move to ${when(t, now)}';
-  static const own = 'This is your practice, as patients see it. You can’t book yourself.';
-  static const gone = 'This doctor can’t take bookings right now.';
-  static const couldNotLoadDoctor = 'This doctor’s page couldn’t load. Check your connection, then try again.';
 
-  // FB3
+  // BK-04 who
   static const bookLabel = 'BOOK';
-  static const who = 'who’s\nvisiting?';
-  static const me = 'Me';
-  static const someoneElse = 'Someone else';
-  static const theirName = 'Their full name';
-  static const theirNameHint = 'As the doctor should call them.';
-  static const theirAge = 'Their age';
+  static const who = 'who’s this\nvisit for?';
+  static const whoLede = 'Their details go with the token, not yours.';
+  static String meLine(int? age) => age == null ? 'On this phone' : '$age · on this phone';
+  static String managedLine(Person p) => '${p.age ?? ''} · you manage their profile'.replaceFirst(RegExp(r'^ · '), '');
+  static const addSomeone = 'Add a family member';
+  static const addSomeoneLine = 'Ba, a child, anyone you book for';
+  static const adultsOnly = 'Only adults can add family members.';
+  static const addTitle = 'add a family\nmember.';
+  static const theirName = 'Their name';
+  static const relation = 'They are your';
+  static const bornIn = 'Year they were born';
+  static const bornHint = 'Four digits, like 1952.';
+  static const nameNeeded = 'Their name, 2 letters or more.';
+  static String yearNeeded(int now) => 'A year from ${now - 120} to $now.';
+  static const add = 'Add them';
+  static String continueWith(String name) => 'Continue with $name';
+
+  // BK-05 confirm
+  static const confirm = 'confirm your\ntoken.';
+  static String forWhom(String name) => 'for $name';
+  static String inLine(int ahead) => switch (ahead) {
+    0 => 'First in line',
+    1 => '2nd in line',
+    2 => '3rd in line',
+    _ => '${ahead + 1}th in line',
+  };
+  static const yourTurn = 'your turn';
+  static const beThereBy = 'be there by';
+  static const visitFeeRow = 'Visit fee';
+  static const bookingFee = 'Booking fee';
+  static const toPay = 'To pay at the desk';
+  static const payAtDesk = 'Pay at the desk';
+  static const payAtDeskLine = 'Cash or card when you arrive. Nothing is paid in the app.';
+  static const followUpFree = 'A follow-up within the doctor’s window: free.';
   static const reason = 'What’s it about? (optional)';
   static const reasonHint = 'In your own words, for the doctor. Up to 200 letters. Only the doctor reads it.';
-  static const nameNeeded = 'Their full name, 2 letters or more.';
-  static const ageNeeded = 'Their age, from 0 to 120.';
   static const reasonLong = 'Keep it to 200 letters.';
-  static const payAtClinic = 'Pay at the clinic';
-  static String feeLine(int rupees) =>
-      rupees == 0 ? 'This visit is free.' : '₹$rupees, paid at the clinic. Nothing is paid in the app.';
-  static String feeTitle(int rupees) => rupees == 0 ? 'Free visit' : '₹$rupees, paid at the clinic';
-  static const nothingInApp = 'Nothing is paid in the app.';
   static const teenNote = 'Take a parent or a grown-up you trust with you to the visit.';
-  static const book = 'Book this time';
-  static const booking = 'Booking';
+  static String getToken(int n) => 'Get token $n';
+  static const booking = 'Getting your token';
 
   /// What a refusal means, and what to do next.
   static String refused(String word) => switch (word) {
-    'time_taken' => 'Someone just took that time. Go back and pick another.',
+    'time_taken' => 'Someone just took that token. Go back and pick another.',
     'time_invalid' => 'That time isn’t free any more. Go back and pick another.',
-    'already_booked' => 'You already have a visit with this doctor that day. Change that one instead.',
-    'too_many' => 'You have 5 visits coming up. Cancel one before booking another.',
+    'doctor_paused' => 'The doctor has paused new bookings for now. Pick a later time.',
+    'already_booked' => 'There’s already a token with this doctor that day for them. Change that one instead.',
+    'too_many' => 'You have 5 tokens coming up. Cancel one before taking another.',
     'consent_needed' => 'Agree to your rules in You first; care needs your yes.',
     'doctor_unavailable' => gone,
     'own_practice' => own,
-    'visit_not_open' => 'This visit can’t change now: it has started, or it was cancelled.',
+    'not_found' => 'That person isn’t on your list any more.',
+    'adults_only' => adultsOnly,
+    'visit_not_open' => 'This token can’t change now.',
+    'not_today' => 'You can check in on the day of your visit.',
+    'wrong_code' => 'That’s not this place’s code. Check the card at the desk and try again.',
     _ => 'That didn’t go through. Check your connection, then try again.',
   };
 
-  // FB4
-  static const booked = 'you’re\nbooked.';
-  static const bookedLabel = 'BOOKED';
-  static String forWhom(Visit v) =>
-      v.forSelf ? 'For you' : 'For ${v.visitorName}${v.visitorAge == null ? '' : ', ${v.visitorAge}'}';
-  static const yourVisits = 'See your visits';
-  static const backToToday = 'Back to Today';
-  static const bookedNote = 'It’s in your visits in Care. If plans change, change the time or cancel there.';
+  // BK-06 your token
+  static const youreIn = 'you’re in.';
+  static const tokenLabel = 'TOKEN';
+  static String forLine(Visit v) => 'For ${v.visitorName} with ${v.doctor.fullName}';
+  static String steps1(DateTime by) => 'Be there by ${time(by)}.';
+  static const steps2 = 'At the desk, type the code on the ApneDoctors card. That’s your check-in.';
+  static const followPlace = 'Follow my place';
+  static const done = 'Done';
 
-  // FB5
-  static const careLabel = 'CARE';
-  static const visits = 'your\nvisits.';
-  static const comingUp = 'COMING UP';
-  static const earlier = 'EARLIER';
-  static const noVisits = 'No visits yet. When you book one, it’s here, with the time and where to go.';
-  static const findADoctor = 'Find a doctor';
-  static const couldNotLoadVisits = 'Your visits couldn’t load. Check your connection, then try again.';
-  static String status(Visit v) => switch (v.status) {
-    VisitStatus.booked => 'Booked',
-    VisitStatus.arrived => 'At the clinic',
-    VisitStatus.done => 'Seen',
-    VisitStatus.missed => 'Missed',
-    VisitStatus.cancelled => v.cancelledBy == 'doctor' ? 'Cancelled by the doctor' : 'Cancelled',
-  };
-
-  // the visit
-  static const visitLabel = 'YOUR VISIT';
-  static const where = 'WHERE';
-  static const yourWords = 'IN YOUR WORDS';
-  static const change = 'Change the time';
-  static const cancel = 'Cancel this visit';
-  static const cancelTitle = 'cancel\nthis visit?';
+  // VD visit day
+  static const visitLabel = 'YOUR TOKEN';
+  static String minutesAway(int m) => m <= 0 ? 'now' : 'about $m min';
+  static const keptLine = 'Your token stays yours while you travel.';
+  static const bring = 'Bring along';
+  static const bringList = 'Old reports · medicine strips · water';
+  static const runningLate = 'Running late';
+  static const toldLate = 'The doctor can see you’re running late.';
+  static const imHere = 'I’m here';
+  static const checkInTitle = 'type the\ndesk code.';
+  static String checkInLede(String place) =>
+      'Six letters and numbers, on the ApneDoctors card at the reception desk of $place.';
+  static const codeLabel = 'Desk code';
+  static const codeHint = 'Codes only ever check you in. They never ask for money.';
+  static const checkIn = 'Check in';
+  static const checkingIn = 'Checking in';
+  static const checkedIn = 'Checked in. Your place is live below.';
+  static String liveAsOf(DateTime t) => 'Live · as of ${time(t)}';
+  static const yourToken = 'Your token';
+  static String nowSeeingBig(int? n) => n == null ? 'Not started' : '$n';
+  static const nowSeeingLabel = 'Now seeing';
+  static const aheadLabel = 'ahead of you';
+  static String aboutMin(int m) => m == 0 ? 'any minute' : '~$m min';
+  static const yourTurnTitle = 'it’s your\nturn.';
+  static String yourTurnName(String first) => first.isEmpty ? 'it’s your\nturn.' : 'it’s your\nturn, $first.';
+  static String room(String? r) => r ?? 'Go to the doctor’s room';
+  static const goingIn = 'I’m going in';
+  static const seenTitle = 'all done.\ngo rest.';
+  static const seenLine = 'What the doctor writes will arrive here once prescriptions are in the app.';
+  static const missedTitle = 'we missed\nyou.';
+  static const missedLine = 'The doctor marked this token as didn’t come. Book another time when you’re ready.';
+  static const bookAgain = 'Book again';
+  static String bookAgainFree(int days) => 'Book again (free within $days days)';
+  static const cancelledTitle = 'cancelled.';
+  static const doctorCancelled = 'The doctor cancelled this token. Book another time when you’re ready.';
+  static const change = 'Move it';
+  static const cancel = 'Cancel the token';
+  static const cancelTitle = 'cancel this\ntoken?';
   static String cancelWhy(Visit v, DateTime now) =>
-      '${v.doctor.fullName}, ${when(v.startsAt, now)}. The time goes back to other patients.';
+      'Token ${v.token} with ${v.doctor.fullName}, ${when(v.startsAt, now)}. It goes back to other patients.';
   static const yesCancel = 'Yes, cancel it';
   static const keep = 'Keep it';
-  static const cancelled = 'Cancelled. The time is free for someone else now.';
-  static const moved = 'Moved. The new time is below.';
-  static const doctorCancelled = 'The doctor cancelled this visit. Book another time when you’re ready.';
+  static const cancelled = 'Cancelled. The token is free for someone else now.';
+  static const moved = 'Moved. Your new token is below.';
+
+  // CR your care
+  static const careLabel = 'CARE';
+  static const yourCare = 'your\ncare.';
+  static const everyone = 'Everyone';
+  static const next = 'NEXT';
+  static const yourDoctors = 'YOUR DOCTORS';
+  static const pastVisits = 'PAST VISITS';
+  static const noVisits = 'No visits yet. When you take a token, it’s here, with your place in line.';
+  static const findADoctor = 'Find a doctor';
+  static String status(Visit v) => switch (v.status) {
+    VisitStatus.booked => 'Booked',
+    VisitStatus.checkedIn => 'Checked in',
+    VisitStatus.called => 'Your turn',
+    VisitStatus.inRoom => 'With the doctor',
+    VisitStatus.done => 'Seen',
+    VisitStatus.missed => 'Didn’t come',
+    VisitStatus.cancelled => v.cancelledBy == 'doctor' ? 'Cancelled by the doctor' : 'Cancelled',
+  };
 }
 
-/// What booking, moving or cancelling came to.
+// ---------------------------------------------------------------------------------------------------------------------
+// the service
+
+/// What booking, moving, cancelling or checking in came to.
 sealed class BookResult {
   const BookResult();
 }
@@ -472,35 +1059,34 @@ class BookRefused extends BookResult {
   final String? what;
 }
 
+/// Adding a family member: the person, or the refusal's word and field.
+typedef PersonResult = ({Person? person, String? word, String? what});
+
 abstract class BookService {
-  /// Throws when unreachable.
-  Future<List<FoundDoctor>> find({String? query, String? city});
-
-  /// Null when they can't be booked. Throws when unreachable.
+  /// Throws when unreachable (every read below too).
+  Future<List<DepartmentCount>> departments();
+  Future<List<Place>> places({Department? department, String? query});
+  Future<Place?> place(String id);
   Future<DoctorProfile?> doctor(String id);
-
-  /// Throws when unreachable.
-  Future<List<DateTime>> freeTimes(String doctorId, DateTime day);
-
-  Future<BookResult> book({
-    required String doctorId,
-    required DateTime startsAt,
-    bool forSelf = true,
-    String? visitorName,
-    int? visitorAge,
-    String? reason,
-  });
-
-  /// Throws when unreachable.
+  Future<List<TokenTime>> tokens(String doctorId, DateTime day);
+  Future<List<Person>> people();
+  Future<PersonResult> savePerson({required String name, required String relation, required int birthYear});
+  Future<BookResult> book({required String doctorId, required DateTime startsAt, String? personId, String? reason});
   Future<List<Visit>> visits();
+  Future<Visit?> live(String visitId);
+  Future<BookResult> checkIn(String visitId, String code);
+  Future<BookResult> runningLate(String visitId);
   Future<BookResult> cancel(String visitId);
   Future<BookResult> move(String visitId, DateTime startsAt);
 
-  /// The doctor's day. Throws when unreachable.
-  Future<List<DayVisit>> day(DateTime day);
+  // the doctor
+  Future<MyDay> day(DateTime day);
 
-  /// Null when marked; otherwise the refusal's word.
-  Future<String?> mark(String visitId, VisitStatus status);
+  /// Null when done; otherwise the refusal's word.
+  Future<String?> advance(String visitId, VisitStatus to);
+
+  /// Pause new bookings until [until], or take patients again (null). Null when done; otherwise the refusal's word.
+  Future<String?> pause(DateTime? until);
 }
 
 class SupabaseBookService implements BookService {
@@ -510,39 +1096,64 @@ class SupabaseBookService implements BookService {
   static const _read = Duration(seconds: 10);
   static const _write = Duration(seconds: 15);
 
-  Future<Object?> _rpc(String fn, Map<String, Object?> params, Duration limit) =>
+  Future<Object?> _rpc(String fn, Map<String, Object?> params, [Duration limit = _read]) =>
       _client.rpc<dynamic>(fn, params: params).timeout(limit);
 
   @override
-  Future<List<FoundDoctor>> find({String? query, String? city}) async =>
-      foundFrom(await _rpc('find_doctors', {'q': query, 'city': city}, _read));
+  Future<List<DepartmentCount>> departments() async => departmentsFrom(await _rpc('care_departments', const {}));
 
   @override
-  Future<DoctorProfile?> doctor(String id) async => doctorFrom(await _rpc('doctor_page', {'doctor_id': id}, _read));
+  Future<List<Place>> places({Department? department, String? query}) async =>
+      placesFrom(await _rpc('find_places', {'department': department?.key, 'q': query}));
 
   @override
-  Future<List<DateTime>> freeTimes(String doctorId, DateTime day) async =>
-      timesFrom(await _rpc('doctor_free_times', {'doctor_id': doctorId, 'day': dayKey(day)}, _read));
+  Future<Place?> place(String id) async => placeFrom(await _rpc('place_page', {'place_id': id}));
 
   @override
-  Future<BookResult> book({
-    required String doctorId,
-    required DateTime startsAt,
-    bool forSelf = true,
-    String? visitorName,
-    int? visitorAge,
-    String? reason,
-  }) => _visitCall('book_visit', {
-    'doctor_id': doctorId,
-    'starts_at': startsAt.toUtc().toIso8601String(),
-    'for_self': forSelf,
-    'visitor_name': forSelf ? null : visitorName?.trim(),
-    'visitor_age': forSelf ? null : visitorAge,
-    'reason': (reason?.trim().isEmpty ?? true) ? null : reason!.trim(),
-  });
+  Future<DoctorProfile?> doctor(String id) async => doctorFrom(await _rpc('doctor_page', {'doctor_id': id}));
 
   @override
-  Future<List<Visit>> visits() async => visitsFrom(await _rpc('my_visits', const {}, _read));
+  Future<List<TokenTime>> tokens(String doctorId, DateTime day) async =>
+      tokensFrom(await _rpc('doctor_tokens', {'doctor_id': doctorId, 'day': dayKey(day)}));
+
+  @override
+  Future<List<Person>> people() async => peopleFrom(await _rpc('my_people', const {}));
+
+  @override
+  Future<PersonResult> savePerson({required String name, required String relation, required int birthYear}) async {
+    try {
+      final p = personFrom(
+        await _rpc('save_person', {'name': name.trim(), 'relation': relation, 'birth_year': birthYear}, _write),
+      );
+      return (person: p, word: p == null ? 'failed' : null, what: null);
+    } on PostgrestException catch (e) {
+      return (person: null, word: e.message, what: e.details is String ? e.details as String : null);
+    } catch (_) {
+      return (person: null, word: 'failed', what: null);
+    }
+  }
+
+  @override
+  Future<BookResult> book({required String doctorId, required DateTime startsAt, String? personId, String? reason}) =>
+      _visitCall('book_visit', {
+        'doctor_id': doctorId,
+        'starts_at': startsAt.toUtc().toIso8601String(),
+        'person_id': personId,
+        'reason': (reason?.trim().isEmpty ?? true) ? null : reason!.trim(),
+      });
+
+  @override
+  Future<List<Visit>> visits() async => visitsFrom(await _rpc('my_visits', const {}));
+
+  @override
+  Future<Visit?> live(String visitId) async => visitFrom(await _rpc('visit_live', {'visit_id': visitId}));
+
+  @override
+  Future<BookResult> checkIn(String visitId, String code) =>
+      _visitCall('check_in', {'visit_id': visitId, 'code': code});
+
+  @override
+  Future<BookResult> runningLate(String visitId) => _visitCall('running_late', {'visit_id': visitId});
 
   @override
   Future<BookResult> cancel(String visitId) => _visitCall('cancel_visit', {'visit_id': visitId});
@@ -552,12 +1163,18 @@ class SupabaseBookService implements BookService {
       _visitCall('move_visit', {'visit_id': visitId, 'starts_at': startsAt.toUtc().toIso8601String()});
 
   @override
-  Future<List<DayVisit>> day(DateTime day) async => dayFrom(await _rpc('my_day', {'day': dayKey(day)}, _read));
+  Future<MyDay> day(DateTime day) async => myDayFrom(await _rpc('my_day', {'day': dayKey(day)}));
 
   @override
-  Future<String?> mark(String visitId, VisitStatus status) async {
+  Future<String?> advance(String visitId, VisitStatus to) =>
+      _word('advance_visit', {'visit_id': visitId, 'to_status': to.wire});
+
+  @override
+  Future<String?> pause(DateTime? until) => _word('set_bookings_paused', {'until': until?.toUtc().toIso8601String()});
+
+  Future<String?> _word(String fn, Map<String, Object?> params) async {
     try {
-      await _rpc('mark_visit', {'visit_id': visitId, 'status': status.name}, _write);
+      await _rpc(fn, params, _write);
       return null;
     } on PostgrestException catch (e) {
       return e.message;
@@ -580,5 +1197,5 @@ class SupabaseBookService implements BookService {
 
 final bookServiceProvider = Provider<BookService>((ref) => SupabaseBookService(ref.read(supabaseProvider)));
 
-/// The clock the booking screens read "now" from. Tests set their own.
+/// The clock the care screens read "now" from. Tests set their own.
 final bookClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

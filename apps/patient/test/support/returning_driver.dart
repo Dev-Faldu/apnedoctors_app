@@ -8,6 +8,7 @@ import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/book/book.dart';
+import 'package:apnedoctors/features/book/visit_screen.dart' show visitRefreshProvider;
 import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
@@ -56,6 +57,7 @@ typedef AppFlow = ({
   FakeVerifier verifier,
   ProviderContainer container,
   List<(String, List<int>)> shared,
+  List<Uri> opened,
 });
 
 /// The real router with every page, and fakes for the server: the app as someone coming back would meet it.
@@ -85,6 +87,7 @@ Future<AppFlow> pumpFlow(
   FakePicker? picker,
   FakeBookService? book,
   DateTime? bookClock,
+  FakeLocation? location,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -93,6 +96,7 @@ Future<AppFlow> pumpFlow(
   final send = sender ?? FakeSender(next: const CodeSent());
   final verify = FakeVerifier();
   final shared = <(String, List<int>)>[];
+  final opened = <Uri>[];
   if (restore) resetLaunchRestore();
   final r = GoRouter(
     initialLocation: initial,
@@ -129,13 +133,7 @@ Future<AppFlow> pumpFlow(
       GoRoute(path: Routes.review, pageBuilder: reviewPage),
       GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
       GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
-      GoRoute(path: Routes.find, pageBuilder: findPage),
-      GoRoute(path: Routes.doctor, pageBuilder: doctorPage),
-      GoRoute(path: Routes.book, pageBuilder: bookPage),
-      GoRoute(path: Routes.booked, pageBuilder: bookedPage),
-      GoRoute(path: Routes.visits, pageBuilder: visitsPage),
-      GoRoute(path: Routes.visit, pageBuilder: visitPage),
-      GoRoute(path: Routes.myDay, pageBuilder: myDayPage),
+      ...careRoutes,
     ],
   );
   late ProviderContainer container;
@@ -179,6 +177,12 @@ Future<AppFlow> pumpFlow(
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           bookServiceProvider.overrideWithValue(book ?? FakeBookService()),
           bookClockProvider.overrideWithValue(() => bookClock ?? bookNow),
+          locationSourceProvider.overrideWithValue(location ?? FakeLocation()),
+          visitRefreshProvider.overrideWithValue(const Duration(seconds: 10)),
+          openerProvider.overrideWithValue((uri) async {
+            opened.add(uri);
+            return true;
+          }),
           fileSharerProvider.overrideWithValue((name, bytes) async {
             shared.add((name, bytes));
             return shareWorks;
@@ -197,6 +201,7 @@ Future<AppFlow> pumpFlow(
     verifier: verify,
     container: container,
     shared: shared,
+    opened: opened,
   );
 }
 

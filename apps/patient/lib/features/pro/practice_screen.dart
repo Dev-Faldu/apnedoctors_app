@@ -8,6 +8,7 @@ import '../../shared/widgets/living_a.dart' show AMood;
 import '../../shared/widgets/primary_button.dart';
 import '../consent/consent_parts.dart' show KpSwitch;
 import 'application_screen.dart' show ProFieldBox;
+import '../book/book.dart' show Department, Facility, locationSourceProvider;
 import 'practice.dart';
 import 'pro_art.dart' show ProType;
 import 'pro_kit.dart';
@@ -43,6 +44,13 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   final _errors = <String, String>{};
   final _languages = <String>{};
   int _visit = 15;
+  String _department = 'general';
+  int _followUp = 0;
+  final _facilities = <String>{};
+  String? _deskCode;
+  bool _hasLocation = false;
+  bool _locating = false;
+  String? _locationNote;
 
   /// The week, by weekday (1–7): no times is a closed day.
   final _week = {for (var d = 1; d <= 7; d++) d: <HoursRange>[]};
@@ -87,6 +95,14 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           ..clear()
           ..addAll(p.languages);
         _visit = p.visitMinutes;
+        _text['room']!.text = p.room ?? '';
+        _department = p.department;
+        _followUp = p.followUpDays;
+        _facilities
+          ..clear()
+          ..addAll(p.facilities);
+        _deskCode = p.deskCode;
+        _hasLocation = p.lat != null;
       }
       for (final d in _week.keys) {
         _week[d] = [
@@ -138,6 +154,13 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                 if (_languages.contains(l)) l,
             ],
             visitMinutes: _visit,
+            department: _department,
+            followUpDays: _followUp,
+            room: _text['room']!.text,
+            facilities: [
+              for (final f in Facility.values)
+                if (_facilities.contains(f.key)) f.key,
+            ],
           ),
         );
     if (!mounted) return;
@@ -318,8 +341,85 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           _Chip(label: PracticeCopy.minutes(m), on: _visit == m, onTap: () => setState(() => _visit = m)),
       ],
     ),
+    const SizedBox(height: 22),
+    _Label(PracticeCopy.kind),
+    const SizedBox(height: 10),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final d in Department.values)
+          _Chip(label: d.label, on: _department == d.key, onTap: () => setState(() => _department = d.key)),
+      ],
+    ),
+    const SizedBox(height: 22),
+    _Label(PracticeCopy.followUp),
+    const SizedBox(height: 10),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final n in const [0, 3, 7, 15])
+          _Chip(label: PracticeCopy.followUpDays(n), on: _followUp == n, onTap: () => setState(() => _followUp = n)),
+      ],
+    ),
+    const SizedBox(height: 22),
+    _Label(PracticeCopy.onSite),
+    const SizedBox(height: 10),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final f in Facility.values)
+          _Chip(
+            label: f.label,
+            on: _facilities.contains(f.key),
+            onTap: () =>
+                setState(() => _facilities.contains(f.key) ? _facilities.remove(f.key) : _facilities.add(f.key)),
+          ),
+      ],
+    ),
+    if (_deskCode != null) ...[
+      const SizedBox(height: 22),
+      _ClinicCard(
+        title: PracticeCopy.location,
+        line: _hasLocation ? PracticeCopy.hasLocation : PracticeCopy.noLocation,
+        note: _locationNote,
+        action: _locating ? PracticeCopy.locating : PracticeCopy.useLocation,
+        onAction: _locating ? null : _useLocation,
+      ),
+      const SizedBox(height: 12),
+      _ClinicCard(title: PracticeCopy.deskCode, big: _deskCode, line: PracticeCopy.deskLine(_deskCode!)),
+    ],
     const SizedBox(height: 12),
   ];
+
+  Future<void> _useLocation() async {
+    setState(() {
+      _locating = true;
+      _locationNote = null;
+    });
+    final here = await ref.read(locationSourceProvider).here();
+    if (!mounted) return;
+    if (here == null) {
+      setState(() {
+        _locating = false;
+        _locationNote = PracticeCopy.locationFailed;
+      });
+      return;
+    }
+    final r = await ref.read(practiceServiceProvider).setLocation(here.lat, here.lng);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (r is PracticeSaved) {
+        HapticFeedback.selectionClick();
+        _hasLocation = true;
+      } else {
+        _locationNote = PracticeCopy.locationFailed;
+      }
+    });
+  }
 
   List<Widget> _hoursBody() => [
     if (!widget.startAtHours) ...[Text('STEP 2 OF 2 · YOUR HOURS', style: ProType.step), const SizedBox(height: 10)],
@@ -651,4 +751,53 @@ class _YourPracticeTileState extends ConsumerState<YourPracticeTile> {
       ),
     );
   }
+}
+
+/// A card on the practice: the clinic's location, or its desk code (big, to read off and print).
+class _ClinicCard extends StatelessWidget {
+  const _ClinicCard({required this.title, required this.line, this.big, this.note, this.action, this.onAction});
+  final String title;
+  final String line;
+  final String? big;
+  final String? note;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(16, 14, 16, action == null ? 14 : 4),
+    decoration: const BoxDecoration(
+      color: AdColors.white,
+      borderRadius: BorderRadius.all(Radius.circular(22)),
+      boxShadow: AdShadow.card,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+            style: KpType.sectionLabel.copyWith(color: AdColors.proIndigo),
+          ),
+        ),
+        if (big != null) ...[
+          const SizedBox(height: 6),
+          Semantics(
+            label: big!.split('').join(' '),
+            excludeSemantics: true,
+            child: Text(big!, style: KpType.ticketTime.copyWith(letterSpacing: 4)),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text(line, style: ProType.body.copyWith(color: AdColors.ink)),
+        if (note != null) ...[
+          const SizedBox(height: 6),
+          Semantics(liveRegion: true, child: Text(note!, style: ProType.bad)),
+        ],
+        if (action != null) ProQuiet(label: action!, onTap: onAction),
+      ],
+    ),
+  );
 }

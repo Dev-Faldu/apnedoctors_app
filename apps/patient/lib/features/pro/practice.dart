@@ -21,6 +21,13 @@ class Practice {
     this.about,
     required this.languages,
     required this.visitMinutes,
+    this.department = 'general',
+    this.followUpDays = 0,
+    this.room,
+    this.facilities = const [],
+    this.deskCode,
+    this.lat,
+    this.lng,
   });
   final int feeRupees;
   final String clinicName;
@@ -30,6 +37,21 @@ class Practice {
   final String? about;
   final List<String> languages;
   final int visitMinutes;
+
+  /// The kind of doctor patients look for (a key of the server's list: general, children, women …).
+  final String department;
+
+  /// Free follow-ups within this many days (0: none).
+  final int followUpDays;
+  final String? room;
+
+  /// What's on site (keys: lab, pharmacy, xray, parking, wheelchair, emergency).
+  final List<String> facilities;
+
+  /// Set by the server: the clinic's desk code, and its location once the doctor gave it.
+  final String? deskCode;
+  final double? lat;
+  final double? lng;
 }
 
 /// One time in a day the doctor sees patients, in minutes after midnight (India time).
@@ -99,6 +121,15 @@ MyPractice myPracticeFrom(Object? raw) {
         for (final l in (p['languages'] is List ? p['languages'] as List : const [])) ?(l is String ? l : null),
       ],
       visitMinutes: p['visit_minutes'] as int,
+      department: p['department'] is String ? p['department'] as String : 'general',
+      followUpDays: p['follow_up_days'] is int ? p['follow_up_days'] as int : 0,
+      room: p['room'] is String ? p['room'] as String : null,
+      facilities: [
+        for (final f in (p['facilities'] is List ? p['facilities'] as List : const [])) ?(f is String ? f : null),
+      ],
+      deskCode: p['desk_code'] is String ? p['desk_code'] as String : null,
+      lat: p['lat'] is num ? (p['lat'] as num).toDouble() : null,
+      lng: p['lng'] is num ? (p['lng'] as num).toDouble() : null,
     );
   }
   return MyPractice(
@@ -143,6 +174,15 @@ const practiceFields = [
   ProField('address', 'Address', r'^.{5,160}$', 'The street and area, so patients can find you.', max: 160),
   ProField('city', 'City', r'^.{2,40}$', 'The city your clinic is in.', max: 40),
   ProField('pincode', 'PIN code', r'^[1-9][0-9]{5}$', 'A PIN code is 6 digits.', digits: true, max: 6),
+  ProField(
+    'room',
+    'Room (optional)',
+    r'^.{1,40}$',
+    'Keep it to 40 letters.',
+    required: false,
+    hint: 'Where patients go when it’s their turn, like “Room 2, first floor”.',
+    max: 40,
+  ),
   ProField(
     'about',
     'About you (optional)',
@@ -209,6 +249,24 @@ abstract final class PracticeCopy {
   static const noHours = 'No hours yet, so patients can’t book you.';
   static const bookingNext = 'Patients can find you and book your free times.';
 
+  static const kind = 'The kind of doctor patients look for';
+  static const followUp = 'Free follow-up';
+  static String followUpDays(int d) => d == 0 ? 'None' : 'Within $d days';
+  static const onSite = 'What’s at your clinic';
+  static const location = 'YOUR CLINIC ON THE MAP';
+  static const noLocation =
+      'Patients nearby see you first when they sort by distance. Stand in your clinic and tap below, '
+      'once.';
+  static const hasLocation = 'Your clinic is on the map.';
+  static const useLocation = 'I’m at my clinic now: use this location';
+  static const locating = 'Finding where you are';
+  static const locationFailed =
+      'We couldn’t get your location. Check that location is on for ApneDoctors, then try '
+      'again.';
+  static const deskCode = 'YOUR DESK CODE';
+  static String deskLine(String code) =>
+      'Print $code on a card at reception. Patients type it to check in. It never asks for money.';
+
   static const practice = 'your\npractice.';
   static const practiceLede = 'What patients see before they book you.';
   static const languages = 'Languages you speak';
@@ -256,6 +314,9 @@ abstract class PracticeService {
   Future<MyPractice> mine();
   Future<PracticeSave> save(Practice p);
   Future<PracticeSave> saveHours(List<HoursRange> hours);
+
+  /// The doctor, standing in their clinic, gives it its location.
+  Future<PracticeSave> setLocation(double lat, double lng);
 }
 
 class SupabasePracticeService implements PracticeService {
@@ -276,7 +337,14 @@ class SupabasePracticeService implements PracticeService {
     'about': p.about?.trim(),
     'languages': p.languages,
     'visit_minutes': p.visitMinutes,
+    'department': p.department,
+    'follow_up_days': p.followUpDays,
+    'room': (p.room?.trim().isEmpty ?? true) ? null : p.room!.trim(),
+    'facilities': p.facilities,
   });
+
+  @override
+  Future<PracticeSave> setLocation(double lat, double lng) => _call('set_my_clinic_location', {'lat': lat, 'lng': lng});
 
   @override
   Future<PracticeSave> saveHours(List<HoursRange> hours) => _call('save_my_hours', {

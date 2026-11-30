@@ -3,152 +3,135 @@ import 'dart:async';
 import 'package:apnedoctors/features/book/book.dart';
 import 'package:apnedoctors/features/pro/practice.dart';
 
-import 'review_driver.dart' show ashaPractice;
-
-/// "Now" in every booking test: Tuesday 1 December 2026, 10:00 am in India.
+/// "Now" in every care test: Tuesday 1 December 2026, 10:00 am in India.
 final bookNow = DateTime.utc(2026, 12, 1, 4, 30);
 
 /// A moment in India time, as the server stores it (UTC).
 DateTime indiaTime(int day, int hour, [int minute = 0]) =>
     DateTime.utc(2026, 12, day, hour, minute).subtract(const Duration(hours: 5, minutes: 30));
 
-/// Asha Rao: Monday to Saturday, 9 am to 1 pm, 15-minute visits.
-final ashaHours = [for (var d = 1; d <= 6; d++) HoursRange(d, 9 * 60, 13 * 60)];
+DateTime indiaDay(int day) => DateTime.utc(2026, 12, day);
 
-final ashaDoc = DoctorProfile(
-  id: 'doc-ashaDoc',
-  fullName: 'Asha Rao',
-  speciality: 'General physician',
-  council: 'Gujarat Medical Council',
-  registrationNumber: 'G-28411',
-  practice: ashaPractice,
-  hours: ashaHours,
+/// A doctor the fake knows: their row, page, hours and place.
+class FakeDoctor {
+  FakeDoctor({
+    required this.id,
+    required this.name,
+    required this.department,
+    required this.place,
+    required this.hours,
+    this.fee = 500,
+    this.visitMinutes = 15,
+    this.woman = false,
+    this.languages = const ['English', 'Hindi'],
+    this.since = 2012,
+    this.followUpDays = 0,
+    this.room,
+    this.online = false,
+    this.pausedUntil,
+  });
+  final String id;
+  final String name;
+  final Department department;
+  final PlaceInfo place;
+  final List<HoursRange> hours;
+  final int fee;
+  final int visitMinutes;
+  final bool woman;
+  final List<String> languages;
+  final int since;
+  final int followUpDays;
+  final String? room;
+  final bool online;
+  DateTime? pausedUntil;
+}
+
+const raoClinic = PlaceInfo(
+  id: 'place-rao',
+  name: 'Rao Clinic',
+  address: '12 Station Road, Navrangpura',
+  city: 'Ahmedabad',
+  pincode: '380009',
+  lat: 23.03,
+  lng: 72.56,
+  facilities: [Facility.lab, Facility.wheelchair],
 );
 
-final kiranDoc = DoctorProfile(
-  id: 'doc-kiranDoc',
-  fullName: 'Kiran Desai',
-  speciality: 'Skin',
-  council: 'Maharashtra Medical Council',
-  registrationNumber: 'M-55120',
-  online: true,
-  practice: const Practice(
-    feeRupees: 300,
-    clinicName: 'Desai Skin Care',
-    address: '4 MG Road, Camp',
-    city: 'Pune',
-    pincode: '411001',
-    languages: ['Marathi', 'English'],
-    visitMinutes: 20,
-  ),
+const desaiSkin = PlaceInfo(
+  id: 'place-desai',
+  name: 'Desai Skin Care',
+  address: '4 MG Road, Camp',
+  city: 'Ahmedabad',
+  pincode: '380015',
+  lat: 23.07,
+  lng: 72.52,
+  facilities: [Facility.pharmacy],
+);
+
+/// Asha Rao, general medicine, Mon–Sat 9 am–1 pm, 15-minute visits; Kiran Desai, skin, Mon–Fri 5–7 pm, 20 minutes.
+FakeDoctor ashaRao() => FakeDoctor(
+  id: 'doc-asha',
+  name: 'Asha Rao',
+  department: Department.general,
+  place: raoClinic,
+  hours: [for (var d = 1; d <= 6; d++) HoursRange(d, 9 * 60, 13 * 60)],
+  woman: true,
+  languages: const ['English', 'Gujarati', 'Hindi'],
+  followUpDays: 7,
+  room: 'Room 2, first floor',
+);
+
+FakeDoctor kiranDesai() => FakeDoctor(
+  id: 'doc-kiran',
+  name: 'Kiran Desai',
+  department: Department.skin,
+  place: desaiSkin,
   hours: [for (var d = 1; d <= 5; d++) HoursRange(d, 17 * 60, 19 * 60)],
+  fee: 300,
+  visitMinutes: 20,
+  languages: const ['English', 'Marathi'],
+  since: 2018,
+  online: true,
 );
 
-FoundDoctor foundOf(DoctorProfile d, DateTime? next) => FoundDoctor(
-  id: d.id,
-  fullName: d.fullName,
-  speciality: d.speciality,
-  clinicName: d.practice.clinicName,
-  city: d.practice.city,
-  feeRupees: d.practice.feeRupees,
-  languages: d.practice.languages,
-  online: d.online,
-  nextFree: next,
-);
-
-Visit visitOf(
-  DoctorProfile d,
-  DateTime starts, {
-  String id = 'visit-1',
-  VisitStatus status = VisitStatus.booked,
-  bool forSelf = true,
-  String name = 'Priya Sharma',
-  int? age = 30,
-  String? reason,
-  String? cancelledBy,
-}) => Visit(
-  id: id,
-  startsAt: starts,
-  endsAt: starts.add(Duration(minutes: d.practice.visitMinutes)),
-  forSelf: forSelf,
-  visitorName: name,
-  visitorAge: age,
-  reason: reason,
-  feeRupees: d.practice.feeRupees,
-  status: status,
-  cancelledBy: cancelledBy,
-  doctor: VisitDoctor(
-    id: d.id,
-    fullName: d.fullName,
-    speciality: d.speciality,
-    clinicName: d.practice.clinicName,
-    address: d.practice.address,
-    city: d.practice.city,
-    pincode: d.practice.pincode,
-  ),
-);
-
-/// The server's booking rules, in memory: free times from the hours, one visit per time, change and cancel.
+/// The server's care rules, in memory: tokens from hours, one person per token, the queue, check in, move, cancel, and
+/// the doctor's day.
 class FakeBookService implements BookService {
-  FakeBookService({List<DoctorProfile>? doctors, List<Visit>? visits, List<DayVisit>? day, this.now})
-    : doctors = doctors ?? [ashaDoc, kiranDoc],
+  FakeBookService({List<FakeDoctor>? doctors, List<Visit>? visits, List<DayVisit>? day, List<Person>? people, this.now})
+    : doctors = doctors ?? [ashaRao(), kiranDesai()],
       visits_ = [...?visits],
-      day_ = [...?day];
+      day_ = [...?day],
+      people_ = [...?people];
 
-  final List<DoctorProfile> doctors;
+  final List<FakeDoctor> doctors;
   final List<Visit> visits_;
   final List<DayVisit> day_;
+  final List<Person> people_;
   final DateTime? now;
   bool unreachable = false;
-
-  /// The next booking, move or cancel is refused with this word.
   BookRefused? refuse;
-
-  /// The next mark is refused with this word.
-  String? refuseMark;
-  final finds = <(String?, String?)>[];
-  final booked = <({String doctor, DateTime at, bool self, String? name, int? age, String? reason})>[];
-  final marked = <(String, VisitStatus)>[];
-
-  /// Times someone else took after the page loaded (FB-12).
+  String? refuseAdvance;
+  String deskCode = 'RAOC4K';
+  final booked = <({String doctor, DateTime at, String? person, String? reason})>[];
+  final advanced = <(String, VisitStatus)>[];
+  final paused = <DateTime?>[];
   final takenElsewhere = <DateTime>{};
+
+  /// How the queue looks for a visit read live: (now seeing, ahead). Tests move it along.
+  ({int? nowSeeing, int ahead}) queue = (nowSeeing: 12, ahead: 2);
 
   DateTime get _now => now ?? bookNow;
 
-  @override
-  Future<List<FoundDoctor>> find({String? query, String? city}) async {
+  void _check() {
     if (unreachable) throw TimeoutException('offline');
-    finds.add((query, city));
-    final q = query?.toLowerCase();
-    final found = [
-      for (final d in doctors)
-        if ((q == null ||
-                d.fullName.toLowerCase().contains(q) ||
-                (d.speciality?.toLowerCase().contains(q) ?? false) ||
-                d.practice.clinicName.toLowerCase().contains(q)) &&
-            (city == null || d.practice.city.toLowerCase() == city.toLowerCase()))
-          foundOf(d, await _soonest(d)),
-    ];
-    found.sort((a, b) {
-      if (a.nextFree == null) return 1;
-      if (b.nextFree == null) return -1;
-      return a.nextFree!.compareTo(b.nextFree!);
-    });
-    return found;
   }
 
-  Future<DateTime?> _soonest(DoctorProfile d) async {
-    for (final day in bookingDays(_now)) {
-      final t = _free(d, day);
-      if (t.isNotEmpty) return t.first;
-    }
-    return null;
-  }
-
-  List<DateTime> _free(DoctorProfile d, DateTime day) {
-    final out = <DateTime>[];
-    for (final h in d.hours.where((h) => h.weekday == day.weekday)) {
-      for (var m = h.starts; m + d.practice.visitMinutes <= h.ends; m += d.practice.visitMinutes) {
+  List<TokenTime> _tokens(FakeDoctor d, DateTime day) {
+    final out = <TokenTime>[];
+    var n = 0;
+    for (final h in d.hours.where((h) => h.weekday == day.weekday).toList()..sort((a, b) => a.starts - b.starts)) {
+      for (var m = h.starts; m + d.visitMinutes <= h.ends; m += d.visitMinutes) {
+        n++;
         final at = DateTime.utc(
           day.year,
           day.month,
@@ -156,59 +139,213 @@ class FakeBookService implements BookService {
           m ~/ 60,
           m % 60,
         ).subtract(const Duration(hours: 5, minutes: 30));
-        if (at.isBefore(_now.add(const Duration(minutes: 30)))) continue;
-        if (visits_.any((v) => v.doctor.id == d.id && v.startsAt == at && v.status != VisitStatus.cancelled)) continue;
-        out.add(at);
+        final taken = visits_.any((v) => v.doctor.id == d.id && v.startsAt == at && v.status != VisitStatus.cancelled);
+        final free =
+            !taken &&
+            !at.isBefore(_now.add(const Duration(minutes: 15))) &&
+            (d.pausedUntil == null || !at.isBefore(d.pausedUntil!));
+        out.add(TokenTime(n, at, free: free));
       }
     }
     return out;
   }
 
-  @override
-  Future<DoctorProfile?> doctor(String id) async {
-    if (unreachable) throw TimeoutException('offline');
-    for (final d in doctors) {
-      if (d.id == id) return d;
+  TokenTime? _next(FakeDoctor d) {
+    for (final day in bookingDays(_now)) {
+      for (final t in _tokens(d, day)) {
+        if (t.free) return t;
+      }
     }
     return null;
   }
 
-  @override
-  Future<List<DateTime>> freeTimes(String doctorId, DateTime day) async {
-    if (unreachable) throw TimeoutException('offline');
-    final d = await doctor(doctorId);
-    return d == null ? const [] : _free(d, day);
+  DoctorToday _today(FakeDoctor d) {
+    final today = istDay(_now);
+    final hours = d.hours.where((h) => h.weekday == today.weekday);
+    final till = hours.isEmpty ? null : hours.map((h) => h.ends).reduce((a, b) => a > b ? a : b);
+    final mins = ist(_now).hour * 60 + ist(_now).minute;
+    final waiting = d.id == 'doc-asha' ? 2 : 0;
+    return DoctorToday(
+      nowSeeing: d.id == 'doc-asha' ? 12 : null,
+      waiting: waiting,
+      waitMinutes: waiting * d.visitMinutes,
+      inToday: till != null && till > mins,
+      inTill: till,
+    );
   }
 
-  BookRefused? _takeRefusal() {
+  DoctorRow _row(FakeDoctor d) => DoctorRow(
+    id: d.id,
+    fullName: d.name,
+    speciality: d.department.label,
+    department: d.department,
+    feeRupees: d.fee,
+    languages: d.languages,
+    visitMinutes: d.visitMinutes,
+    woman: d.woman,
+    since: d.since,
+    online: d.online,
+    pausedUntil: d.pausedUntil,
+    today: _today(d),
+    nextFree: _next(d),
+  );
+
+  DoctorProfile _profile(FakeDoctor d) => DoctorProfile(
+    row: _row(d),
+    council: 'Gujarat Medical Council',
+    registrationNumber: d.id == 'doc-asha' ? 'G-28411' : 'G-55120',
+    about: d.id == 'doc-asha' ? 'General physician. I listen first.' : null,
+    room: d.room,
+    followUpDays: d.followUpDays,
+    place: d.place,
+    hours: d.hours,
+  );
+
+  @override
+  Future<List<DepartmentCount>> departments() async {
+    _check();
+    return [
+      for (final k in Department.values)
+        DepartmentCount(
+          k,
+          doctors: doctors.where((d) => d.department == k).length,
+          today: doctors.where((d) => d.department == k && _today(d).inToday).length,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Place>> places({Department? department, String? query}) async {
+    _check();
+    final byPlace = <String, List<FakeDoctor>>{};
+    for (final d in doctors) {
+      if (department == null || d.department == department) byPlace.putIfAbsent(d.place.id, () => []).add(d);
+    }
+    return [
+      for (final e in byPlace.entries) Place(e.value.first.place, [for (final d in e.value) _row(d)]),
+    ];
+  }
+
+  @override
+  Future<Place?> place(String id) async {
+    _check();
+    final ds = doctors.where((d) => d.place.id == id).toList();
+    return ds.isEmpty ? null : Place(ds.first.place, [for (final d in ds) _row(d)]);
+  }
+
+  @override
+  Future<DoctorProfile?> doctor(String id) async {
+    _check();
+    final d = doctors.where((x) => x.id == id).firstOrNull;
+    return d == null ? null : _profile(d);
+  }
+
+  @override
+  Future<List<TokenTime>> tokens(String doctorId, DateTime day) async {
+    _check();
+    final d = doctors.where((x) => x.id == doctorId).firstOrNull;
+    return d == null ? const [] : _tokens(d, day);
+  }
+
+  @override
+  Future<List<Person>> people() async {
+    _check();
+    return [...people_];
+  }
+
+  @override
+  Future<PersonResult> savePerson({required String name, required String relation, required int birthYear}) async {
+    if (unreachable) return (person: null, word: 'failed', what: null);
+    final p = Person(
+      id: 'person-${people_.length + 1}',
+      name: name,
+      relation: relation,
+      birthYear: birthYear,
+      age: 2026 - birthYear,
+    );
+    people_.add(p);
+    return (person: p, word: null, what: null);
+  }
+
+  BookRefused? _refusal() {
     final r = refuse;
     refuse = null;
     return r;
+  }
+
+  QueueLive _live(Visit v) => QueueLive(
+    nowSeeing: queue.nowSeeing,
+    ahead: queue.ahead,
+    waitMinutes: queue.ahead * 15,
+    turnAt: v.startsAt.isAfter(_now.add(Duration(minutes: queue.ahead * 15)))
+        ? v.startsAt
+        : _now.add(Duration(minutes: queue.ahead * 15)),
+    beThereBy: v.startsAt.subtract(const Duration(minutes: 15)),
+    asOf: _now,
+    beads: [
+      for (var t = 10; t <= v.token + 1; t++)
+        Bead(
+          t,
+          t == v.token
+              ? BeadState.you
+              : t == queue.nowSeeing
+              ? BeadState.now
+              : (queue.nowSeeing != null && t < queue.nowSeeing!)
+              ? BeadState.seen
+              : BeadState.waiting,
+        ),
+    ],
+  );
+
+  Visit _with(Visit v, {VisitStatus? status, DateTime? at, int? token, bool? late, String? cancelledBy}) {
+    final next = Visit(
+      id: v.id,
+      token: token ?? v.token,
+      startsAt: at ?? v.startsAt,
+      endsAt: (at ?? v.startsAt).add(v.endsAt.difference(v.startsAt)),
+      personId: v.personId,
+      forSelf: v.forSelf,
+      visitorName: v.visitorName,
+      visitorAge: v.visitorAge,
+      reason: v.reason,
+      feeRupees: v.feeRupees,
+      followUp: v.followUp,
+      status: status ?? v.status,
+      cancelledBy: cancelledBy ?? v.cancelledBy,
+      runningLate: late ?? v.runningLate,
+      doctor: v.doctor,
+      place: v.place,
+    );
+    final live = next.status.open && next.isToday(_now) && next.status != VisitStatus.inRoom;
+    return live ? visitWithLive(next, _live(next)) : next;
   }
 
   @override
   Future<BookResult> book({
     required String doctorId,
     required DateTime startsAt,
-    bool forSelf = true,
-    String? visitorName,
-    int? visitorAge,
+    String? personId,
     String? reason,
   }) async {
     if (unreachable) return const BookRefused('failed');
-    final r = _takeRefusal();
+    final r = _refusal();
     if (r != null) return r;
     if (takenElsewhere.contains(startsAt)) return const BookRefused('time_taken');
-    final d = (await doctor(doctorId))!;
-    booked.add((doctor: doctorId, at: startsAt, self: forSelf, name: visitorName, age: visitorAge, reason: reason));
-    final v = visitOf(
-      d,
-      startsAt,
-      id: 'visit-${visits_.length + 1}',
-      forSelf: forSelf,
-      name: forSelf ? 'Priya Sharma' : visitorName!,
-      age: forSelf ? 30 : visitorAge,
-      reason: (reason?.trim().isEmpty ?? true) ? null : reason!.trim(),
+    final d = doctors.firstWhere((x) => x.id == doctorId);
+    final t = _tokens(d, istDay(startsAt)).firstWhere((x) => x.at == startsAt);
+    booked.add((doctor: doctorId, at: startsAt, person: personId, reason: reason));
+    final p = people_.where((x) => x.id == personId).firstOrNull;
+    final v = _with(
+      visitOf(
+        d,
+        startsAt,
+        id: 'visit-${visits_.length + 1}',
+        token: t.token,
+        personId: personId,
+        name: p?.name ?? 'Priya Sharma',
+        age: p?.age ?? 30,
+        reason: (reason?.trim().isEmpty ?? true) ? null : reason!.trim(),
+      ),
     );
     visits_.add(v);
     return BookDone(v);
@@ -216,64 +353,156 @@ class FakeBookService implements BookService {
 
   @override
   Future<List<Visit>> visits() async {
-    if (unreachable) throw TimeoutException('offline');
-    final coming = visits_.where((v) => v.open(_now)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-    final rest = visits_.where((v) => !v.open(_now)).toList()..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+    _check();
+    final coming = visits_.where((v) => v.upcoming(_now)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final rest = visits_.where((v) => !v.upcoming(_now)).toList()..sort((a, b) => b.startsAt.compareTo(a.startsAt));
     return [...coming, ...rest];
   }
 
-  Visit _with(Visit v, {DateTime? startsAt, VisitStatus? status, String? cancelledBy}) => visitOf(
-    doctors.firstWhere((d) => d.id == v.doctor.id),
-    startsAt ?? v.startsAt,
-    id: v.id,
-    status: status ?? v.status,
-    forSelf: v.forSelf,
-    name: v.visitorName,
-    age: v.visitorAge,
-    reason: v.reason,
-    cancelledBy: cancelledBy ?? v.cancelledBy,
-  );
-
   @override
-  Future<BookResult> cancel(String visitId) async {
+  Future<Visit?> live(String visitId) async {
+    _check();
+    final i = visits_.indexWhere((v) => v.id == visitId);
+    if (i < 0) return null;
+    return visits_[i] = _with(visits_[i]);
+  }
+
+  Future<BookResult> _change(String visitId, Visit Function(Visit v) f) async {
     if (unreachable) return const BookRefused('failed');
-    final r = _takeRefusal();
+    final r = _refusal();
     if (r != null) return r;
     final i = visits_.indexWhere((v) => v.id == visitId);
-    final v = _with(visits_[i], status: VisitStatus.cancelled, cancelledBy: 'patient');
+    final v = f(visits_[i]);
     visits_[i] = v;
     return BookDone(v);
   }
 
   @override
-  Future<BookResult> move(String visitId, DateTime startsAt) async {
-    if (unreachable) return const BookRefused('failed');
-    final r = _takeRefusal();
-    if (r != null) return r;
+  Future<BookResult> checkIn(String visitId, String code) async {
+    if (code.toUpperCase() != deskCode) return const BookRefused('wrong_code');
+    return _change(visitId, (v) => _with(v, status: VisitStatus.checkedIn, late: false));
+  }
+
+  @override
+  Future<BookResult> runningLate(String visitId) => _change(visitId, (v) => _with(v, late: true));
+
+  @override
+  Future<BookResult> cancel(String visitId) =>
+      _change(visitId, (v) => _with(v, status: VisitStatus.cancelled, cancelledBy: 'patient'));
+
+  @override
+  Future<BookResult> move(String visitId, DateTime startsAt) => _change(visitId, (v) {
+    final d = doctors.firstWhere((x) => x.id == v.doctor.id);
+    final t = _tokens(d, istDay(startsAt)).firstWhere((x) => x.at == startsAt);
+    return _with(v, at: startsAt, token: t.token);
+  });
+
+  /// Moves a visit to a new state on the server, as the doctor would (the patient sees it on the next read).
+  void serverSets(String visitId, VisitStatus s) {
     final i = visits_.indexWhere((v) => v.id == visitId);
-    final v = _with(visits_[i], startsAt: startsAt);
-    visits_[i] = v;
-    return BookDone(v);
+    visits_[i] = _with(visits_[i], status: s);
   }
 
   @override
-  Future<List<DayVisit>> day(DateTime day) async {
-    if (unreachable) throw TimeoutException('offline');
-    return [
-      for (final v in day_)
-        if (istDay(v.startsAt) == day) v,
-    ];
+  Future<MyDay> day(DateTime day) async {
+    _check();
+    return MyDay(
+      placeName: 'Rao Clinic',
+      city: 'Ahmedabad',
+      deskCode: deskCode,
+      pausedUntil: doctors.first.pausedUntil,
+      visits: [
+        for (final v in day_)
+          if (istDay(v.startsAt) == day) v,
+      ],
+    );
   }
 
   @override
-  Future<String?> mark(String visitId, VisitStatus status) async {
+  Future<String?> advance(String visitId, VisitStatus to) async {
     if (unreachable) return 'failed';
-    final r = refuseMark;
-    refuseMark = null;
+    final r = refuseAdvance;
+    refuseAdvance = null;
     if (r != null) return r;
-    marked.add((visitId, status));
+    advanced.add((visitId, to));
     final i = day_.indexWhere((v) => v.id == visitId);
-    if (i >= 0) day_[i] = day_[i].withStatus(status);
+    if (i >= 0) day_[i] = day_[i].withStatus(to);
     return null;
+  }
+
+  @override
+  Future<String?> pause(DateTime? until) async {
+    if (unreachable) return 'failed';
+    paused.add(until);
+    doctors.first.pausedUntil = until;
+    return null;
+  }
+}
+
+Visit visitWithLive(Visit v, QueueLive live) => Visit(
+  id: v.id,
+  token: v.token,
+  startsAt: v.startsAt,
+  endsAt: v.endsAt,
+  personId: v.personId,
+  forSelf: v.forSelf,
+  visitorName: v.visitorName,
+  visitorAge: v.visitorAge,
+  reason: v.reason,
+  feeRupees: v.feeRupees,
+  followUp: v.followUp,
+  status: v.status,
+  cancelledBy: v.cancelledBy,
+  runningLate: v.runningLate,
+  doctor: v.doctor,
+  place: v.place,
+  live: live,
+);
+
+Visit visitOf(
+  FakeDoctor d,
+  DateTime starts, {
+  String id = 'visit-1',
+  int token = 3,
+  VisitStatus status = VisitStatus.booked,
+  String? personId,
+  String name = 'Priya Sharma',
+  int? age = 30,
+  String? reason,
+  String? cancelledBy,
+}) => Visit(
+  id: id,
+  token: token,
+  startsAt: starts,
+  endsAt: starts.add(Duration(minutes: d.visitMinutes)),
+  personId: personId,
+  forSelf: personId == null,
+  visitorName: name,
+  visitorAge: age,
+  reason: reason,
+  feeRupees: d.fee,
+  status: status,
+  cancelledBy: cancelledBy,
+  doctor: VisitDoctor(
+    id: d.id,
+    fullName: d.name,
+    speciality: d.department.label,
+    department: d.department,
+    room: d.room,
+    followUpDays: d.followUpDays,
+  ),
+  place: d.place,
+);
+
+/// Where the phone says it is (or null, when they say no).
+class FakeLocation implements LocationSource {
+  FakeLocation([this.at]);
+  final Here? at;
+  int asked = 0;
+
+  @override
+  Future<Here?> here() async {
+    asked++;
+    return at;
   }
 }

@@ -755,3 +755,355 @@ class _CareSheetState extends State<CareSheet> with SingleTickerProviderStateMix
     );
   }
 }
+
+/// A fact on a card: a drawn icon in a soft round, the words, and a quieter line under them.
+class CareFact extends StatelessWidget {
+  const CareFact({super.key, required this.glyph, required this.title, this.sub, this.last = false, this.trailing});
+  final AdGlyph glyph;
+  final String title;
+  final String? sub;
+  final bool last;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: last ? 0 : 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: AdColors.cream, shape: BoxShape.circle),
+          child: AdIcon(glyph, size: 20, color: AdColors.ink),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: KpType.rowTitle),
+                if (sub != null && sub!.isNotEmpty) Text(sub!, style: KpType.help),
+              ],
+            ),
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+      ],
+    ),
+  );
+}
+
+/// Cards that hold the place while things load (the a looks around on the page's headline meanwhile).
+class CareSkeleton extends StatelessWidget {
+  const CareSkeleton({super.key, this.cards = 2, this.height = 112});
+  final int cards;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Loading',
+    child: Column(
+      children: [
+        for (var i = 0; i < cards; i++) ...[
+          Container(
+            height: height,
+            decoration: const BoxDecoration(
+              color: AdColors.white,
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+              boxShadow: AdShadow.card,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    ),
+  );
+}
+
+/// "Very unwell right now? Call 108", always there on the way to care.
+class Call108 extends StatelessWidget {
+  const Call108({super.key, required this.onCall, required this.question, required this.action});
+  final VoidCallback onCall;
+  final String question;
+  final String action;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$question $action',
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onCall,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: const BoxDecoration(color: AdColors.noteFill, borderRadius: BorderRadius.all(Radius.circular(18))),
+        child: Row(
+          children: [
+            const AdIcon(AdGlyph.phone, size: 20, color: AdColors.errorText),
+            const SizedBox(width: 10),
+            Expanded(child: Text(question, style: KpType.toggleTitle)),
+            Text(action, style: KpType.toggleTitle.copyWith(color: AdColors.errorText)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The next days as chips: the weekday over the date. A closed day is quiet and can't be picked.
+class DayStrip extends StatelessWidget {
+  const DayStrip({
+    super.key,
+    required this.days,
+    required this.now,
+    required this.day,
+    required this.open,
+    required this.onPick,
+  });
+  final List<DateTime> days;
+  final DateTime now;
+  final DateTime? day;
+  final bool Function(DateTime day) open;
+  final ValueChanged<DateTime> onPick;
+
+  static const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  @override
+  Widget build(BuildContext context) {
+    final big = MediaQuery.textScalerOf(context).scale(10) / 10 > 1.3;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final today = DateTime.utc(
+      now.toUtc().add(const Duration(hours: 5, minutes: 30)).year,
+      now.toUtc().add(const Duration(hours: 5, minutes: 30)).month,
+      now.toUtc().add(const Duration(hours: 5, minutes: 30)).day,
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (final d in days) ...[
+            Builder(
+              builder: (context) {
+                final on = day == d, closed = !open(d);
+                final weekday = d == today ? 'Today' : _weekdays[d.weekday - 1].substring(0, 3);
+                return Semantics(
+                  button: true,
+                  selected: on,
+                  enabled: !closed,
+                  label: '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}${closed ? '. Closed' : ''}',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: closed
+                        ? null
+                        : () {
+                            HapticFeedback.selectionClick();
+                            onPick(d);
+                          },
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: reduced ? 0 : 160),
+                      width: big ? 92 : 66,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: on
+                            ? AdColors.tileOn
+                            : closed
+                            ? AdColors.lockedFill
+                            : AdColors.white,
+                        borderRadius: const BorderRadius.all(Radius.circular(18)),
+                        border: Border.all(color: on ? AdColors.ink : AdColors.fieldBorder, width: on ? 2 : 1),
+                        boxShadow: on || closed ? null : AdShadow.lift,
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            weekday,
+                            style: KpType.tileDay,
+                            maxLines: 1,
+                            overflow: TextOverflow.fade,
+                            softWrap: false,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${d.day}',
+                            style: KpType.tileDate.copyWith(color: closed ? AdColors.placeholder : AdColors.ink),
+                          ),
+                          Text(_months[d.month - 1], style: KpType.tileDay),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The ticket's tear line: a row of dots between two notches.
+class TicketTear extends StatelessWidget {
+  const TicketTear({super.key, this.notch = AdColors.paper});
+  final Color notch;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: 20, child: CustomPaint(painter: _TearPainter(notch)));
+}
+
+class _TearPainter extends CustomPainter {
+  const _TearPainter(this.notch);
+  final Color notch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = Paint()..color = notch;
+    canvas.drawCircle(Offset(0, size.height / 2), 10, n);
+    canvas.drawCircle(Offset(size.width, size.height / 2), 10, n);
+    final dot = Paint()..color = AdColors.line;
+    for (var x = 22.0; x < size.width - 20; x += 12) {
+      canvas.drawCircle(Offset(x, size.height / 2), 2.2, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TearPainter old) => old.notch != notch;
+}
+
+/// A bead on the day's string: seen (haldi), now (vermilion, a slow halo), waiting (a paper ring), you (a larger
+/// vermilion ring), gone (faint).
+enum MalaBead { seen, now, waiting, you, gone }
+
+/// The day as a mala (VD-03, PT-01): one bead per token, strung on a thread that sags a little between its ends, a
+/// row at a time. The bead for now breathes with a halo (still with reduced motion). Token numbers sit under "now" and
+/// "you".
+class Mala extends StatelessWidget {
+  const Mala({super.key, required this.beads, required this.time, this.perRow = 10, this.label});
+
+  /// (token, state), in token order.
+  final List<(int, MalaBead)> beads;
+  final ValueListenable<double> time;
+  final int perRow;
+
+  /// What a screen reader says for the whole string.
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final rows = <List<(int, MalaBead)>>[];
+    for (var i = 0; i < beads.length; i += perRow) {
+      rows.add(beads.sublist(i, math.min(i + perRow, beads.length)));
+    }
+    return Semantics(
+      label: label,
+      excludeSemantics: label != null,
+      child: Column(
+        children: [
+          for (final r in rows)
+            SizedBox(
+              height: 62,
+              child: ValueListenableBuilder<double>(
+                valueListenable: time,
+                builder: (context, t, _) =>
+                    CustomPaint(size: Size.infinite, painter: _MalaPainter(r, perRow, reduced ? 0 : t)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MalaPainter extends CustomPainter {
+  _MalaPainter(this.beads, this.perRow, this.t);
+  final List<(int, MalaBead)> beads;
+  final int perRow;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, y0 = 20.0;
+    final step = w / perRow;
+    final count = beads.length;
+    final span = step * math.max(count - 1, 1);
+    final x0 = step / 2;
+    // the thread: a gentle sag between the first and last bead
+    final thread = Path()
+      ..moveTo(x0 - 8, y0)
+      ..quadraticBezierTo(x0 + span / 2, y0 + 10, x0 + span + 8, y0);
+    canvas.drawPath(
+      thread,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = AdColors.toranString.withValues(alpha: .55),
+    );
+    double sagAt(double x) {
+      final u = ((x - (x0 - 8)) / (span + 16)).clamp(0.0, 1.0);
+      return y0 + 20 * u * (1 - u); // the quadratic's own curve
+    }
+
+    for (var i = 0; i < count; i++) {
+      final (token, state) = beads[i];
+      final x = x0 + step * i;
+      final y = sagAt(x);
+      final c = Offset(x, y);
+      switch (state) {
+        case MalaBead.seen:
+          canvas.drawCircle(c, 7, Paint()..color = AdColors.haldi);
+        case MalaBead.gone:
+          canvas.drawCircle(c, 6, Paint()..color = AdColors.line);
+        case MalaBead.waiting:
+          canvas.drawCircle(c, 7, Paint()..color = AdColors.white);
+          canvas.drawCircle(
+            c,
+            7,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.6
+              ..color = AdColors.ink.withValues(alpha: .5),
+          );
+        case MalaBead.now:
+          final p = (t % 2.2) / 2.2;
+          if (t > 0) {
+            canvas.drawCircle(c, 9 + 9 * p, Paint()..color = AdColors.vermilion.withValues(alpha: .25 * (1 - p)));
+          }
+          canvas.drawCircle(c, 9, Paint()..color = AdColors.vermilion);
+        case MalaBead.you:
+          canvas.drawCircle(c, 10, Paint()..color = AdColors.white);
+          canvas.drawCircle(
+            c,
+            10,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..color = AdColors.vermilion,
+          );
+      }
+      if (state == MalaBead.now || state == MalaBead.you) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: state == MalaBead.you ? 'you · $token' : 'now · $token',
+            style: KpType.tileDay.copyWith(color: state == MalaBead.you ? AdColors.errorText : AdColors.ink),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final lx = (x - tp.width / 2).clamp(0.0, math.max(0.0, size.width - tp.width)).toDouble();
+        tp.paint(canvas, Offset(lx, y + 14));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MalaPainter old) => old.t != t || old.beads != beads;
+}

@@ -299,7 +299,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
       time: _clock,
       reduced: reduced,
       onOpen: () => _ask(),
-      onSuggest: (s) => s == TodayCopy.suggestions[1] && widget.onFindDoctor != null ? widget.onFindDoctor!() : _ask(s),
+      onSuggest: (s) => (s == TodayCopy.suggestions[0] || s == TodayCopy.suggestions[1]) && widget.onFindDoctor != null
+          ? widget.onFindDoctor!()
+          : _ask(s),
     );
 
     final her = widget.kind == SpaceKind.her;

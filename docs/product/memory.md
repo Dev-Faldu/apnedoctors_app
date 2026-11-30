@@ -3,9 +3,47 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (find a doctor, book, your visits and the doctor's day built: the first loop's booking half).
+Last updated: 2026-12-01 (the care journey rebuilt to the canvas: places, tokens, the live queue, the doctor's Today).
 
-## Find a doctor, book, your visits, the doctor's day: built in one go (founder: "what you are making is way way way too less … do it", 2026-12-01, newest)
+## The care journey rebuilt to the canvas (founder: "are we making according to this artifact … you know better", then "okay process as the best app", 2026-12-01, newest)
+- The founder saw it first: the booking had drifted from the canvas and from our plan doc into a generic slot app (a
+  doctor list, time slots, no places, no tokens, no queue, no family). Admitted and rebuilt the same day, before
+  anything was deployed. **Rule from now on: before building a section, read its canvas boards and notes and the plan
+  doc's journey; the canvas gives features and flow, the one system gives the look.** Every canvas section against the
+  app: [`canvas-audit.md`](canvas-audit.md).
+- **Built, as the canvas has it** ([`specs/book.md`](specs/book.md), FC, BK, VD, CR, PT, AC): Today's "I don't feel
+  well" or "Find me the right doctor" → **which kind of doctor** (plain words, doctors in today, "Not sure?" starts with
+  General medicine, "it isn't a diagnosis", Call 108 always) → **places near you** (shortest wait or nearest, distance
+  worked out on the phone and never sent, open now and till when, fees, the wait, doctors in today, filters, "never by
+  who pays", nobody open → when they open) → **the place** (open status, wait right now, what's on site, kinds as chips,
+  doctors in today shortest wait first, directions) → **the doctor** (registration checked, years, today's queue, fee,
+  free follow-up, room, no stars and why, 14 days of tokens with numbers, taken ones struck) → **who** (me, people I
+  manage, add a family member; 18+ only) → **confirm** (token, time, be there by, ₹0 booking fee, pay at the desk) →
+  **you're in** (the token as a ticket) → **the visit day** (your place live: token, now seeing, ahead, about how long,
+  the day as a mala, read every 10 s; I'm here → the desk code; running late; it's your turn in full vermilion; seen;
+  didn't come; move it; cancel) → **your care** (the next token as a ticket, your doctors, past visits). The doctor's
+  **Today (P5)**: the day as a mala, the next patient with their words, call them in → start the consult → seen, didn't
+  come, pause new bookings, the desk code to print. The practice gains the kind of doctor, a free follow-up window, a
+  room, what's on site and "I'm at my clinic now" (its location, once).
+- **Decided:** a token is a doctor's numbered time on an India day (9:00 is 1 …); your place in line is how many tokens
+  before yours aren't seen; "about" = visit length × people ahead, never earlier than the token's own time. Booking at
+  least 15 minutes ahead, 14 days out. A clinic is a place with a desk code (four letters of its name + two characters,
+  no 0/O/1/I) that only ever checks people in. Follow-ups within the doctor's window are free. Paid at the desk until
+  Razorpay; "their app shows it's their turn when they look" until push exists (no "we'll buzz you" claims).
+- Migrations `20261201090000_practice_and_hours` (places, practice fields, desk code, pause, clinic location) and
+  `20261201120000_find_and_book` (people I manage, visits as tokens, the queue, every function above), both rewritten
+  before any deploy. 180 database tests. **Not deployed: wait for the founder's yes.** New dependency: `geolocator`
+  (location at first use; iOS and Android reasons say a patient's location stays on the phone).
+- App: `lib/features/book/` (book.dart, book_kit.dart with the Mala, find_screens, doctor_screen, token_screens,
+  visit_screen, care_screen, day_screen). 32 journey tests, 68 new goldens looked at (360×640, 390×844, 200%; two
+  overflows at 200% found and fixed); 1,179 app tests pass.
+- **Still to build from these canvas rows:** the drawn map (needs a map service), the camera scan at the desk, the
+  sharing ask, pre-visit questions (needs a doctor-written bank), step out, the queue on the lock screen (push), UPI and
+  its failure screen, video visits, messages and getting ready in Care, the hospital landing from its poster QR, I have a
+  token already, and a suggestion of the kind of doctor from what someone types. *A doctor should look over the kinds of
+  doctor and their one-line descriptions.*
+
+## Find a doctor, book, your visits, the doctor's day: built in one go (founder: "what you are making is way way way too less … do it", 2026-12-01; replaced by the rebuild above)
 - Founder wants the whole application, not one small screen a turn. `docs/product/screen-map.md` is now the full
   inventory of the 186 screens plus her space and the team's tools (39 built, 12 partly, 142 not yet), worked through
   in big sections. This section: **FB1–FB5 and PR10** ([`specs/book.md`](specs/book.md), FB-01–FB-20, PR-52–PR-56).
@@ -720,6 +758,8 @@ Last updated: 2026-12-01 (find a doctor, book, your visits and the doctor's day 
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
 - Deploy `20261201090000_practice_and_hours` and `20261201120000_find_and_book` (together)?
+- A doctor to look over the kinds of doctor and their one-line descriptions (and, later, write the pre-visit question bank).
+- A map service (free tier) for the drawn map and travel times; Razorpay keys for UPI; push (FCM/APNs) for "it's your turn" and the lock-screen queue.
 - The first release: which city and which kind of doctor first; Google keys or an SMS provider (no real person can
   sign in until one exists); the legal blanks.
 - Connect a Mac to record iOS simulator videos?

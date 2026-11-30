@@ -68,6 +68,8 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>To sort places near you by distance (your location stays on this phone), and for doctors to mark where their clinic is.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>To take the selfie and photos of your documents for your partner application. Nothing else.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

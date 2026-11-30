@@ -147,6 +147,38 @@ class FakePracticeService implements PracticeService {
     return const PracticeSaved();
   }
 
+  final locations = <(double, double)>[];
+
+  @override
+  Future<PracticeSave> setLocation(double lat, double lng) async {
+    if (unreachable) return const PracticeRefused('failed');
+    locations.add((lat, lng));
+    final p = mine_.practice;
+    if (p != null) {
+      mine_ = MyPractice(
+        practice: Practice(
+          feeRupees: p.feeRupees,
+          clinicName: p.clinicName,
+          address: p.address,
+          city: p.city,
+          pincode: p.pincode,
+          about: p.about,
+          languages: p.languages,
+          visitMinutes: p.visitMinutes,
+          department: p.department,
+          followUpDays: p.followUpDays,
+          room: p.room,
+          facilities: p.facilities,
+          deskCode: p.deskCode,
+          lat: lat,
+          lng: lng,
+        ),
+        hours: mine_.hours,
+      );
+    }
+    return const PracticeSaved();
+  }
+
   @override
   Future<PracticeSave> saveHours(List<HoursRange> hours) async {
     if (unreachable) return const PracticeRefused('failed');

@@ -46,41 +46,41 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **T16 Speak instead**: Talk rather than type, in any language, on every text box
 
 ## Find care and book (15 screens)
-- [ ] **F1 Find a hospital**: Map and list near you: open now, shortest wait, nearest
-- [ ] **F2 Hospital info**: Departments, timings, emergency 24×7, pharmacy, parking, wheelchair access, directions
-- [ ] **F3 Pick a department**: Plain-word department cards. If you type what's wrong, it suggests a department and says "Not a diagnosis" (see conflict 2)
-- [~] **F4 Pick a doctor**: Who is in today, queue length, wait *(find a doctor: verified doctors by name, speciality, clinic and city, soonest free first, here now; queue length comes with visit day)*
-- [x] **F5 Doctor profile**: Verified registration, qualifications, languages, fee, timings. Facts only, no public star rating *(the doctor: verified council and number, practice, week, 14 days of free times)*
-- [x] **F6 Who is visiting?**: You or anyone on your number; their details go with the token, not yours *(you, or someone else with their name and age; what it's about, optional)*
-- [~] **F7 Pay and confirm token**: Walk-in token or a slot, fee, pay by UPI app (one tap, no card form) *(a slot, fee paid at the clinic; UPI waits for Razorpay keys)*
-- [~] **F8 Payment done**: Token number, refund rule, what to do next *(booked: the ticket; tokens come with visit day, refunds with payment)*
+- [~] **F1 Find a hospital**: Map and list near you: open now, shortest wait, nearest *(places near you: by shortest wait or distance (worked out on the phone), open now and till when, fees, doctors in today, filters; the drawn map waits for a map service)*
+- [x] **F2 Hospital info**: Departments, timings, emergency 24×7, pharmacy, parking, wheelchair access, directions *(the place: open status, the wait right now, doctors in today, fee range, what’s on site, kinds of doctor as chips, directions)*
+- [~] **F3 Pick a department**: Plain-word department cards. If you type what's wrong, it suggests a department and says "Not a diagnosis" (see conflict 2) *(which kind of doctor, in plain words, with doctors in today; "not sure" starts with General medicine; a suggestion from what you type comes with the pre-visit questions)*
+- [x] **F4 Pick a doctor**: Who is in today, queue length, wait *(doctors in today, shortest wait first, each with their queue and fee)*
+- [x] **F5 Doctor profile**: Verified registration, qualifications, languages, fee, timings. Facts only, no public star rating *(registration checked, years, languages, today’s queue, fee, free follow-up, room, no stars and why, tokens for 14 days)*
+- [x] **F6 Who is visiting?**: You or anyone on your number; their details go with the token, not yours *(me, the people I manage, add a family member; adults who approve on their own phone come with Fam)*
+- [~] **F7 Pay and confirm token**: Walk-in token or a slot, fee, pay by UPI app (one tap, no card form) *(confirm: token, time, be there by, ₹0 booking fee, pay at the desk; UPI waits for Razorpay keys)*
+- [~] **F8 Payment done**: Token number, refund rule, what to do next *(you’re in: the token as a ticket and what to do next; payment receipts come with UPI)*
 - [ ] **F9 Video consult: book**: Follow-ups, reports and small worries, in your language
 - [ ] **F10 What a package includes**: A hospital's fixed-price package (delivery, surgery): what's in, what's extra
-- [ ] **F11 Book again**: The follow-up the doctor asked for; join the queue the moment it opens
-- [x] **F12 Change or cancel visit**: New slot, or cancel with the refund rule shown first *(nothing is paid in the app yet, so no refund rule to show)*
+- [~] **F11 Book again**: The follow-up the doctor asked for; join the queue the moment it opens *(book again from a seen visit; free within the doctor’s follow-up window)*
+- [x] **F12 Change or cancel visit**: New slot, or cancel with the refund rule shown first *(move to another token with the same doctor, or cancel; nothing is paid in the app yet, so no refund rule)*
 - [ ] **F13 Refund status**: Where your money is, and when
 - [ ] **F14 Payment history**: Every payment, for the whole family
 - [ ] **F15 Insurance**: Your policy or scheme card, cashless at the desk
-- [x] **Your visits (Care)**: Coming up, soonest first, then earlier; one visit's ticket, change the time, cancel
+- [x] **Your care (Care)**: Everyone or one person; the next token as a ticket; your doctors; past visits (messages, getting ready and video later)
 
 ## The visit day (21 screens)
-- [ ] **V1 On the way**: Directions, time to reach, your place held
-- [ ] **V2 You're here**: At the gate: one button, scan in
-- [ ] **V3 Scan to check in**: Scan the hospital's QR; the screen says scanning shares nothing from your record
-- [ ] **V4 Type hospital code**: When the camera can't scan
+- [~] **V1 On the way**: Directions, time to reach, your place held *(your token today: be there by, bring along, directions, running late; travel time and the route need a map service)*
+- [~] **V2 You're here**: At the gate: one button, scan in *(I’m here opens check-in; the geofence comes later)*
+- [~] **V3 Scan to check in**: Scan the hospital's QR; the screen says scanning shares nothing from your record *(typing the desk code works now; the camera scan comes next)*
+- [x] **V4 Type hospital code**: When the camera can't scan *(the desk code, six letters and numbers; it only ever checks you in)*
 - [ ] **V5 Sharing request**: The hospital asks to see your history: what, why, how long; saying no never affects care
-- [ ] **V6 Your token**: Token as the hero, place in line, a wait from how fast this clinic is moving today, "as of 2 minutes ago" when offline
+- [x] **V6 Your token**: Token as the hero, place in line, a wait from how fast this clinic is moving today, "as of 2 minutes ago" when offline *(token big, now seeing, ahead, about how long, the day as beads, read again every 10 seconds, "as of")*
 - [ ] **V7 Pre-screening**: About six questions in your language, speak or tap, Skip any, "Question 3 of about 6", the brief builds live as you answer, with the line that it is not a diagnosis
 - [ ] **V8 What the doctor reads**: The brief from your answers, every line traced to what you said
 - [ ] **V9 Step out**: Tell the desk you need to leave for a bit; your place is kept or moved, and you see which
-- [ ] **V10 It's your turn**: Room number and the way there; the doctor has read your answers
+- [x] **V10 It's your turn**: Room number and the way there; the doctor has read your answers *(full vermilion with slow rays, the room and the doctor, I’m going in)*
 - [ ] **V11 In the consultation**: Live timeline of today's visit, the doctor's name and registration
 - [ ] **V12 Video call**: Doctor, live captions, drops to audio on a weak network
 - [ ] **V13 Lab results**: Values with the lab's own ranges, signed, never interpreted
 - [ ] **V14 Prescription**: Every line, who signed it and when, as the doctor wrote it
 - [ ] **V15 Pharmacy**: Received, packing, ready, collected; pickup code
 - [ ] **V16 Final bill**: One bill for the whole visit, pay in the app, receipt PDF
-- [ ] **V17 Visit done**: Visit summary in plain words: each medicine as a card (what, when, how long), follow-up, reminders on
+- [~] **V17 Visit done**: Visit summary in plain words: each medicine as a card (what, when, how long), follow-up, reminders on *(all done, go rest; the plan arrives once prescriptions are in the app)*
 - [ ] **V18 Rate your visit**: About the visit, never a public score of the doctor
 - [ ] **V19 Referral**: The doctor sends you to a specialist; book from here
 - [ ] **V20 Ask your doctor**: Follow-up questions within the doctor's free window
@@ -171,9 +171,9 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **P2 Who are you?**: Doctor, pharmacy, lab, hospital or clinic
 - [x] **P3 Verify registration**: NMC or state council number, documents, selfie
 - [x] **P4 Under review**: Status, what happens next
-- [~] **P5 Pro home**: Today's patients, questions, earnings at a glance *(verified home: here for patients, today's patients, your practice and hours; questions and earnings later)*
-- [x] **Your practice and hours (PR9)**: Fee, clinic, languages, visit length; each day closed or one or two times
-- [x] **Today's patients (PR10)**: The day's visits with their words; they're here, seen, didn't come
+- [~] **P5 Pro home**: Today's patients, questions, earnings at a glance *(Today: the day as a mala, next patient with their words, call in → start → seen, didn’t come, pause new bookings, desk code; questions and earnings later)*
+- [x] **Your practice and hours (PR9)**: Fee, clinic, kind of doctor, languages, visit length, free follow-up, room, what’s on site, the clinic on the map, the desk code; each day closed or one or two times
+- [x] **Today's patients (P5)**: The day's tokens with their words, checked in, running late; call them in, start, seen, didn't come
 - [ ] **P6 Question inbox**: Patients' free questions to answer
 - [ ] **P7 Answer a question**: Write or record an answer
 - [ ] **P8 Record a short**: Film a short for Discover; checked before it goes out
