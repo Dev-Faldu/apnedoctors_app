@@ -1,21 +1,28 @@
 # Find and book: the first release's care loop (build spec)
 
-The reason anyone opens ApneDoctors: "I feel unwell, I see a verified doctor." The first release is that loop, for
-visits in a clinic, built one screen at a time, each finished, tested and shown before the next:
+The reason anyone opens ApneDoctors: "I feel unwell, I see a verified doctor." It follows the canvas (Find care, Book,
+The visit day, Care, Pro P5; audit in [`../canvas-audit.md`](../canvas-audit.md)): what kind of doctor, places near
+you with their live wait, the place, the doctor, who it's for, a **token** (your place in line), then the visit day
+with your place live and "it's your turn". A first version built slots without places or tokens; on 2026-12-01 the
+founder saw it had drifted from the canvas and it was rebuilt to this.
 
 | # | Screen | Who | State |
 |---|---|---|---|
 | PR9 | Your practice and your hours | doctor | built |
-| FB1 | Find a doctor | patient | built |
-| FB2 | The doctor (their page, next free times) | patient | built |
-| FB3–FB4 | Book a time; booked | patient | built |
-| FB5 | Your visits (Care), change or cancel | patient | built |
-| PR10 | Today's patients | doctor | built |
-| VD | Visit day and the live queue | both | phase 6 |
-| CN | The doctor's note and prescription | both | phase 7 |
+| F3 | Where to start: which kind of doctor (never a diagnosis) | patient | built |
+| F1 | Places near you, with live waits | patient | built |
+| F2, F4 | The place: who's in today | patient | built |
+| F5 | The doctor: facts, today's queue, times with tokens | patient | built |
+| F6–F8 | Who it's for, confirm, your token | patient | built |
+| V1–V10 | Visit day: your token, check in with the desk code, your place live, your turn | patient | built |
+| Care | Your care: next visit as a token, your doctors, past visits | patient | built |
+| P5 | The doctor's Today: the day as a mala, call in, start, seen, pause | doctor | built |
+| Pre-visit questions, the room, the plan | | both | next (needs a doctor-written question bank; the pad) |
 
-Not in the first loop, on purpose, until their keys and costs exist: paying in the app (Razorpay, UPI), video visits
-(a provider), reminders by push (FCM/APNs). Patients pay at the clinic. Nothing in the app pretends otherwise.
+Waiting on keys and costs, said honestly on screen: paying in the app (Razorpay, UPI; until then "pay at the desk",
+which the canvas offers too), the drawn map (a map service; until then a list with distances), the camera scan at the
+desk (typing the desk code is the canvas's own fallback and works now), the queue on the lock screen and "we'll buzz
+you" (push), video visits.
 
 ## PR9 · your practice and your hours (verified doctors)
 
@@ -49,70 +56,54 @@ never overlapping. "Same every weekday" copies Monday to Tuesday–Saturday. Tim
 | PR-50 | The visit length changes | hours stay; a time shorter than one visit is refused when saving |
 | PR-51 | 360×640, 390×844, text 100% and 200%, reduced motion, screen reader | nothing overflows; every field and time labelled |
 
-## FB1–FB5 · find a doctor, book, your visits (patients)
 
-Migration `20261201120000_find_and_book` (`appointments`, no grants; `find_doctors`, `doctor_page`,
-`doctor_free_times`, `book_visit`, `my_visits`, `cancel_visit`, `move_visit`; a trigger gives up the visits of an
-account that stops being active). App: `lib/features/book/`.
+## The model (migration `20261201120000_find_and_book`)
 
-**FB1 Find a doctor** (Today's "Find me the right doctor"; Care's Find a doctor): every verified doctor patients can
-book (verified, account active, practice and hours saved), the soonest free first, never yourself. Search by name,
-speciality or clinic; a city chip for each city the doctors are in. Each card: their round (initials), name,
-speciality, clinic and city, fee, "Here now" when they're online, and "Next free: Today, 10:30 am" or "No free times in
-the next 2 weeks". The app never picks a doctor from symptoms and never names a condition: the search is the person's.
-
-**FB2 The doctor**: name, speciality, "Verified by ApneDoctors" with the council and registration number; the next 14
-India days as chips (a closed day is quiet and can't be picked), that day's free times (inside their hours, one visit
-long, at least 30 minutes from now, not booked), three to a row; the practice (fee "Pay at the clinic", clinic and
-address, visit length, languages), about, and their week. "Book Today, 10:30 am" docks once a time is picked. A doctor
-seeing their own page: "This is your practice, as patients see it."
-
-**FB3 Book**: who's visiting (Me, or Someone else with their full name and age: theirs go with the visit, not yours),
-what it's about in their own words (optional, up to 200 letters, only the doctor reads it), the fee "paid at the
-clinic. Nothing is paid in the app." A teen booking for themselves: "Take a parent or a grown-up you trust with you."
-
-**FB4 Booked**: a ticket (the day, the time big, a BOOKED stamp, a tear line, the doctor, where to go, for whom, the
-fee), "It's in your visits in Care", See your visits, Back to Today. Nothing to go back to: the time is theirs.
-
-**FB5 Your visits** (Care on Today's bar): coming up (soonest first), then earlier (newest first), each with its date
-leaf, doctor, clinic and status. One visit: its ticket and their words; still to come: Change the time (the doctor's
-free times, then back with the new one) and Cancel this visit (asked once in a sheet; the time goes back to others).
+- **Places**: a hospital or a clinic: name, address, city, PIN, location (set by the doctor standing in it: "I'm at my
+  clinic now"), what's on site (lab, pharmacy, X-ray, parking, wheelchair access, emergency 24 hours) and a **desk
+  code** (six letters and numbers, printed at reception; it only ever checks people in). A verified doctor's practice
+  makes their clinic a place. Hospitals join through partner review later.
+- **Kinds of doctor** (departments, plain words): General medicine, Children, Women's health, Skin, Bones and joints,
+  Eyes, Ear nose and throat, Teeth, Mind, Other specialists. Each doctor picks one in their practice. *A doctor should
+  look over this list and its one-line descriptions before launch.*
+- **Tokens**: each of a doctor's times in a day is a token, numbered through the day (9:00 is 1, 9:15 is 2 …).
+  Booking takes one; your place in line is how many tokens before yours aren't seen yet. "About" times are the visit
+  length times the people ahead, never later than the token's own time; nothing else is guessed.
+- **Visit states**: booked → checked in (the desk code) → called (the doctor's "call in") → in the room → seen; or
+  didn't come, or cancelled (by the patient, or the doctor's account leaving).
+- **People I manage**: Ba, a child: name, relation, birth year, kept by an adult (18+) for booking. Their details go
+  with the token, not yours. Adults who approve on their own phone come with Fam.
 
 | ID | Case | Expected |
 |---|---|---|
-| FB-01 | Find: only verified doctors with an active account, a practice and hours; nobody yet | the list; none yet: "no doctors yet." and why, honestly |
-| FB-02 | Search by name, speciality or clinic; pick a city | narrowed by the server; nothing matches: what to try |
-| FB-03 | Order | the soonest free first; a doctor never finds themselves |
-| FB-04 | A doctor online | "Here now" |
-| FB-05 | The doctor's page | verified council and number, practice, week; the soonest free day open |
-| FB-06 | A doctor who can't be booked (account not active, practice gone) | no page: "This doctor can't take bookings right now." |
-| FB-07 | Free times | from their hours and visit length, India time, 30 minutes ahead at least |
-| FB-08 | Days | today and the next 13 only; never the past |
-| FB-10 | No yes to care | refused (`consent_needed`), what to do |
-| FB-11 | For yourself | your name and age go with it; the fee is the practice's |
-| FB-12 | Two people tap the same time | one gets it (a unique index); the other: "Someone just took that time", Pick another time, the list read again |
-| FB-13 | A time they don't keep, the past, beyond 14 days | refused (`time_invalid`) |
-| FB-14 | For someone else | their name (2–60) and age (0–120) needed, checked before sending and by the server (`field_invalid`, the field) |
-| FB-15 | Two the same day with one doctor; more than 5 coming up | refused (`already_booked`, `too_many`), what to do |
-| FB-16 | Your own practice; a doctor who can't be booked | refused (`own_practice`, `doctor_unavailable`) |
-| FB-17 | Your visits | coming up first, soonest first, then earlier; only yours; none: how to start |
-| FB-18 | Cancel | asked once; only a booked visit still to come; the time frees up |
-| FB-19 | Change the time | the same doctor's free times; not onto a taken time or a day with another visit to them |
-| FB-20 | An account that stops being active (set to be deleted, on hold) | its visits still to come are cancelled, as patient or doctor; the patient sees "The doctor cancelled" |
-
-Can't reach the server anywhere: what's on screen stays, the words say what to do, Try again.
-
-## PR10 · today's patients (verified doctors)
-
-From the verified doctor's home: **Today's patients** ("2 booked today. Next: 11:00 am, Ravi Patel.", See your day).
-The day (yesterday to a week ahead): each visit's time, the visitor's name and age, their words, where it stands, and
-what can be marked now: **They're here** (on the day), **Seen** (once here), **Didn't come** (once its time has come;
-they can still arrive after).
-
-| ID | Case | Expected |
-|---|---|---|
-| PR-52 | The day | only their own visits, by time, cancelled ones marked who cancelled |
-| PR-53 | They're here, then Seen | only on the day of the visit (`not_today`) |
-| PR-54 | Didn't come | only once its time has come (`not_yet`); then They're here still works |
-| PR-55 | Another doctor's visit | refused (`visit_not_open`) |
-| PR-56 | A cancelled or seen visit | can't be marked |
+| FC-01 | Where to start | the kinds of doctor in plain words, how many doctors are free today; "Not sure?" starts with General medicine and says why; "This only picks the kind of doctor. It isn't a diagnosis."; Very unwell? 108, always |
+| FC-02 | Places near you | places with a bookable doctor of that kind; shortest wait first, or nearest |
+| FC-03 | Nearest | asks for location at first use, with its one job; distance worked out on the phone; the location is never sent |
+| FC-04 | Each place | area and city, distance when known, open now and till when (or when it opens), fee range, the wait ("about 18 min · 2 ahead", "No one waiting"), doctors in today |
+| FC-05 | Filters | open now, fee, a language, a woman doctor, wheelchair access, lab on site; nothing matches: clear them |
+| FC-06 | Nobody open | the places that open next, to get a token for then |
+| FC-07 | Order | by wait or distance, never by who pays, said on screen |
+| BK-01 | The place | open status, emergency, the shortest wait right now, doctors in today, fee range, what's on site, kinds as chips, doctors in today shortest wait first, the rest with their next time; directions |
+| BK-02 | The doctor | registration checked (council, number), years since registration, languages, today here (in till, now seeing, ahead), fee, free follow-up window, room; no stars, and the screen says why |
+| BK-03 | Times | 14 days; each time with its token; taken ones struck; the next token in one tap |
+| BK-04 | Who | me, people I manage, add a family member (name, relation, birth year; 18+ only) |
+| BK-05 | Confirm | place in line, about your turn, be there by (15 minutes before), fee, booking fee ₹0, pay at the desk; nothing is paid in the app |
+| BK-06 | Your token | the number big, for whom, doctor, room, place, what to do next, directions |
+| BK-07 | Two people, one token | one wins (a unique index); the other: taken, pick another |
+| BK-08 | A doctor who paused new bookings | no tokens before their "back at"; patients see it |
+| BK-09 | The rules | the yes to care; not your own practice; one visit a day with a doctor; five coming up; never the past or beyond 14 days; at least 15 minutes ahead |
+| VD-01 | Your token today | token, ahead, about when, directions, Running late (the doctor sees it), I'm here |
+| VD-02 | Check in | the desk code (case and spaces don't matter); a wrong code says so; only on the day; only a booked token |
+| VD-03 | Your place, live | token big, now seeing, ahead, about how long, the day as beads; read again every 10 seconds while open, "as of" said |
+| VD-04 | Your turn | when called: the room and the doctor; I'm going in |
+| VD-05 | Seen | "all done"; book again (free within the follow-up window) |
+| VD-06 | Didn't come | said kindly; book again |
+| CR-01 | Your care | everyone or one person; the next visit as a token ticket (follow your place, move, cancel); your doctors; past visits |
+| CR-02 | Move or cancel | only before it starts; a move takes the new time's token |
+| PT-01 | The doctor's Today | clinic, taking patients or paused, how many still to see, the day as a mala (seen, now, waiting, didn't come) |
+| PT-02 | Next patient | time, token, name, age, their words, checked in, running late |
+| PT-03 | Call in → start → seen | the patient sees "it's your turn" on their next look; then in the room; then seen. Didn't come after its time |
+| PT-04 | Pause new bookings | for 30 minutes, an hour, or the rest of today; take patients again; people already booked still see them |
+| PT-05 | Desk code | shown on the practice, to print at reception |
+| PT-06 | Only their own, only on the day | refused otherwise |
+| AC-01 | An account that stops being active | its tokens still to come are cancelled, as patient or doctor |

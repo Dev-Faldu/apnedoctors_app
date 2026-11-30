@@ -23,6 +23,11 @@ class Practice(GettingIn):
         self.as_user(u)
         return self.call('select public.save_my_practice(%s, %s, %s, %s, %s, %s, %s, %s)', *(args or PRACTICE))
 
+    def save_full(self, u, department='general', follow=7, room='Room 2, first floor', facilities=('lab', 'wheelchair')):
+        self.as_user(u)
+        return self.error('select public.save_my_practice(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)',
+                          *PRACTICE, department, follow, room, list(facilities))
+
     def hours(self, u, hours):
         self.as_user(u)
         return self.error('select public.save_my_hours(%s)', json.dumps(hours))
@@ -81,10 +86,13 @@ class Practice(GettingIn):
                                          {'weekday': 6, 'starts': '10:00', 'ends': '12:00'}]))
         self.as_user(u)
         got = self.call('select public.my_practice()')
+        code = got['practice'].pop('desk_code')
+        self.assertRegex(code, r'^RAOC[A-HJ-NP-Z2-9]{2}$')
         self.assertEqual(got['practice'], {
             'fee_rupees': 500, 'clinic_name': 'Rao Clinic', 'address': '12 Station Road, Navrangpura',
             'city': 'Ahmedabad', 'pincode': '380009', 'about': 'General physician. I listen first.',
-            'languages': ['English', 'Gujarati', 'Hindi'], 'visit_minutes': 15})
+            'languages': ['English', 'Gujarati', 'Hindi'], 'visit_minutes': 15, 'department': 'general',
+            'follow_up_days': 0, 'room': None, 'facilities': [], 'lat': None, 'lng': None, 'paused_until': None})
         self.assertEqual(got['hours'], [{'weekday': 1, 'starts': '09:00', 'ends': '13:00'},
                                         {'weekday': 1, 'starts': '17:00', 'ends': '20:30'},
                                         {'weekday': 6, 'starts': '10:00', 'ends': '12:00'}])
@@ -143,7 +151,60 @@ class Practice(GettingIn):
         self.as_owner()
         self.q('delete from public.doctors where user_id = %s', u)
         self.assertEqual(self.q('select (select count(*) from public.doctor_practices), '
-                                '(select count(*) from public.doctor_hours)')[0], (0, 0))
+                                '(select count(*) from public.doctor_hours), (select count(*) from public.places)')[0],
+                         (0, 0, 0))
+
+    def test_pr_57_the_clinic_is_a_place_with_a_desk_code_kept_across_saves(self):
+        u = self.doctor()
+        self.assertIsNone(self.save_full(u))
+        self.as_user(u)
+        first = self.call('select public.my_practice()')['practice']
+        self.assertEqual((first['department'], first['follow_up_days'], first['room'], first['facilities']),
+                         ('general', 7, 'Room 2, first floor', ['lab', 'wheelchair']))
+        self.assertIsNone(self.save_full(u, department='skin', facilities=()))
+        self.as_user(u)
+        again = self.call('select public.my_practice()')['practice']
+        self.assertEqual((again['desk_code'], again['department'], again['facilities']), (first['desk_code'], 'skin', []))
+        self.as_owner()
+        self.assertEqual(self.one('select count(*) from public.places'), 1)
+        # nobody reads places directly
+        self.as_user(u)
+        self.assertIsNotNone(self.denied('select * from public.places'))
+
+    def test_pr_58_the_new_fields_are_checked(self):
+        u = self.doctor()
+        self.assertEqual(self.save_full(u, department='astrology'), ('field_invalid', 'department'))
+        self.assertEqual(self.save_full(u, follow=31), ('field_invalid', 'follow_up_days'))
+        self.assertEqual(self.save_full(u, room='x' * 41), ('field_invalid', 'room'))
+        self.assertEqual(self.save_full(u, facilities=('spa',)), ('field_invalid', 'facilities'))
+
+    def test_pr_59_the_clinic_location_comes_from_the_doctor_standing_in_it(self):
+        u = self.doctor()
+        self.as_user(u)
+        self.assertEqual(self.error('select public.set_my_clinic_location(23.03, 72.56)')[0], 'practice_needed')
+        self.save(u)
+        self.as_user(u)
+        self.assertEqual(self.error('select public.set_my_clinic_location(51.5, -0.12)'), ('field_invalid', 'location'))
+        self.as_user(u)
+        self.assertIsNone(self.error('select public.set_my_clinic_location(23.03, 72.56)'))
+        self.as_user(u)
+        p = self.call('select public.my_practice()')['practice']
+        self.assertEqual((p['lat'], p['lng']), (23.03, 72.56))
+
+    def test_pt_04_pause_new_bookings_within_a_day_then_take_patients_again(self):
+        u = self.doctor()
+        self.save(u)
+        for bad in ("now() - interval '1 minute'", "now() + interval '25 hours'"):
+            self.as_user(u)
+            self.assertEqual(self.error(f'select public.set_bookings_paused({bad})'), ('field_invalid', 'until'))
+        self.as_user(u)
+        self.assertIsNone(self.error("select public.set_bookings_paused(now() + interval '1 hour')"))
+        self.as_user(u)
+        self.assertIsNotNone(self.call('select public.my_practice()')['practice']['paused_until'])
+        self.as_user(u)
+        self.assertIsNone(self.error('select public.set_bookings_paused(null)'))
+        self.as_user(u)
+        self.assertIsNone(self.call('select public.my_practice()')['practice']['paused_until'])
 
 
 if __name__ == '__main__':
