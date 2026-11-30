@@ -87,15 +87,15 @@ Files in Storage can only be deleted through Storage's own API (the hosted proje
 are left without their row). The daily erase is the `erase-accounts` edge function, called by the database at 00:30
 IST (pg_cron + pg_net): it asks which accounts are due (`accounts_due_for_erasing`, service role only), removes each
 person's `pro-docs/<id>/` folder, then erases the accounts (`erase_due_accounts_now`). The SQL job stays as a safety
-net and now skips any account whose files are still there. Migration `20261130120000_erase_partner_files`; deployed
-together with account deletion, on the founder's yes. The function takes no input and acts only on accounts the
+net and now skips any account whose files are still there. Migration `20261130120000_erase_partner_files`, deployed
+2026-11-30 with account deletion. The function takes no input and acts only on accounts the
 database says are due, so it runs without a person's token (verify_jwt off).
 
 ## Doctors become real: review and the verified doctor (PR6–PR8, 2026-11-30)
 
 A person at ApneDoctors (a **reviewer**) checks every application in the app, and a verified doctor gets a home with a
 real "Go online". Reviewers are added on the server only (`private.reviewers`, SQL with the service role); the app
-never makes anyone a reviewer. Migration `20261130140000_partner_review`; deployed on the founder's yes.
+never makes anyone a reviewer. Migration `20261130140000_partner_review`, deployed 2026-11-30.
 
 - **PR6 · partners waiting (reviewers only, from You → For the team).** Oldest first: each application's kind, name,
   when it was sent, and whether it's new, being checked by you, or by someone else. Your own application is shown but

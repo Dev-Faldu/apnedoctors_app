@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-30 (doctors become real: reviewers check partners in the app; verified doctors go online).
+Last updated: 2026-11-30 (partner review, account deletion and the daily erase deployed; 14 of 14 migrations live).
 
 ## Doctors become real: reviewing partners and the verified doctor (founder: "now next ?? … do it", 2026-11-30, newest)
 - Phase 4's missing half. Spec and cases: [`specs/pro.md`](specs/pro.md) PR6–PR8, PR-23–PR-40.
@@ -23,8 +23,13 @@ Last updated: 2026-11-30 (doctors become real: reviewers check partners in the a
   Welcome's live count includes them. An account on hold or set to be deleted can't go online and leaves the count.
 - Migration `20261130140000_partner_review` (reviewers, review log, directory columns, `am_i_reviewer`, `review_queue`,
   `open_application`, `decide_application`, `reviewer_may_read` + a Storage read policy, `my_doctor`; `set_doctor_presence`
-  and `doctors_online` now check the account). 146 database tests (26 new). **Not deployed: waits for the founder's yes**
-  (with account deletion and the erase function, all three in order).
+  and `doctors_online` now check the account). 146 database tests (26 new).
+- **Deployed (founder: "yes do this", 2026-11-30):** `20261130100000_account_deletion`, `20261130120000_erase_partner_files`
+  and `20261130140000_partner_review` (14 of 14 migrations live); pg_net installed; the daily erase scheduled (00:30 IST:
+  `erase-accounts-and-files`, the SQL safety net `erase-due-accounts`); the `erase-accounts` function live (v1,
+  verify_jwt off; a real call answered `{"kind":"done","accounts":0,"files":0}`). Live checks all pass. Live through a
+  test number: `am_i_reviewer` false, every review function `not_a_reviewer`, going online refused; test account
+  deleted (0 users). Deleting an account now works for real. No reviewer yet (0 rows).
 - App: `lib/features/review/`, `lib/features/pro/doctor.dart`. 1,049 app tests pass; 40 new goldens looked at. Fixed on
   the way: the status timeline broke "Checking" and "Approved" mid-word at 200% text on a small phone.
 - To start reviewing after the deploy, the founder adds themselves once (SQL editor): `insert into private.reviewers
@@ -103,8 +108,7 @@ Last updated: 2026-11-30 (doctors become real: reviewers check partners in the a
   own service with a test number: a draft saved and read back, the server refusing 1932 on the year, sending with no
   documents refused naming the certificate. No file was uploaded live (only Storage could delete it, so it would be left
   behind). Test account deleted (0 users, 0 applications, 0 files). Video shown.
-- **Waiting on the founder's yes, together:** deploy `20261130100000_account_deletion`, `20261130120000_erase_partner_files`
-  and the `erase-accounts` function (verify_jwt off). Until then deleting an account says it isn't switched on yet.
+- Deployed 2026-11-30 with partner review (see the newest section): account deletion, partner files erased with it.
 - Not yet: push when it's decided, homes for pharmacies, labs and hospitals. (Reviewing in the app and the verified
   doctor's home: built, see the newest section.)
 
@@ -668,12 +672,10 @@ Last updated: 2026-11-30 (doctors become real: reviewers check partners in the a
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase
-  was decided: 30). Deploy `20261130100000_account_deletion` with `20261130120000_erase_partner_files` and the
-  `erase-accounts` function?
+  was decided: 30).
 - Raise the code life in Supabase from 60 s to 5 minutes (auth setting)?
 - Approve milestone 1 (videos in the session) and the six deliberate differences above.
 - Google sign-in keys (iOS client ID, web client ID, Android SHA-1/SHA-256): the founder sends them.
 - Real SMS for phone sign-in: a paid provider with DLT registration, only with the founder's yes.
-- Who reviews partners: add each reviewer with SQL once the review migration is deployed (memory, newest section).
-- Deploy `20261130140000_partner_review` (after account deletion and the erase function)?
+- Who reviews partners: add each reviewer with SQL (memory, newest section). None yet.
 - Connect a Mac to record iOS simulator videos?
