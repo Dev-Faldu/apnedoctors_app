@@ -933,23 +933,16 @@ abstract final class ProType {
   static final cardLine = anek(size: 15, weight: 600, height: 1.25, color: AdColors.paperSoft);
   static TextStyle seal(Color c) => anek(size: 11.5, weight: 800, width: 110, height: 1.05, color: c);
 
-  // on the ink page
-  static TextStyle h1({bool compact = false}) => KpType.h1(compact: compact).copyWith(color: AdColors.paper);
-  static final lede = anek(size: 17, height: 1.45, color: AdColors.paperSoft);
-  static final body = anek(size: 16, height: 1.45, color: AdColors.paperSoft);
-  static final tileTitle = anek(size: 19, weight: 800, width: 108, height: 1.15, color: AdColors.paper);
-  static final tileSub = anek(size: 16, height: 1.35, color: AdColors.paperDim);
-  static final quiet = anek(size: 17, weight: 700, height: 1.25, color: AdColors.paper);
-  static final label = anek(size: 14, weight: 700, height: 16 / 14, color: AdColors.paperDim);
-  static final help = anek(size: 16, height: 1.35, color: AdColors.paperDim);
-  static final bad = anek(size: 16, weight: 600, height: 1.35, color: AdColors.proBad);
-  static final good = anek(size: 16, weight: 700, height: 1.35, color: AdColors.proGood);
-  static final step = anek(
-    size: 13,
-    weight: 800,
-    width: 115,
-    height: 1.1,
-    letterSpacing: 1.4,
-    color: AdColors.paperDim,
-  );
+  // on the partner pages (soft white, the partner palette)
+  static TextStyle h1({bool compact = false}) => KpType.h1(compact: compact);
+  static final lede = anek(size: 17, height: 1.45, color: AdColors.body);
+  static final body = anek(size: 16, height: 1.45, color: AdColors.body);
+  static final tileTitle = anek(size: 19, weight: 800, width: 108, height: 1.15);
+  static final tileSub = anek(size: 16, height: 1.35, color: AdColors.muted);
+  static final quiet = anek(size: 17, weight: 700, height: 1.25, color: AdColors.proIndigo);
+  static final label = anek(size: 14, weight: 700, height: 16 / 14, color: AdColors.muted);
+  static final help = anek(size: 16, height: 1.35, color: AdColors.muted);
+  static final bad = anek(size: 16, weight: 600, height: 1.35, color: AdColors.errorText);
+  static final good = anek(size: 16, weight: 700, height: 1.35, color: AdColors.okText);
+  static final step = anek(size: 13, weight: 800, width: 115, height: 1.1, letterSpacing: 1.4, color: AdColors.muted);
 }

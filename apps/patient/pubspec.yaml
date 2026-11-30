@@ -53,14 +53,14 @@ flutter:
 # Native splash: paper with the living "a" at scale 1, bounds centred on the screen. The app's first
 # frame starts from exactly this pose (features/opening/opening_choreography.dart).
 flutter_native_splash:
-  color: "#FBF7EF"
+  color: "#FAFAFA"
   image: assets/brand/splash_a.png
-  color_dark: "#FBF7EF"
+  color_dark: "#FAFAFA"
   image_dark: assets/brand/splash_a.png
   android_12:
-    color: "#FBF7EF"
+    color: "#FAFAFA"
     image: assets/brand/splash_a_android12.png
-    color_dark: "#FBF7EF"
+    color_dark: "#FAFAFA"
     image_dark: assets/brand/splash_a_android12.png
   fullscreen: false
   web: false

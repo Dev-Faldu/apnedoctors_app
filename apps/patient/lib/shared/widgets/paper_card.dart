@@ -25,7 +25,7 @@ class PaperCard extends StatelessWidget {
   static const decoration = BoxDecoration(
     color: AdColors.white,
     borderRadius: BorderRadius.all(Radius.circular(24)),
-    boxShadow: [BoxShadow(color: Color(0x0F1A1410), blurRadius: 24, offset: Offset(0, 8))],
+    boxShadow: AdShadow.card,
   );
 
   @override

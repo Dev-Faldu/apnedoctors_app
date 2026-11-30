@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -8,8 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/brand/living_a.dart' show AShape;
+import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
+import '../../shared/widgets/kp_icons.dart' show ChevronMark;
 import '../../shared/widgets/primary_button.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
 import '../account/account.dart' show accountReachProvider;
@@ -182,11 +184,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
     final room = width - 2 * AdSpace.side;
     final now = indiaNow(ref.read(todayClockProvider)());
     final phase = DayPhase.at(now.hour);
-    final dark = darkAura(phase);
-    final onAura = dark ? AdColors.white : AdColors.ink;
     final card = EmergencyCard.decode(ref.read(launchStoreProvider).emergencyCard);
     final nameLine = TodayCopy.nameLine(now.hour, widget.firstName);
-    final nameStyle = HeadlineFit.fitted(KpType.helloName, nameLine, room - (bigText ? 0 : 80));
 
     // each block rises in turn, a little later than the one before
     Widget rise(Widget child, double from) => AnimatedBuilder(
@@ -204,36 +203,24 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
     final top = Row(
       children: [
         Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Semantics(
-              container: true,
-              label: TodayCopy.date(now),
-              excludeSemantics: true,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
-                decoration: BoxDecoration(
-                  color: AdColors.white.withValues(alpha: dark ? .14 : .62),
-                  borderRadius: const BorderRadius.all(Radius.circular(20)),
-                  border: Border.all(color: AdColors.white.withValues(alpha: dark ? .22 : .9)),
+          child: Semantics(
+            container: true,
+            label: TodayCopy.date(now),
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                _PhaseMark(phase: phase, colour: AdColors.marigold),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    TodayCopy.shortDate(now).toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: KpType.sectionLabel,
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _PhaseMark(phase: phase, colour: dark ? AdColors.zari : AdColors.vermilion),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        TodayCopy.shortDate(now),
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: KpType.chipText.copyWith(color: onAura),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ),
           ),
         ),
@@ -250,7 +237,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
               decoration: BoxDecoration(
                 color: AdColors.vermilion,
                 shape: BoxShape.circle,
-                border: Border.all(color: AdColors.white, width: 2.5),
+                border: Border.all(color: AdColors.white, width: 3),
+                boxShadow: AdShadow.lift,
               ),
               child: SizedBox.square(
                 dimension: 48,
@@ -269,6 +257,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
       ],
     );
 
+    // one headline, like every page: the greeting, with the a in its seat beside it
+    final helloLine = '${TodayCopy.hello(now.hour)},\n$nameLine';
+    final h1 = HeadlineFit.fitted(KpType.h1(compact: short), helloLine, room - (bigText ? 0 : 92));
     final greeting = Semantics(
       container: true,
       header: true,
@@ -278,34 +269,23 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(TodayCopy.hello(now.hour), style: KpType.helloThin.copyWith(color: onAura)),
-                const SizedBox(height: 2),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      child: Sparkles(
-                        time: _clock,
-                        colour: dark ? AdColors.zari : AdColors.vermilion,
-                        reduced: reduced,
-                      ),
-                    ),
-                    MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: HeadlineFit.grow(nameStyle, nameLine, room),
-                      child: Text(nameLine, style: nameStyle.copyWith(color: onAura)),
-                    ),
-                  ],
-                ),
-              ],
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: HeadlineFit.grow(h1, helloLine, room - (bigText ? 0 : 92)),
+              child: CssParagraph(helloLine, style: h1),
             ),
           ),
-          if (!bigText)
+          if (!bigText) ...[
+            const SizedBox(width: 8),
             IgnorePointer(
-              child: _ASticker(time: _clock, reduced: reduced),
+              child: SizedBox(
+                width: 84,
+                height: 84 * GetStartedA.size.height / GetStartedA.size.width,
+                child: FittedBox(
+                  child: GetStartedA(time: _clock, mood: GsMood.happy, reduced: reduced),
+                ),
+              ),
             ),
+          ],
         ],
       ),
     );
@@ -318,82 +298,62 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
       name: widget.firstName,
       kind: widget.kind,
       time: _clock,
-      tall: !her,
+      tall: false,
       onTap: card == null ? widget.onMakeCard : widget.onOpenCard,
     );
-    final sos = _SosWidget(time: _clock, reduced: reduced, onTap: () => _show(_Sheet.sos));
-    final tall = her ? _HerWidget(rhythm: _her, time: _clock, reduced: reduced, onTap: widget.onOpenHer) : cardWidget;
-    final small1 = her ? cardWidget : sos;
-    final small2 = her ? sos : _ReportWidget(onTap: () => _ask(TodayCopy.suggestions[2]));
-
-    final bentoH = short ? 228.0 : 252.0;
-    final bento = bigText
+    final first = her ? _HerWidget(rhythm: _her, time: _clock, reduced: reduced, onTap: widget.onOpenHer) : cardWidget;
+    final second = her ? cardWidget : _ReportWidget(onTap: () => _ask(TodayCopy.suggestions[2]));
+    final tileH = short ? 160.0 : 178.0;
+    final pair = bigText
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: bentoH, child: tall),
+              SizedBox(height: tileH, child: first),
               const SizedBox(height: 12),
-              SizedBox(height: 150, child: small1),
-              const SizedBox(height: 12),
-              SizedBox(height: 150, child: small2),
+              SizedBox(height: tileH, child: second),
             ],
           )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 11, child: tall),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 9,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: small1),
-                    const SizedBox(height: 12),
-                    Expanded(child: small2),
-                  ],
-                ),
-              ),
-            ],
+        : SizedBox(
+            height: tileH,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: first),
+                const SizedBox(width: 12),
+                Expanded(child: second),
+              ],
+            ),
           );
+    final forYou = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(child: Text(TodayCopy.forYou, style: KpType.sectionLabel)),
+        const SizedBox(height: 10),
+        pair,
+        const SizedBox(height: 12),
+        _SosWidget(onTap: () => _show(_Sheet.sos)),
+      ],
+    );
 
     return Stack(
       children: [
-        Positioned.fill(
-          child: AuraField(phase: phase, time: _clock, reduced: reduced),
-        ),
-        // the bento grows into the room left above the bar (up to a point), so a tall phone has no empty band
-        CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(AdSpace.side, mq.padding.top + 12, AdSpace.side, 0),
-              sliver: SliverList.list(
-                children: [
-                  rise(top, 0),
-                  _Notes(dark: dark, alreadyHad: widget.alreadyHad, offline: ref.watch(accountReachProvider) == false),
-                  SizedBox(height: short ? 26 : 44),
-                  rise(greeting, .08),
-                  SizedBox(height: short ? 22 : 30),
-                  rise(ask, .2),
-                  const SizedBox(height: 14),
-                ],
-              ),
-            ),
-            // what's left of the screen above the bar, whatever the text size made of the parts above
-            SliverLayoutBuilder(
-              builder: (context, c) {
-                final bottom = 112.0 + math.max(12.0, mq.padding.bottom);
-                final room = c.viewportMainAxisExtent - c.precedingScrollExtent - bottom;
-                return SliverPadding(
-                  padding: EdgeInsets.fromLTRB(AdSpace.side, 0, AdSpace.side, bottom),
-                  sliver: SliverToBoxAdapter(
-                    child: bigText
-                        ? rise(bento, .32)
-                        : SizedBox(height: room.clamp(bentoH, 320.0).toDouble(), child: rise(bento, .32)),
-                  ),
-                );
-              },
-            ),
+        const Positioned.fill(child: ColoredBox(color: AdColors.paper)),
+        ListView(
+          padding: EdgeInsets.fromLTRB(
+            AdSpace.side,
+            mq.padding.top + 12,
+            AdSpace.side,
+            112 + math.max(12.0, mq.padding.bottom),
+          ),
+          children: [
+            rise(top, 0),
+            _Notes(dark: false, alreadyHad: widget.alreadyHad, offline: ref.watch(accountReachProvider) == false),
+            SizedBox(height: short ? 14 : 22),
+            rise(greeting, .08),
+            SizedBox(height: short ? 16 : 22),
+            rise(ask, .2),
+            SizedBox(height: short ? 18 : 24),
+            rise(forYou, .32),
           ],
         ),
         Positioned(
@@ -492,8 +452,8 @@ class _Widget extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: colour,
-          borderRadius: const BorderRadius.all(Radius.circular(30)),
-          boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 18, offset: Offset(0, 8))],
+          borderRadius: const BorderRadius.all(Radius.circular(22)),
+          boxShadow: AdShadow.card,
         ),
         child: child,
       ),
@@ -501,8 +461,8 @@ class _Widget extends StatelessWidget {
   );
 }
 
-/// Ask: a card of dark glass over the aura. The orb, what people really ask typing itself out (and a round arrow to
-/// start), then three suggestions as chips, each with its own folk-colour dot.
+/// Ask: the one ink object on the page. What people really ask typing itself out, a line that SOS always works, and
+/// the vermilion Ask button with the a; under it, three suggestions as white chips, swipe for more.
 class _AskWidget extends StatelessWidget {
   const _AskWidget({required this.time, required this.reduced, required this.onOpen, required this.onSuggest});
   final ValueListenable<double> time;
@@ -510,9 +470,7 @@ class _AskWidget extends StatelessWidget {
   final VoidCallback onOpen;
   final ValueChanged<String> onSuggest;
 
-  static const _dots = [AdColors.rani, AdColors.haldi, AdColors.green];
-
-  Widget _chip(int i, String s) => Semantics(
+  Widget _chip(String s) => Semantics(
     button: true,
     label: s,
     excludeSemantics: true,
@@ -523,151 +481,129 @@ class _AskWidget extends StatelessWidget {
         onSuggest(s);
       },
       child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: AdColors.white.withValues(alpha: .08),
-          borderRadius: const BorderRadius.all(Radius.circular(24)),
-          border: Border.all(color: AdColors.white.withValues(alpha: .16)),
+          color: AdColors.white,
+          borderRadius: const BorderRadius.all(Radius.circular(22)),
+          border: Border.all(color: AdColors.line),
+          boxShadow: AdShadow.lift,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(color: _dots[i % 3], shape: BoxShape.circle),
-                  child: const SizedBox.square(dimension: 8),
-                ),
-                const SizedBox(width: 8),
-                Text(s, style: KpType.chipText.copyWith(color: AdColors.paper)),
-              ],
-            ),
-          ],
-        ),
+        child: Center(widthFactor: 1, child: Text(s, style: KpType.chipText.copyWith(fontSize: 15))),
       ),
     ),
   );
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _GlowEdge(time: time, reduced: reduced),
-    child: ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(30)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-          decoration: const BoxDecoration(
-            color: AdColors.glassInk,
-            borderRadius: BorderRadius.all(Radius.circular(30)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                button: true,
-                label: TodayCopy.askHint,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onOpen();
-                  },
-                  child: Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        button: true,
+        label: TodayCopy.askHint,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onOpen();
+          },
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+            decoration: const BoxDecoration(
+              color: AdColors.ink,
+              borderRadius: BorderRadius.all(Radius.circular(26)),
+              boxShadow: AdShadow.deep,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AuraOrb(time: time, size: 56, reduced: reduced),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                TodayCopy.askLabel,
-                                maxLines: 1,
-                                style: KpType.widgetLabel.copyWith(color: AdColors.zari),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            _Typing(time: time, reduced: reduced),
-                          ],
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          TodayCopy.askLabel,
+                          maxLines: 1,
+                          style: KpType.sectionLabel.copyWith(color: AdColors.haldi),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const _GoMark(),
+                      const SizedBox(height: 6),
+                      _Typing(time: time, reduced: reduced),
+                      const SizedBox(height: 4),
+                      Text(TodayCopy.askHelp, style: KpType.help.copyWith(fontSize: 15, color: AdColors.paperDim)),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              // the suggestions on one line; swipe for more
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                child: Row(
-                  children: [
-                    for (final (i, s) in TodayCopy.suggestions.indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      _chip(i, s),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                const _AskButton(size: 56),
+              ],
+            ),
           ),
         ),
       ),
+      const SizedBox(height: 12),
+      // the suggestions on one line; swipe for more
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          children: [
+            for (final (i, s) in TodayCopy.suggestions.indexed) ...[if (i > 0) const SizedBox(width: 8), _chip(s)],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// The Ask button: vermilion, the a in paper inside it. In the bar it wears a paper ring and rises above it.
+class _AskButton extends StatelessWidget {
+  const _AskButton({required this.size, this.ring = false});
+  final double size;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: AdColors.vermilion,
+      shape: BoxShape.circle,
+      border: ring ? Border.all(color: AdColors.paper, width: 4) : null,
+      boxShadow: ring ? AdShadow.lift : null,
+    ),
+    alignment: Alignment.center,
+    child: CustomPaint(
+      size: Size(size * .5, size * .5 * AShape.bounds.height / AShape.bounds.width),
+      painter: _PaperA(),
     ),
   );
 }
 
-/// The AI's light round the Ask card: an edge of folk colours (vermilion, rani, jamun, haldi) that slowly travels
-/// round, with a soft glow spilling outwards onto the aura. Still with reduced motion.
-class _GlowEdge extends CustomPainter {
-  _GlowEdge({required this.time, required this.reduced}) : super(repaint: reduced ? null : time);
-  final ValueListenable<double> time;
-  final bool reduced;
-
+class _PaperA extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final t = reduced ? 0.0 : time.value;
-    final rect = Offset.zero & size;
-    final r = RRect.fromRectAndRadius(rect, const Radius.circular(30));
-    final shader = SweepGradient(
-      colors: const [AdColors.vermilion, AdColors.rani, AdColors.cardIndigo, AdColors.haldi, AdColors.vermilion],
-      transform: GradientRotation(t * .7),
-    ).createShader(rect);
-    canvas.drawRRect(
-      r.shift(const Offset(0, 8)),
-      Paint()
-        ..color = AdColors.stickerShadow
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
-    );
-    canvas.drawRRect(
-      r.inflate(2),
-      Paint()
-        ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-    );
-    canvas.drawRRect(
-      r.deflate(.75),
-      Paint()
-        ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
+    final k = size.width / AShape.bounds.width;
+    canvas
+      ..scale(k)
+      ..translate(-AShape.bounds.left, -AShape.bounds.top);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = AShape.stroke
+      ..strokeCap = StrokeCap.round
+      ..color = AdColors.paper;
+    canvas
+      ..drawCircle(Offset.zero, AShape.bowlRadius, stroke)
+      ..drawPath(AShape.stem, stroke)
+      ..drawCircle(const Offset(-AShape.eyeDx, AShape.eyeY), AShape.eyeRadius, Paint()..color = AdColors.paper)
+      ..drawCircle(const Offset(AShape.eyeDx, AShape.eyeY), AShape.eyeRadius, Paint()..color = AdColors.paper);
   }
 
   @override
-  bool shouldRepaint(_GlowEdge old) => old.reduced != reduced;
+  bool shouldRepaint(_PaperA old) => false;
 }
 
 /// What people really ask, typing itself out with a caret, holding, then the next. Two lines are kept for it, so
@@ -702,7 +638,7 @@ class _Typing extends StatelessWidget {
                     TextSpan(text: text.substring(0, shown)),
                     TextSpan(
                       text: '|',
-                      style: TextStyle(color: AdColors.zari.withValues(alpha: caret ? 1 : 0)),
+                      style: TextStyle(color: AdColors.haldi.withValues(alpha: caret ? 1 : 0)),
                     ),
                   ],
                 ),
@@ -716,44 +652,6 @@ class _Typing extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A round paper button with an arrow up and to the right: tap to start asking.
-class _GoMark extends StatelessWidget {
-  const _GoMark();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(color: AdColors.paper, shape: BoxShape.circle),
-    child: SizedBox.square(dimension: 44, child: CustomPaint(painter: _ArrowPainter(AdColors.ink))),
-  );
-}
-
-class _ArrowPainter extends CustomPainter {
-  const _ArrowPainter(this.colour);
-  final Color colour;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final paint = Paint()
-      ..color = colour
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawLine(c + const Offset(-6, 6), c + const Offset(6, -6), paint);
-    canvas.drawPath(
-      Path()
-        ..moveTo(c.dx - 4, c.dy - 6)
-        ..lineTo(c.dx + 6, c.dy - 6)
-        ..lineTo(c.dx + 6, c.dy + 4),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ArrowPainter old) => old.colour != colour;
 }
 
 /// Her space as a widget: her day as a big number, her lotus in its alpana ring, on a blush glow.
@@ -778,39 +676,30 @@ class _HerWidget extends StatelessWidget {
     final day = r?.day;
     return _Widget(
       label: day == null ? 'her space. $line' : 'her space. Day $day. $line',
-      colour: AdColors.herBlush,
+      colour: AdColors.white,
       onTap: onTap,
       child: Stack(
         children: [
           Positioned(
-            right: -50,
-            top: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [AdColors.rani.withValues(alpha: .38), AdColors.rani.withValues(alpha: 0)],
-                ),
-              ),
-            ),
+            left: 16,
+            top: 16,
+            child: Text('HER SPACE', style: KpType.sectionLabel.copyWith(color: AdColors.raniText)),
           ),
           Positioned(
-            right: 4,
-            top: 4,
+            right: 6,
+            top: 28,
             child: SizedBox.square(
-              dimension: 112,
+              dimension: 78,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   if (r != null)
-                    CycleRing(rhythm: r, open: kAlwaysCompleteAnimation, time: time, size: 112, reduced: reduced),
+                    CycleRing(rhythm: r, open: kAlwaysCompleteAnimation, time: time, size: 78, reduced: reduced),
                   SpaceSymbol(
                     kind: SpaceKind.her,
                     open: kAlwaysCompleteAnimation,
                     time: time,
-                    size: 60,
+                    size: 40,
                     reduced: reduced,
                     ring: false,
                   ),
@@ -819,28 +708,18 @@ class _HerWidget extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 18,
+            left: 16,
             right: 14,
-            bottom: 16,
+            bottom: 14,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('HER SPACE', style: KpType.widgetLabel.copyWith(color: AdColors.errorText)),
                 if (day != null)
-                  MediaQuery.withNoTextScaling(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text('$day', style: KpType.widgetNumber),
-                        const SizedBox(width: 6),
-                        Text('DAY', style: KpType.widgetLabel),
-                      ],
-                    ),
-                  )
-                else
-                  const SizedBox(height: 8),
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: Text('day $day', style: KpType.tileTitle.copyWith(fontSize: 32, letterSpacing: -1)),
+                  ),
                 Text(line, style: KpType.widgetLine, maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
             ),
@@ -901,12 +780,7 @@ class _CardWidget extends StatelessWidget {
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned(
-                left: 16,
-                top: 16,
-                right: 16,
-                child: Text('YOUR CARD', style: KpType.widgetLabel.copyWith(color: AdColors.muted)),
-              ),
+              Positioned(left: 16, top: 16, right: 16, child: Text('YOUR CARD', style: KpType.sectionLabel)),
               if (c == null)
                 Positioned(left: 16, right: 16, bottom: 16, child: Text(TodayCopy.cardEmpty, style: KpType.widgetLine))
               else ...[
@@ -926,11 +800,9 @@ class _CardWidget extends StatelessWidget {
   }
 }
 
-/// SOS as a widget: vermilion, the word big, a pulse ring breathing out from its corner.
+/// SOS: a vermilion card across the page, the word big, the numbers beside it. Always there.
 class _SosWidget extends StatelessWidget {
-  const _SosWidget({required this.time, required this.reduced, required this.onTap});
-  final ValueListenable<double> time;
-  final bool reduced;
+  const _SosWidget({required this.onTap});
   final VoidCallback onTap;
 
   @override
@@ -938,43 +810,27 @@ class _SosWidget extends StatelessWidget {
     label: '${TodayCopy.sos}. ${TodayCopy.sosLine}',
     colour: AdColors.vermilion,
     onTap: onTap,
-    child: Stack(
-      children: [
-        Positioned(
-          right: -24,
-          top: -24,
-          child: AnimatedBuilder(
-            animation: time,
-            builder: (context, _) {
-              final k = reduced ? .5 : (time.value / 1.8) % 1;
-              return Container(
-                width: 70 + 34 * k,
-                height: 70 + 34 * k,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AdColors.white.withValues(alpha: .55 * (1 - k)), width: 3),
-                ),
-              );
-            },
-          ),
-        ),
-        Positioned(
-          left: 14,
-          bottom: 12,
-          right: 10,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.2,
-                child: Text(TodayCopy.sos, style: KpType.helloName.copyWith(fontSize: 38, color: AdColors.white)),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 72),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 18, 12),
+        child: Row(
+          children: [
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Text(TodayCopy.sos, style: KpType.tileTitle.copyWith(fontSize: 30, color: AdColors.white)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                '${TodayCopy.sosLine}\n${TodayCopy.sosNumbers}',
+                style: KpType.widgetLine.copyWith(fontWeight: FontWeight.w500, color: AdColors.white),
               ),
-              Text(TodayCopy.sosLine, style: KpType.chipText.copyWith(color: AdColors.white)),
-            ],
-          ),
+            ),
+            const ChevronMark(color: AdColors.white),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
@@ -987,7 +843,7 @@ class _ReportWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Widget(
     label: '${TodayCopy.report}. ${TodayCopy.reportLine}',
-    colour: AdColors.haldi,
+    colour: AdColors.white,
     onTap: onTap,
     child: Stack(
       children: [
@@ -1092,39 +948,6 @@ class _PhasePainter extends CustomPainter {
   bool shouldRepaint(_PhasePainter old) => old.phase != phase || old.colour != colour;
 }
 
-/// The a as a die-cut sticker beside her name: paper, a thick white edge, a soft shadow, a little tilt. It reads on
-/// every aura, morning or night, and the a inside is alive.
-class _ASticker extends StatelessWidget {
-  const _ASticker({required this.time, required this.reduced});
-  final ValueListenable<double> time;
-  final bool reduced;
-
-  @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: -.14,
-    child: Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: AdColors.paper,
-        shape: BoxShape.circle,
-        border: Border.all(color: AdColors.white, width: 4),
-        boxShadow: const [BoxShadow(color: AdColors.stickerShadow, blurRadius: 14, offset: Offset(0, 6))],
-      ),
-      child: ClipOval(
-        child: OverflowBox(
-          maxWidth: GetStartedA.size.width,
-          maxHeight: GetStartedA.size.height,
-          child: Transform.scale(
-            scale: .52,
-            child: GetStartedA(time: time, mood: GsMood.happy, reduced: reduced),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// The floating bar: an ink pill with the places, the Ask orb raised in the middle.
 class _Bar extends StatelessWidget {
   const _Bar({required this.time, required this.reduced, required this.onAsk, required this.onTab});
@@ -1150,7 +973,7 @@ class _Bar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 ColorFiltered(
-                  colorFilter: ColorFilter.mode(i == 0 ? AdColors.zari : AdColors.paper, BlendMode.srcIn),
+                  colorFilter: ColorFilter.mode(i == 0 ? AdColors.haldi : AdColors.paperDim, BlendMode.srcIn),
                   child: TabMark(index: i, on: i == 0),
                 ),
                 const SizedBox(height: 3),
@@ -1162,7 +985,7 @@ class _Bar extends StatelessWidget {
                     child: Text(
                       TodayCopy.tabs[i],
                       maxLines: 1,
-                      style: KpType.tab.copyWith(color: i == 0 ? AdColors.zari : AdColors.paper.withValues(alpha: .75)),
+                      style: KpType.tab.copyWith(color: i == 0 ? AdColors.haldi : AdColors.paperDim),
                     ),
                   ),
                 ),
@@ -1184,13 +1007,12 @@ class _Bar extends StatelessWidget {
             height: 68,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: AdColors.glassInk,
-                borderRadius: const BorderRadius.all(Radius.circular(34)),
-                border: Border.all(color: AdColors.white.withValues(alpha: .12)),
-                boxShadow: const [BoxShadow(color: AdColors.cardShade, blurRadius: 24, offset: Offset(0, 10))],
+              decoration: const BoxDecoration(
+                color: AdColors.ink,
+                borderRadius: BorderRadius.all(Radius.circular(34)),
+                boxShadow: AdShadow.deep,
               ),
-              child: Row(children: [tab(0), tab(1), const SizedBox(width: 84), tab(3), tab(4)]),
+              child: Row(children: [tab(0), tab(1), const SizedBox(width: 76), tab(3), tab(4)]),
             ),
           ),
           Positioned(
@@ -1205,7 +1027,7 @@ class _Bar extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onAsk,
-                  child: AuraOrb(time: time, size: 80, reduced: reduced),
+                  child: const Padding(padding: EdgeInsets.only(top: 6), child: _AskButton(size: 66, ring: true)),
                 ),
               ),
             ),

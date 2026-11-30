@@ -330,7 +330,6 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
     final reduced = MediaQuery.disableAnimationsOf(context);
     return ProPage(
       onBack: _back,
-      glow: widget.kind.accent,
       body: (context, time) => AnimatedSwitcher(
         // a fade through: the old step leaves in the first half, the new one arrives in the second, never on top
         duration: Duration(milliseconds: reduced ? 0 : 440),
@@ -389,16 +388,23 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PrimaryButton(label: ProCopy.tryAgain, onPressed: _load),
+          PrimaryButton(label: ProCopy.tryAgain, tone: ButtonTone.pro, onPressed: _load),
           ProQuiet(label: ProCopy.asPatient, onTap: widget.onPatient),
         ],
       ),
       AppStep.details => withNote(
-        PrimaryButton(label: ProCopy.next, busyLabel: ProCopy.saving, loading: _saving, onPressed: _continue),
+        PrimaryButton(
+          label: ProCopy.next,
+          tone: ButtonTone.pro,
+          busyLabel: ProCopy.saving,
+          loading: _saving,
+          onPressed: _continue,
+        ),
       ),
       AppStep.documents => withNote(
         PrimaryButton(
           label: ProCopy.send,
+          tone: ButtonTone.pro,
           busyLabel: ProCopy.sending,
           loading: _sending,
           onPressed: _docs.values.contains(DocLoad.sending) ? null : _submit,
@@ -408,7 +414,8 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_app?.status == ProStatus.needsChanges) PrimaryButton(label: ProCopy.fix, onPressed: _fix),
+          if (_app?.status == ProStatus.needsChanges)
+            PrimaryButton(label: ProCopy.fix, tone: ButtonTone.pro, onPressed: _fix),
           ProQuiet(label: ProCopy.asPatient, onTap: widget.onPatient),
         ],
       ),
@@ -488,7 +495,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
       for (final d in ProDoc.values) ...[
         DocRow(
           doc: d,
-          accent: widget.kind.accent,
+          accent: AdColors.proIndigo,
           load: _docAskedAgain(d) ? DocLoad.idle : (_docs[d] ?? DocLoad.idle),
           error: _docErrors[d],
           askedAgain: _docAskedAgain(d),
@@ -534,7 +541,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         ProHeadline(headline),
         const SizedBox(height: 18),
         if (app.status != ProStatus.rejected && app.status != ProStatus.needsChanges) ...[
-          StatusLine(status: app.status, accent: widget.kind.accent, time: time),
+          StatusLine(status: app.status, accent: AdColors.proIndigo, time: time),
           const SizedBox(height: 18),
         ],
         Semantics(
@@ -548,13 +555,13 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
               _ => ProCopy.statusLede,
             },
             style: app.status == ProStatus.needsChanges || app.status == ProStatus.rejected
-                ? ProType.lede.copyWith(color: AdColors.paper, fontWeight: FontWeight.w600)
+                ? ProType.lede.copyWith(color: AdColors.ink, fontWeight: FontWeight.w600)
                 : ProType.lede,
           ),
         ),
         if (app.status == ProStatus.needsChanges) ...[
           const SizedBox(height: 14),
-          for (final k in app.fixFields) _FixItem(label: _labelFor(k), accent: widget.kind.accent),
+          for (final k in app.fixFields) _FixItem(label: _labelFor(k), accent: AdColors.proIndigo),
         ],
         if (app.status == ProStatus.rejected) ...[
           const SizedBox(height: 14),
@@ -564,7 +571,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerLeft,
-            child: ProQuiet(label: 'Check again', onTap: () => _load(quiet: true), color: AdColors.paperSoft),
+            child: ProQuiet(label: 'Check again', onTap: () => _load(quiet: true)),
           ),
         ],
       ],
@@ -599,7 +606,7 @@ class _CardHeader extends SliverPersistentHeaderDelegate {
           ClipRect(
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 18 * glass, sigmaY: 18 * glass),
-              child: ColoredBox(color: AdColors.proInk.withValues(alpha: .62 * glass)),
+              child: ColoredBox(color: AdColors.paper.withValues(alpha: .72 * glass)),
             ),
           ),
         // the card keeps its full size and is scaled as a whole, never squeezed by the header
@@ -650,7 +657,7 @@ class _FixItem extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(label, style: ProType.body.copyWith(color: AdColors.paper)),
+          child: Text(label, style: ProType.body.copyWith(color: AdColors.ink)),
         ),
       ],
     ),
@@ -709,18 +716,19 @@ class ProFieldBox extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 62),
           padding: const EdgeInsets.fromLTRB(18, 9, 16, 8),
           decoration: BoxDecoration(
-            color: locked ? AdColors.proSurface : AdColors.white,
+            color: locked ? AdColors.lockedFill : AdColors.white,
             borderRadius: const BorderRadius.all(Radius.circular(18)),
             border: Border.all(
               color: bad
-                  ? AdColors.proBad
+                  ? AdColors.errorText
                   : locked
-                  ? AdColors.proLine
+                  ? AdColors.lockedBorder
                   : focus
-                  ? AdColors.haldi
-                  : AdColors.white,
+                  ? AdColors.proIndigo
+                  : AdColors.fieldBorder,
               width: bad || focus ? 2.5 : 1,
             ),
+            boxShadow: locked ? null : AdShadow.card,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -753,7 +761,7 @@ class ProFieldBox extends StatelessWidget {
                         if (field.digits) FilteringTextInputFormatter.digitsOnly,
                         if (field.key == 'gstin') const _Upper(),
                       ],
-                      style: KpType.nameInput.copyWith(color: locked ? AdColors.paperSoft : AdColors.ink),
+                      style: KpType.nameInput.copyWith(color: locked ? AdColors.muted : AdColors.ink),
                       cursorColor: AdColors.vermilion,
                       cursorWidth: 2,
                       decoration: const InputDecoration.collapsed(hintText: ''),
@@ -828,16 +836,17 @@ class DocRow extends StatelessWidget {
         duration: Duration(milliseconds: reduced ? 0 : 240),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         decoration: BoxDecoration(
-          color: attached ? accent.withValues(alpha: .12) : AdColors.proSurface,
+          color: attached ? AdColors.proWash : AdColors.white,
           borderRadius: const BorderRadius.all(Radius.circular(22)),
           border: Border.all(
             color: err != null
-                ? AdColors.proBad
+                ? AdColors.errorText
                 : attached
-                ? accent
-                : AdColors.proLine,
+                ? AdColors.proIndigo
+                : AdColors.white,
             width: attached || err != null ? 1.8 : 1.2,
           ),
+          boxShadow: AdShadow.card,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -849,9 +858,12 @@ class DocRow extends StatelessWidget {
                   Container(
                     width: 46,
                     height: 46,
-                    decoration: BoxDecoration(color: attached ? accent : AdColors.proSurface, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: attached ? AdColors.proIndigo : AdColors.lockedFill,
+                      shape: BoxShape.circle,
+                    ),
                     alignment: Alignment.center,
-                    child: DocMark(doc: doc, size: 28, color: attached ? AdColors.ink : AdColors.paper),
+                    child: DocMark(doc: doc, size: 28, color: attached ? AdColors.white : AdColors.ink),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -933,9 +945,9 @@ class _DocAction extends StatelessWidget {
               label,
               style: ProType.quiet.copyWith(
                 fontSize: 16,
-                color: strong ? AdColors.paper : AdColors.paperSoft,
+                color: strong ? AdColors.proIndigo : AdColors.ink,
                 decoration: TextDecoration.underline,
-                decorationColor: AdColors.paperDim,
+                decorationColor: AdColors.fieldBorder,
               ),
             ),
           ),
@@ -971,7 +983,7 @@ class _TickPainter extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = AdColors.ink,
+      ..color = AdColors.white,
   );
 
   @override
@@ -1021,7 +1033,7 @@ class _SendPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3));
     canvas
-      ..drawRRect(r, Paint()..color = AdColors.proLine)
+      ..drawRRect(r, Paint()..color = AdColors.line)
       ..save()
       ..clipRRect(r);
     final w = size.width * .35;
@@ -1082,7 +1094,7 @@ class StatusLine extends StatelessWidget {
                             Expanded(
                               child: i == 0
                                   ? const SizedBox.shrink()
-                                  : Container(height: 3, color: i < at ? accent : AdColors.proLine),
+                                  : Container(height: 3, color: i < at ? accent : AdColors.line),
                             ),
                             _Bead(
                               done: i < at && !(at == 2 && i == 1),
@@ -1093,7 +1105,7 @@ class StatusLine extends StatelessWidget {
                             Expanded(
                               child: i == 2
                                   ? const SizedBox.shrink()
-                                  : Container(height: 3, color: i + 1 < at ? accent : AdColors.proLine),
+                                  : Container(height: 3, color: i + 1 < at ? accent : AdColors.line),
                             ),
                           ],
                         ),
@@ -1102,7 +1114,7 @@ class StatusLine extends StatelessWidget {
                       Text(
                         names[i],
                         textAlign: TextAlign.center,
-                        style: ProType.label.copyWith(fontSize: 15, color: i < at ? AdColors.paper : AdColors.paperDim),
+                        style: ProType.label.copyWith(fontSize: 15, color: i < at ? AdColors.ink : AdColors.muted),
                       ),
                     ],
                   ),
@@ -1129,8 +1141,8 @@ class _Bead extends StatelessWidget {
     height: 30,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: done ? accent : AdColors.proInk,
-      border: Border.all(color: done || now ? accent : AdColors.paperDim, width: 2.4),
+      color: done ? accent : AdColors.white,
+      border: Border.all(color: done || now ? accent : AdColors.fieldBorder, width: 2.4),
       boxShadow: [
         if (now)
           BoxShadow(

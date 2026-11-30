@@ -51,6 +51,9 @@ abstract final class TodayCopy {
     return hour >= 21 || hour < 5 ? '$n?' : '$n.';
   }
 
+  static const forYou = 'FOR YOU';
+  static const sosNumbers = '112 · 108 · 14416';
+  static const askHelp = 'Type or talk. SOS always works.';
   static const sos = 'SOS';
   static const sosLine = 'Help, right now';
   static const sosTitle = 'help,\nright now.';

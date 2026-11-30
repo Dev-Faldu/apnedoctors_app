@@ -341,7 +341,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
     final d = _data;
     final rhythm = d == null ? null : HerRhythm.of(d);
     final teen = d?.teen ?? false;
-    final ring = math.min(math.min(width - 2 * AdSpace.side + 16, short ? 244.0 : 300.0), height * .38);
+    final ring = math.min(math.min(width - 2 * AdSpace.side - 28, short ? 224.0 : 276.0), height * .36);
     final lotus = CycleRing.lotusFor(ring);
     final aScale = lotus * .34 / GetStartedA.size.width;
 
@@ -400,10 +400,18 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
       child: Row(
         children: [
           KpBackButton(onTap: widget.onBack ?? () => Navigator.of(context).maybePop()),
-          const LotusBloom(on: true, size: 28),
-          const SizedBox(width: 8),
           Expanded(
-            child: Text(HerCopy.title, style: KpType.spaceTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Semantics(
+              header: true,
+              label: HerCopy.title,
+              excludeSemantics: true,
+              child: Text(
+                HerCopy.title.toUpperCase(),
+                style: KpType.sectionLabel.copyWith(color: AdColors.raniText),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
           _RoundButton(
             label: HerCopy.safeCircle,
@@ -545,8 +553,9 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
             decoration: const BoxDecoration(
-              color: AdColors.herBlush,
+              color: AdColors.white,
               borderRadius: BorderRadius.all(Radius.circular(18)),
+              boxShadow: AdShadow.card,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,18 +628,7 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
 
     return Stack(
       children: [
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AdColors.herBlush, AdColors.paper],
-                stops: [.18, .62],
-              ),
-            ),
-          ),
-        ),
+        const Positioned.fill(child: ColoredBox(color: AdColors.paper)),
         Positioned(
           left: 0,
           right: 0,
@@ -650,8 +648,17 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(height: short ? 2 : 10),
-                      Center(child: hero),
+                      SizedBox(height: short ? 6 : 12),
+                      // her ring is the hero, on a floating white card like every card in the app
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: const BoxDecoration(
+                          color: AdColors.white,
+                          borderRadius: BorderRadius.all(Radius.circular(22)),
+                          boxShadow: AdShadow.card,
+                        ),
+                        child: Center(child: hero),
+                      ),
                       body,
                     ],
                   ),

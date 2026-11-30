@@ -3,9 +3,34 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-11-30 (For doctors and partners built; partner documents erased with the account).
+Last updated: 2026-11-30 (one design system for the whole app: soft white, floating cards; partners in indigo).
 
-## For doctors and partners (PR0–PR5) built (founder: "move to next screens", 2026-11-30, newest)
+## One design system for the whole app: soft white, floating cards (founder chose, 2026-11-30, newest; wins over every older look)
+- Founder: "you are fucking up the design … there is no similarities in the whole app … understand how an app should be
+  first then design". The app had become four apps (paper and toran; Today's pastel/purple aura; her space's blush;
+  the doctors' black pages). Board: [ApneDoctors: one app](https://claude.ai/artifact/VyT6arKEitTWw8DwEmfDoD) (what was
+  wrong, the rules, the screens redrawn). Founder on the options: paper "very dull"; six quiet Apple/Hinge-style
+  directions "don't like at all"; "the same app in one system" was the best, just not cream; of four whites:
+  **"Soft white, floating cards: this is perfect, let's build the whole application using this, and for pro partners
+  use different palettes of colors."**
+- **The rules:** every page is soft white `#FAFAFA` (`AdColors.paper`); cards are pure white with no border, lifted on
+  `AdShadow.card`; chips on `AdShadow.lift`; the ink objects (Ask card, the bar, the practice card) on `AdShadow.deep`.
+  Three kinds of page only: **flow** (toran, Back, step dashes, one lowercase headline with the a beside it, one docked
+  button), **place** (Today: the date with a small sun/moon mark, your photo, the greeting as the headline with the a,
+  cards, the ink bar with the raised vermilion Ask button), **detail** (her space, You: Back and the section's name in
+  caps, then the page). One headline style (`KpType.h1`), section labels `KpType.sectionLabel`. Colour lives on objects:
+  vermilion is the action, haldi what's chosen, rani (`raniText` for words) marks her things. Kalighat pop stays.
+- **What changed:** Today rebuilt on the board (the aura, sparkles, glass and thin/huge greeting are gone); You lost its
+  glow band; her space lost the blush (her ring now sits on a floating white card, the header is "HER SPACE" in rani);
+  the way in (rangoli) now draws in vermilion and haldi on soft white; the native splash is `#FAFAFA`.
+- **The partner side, its own palette:** the same soft white layout, deep indigo (`AdColors.proIndigo`, `ButtonTone.pro`)
+  for actions and chosen things, an indigo wash for chosen tiles and attached documents, "APNEDOCTORS FOR PARTNERS" in
+  indigo where the patient flows hang their toran; the a sits in its seat wearing the stethoscope; the practice card
+  stays the one ink object.
+- Not changed yet, on purpose: the a still lives inside the lotus on her space's ring (part of that object); the opening
+  and Welcome keep their doorway art (now on soft white). 983 app tests pass; every golden re-rendered and looked at.
+
+## For doctors and partners (PR0–PR5) built (founder: "move to next screens", 2026-11-30; its look replaced above)
 - Phase 4, "doctors become real", starts here: doctors, pharmacies, labs and hospitals apply on the live server
   (`20261124210100_pro_applications`, deployed 2026-11-28). Spec and cases: [`specs/pro.md`](specs/pro.md) (PR-01–PR-22).
 - **The look:** ink pages, the kind's colour glowing softly in a corner, the a on a paper sticker wearing a stethoscope

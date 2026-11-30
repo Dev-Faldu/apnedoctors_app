@@ -20,8 +20,8 @@ import '../launch/launch_store.dart';
 import '../notify/notify.dart';
 import '../space/space.dart';
 import '../space/space_art.dart';
-import '../today/aura.dart';
-import '../today/today.dart' show DayPhase, indiaNow, todayClockProvider;
+import '../get_started/get_started_a.dart';
+import '../today/today.dart' show todayClockProvider;
 import 'you.dart';
 
 /// You (docs/product/specs/you.md): Today's light across the top with "you." and your profile card; then your card,
@@ -228,63 +228,52 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
     final mq = MediaQuery.of(context);
     final reduced = mq.disableAnimations;
     final store = ref.read(launchStoreProvider);
-    final now = indiaNow(ref.read(todayClockProvider)());
-    final phase = DayPhase.at(now.hour);
-    final dark = darkAura(phase);
-    final onAura = dark ? AdColors.white : AdColors.ink;
     final room = mq.size.width - 2 * AdSpace.side;
     final card = EmergencyCard.decode(store.emergencyCard);
     final masked = ref.watch(rememberedProvider)?.masked;
-    final title = HeadlineFit.fitted(KpType.helloName, YouCopy.title, room);
+    final title = HeadlineFit.fitted(KpType.h1(), YouCopy.title, room - 92);
 
     final header = Stack(
       children: [
-        Positioned.fill(
-          // clipped: its glows never paint past the header onto the paper
-          child: ClipRect(
-            child: AuraField(phase: phase, time: _clock, reduced: reduced, sparkles: false),
-          ),
-        ),
-        // the aura melts into the paper below, never a hard edge
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 70,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [AdColors.paperClear, AdColors.paper],
-                ),
-              ),
-            ),
-          ),
-        ),
         Padding(
           padding: EdgeInsets.fromLTRB(AdSpace.side, mq.padding.top + 8, AdSpace.side, 26),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Transform.translate(
-                  offset: const Offset(-12, 0),
-                  child: ColorFiltered(
-                    colorFilter: ColorFilter.mode(onAura, BlendMode.srcIn),
+              // a detail page: Back and the section's name, then the headline with the a in its seat
+              Row(
+                children: [
+                  Transform.translate(
+                    offset: const Offset(-12, 0),
                     child: KpBackButton(onTap: widget.onBack, label: YouCopy.back),
                   ),
-                ),
+                  ExcludeSemantics(child: Text('YOU', style: KpType.sectionLabel)),
+                ],
               ),
-              const SizedBox(height: 4),
-              Semantics(
-                header: true,
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: HeadlineFit.grow(title, YouCopy.title, room),
-                  child: Text(YouCopy.title, style: title.copyWith(color: onAura)),
-                ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: HeadlineFit.grow(title, YouCopy.title, room - 92),
+                        child: Text(YouCopy.title, style: title),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IgnorePointer(
+                    child: SizedBox(
+                      width: 84,
+                      height: 84 * GetStartedA.size.height / GetStartedA.size.width,
+                      child: FittedBox(
+                        child: GetStartedA(time: _clock, mood: GsMood.happy, reduced: reduced),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               _ProfileCard(
@@ -687,17 +676,14 @@ class _Section extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(label.toUpperCase(), style: KpType.widgetLabel.copyWith(color: AdColors.muted)),
-        ),
+        Semantics(header: true, child: Text(label.toUpperCase(), style: KpType.sectionLabel)),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AdColors.white,
-            borderRadius: const BorderRadius.all(Radius.circular(24)),
-            border: Border.all(color: AdColors.line),
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            boxShadow: AdShadow.card,
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),

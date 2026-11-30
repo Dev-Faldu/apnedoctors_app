@@ -75,10 +75,11 @@ lib/
                        filled from your words (`CardReader` → the `ask` function's card mode, `mergeHeard`)
     notify/            GS8 notifications: the choices and the real service (`save_notification_choices`), the phone's
                        permission ask (`permission_handler`), the living lock screen (`notify_art.dart`) and the screen
-    today/             Today: the aura (`aura.dart`: `AuraField` per part of the day, `Sparkles`, `AuraOrb`,
-                       `AuraEntrance` the lotus-of-light portal), tab marks (`today_art.dart`), the screen (editorial
-                       greeting, the a sticker, the glass Ask card with its glowing edge, the bento, SOS, the floating
-                       bar), the Ask sheet and the assistant client (`ask` edge function)
+    today/             Today, a place page on soft white: the date with its small sun/moon mark, the greeting as the one
+                       headline with the a beside it, the ink Ask card and its chips, "for you" cards (her space, your
+                       card), SOS, the ink bar with the raised vermilion Ask button; `aura.dart` keeps `AuraEntrance`
+                       (the rangoli way in, on soft white) and helpers; tab marks (`today_art.dart`), the Ask sheet and
+                       the assistant client (`ask` edge function)
     you/               You (the screen behind your photo on Today): the data side (`you.dart`: `YouService` reading the
                        profile, consents and notification choices, saving switches, the export; `fileSharerProvider`)
                        and the screen (`you_screen.dart`)
@@ -86,7 +87,7 @@ lib/
                        the real service (`pro.dart`: `save_pro_application`, `pro-docs` + `attach_pro_document`,
                        `submit_pro_application`; `DocPicker` for files and photos), the paintings (`pro_art.dart`: the
                        stethoscope the a wears, kind and document marks, the practice card with stamps and seals), the
-                       ink page (`pro_kit.dart`), the welcome and "join as a partner." (`partner_screens.dart`), and the
+                       partner page (`pro_kit.dart`: soft white, indigo actions), the welcome and "join as a partner." (`partner_screens.dart`), and the
                        application: details, documents, where it stands (`application_screen.dart`)
     her/               HS1 her space, the lotus: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
@@ -114,6 +115,13 @@ tool/
                        practice card filled, stamped, sent, approved; for videos)
   design_compare/      renders the board frame by frame and diffs the two
 ```
+
+## The one design system (2026-11-30)
+
+Soft white pages (`AdColors.paper`), pure white cards with no border on `AdShadow.card`, the ink objects on
+`AdShadow.deep`; three kinds of page (flow, place, detail); one headline style; section labels in caps. The partner side
+uses the same layout in its own palette (`AdColors.proIndigo`, `ButtonTone.pro`). Board:
+https://claude.ai/artifact/VyT6arKEitTWw8DwEmfDoD. Don't add a page-wide colour, gradient or new card style.
 
 ## Moving between screens
 
@@ -161,14 +169,14 @@ kept (GI-117). Welcome back → code: the number flies from the pass into the co
 account decides where to go (`landAfterSignIn`); signing out goes back to Welcome back, or Welcome, never the full
 opening again (`WelcomeArrival`).
 
-Welcome → For doctors: Welcome walks you through its doorway while the page settles into ink, where the a waits on a
-paper sticker in its stethoscope. "join as a partner." slides in from the right; their number is the account's own
+Welcome → For doctors: Welcome walks you through its doorway while the partner page settles in (soft white, the indigo
+partner palette), where the a waits in its seat wearing its stethoscope. "join as a partner." slides in from the right; their number is the account's own
 phone screen (`Door.partner`); after the code, the application fades in. Inside it the steps fade through each other
 (the old one leaves before the new one arrives), and the practice card stays pinned at the top, shrinking as the page
 scrolls.
 
-Notifications → Today: night falls and a rangoli draws itself in gold light round the a, turning slowly; then it opens
-from its heart like a portal, a ring of gold growing outwards, and Today rises inside it (`AuraEntrance`, started by
+Notifications → Today: the page clears to soft white and a rangoli draws itself in vermilion and haldi round the a,
+turning slowly; then it opens from its heart like a portal, a ring growing outwards, and Today rises inside it (`AuraEntrance`, started by
 `TodayArrival(doors: true)`; a tap skips it). Later launches go straight to Today with a soft rise.
 
 ## Large text (GI-60)

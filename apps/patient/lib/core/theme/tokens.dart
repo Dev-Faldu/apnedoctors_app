@@ -4,8 +4,8 @@ import 'package:flutter/painting.dart';
 ///
 /// Design: "Kalighat pop" (docs/design/kalighat-pop). Values are the board's CSS values.
 abstract final class AdColors {
-  static const paper = Color(0xFFFBF7EF);
-  static const paperClear = Color(0x00FBF7EF); // paper at 0 alpha, for fades into paper
+  static const paper = Color(0xFFFAFAFA); // the page: soft white (the chosen system, 2026-11-30)
+  static const paperClear = Color(0x00FAFAFA); // the page at 0 alpha, for fades into it
   static const vermilion = Color(0xFFC8302B); // brand, primary
   static const ink = Color(0xFF1A1410);
   static const haldi = Color(0xFFEFB12A); // turmeric
@@ -16,7 +16,7 @@ abstract final class AdColors {
   // supporting tones from kp.css
   static const body = Color(0xFF4A3F36);
   static const muted = Color(0xFF6B5E52);
-  static const line = Color(0xFFE8DFD1);
+  static const line = Color(0xFFEDEDED); // a hairline on soft white
   static const pink = Color(0xFFF59AA0);
   static const white = Color(0xFFFFFFFF);
 
@@ -27,14 +27,14 @@ abstract final class AdColors {
   static const toranString = Color(0xFF7A4B12);
 
   // fields and quiet states (kp.css .field, .btn.off)
-  static const fieldBorder = Color(0xFFD9CDBA);
-  static const disabledFill = Color(0xFFE8DFD1);
+  static const fieldBorder = Color(0xFFE3E3E3);
+  static const disabledFill = Color(0xFFEDEDED);
   static const focusRing = Color(0x24C8302B); // vermilion at 14%
 
   // Get started (G03): field states, tick, error text
   static const placeholder = Color(0xFF9A8D7C); // typed-text hint, never body copy
-  static const lockedFill = Color(0xFFF4EEE4); // a field or button that can't be used right now
-  static const lockedBorder = Color(0xFFE3D9C9);
+  static const lockedFill = Color(0xFFF3F3F3); // a field or button that can't be used right now
+  static const lockedBorder = Color(0xFFE6E6E6);
   static const ring = Color(0x1FC8302B); // vermilion at 12%, around a focused or wrong field
   static const errorText = Color(0xFFA3221D); // deep vermilion: 6.6:1 on paper
   static const tick = Color(0xFF3F7F38); // "looks right": 4.9:1 against white
@@ -42,7 +42,7 @@ abstract final class AdColors {
   static const okText = Color(0xFF2F6A29); // on okFill: 5.9:1
 
   // About you (G05)
-  static const softLine = Color(0xFFF1EADF); // dividers inside white cards
+  static const softLine = Color(0xFFF2F2F2); // dividers inside white cards
   static const scrim = Color(0x731A1410); // ink at 45%, behind a sheet
   static const noteFill = Color(0xFFFFF3D6); // haldi tint behind a gentle "not this way" note
   static const whiteClear = Color(0x00FFFFFF); // white at 0 alpha, for fades into a white card
@@ -74,6 +74,7 @@ abstract final class AdColors {
 
   // Today's aura: India's colours for glowing light (rani pink and jamun purple join the palette)
   static const rani = Color(0xFFE0457B); // rani pink
+  static const raniText = Color(0xFFB0175A); // rani for words on white: 6.4:1
   static const jamun = Color(0xFF4A2C7A); // jamun purple
   static const peach = Color(0xFFFFB39A);
   static const cream = Color(0xFFFFF1DC);
@@ -83,6 +84,8 @@ abstract final class AdColors {
   static const glassInk = Color(0xE61A1410); // ink at 90%, the floating bar
 
   // Partners (PR0–PR5, docs/product/specs/pro.md): ink is the pro colour; each kind has its accent
+  static const proIndigo = Color(0xFF2E3B8F); // the partner side's action colour: white words on it at 10:1
+  static const proWash = Color(0xFFEDEFFA); // a chosen tile or an attached document, on the partner side
   static const proInk = Color(0xFF0E0E0E);
   static const proPharmacy = Color(0xFFFFB8E0);
   static const proLab = Color(0xFFFF9F5A);
@@ -337,6 +340,9 @@ abstract final class KpType {
   /// A widget's big number ("13") and the small word beside it.
   static final widgetNumber = anek(size: 84, weight: 800, width: 75, height: .86, letterSpacing: -2);
   static final widgetLabel = anek(size: 14, weight: 800, width: 115, height: 1, letterSpacing: 1.4);
+
+  /// A section's label in caps over cards ("FOR YOU", "YOUR CARD"), and the date on Today: 13 px, muted.
+  static final sectionLabel = anek(size: 13, weight: 800, height: 1.1, letterSpacing: 1.6, color: AdColors.muted);
   static final widgetLine = anek(size: 16, weight: 600, height: 1.25);
 
   /// The date chip, and the typed suggestion in the Ask widget.
@@ -376,6 +382,17 @@ abstract final class KpType {
   /// A day to pick: the weekday small, the date big.
   static final tileDay = anek(size: 14, weight: 700, height: 1.1, color: AdColors.muted);
   static final tileDate = anek(size: 24, weight: 800, width: 108, height: 1.05);
+}
+
+/// The one card in the app (the chosen system: soft white, floating cards): pure white, no border, lifted on a soft
+/// shadow. [card] for cards and fields, [lift] for small things (chips, a raised button), [deep] for the ink objects.
+abstract final class AdShadow {
+  static const card = [
+    BoxShadow(color: Color(0x0D1A1410), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x381A1410), blurRadius: 28, spreadRadius: -16, offset: Offset(0, 12)),
+  ];
+  static const lift = [BoxShadow(color: Color(0x401A1410), blurRadius: 12, spreadRadius: -8, offset: Offset(0, 4))];
+  static const deep = [BoxShadow(color: Color(0x8C1A1410), blurRadius: 28, spreadRadius: -16, offset: Offset(0, 14))];
 }
 
 abstract final class AdSpace {

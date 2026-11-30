@@ -62,14 +62,13 @@ void main() {
     });
   });
 
-  testWidgets('TD-03 the greeting, the date and the sky are India’s now', (tester) async {
+  testWidgets('TD-03 the greeting and the date are India’s now; one headline, on soft white', (tester) async {
     await pumpToday(tester, hour: 20);
-    expect(find.text('good evening'), findsOneWidget);
-    expect(find.text('priya.'), findsOneWidget);
+    expect(findParagraph('good evening,\npriya.'), findsOneWidget);
     expect(find.bySemanticsLabel('good evening, priya'), findsOneWidget);
-    expect(find.text('Sun · 29 Nov'), findsOneWidget);
+    expect(find.text('SUN · 29 NOV'), findsOneWidget);
     expect(find.bySemanticsLabel('Sunday, 29 November'), findsOneWidget);
-    expect(find.byType(AuraField), findsOneWidget);
+    expect(find.byType(AuraField), findsNothing, reason: 'the page is soft white, like every page');
   });
 
   testWidgets('TD-04 her lotus tile shows her day and opens her space', (tester) async {
@@ -181,14 +180,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('TD-19 the time of day sets the aura: night is dark, the day is light', (tester) async {
-    expect(darkAura(DayPhase.night), isTrue);
-    expect(darkAura(DayPhase.dusk), isTrue);
-    expect(darkAura(DayPhase.day), isFalse);
-    expect(darkAura(DayPhase.dawn), isFalse);
+  testWidgets('TD-19 the time of day sets the greeting and the small mark by the date', (tester) async {
+    expect(DayPhase.at(23), DayPhase.night);
+    expect(DayPhase.at(7), DayPhase.dawn);
     await pumpToday(tester, hour: 23);
-    expect(find.text('still up'), findsOneWidget);
-    expect(find.text('priya?'), findsOneWidget);
+    expect(findParagraph('still up,\npriya?'), findsOneWidget);
   });
 
   testWidgets('TD-20 SOS: one tap to 112, 108 and 14416, and the card to show', (tester) async {

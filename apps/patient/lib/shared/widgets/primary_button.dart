@@ -26,6 +26,9 @@ enum ButtonTone {
 
   /// The quieter second choice beside a main one (`.btn.ghost`): an ink outline, ink text.
   outline,
+
+  /// The one main action on the partner side (doctors, pharmacies, labs, hospitals): deep indigo.
+  pro,
 }
 
 /// The one main action on a screen: a vermilion pill.
@@ -90,7 +93,11 @@ class _PrimaryButtonState extends State<PrimaryButton> {
         ? AdColors.disabledFill
         : outline
         ? AdColors.paperClear
-        : (ink ? AdColors.ink : AdColors.vermilion);
+        : switch (widget.tone) {
+            ButtonTone.ink => AdColors.ink,
+            ButtonTone.pro => AdColors.proIndigo,
+            _ => AdColors.vermilion,
+          };
     final style = switch ((hero, on)) {
       (true, true) => AdType.button,
       (true, false) => AdType.buttonDisabled,

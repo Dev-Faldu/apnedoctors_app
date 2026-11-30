@@ -338,13 +338,13 @@ class _EntrancePainter extends CustomPainter {
     final open = Curves.easeInOutCubic.transform(_w(p, AuraEntrance.opens, 1));
     final night = _w(p, 0, .08);
     final R = open * far * 1.05;
-    final veil = Paint()..color = AdColors.night.withValues(alpha: night);
+    final veil = Paint()..color = AdColors.paper.withValues(alpha: night);
     if (R <= 0) {
       canvas.drawRect(Offset.zero & size, veil);
     } else {
       // a soft edge, so the night melts into Today rather than being cut
       veil.shader = RadialGradient(
-        colors: [AdColors.night.withValues(alpha: 0), AdColors.night.withValues(alpha: 0), AdColors.night],
+        colors: [AdColors.paper.withValues(alpha: 0), AdColors.paper.withValues(alpha: 0), AdColors.paper],
         stops: const [0, .78, 1],
       ).createShader(Rect.fromCircle(center: c, radius: R));
       canvas.drawRect(Offset.zero & size, veil);
@@ -359,7 +359,7 @@ class _EntrancePainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 18
-              ..color = AdColors.zari.withValues(alpha: .35 * rim)
+              ..color = AdColors.haldi.withValues(alpha: .35 * rim)
               ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
           )
           ..drawCircle(
@@ -368,7 +368,7 @@ class _EntrancePainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2.2
-              ..color = AdColors.zari.withValues(alpha: .95 * rim),
+              ..color = AdColors.vermilion.withValues(alpha: .9 * rim),
           );
         // mirror-work sparkles riding the rim
         final r = math.Random(3);
@@ -379,7 +379,7 @@ class _EntrancePainter extends CustomPainter {
             canvas,
             c + Offset(math.cos(ang), math.sin(ang)) * dist,
             3 + r.nextDouble() * 6,
-            AdColors.white.withValues(alpha: .9 * rim),
+            AdColors.haldi.withValues(alpha: .9 * rim),
           );
         }
       }
@@ -400,12 +400,12 @@ class _EntrancePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 2.4
-      ..color = AdColors.zari.withValues(alpha: fade);
+      ..color = AdColors.vermilion.withValues(alpha: fade);
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 8
-      ..color = AdColors.zari.withValues(alpha: .18 * fade);
+      ..color = AdColors.haldi.withValues(alpha: .22 * fade);
     // the lotus: eight petals, then eight more between them, drawn stroke by stroke
     for (final (n, len, off, from) in [(8, 1.0, 0.0, 0.0), (8, .7, math.pi / 8, .35)]) {
       for (var i = 0; i < n; i++) {
@@ -435,14 +435,14 @@ class _EntrancePainter extends CustomPainter {
         canvas.drawCircle(
           c + Offset(math.cos(ang), math.sin(ang)) * s * ring,
           2.2,
-          Paint()..color = AdColors.zari.withValues(alpha: fade),
+          Paint()..color = AdColors.haldi.withValues(alpha: fade),
         );
       }
     }
     // the a at the heart, glowing
     final heart = Curves.easeOutBack.transform(_w(p, .18, .42));
     if (heart > 0) {
-      canvas.drawCircle(c, s * .34 * heart, Paint()..color = AdColors.zari.withValues(alpha: .16 * fade));
+      canvas.drawCircle(c, s * .34 * heart, Paint()..color = AdColors.haldi.withValues(alpha: .16 * fade));
       final k = s * .46 * heart / AShape.bounds.width;
       canvas
         ..save()
@@ -459,12 +459,12 @@ class _EntrancePainter extends CustomPainter {
         ..drawCircle(
           const Offset(-AShape.eyeDx, AShape.eyeY),
           AShape.eyeRadius,
-          Paint()..color = AdColors.white.withValues(alpha: fade),
+          Paint()..color = AdColors.ink.withValues(alpha: fade),
         )
         ..drawCircle(
           const Offset(AShape.eyeDx, AShape.eyeY),
           AShape.eyeRadius,
-          Paint()..color = AdColors.white.withValues(alpha: fade),
+          Paint()..color = AdColors.ink.withValues(alpha: fade),
         )
         ..restore();
     }

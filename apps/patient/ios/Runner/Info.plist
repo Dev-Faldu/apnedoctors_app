@@ -69,8 +69,8 @@
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<key>NSCameraUsageDescription</key>
-	<string>To take the selfie and photos of your documents for your partner application. Nothing else.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>To choose a photo of your document for your partner application. Nothing else.</string>
-</dict>
+		<string>To take the selfie and photos of your documents for your partner application. Nothing else.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>To choose a photo of your document for your partner application. Nothing else.</string>
+	</dict>
 </plist>

@@ -39,7 +39,7 @@ class PartnerWelcomeScreen extends StatelessWidget {
     dock: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PrimaryButton(label: ProCopy.join, onPressed: onJoin),
+        PrimaryButton(label: ProCopy.join, tone: ButtonTone.pro, onPressed: onJoin),
         ProQuiet(label: ProCopy.back, onTap: onBack),
       ],
     ),
@@ -69,9 +69,10 @@ class _Kinds extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
                 decoration: const BoxDecoration(
-                  color: AdColors.proSurface,
+                  color: AdColors.white,
                   borderRadius: BorderRadius.all(Radius.circular(99)),
-                  border: Border.fromBorderSide(BorderSide(color: AdColors.proLine)),
+                  border: Border.fromBorderSide(BorderSide(color: AdColors.line)),
+                  boxShadow: AdShadow.lift,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -80,7 +81,7 @@ class _Kinds extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       k.label,
-                      style: ProType.body.copyWith(color: AdColors.paper, fontWeight: FontWeight.w700),
+                      style: ProType.body.copyWith(color: AdColors.ink, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -110,7 +111,6 @@ class _PartnerJoinScreenState extends State<PartnerJoinScreen> {
   @override
   Widget build(BuildContext context) => ProPage(
     onBack: widget.onBack,
-    glow: _kind?.accent,
     body: (context, time) => ProScroll(
       top: [
         const ProHeadline(ProCopy.who),
@@ -130,7 +130,11 @@ class _PartnerJoinScreenState extends State<PartnerJoinScreen> {
         Text(ProCopy.whoNext, style: ProType.body),
       ],
     ),
-    dock: PrimaryButton(label: ProCopy.next, onPressed: _kind == null ? null : () => widget.onChosen(_kind!)),
+    dock: PrimaryButton(
+      label: ProCopy.next,
+      tone: ButtonTone.pro,
+      onPressed: _kind == null ? null : () => widget.onChosen(_kind!),
+    ),
   );
 }
 
@@ -164,9 +168,10 @@ class KindTile extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 84),
             padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
             decoration: BoxDecoration(
-              color: on ? kind.accent.withValues(alpha: .16) : AdColors.proSurface,
+              color: on ? AdColors.proWash : AdColors.white,
               borderRadius: const BorderRadius.all(Radius.circular(22)),
-              border: Border.all(color: on ? kind.accent : AdColors.proLine, width: on ? 2 : 1.2),
+              border: Border.all(color: on ? AdColors.proIndigo : AdColors.white, width: 2),
+              boxShadow: AdShadow.card,
             ),
             child: Row(
               children: [
@@ -193,7 +198,7 @@ class KindTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                _Choice(on: on, color: kind.accent),
+                _Choice(on: on, color: AdColors.proIndigo),
               ],
             ),
           ),
@@ -216,8 +221,8 @@ class _Choice extends StatelessWidget {
     height: 26,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: on ? color : AdColors.proInk.withValues(alpha: 0),
-      border: Border.all(color: on ? color : AdColors.paperDim, width: 2),
+      color: on ? color : AdColors.whiteClear,
+      border: Border.all(color: on ? color : AdColors.fieldBorder, width: 2),
     ),
     alignment: Alignment.center,
     child: on ? CustomPaint(size: const Size(14, 14), painter: _Tick()) : null,
@@ -236,7 +241,7 @@ class _Tick extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = AdColors.ink,
+      ..color = AdColors.white,
   );
 
   @override

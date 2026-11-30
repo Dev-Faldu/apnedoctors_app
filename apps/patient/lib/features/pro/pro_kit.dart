@@ -53,25 +53,37 @@ class _ProPageState extends State<ProPage> with SingleTickerProviderStateMixin {
     final mq = MediaQuery.of(context);
     final dock = widget.dock;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: ColoredBox(
-        color: AdColors.proInk,
+        color: AdColors.paper,
         child: Stack(
           children: [
-            Positioned.fill(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: _Glow(_clock, widget.glow ?? AdColors.haldi, mq.disableAnimations)),
-              ),
-            ),
             Column(
               children: [
                 SizedBox(height: mq.padding.top),
+                // the partner side's mark, where the patient flows hang their toran: Back and "for partners" in indigo
                 SizedBox(
                   height: 56,
                   child: Row(
                     children: [
                       const SizedBox(width: 8),
-                      if (widget.onBack != null) ProBack(onTap: widget.onBack!, label: widget.backLabel),
+                      if (widget.onBack != null)
+                        ProBack(onTap: widget.onBack!, label: widget.backLabel)
+                      else
+                        const SizedBox(width: 16),
+                      Flexible(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            'APNEDOCTORS FOR PARTNERS',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.fade,
+                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                            style: KpType.sectionLabel.copyWith(color: AdColors.proIndigo),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
                     ],
                   ),
                 ),
@@ -94,47 +106,6 @@ class _ProPageState extends State<ProPage> with SingleTickerProviderStateMixin {
       ),
     );
   }
-}
-
-class _Glow extends CustomPainter {
-  _Glow(this.clock, this.color, this.reduced) : super(repaint: reduced ? null : clock);
-  final ValueListenable<double> clock;
-  final Color color;
-  final bool reduced;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final t = reduced ? 0.0 : clock.value;
-    void glow(Offset c, double r, double a) => canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            color.withValues(alpha: a),
-            color.withValues(alpha: 0),
-          ],
-        ).createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-    glow(
-      Offset(size.width * (.86 + .05 * math.sin(t * .21)), size.height * (.1 + .03 * math.cos(t * .17))),
-      size.width * .75,
-      .16,
-    );
-    glow(
-      Offset(size.width * (.1 + .05 * math.cos(t * .15)), size.height * (.88 + .02 * math.sin(t * .19))),
-      size.width * .6,
-      .08,
-    );
-    final r = math.Random(3);
-    final dot = Paint()..color = AdColors.white.withValues(alpha: .035);
-    for (var i = 0; i < 220; i++) {
-      canvas.drawCircle(Offset(r.nextDouble() * size.width, r.nextDouble() * size.height), .7, dot);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Glow old) => old.color != color || old.reduced != reduced;
 }
 
 /// A scrolling body: [top] from the top, [bottom] at the bottom of the screen when there's room.
@@ -219,7 +190,7 @@ class _Chevron extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = AdColors.paper,
+      ..color = AdColors.ink,
   );
 
   @override
@@ -228,7 +199,7 @@ class _Chevron extends CustomPainter {
 
 /// A quiet second action on ink, 48 px tall.
 class ProQuiet extends StatelessWidget {
-  const ProQuiet({super.key, required this.label, required this.onTap, this.color = AdColors.paper});
+  const ProQuiet({super.key, required this.label, required this.onTap, this.color = AdColors.proIndigo});
   final String label;
   final VoidCallback? onTap;
   final Color color;
@@ -261,64 +232,20 @@ class ProQuiet extends StatelessWidget {
   );
 }
 
-/// The a on a die-cut paper sticker, wearing its stethoscope: ink tubes round the bowl, the chest piece in haldi. On
-/// ink the a's own ink eyes need paper behind them.
+/// The a in its seat, wearing its stethoscope: ink tubes round the bowl, the chest piece in haldi. Room is left below it
+/// for the chest piece.
 class StethoscopeA extends StatelessWidget {
   const StethoscopeA({super.key, required this.size, this.mood = AMood.breathing});
 
-  /// The a's width (its bounds); the sticker is about 1.4 times that.
+  /// The a's width (its bounds).
   final double size;
   final AMood mood;
 
   @override
-  Widget build(BuildContext context) {
-    final s = size / 125;
-    final d = 176 * s;
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: d,
-        height: d,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _Sticker())),
-            // the a's box: its bowl centre sits a little above and left of the sticker's centre, so the a and the
-            // stethoscope hanging under it are centred together
-            Positioned(
-              left: 26 * s,
-              top: -5 * s,
-              child: LivingA(mood: mood, size: size, wear: paintStethoscope),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Sticker extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    canvas
-      ..drawCircle(
-        c + const Offset(0, 6),
-        r,
-        Paint()
-          ..color = AdColors.black40
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-      )
-      ..drawCircle(c, r, Paint()..color = AdColors.white)
-      ..drawCircle(c, r - 5, Paint()..color = AdColors.paper);
-    final dot = Paint()..color = AdColors.haldi;
-    const n = 44;
-    for (var i = 0; i < n; i++) {
-      final a = i * 2 * math.pi / n;
-      canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * (r - 11), 1.4, dot);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Sticker old) => false;
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Padding(
+      padding: EdgeInsets.only(bottom: 36 * size / 125),
+      child: LivingA(mood: mood, size: size, wear: paintStethoscope),
+    ),
+  );
 }
