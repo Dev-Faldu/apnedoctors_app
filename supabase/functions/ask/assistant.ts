@@ -126,3 +126,172 @@ export function readCard(modelText: string, source: string): CardDraft {
     contacts,
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Act: what the person said becomes ONE step the app can take (companion.md, AG). The model sees only their words, the
+// kinds of doctor and the facts they chose to save; never their visits, medicines or people. It names which visit,
+// medicine or person in the person's own words, and the phone matches those against its own records, then asks for
+// their yes before anything that books, moves, cancels, remembers or switches something.
+
+export const INTENTS = [
+  'chat',
+  'find_care',
+  'book',
+  'move_visit',
+  'cancel_visit',
+  'mark_dose',
+  'remember',
+  'open',
+  'automation',
+] as const;
+export type Intent = (typeof INTENTS)[number];
+
+/** The kinds of doctor, as the app shows them (book.dart's Department): picking one is routing, never a diagnosis. */
+export const KINDS: Record<string, string> = {
+  general: 'General medicine: fever, cough, body ache and most everyday problems',
+  children: 'Children: babies and children',
+  women: "Women's health: periods, pregnancy and women's health",
+  skin: 'Skin: skin, hair and nails',
+  bones: 'Bones and joints: bones, joints, back and sprains',
+  eyes: 'Eyes: eyes and sight',
+  ent: 'Ear, nose, throat',
+  teeth: 'Teeth: teeth and gums',
+  mind: 'Mind: stress, mood, sleep and worries',
+};
+export const PLACES = ['medicines', 'care', 'card', 'you', 'her_space', 'automations', 'sos'] as const;
+export const AUTOMATIONS = ['new_plan', 'visit_tomorrow', 'checkin_due', 'stock_low', 'dose_missed'] as const;
+const PARTS = ['morning', 'afternoon', 'evening'];
+const MOMENTS = ['breakfast', 'lunch', 'dinner', 'now'];
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+export type Plan = {
+  say: string;
+  intent: Intent;
+  kind: string | null;
+  who: string | null; // the person's own word for whom: "Ba", "my mother"; null: themselves
+  day: string | null; // an India date, YYYY-MM-DD, today to 14 days on
+  part: string | null;
+  doctor: string | null;
+  medicine: string | null;
+  moment: string | null;
+  status: 'taken' | 'skipped' | null;
+  fact: string | null;
+  place: string | null;
+  automation: string | null;
+  enabled: boolean | null;
+};
+
+export function actPrompt(who: Who, memory: string[], todayLine: string): string {
+  return [
+    'You are ApneDoctors, the assistant inside the ApneDoctors app in India. Turn what the person says into ONE step',
+    'the app can take, and a short reply. Return JSON only, with exactly these keys:',
+    '{"say": string, "intent": string, "kind": string|null, "who": string|null, "day": string|null,',
+    ' "part": "morning"|"afternoon"|"evening"|null, "doctor": string|null, "medicine": string|null,',
+    ' "moment": "breakfast"|"lunch"|"dinner"|"now"|null, "status": "taken"|"skipped"|null, "fact": string|null,',
+    ' "place": string|null, "automation": string|null, "enabled": true|false|null}',
+    'Intents:',
+    '- "find_care": they feel unwell or want a doctor. kind = the kind of doctor below that fits their words best',
+    '  ("general" when unsure). Choosing a kind is not a diagnosis.',
+    '- "book": they ask to book a visit, token or appointment. kind, who, day, part and doctor as they said them.',
+    '- "move_visit" or "cancel_visit": change or cancel a visit. day and part for the new time; doctor or who, in',
+    '  their words, to say which visit.',
+    '- "mark_dose": they say they took or skipped medicines. medicine = the exact word they used, or null for all of',
+    '  that moment; moment; status.',
+    '- "remember": they ask you to remember something about them or their family. fact = their words, short.',
+    `- "open": they want to see part of the app. place: one of ${PLACES.join(', ')}.`,
+    `- "automation": they want to be told about something automatically, or to stop it. automation: one of`,
+    `  ${AUTOMATIONS.join(', ')} (a new plan arrives, a token tomorrow, the doctor's check-in, medicines running`,
+    '  low, a dose not marked); enabled true or false.',
+    '- "chat": anything else.',
+    'who: null when it is for themselves; otherwise their own word for the person ("Ba", "my mother").',
+    'day: "today", "tomorrow", a weekday name, or YYYY-MM-DD; null if they did not say.',
+    'Rules you never break:',
+    '- Never diagnose. Never name a condition or disease.',
+    '- Never suggest, name or dose a medicine. Never put a medicine name in "say".',
+    '- Never talk about calories, weight, dieting or fasting.',
+    '- If anything could be urgent, "say" tells them to call 112 now, and intent is "chat".',
+    '- Never invent anything they did not say: use null.',
+    '- "say" never claims something is done: the app does it after their yes. 1 or 2 short sentences, simple',
+    '  English, warm and plain. No emoji.',
+    'Kinds of doctor:',
+    ...Object.entries(KINDS).map(([k, v]) => `- ${k}: ${v}`),
+    `Today in India: ${todayLine}.`,
+    `Person: ${who.first || 'unknown name'}${who.teen ? ', a teenager (13-17): keep everything age-appropriate' : ''}.`,
+    ...(memory.length ? ['What they asked you to remember:', ...memory.map((m) => `- ${m}`)] : []),
+  ].join('\n');
+}
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** An India date from the model's day: today, tomorrow, a weekday (the next one, today included), or a date 0–14 days
+ * on. Anything else: null. [todayIst] is today's India date, YYYY-MM-DD. */
+export function resolveDay(raw: unknown, todayIst: string): string | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toLowerCase();
+  const base = new Date(`${todayIst}T00:00:00Z`);
+  const plus = (n: number) => iso(new Date(base.getTime() + n * 864e5));
+  if (s === 'today') return todayIst;
+  if (s === 'tomorrow') return plus(1);
+  const w = WEEKDAYS.indexOf(s);
+  if (w >= 0) return plus((w - base.getUTCDay() + 7) % 7);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const n = Math.round((new Date(`${s}T00:00:00Z`).getTime() - base.getTime()) / 864e5);
+    return n >= 0 && n <= 14 ? s : null;
+  }
+  return null;
+}
+
+/** The model's step, kept only where it holds: a known intent and kinds, a day within 14 days, and every free word
+ * (who, doctor, medicine, fact) something the person actually wrote. "say" passes the reply check; if it fails, the step
+ * becomes a plain safe reply. Unreadable: null (the caller answers "couldn't answer"). */
+export function readPlan(modelText: string, source: string, todayIst: string): Plan | null {
+  const m = /\{[\s\S]*\}/.exec(modelText.replace(/<think>[\s\S]*?<\/think>/gi, ''));
+  if (!m) return null;
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+  const pick = <T extends string>(x: unknown, from: readonly T[]): T | null =>
+    typeof x === 'string' && (from as readonly string[]).includes(x.trim().toLowerCase())
+      ? (x.trim().toLowerCase() as T)
+      : null;
+  const words = (x: unknown, max: number) => {
+    if (typeof x !== 'string') return null;
+    const t = x.trim().replace(/\s+/g, ' ').slice(0, max);
+    return t && said(t, source) ? t : null;
+  };
+  let intent = pick(raw.intent, INTENTS) ?? 'chat';
+  const { reply, replaced } = checkReply(String(raw.say ?? ''));
+  if (replaced) intent = 'chat';
+  const who = words(raw.who, 40);
+  const plan: Plan = {
+    say: reply,
+    intent,
+    kind: intent === 'find_care' || intent === 'book'
+      ? (pick(raw.kind, Object.keys(KINDS)) ?? (intent === 'find_care' ? 'general' : null))
+      : null,
+    who: who && !/^(me|myself|i)$/i.test(who) ? who : null,
+    day: resolveDay(raw.day, todayIst),
+    part: pick(raw.part, PARTS),
+    doctor: words(raw.doctor, 60),
+    medicine: intent === 'mark_dose' ? words(raw.medicine, 60) : null,
+    moment: pick(raw.moment, MOMENTS),
+    status: pick(raw.status, ['taken', 'skipped'] as const),
+    fact: intent === 'remember' ? words(raw.fact, 200) : null,
+    place: pick(raw.place, PLACES),
+    automation: pick(raw.automation, AUTOMATIONS),
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : null,
+  };
+  // a step that can't be taken without its one needed part becomes a plain reply
+  if (
+    (intent === 'remember' && !plan.fact) ||
+    (intent === 'open' && !plan.place) ||
+    (intent === 'automation' && (!plan.automation || plan.enabled === null))
+  ) {
+    plan.intent = 'chat';
+  }
+  if (intent === 'mark_dose' && !plan.status) plan.status = 'taken';
+  return plan;
+}

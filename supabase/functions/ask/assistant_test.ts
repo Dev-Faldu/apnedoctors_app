@@ -3,7 +3,7 @@
 //   deno test --allow-env --allow-read supabase/functions
 import { assertEquals, assert } from 'jsr:@std/assert@1';
 import { screen } from '../_shared/safety.ts';
-import { chatPrompt, checkReply, earlyAnswer, readCard } from './assistant.ts';
+import { actPrompt, chatPrompt, checkReply, earlyAnswer, readCard, readPlan, resolveDay } from './assistant.ts';
 
 Deno.test('AI-01 crisis words never reach the model; each gets real help in India', () => {
   assertEquals(screen('i want to die')?.kind, 'crisis');
@@ -148,4 +148,75 @@ Deno.test('AI-16 GI-121 words in Hindi or Gujarati script are checked the same w
   );
   assertEquals(card.blood_group, 'B+');
   assertEquals(card.allergies, ['पेनिसिलिन', 'મગફળી']);
+});
+
+// ---- act: one step from what they said (companion.md, AG) ----------------------------------------------------------
+
+const TODAY = '2026-12-01'; // a Tuesday
+
+Deno.test('AG-01 a booking keeps its kind, who, day and part; the reply is checked', () => {
+  const p = readPlan(
+    JSON.stringify({ say: "Let's find Ba an eye doctor for next Friday morning.", intent: 'book', kind: 'eyes',
+      who: 'Ba', day: 'friday', part: 'morning', doctor: null }),
+    "book Ba's eye check on friday morning",
+    TODAY,
+  )!;
+  assertEquals([p.intent, p.kind, p.who, p.day, p.part], ['book', 'eyes', 'Ba', '2026-12-04', 'morning']);
+  assertEquals(p.say, "Let's find Ba an eye doctor for next Friday morning.");
+});
+
+Deno.test('AG-02 nothing they did not say gets through: who, doctor, medicine and fact must be their words', () => {
+  const p = readPlan(
+    JSON.stringify({ say: 'Okay.', intent: 'book', kind: 'general', who: 'Savitaben Shah', doctor: 'Dr Mehta' }),
+    'book me a doctor tomorrow',
+    TODAY,
+  )!;
+  assertEquals([p.who, p.doctor], [null, null]);
+  const dose = readPlan(
+    JSON.stringify({ say: 'Marking it.', intent: 'mark_dose', medicine: 'Dolo 650', moment: 'breakfast' }),
+    'took my morning tablet',
+    TODAY,
+  )!;
+  assertEquals([dose.intent, dose.medicine, dose.moment, dose.status], ['mark_dose', null, 'breakfast', 'taken']);
+  const fact = readPlan(
+    JSON.stringify({ say: 'I can save that.', intent: 'remember', fact: 'Ba is diabetic and hates mornings' }),
+    'remember ba hates mornings',
+    TODAY,
+  )!;
+  assertEquals(fact.intent, 'chat'); // the fact holds words they never wrote: no memory step
+});
+
+Deno.test('AG-03 an unknown intent or kind falls back safely; a reply naming a medicine becomes a plain safe reply', () => {
+  assertEquals(readPlan(JSON.stringify({ say: 'Sure.', intent: 'pay_bill' }), 'pay my bill', TODAY)!.intent, 'chat');
+  const care = readPlan(JSON.stringify({ say: "Let's find someone.", intent: 'find_care', kind: 'cardiology' }),
+    'my head hurts', TODAY)!;
+  assertEquals([care.intent, care.kind], ['find_care', 'general']);
+  const bad = readPlan(JSON.stringify({ say: 'Take paracetamol and book a doctor.', intent: 'book', kind: 'general' }),
+    'fever, book a doctor', TODAY)!;
+  assertEquals(bad.intent, 'chat');
+  assert(!/paracetamol/i.test(bad.say));
+  assertEquals(readPlan('not json at all', 'hi', TODAY), null);
+});
+
+Deno.test('AG-04 days: today, tomorrow, the next weekday (today included), dates up to 14 days, nothing else', () => {
+  assertEquals(resolveDay('today', TODAY), '2026-12-01');
+  assertEquals(resolveDay('Tomorrow', TODAY), '2026-12-02');
+  assertEquals(resolveDay('tuesday', TODAY), '2026-12-01');
+  assertEquals(resolveDay('monday', TODAY), '2026-12-07');
+  assertEquals(resolveDay('2026-12-15', TODAY), '2026-12-15');
+  assertEquals(resolveDay('2026-12-16', TODAY), null);
+  assertEquals(resolveDay('2026-11-30', TODAY), null);
+  assertEquals(resolveDay('someday', TODAY), null);
+});
+
+Deno.test('AG-05 open and automation steps need their part; the prompt carries the rules and only saved facts', () => {
+  assertEquals(readPlan(JSON.stringify({ say: 'Opening.', intent: 'open', place: 'settings' }), 'open settings', TODAY)!
+    .intent, 'chat');
+  const a = readPlan(JSON.stringify({ say: 'I can tell you when Ba misses one.', intent: 'automation',
+    automation: 'dose_missed', enabled: true }), 'tell me if ba misses a tablet', TODAY)!;
+  assertEquals([a.intent, a.automation, a.enabled], ['automation', 'dose_missed', true]);
+  const prompt = actPrompt({ first: 'Priya', teen: false }, ['Ba prefers mornings'], 'Tuesday 2026-12-01');
+  assert(prompt.includes('Never put a medicine name in "say"'));
+  assert(prompt.includes('- Ba prefers mornings'));
+  assert(!actPrompt({ first: 'Priya', teen: false }, [], 'x').includes('remember:'));
 });

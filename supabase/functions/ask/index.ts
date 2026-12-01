@@ -1,6 +1,7 @@
 // POST with the signed-in person's token:
 //   {mode: "chat", messages: [{role, content}]}  → {kind: "reply", reply} | {kind: "screen", screen, reply, call}
 //   {mode: "card", text}                         → {kind: "card", card} | {kind: "screen", ...}
+//   {mode: "act", messages: [{role, content}]}   → {kind: "plan", plan} | {kind: "screen", ...}
 // Other answers: {kind: "not_ready" | "sign_in" | "consent_needed" | "needs_parent" | "slow_down" | "failed"}.
 // The crisis screen runs first, even before the model is set up: a match never reaches the model, and help is never
 // withheld for a missing key, the consent or the hourly cap. Replies are checked for diagnosis, condition and
@@ -8,6 +9,7 @@
 // AI_BASE_URL / AI_MODEL; its key is the AI_API_KEY (or NVIDIA_API_KEY) secret, never in the app.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import {
+  actPrompt,
   cardPrompt,
   chatPrompt,
   checkReply,
@@ -15,6 +17,7 @@ import {
   DEFAULT_MODEL,
   earlyAnswer,
   readCard,
+  readPlan,
   type Turn,
 } from './assistant.ts';
 
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ kind: 'failed' }, 400);
   }
-  const mode = body.mode === 'card' ? 'card' : 'chat';
+  const mode = body.mode === 'card' ? 'card' : body.mode === 'act' ? 'act' : 'chat';
   const turns: Turn[] =
     mode === 'card'
       ? [{ role: 'user', content: String(body.text ?? '').slice(0, 1200) }]
@@ -103,7 +106,7 @@ Deno.serve(async (req) => {
   if (!agreed) return json({ kind: 'consent_needed' }, 403);
   const teen = p?.age_band !== '18+';
   // a teen chats only after a parent's yes; the emergency card works from day one
-  if (mode === 'chat' && teen && p?.parent_consent !== 'granted') return json({ kind: 'needs_parent' }, 403);
+  if (mode !== 'card' && teen && p?.parent_consent !== 'granted') return json({ kind: 'needs_parent' }, 403);
 
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count: recent } = await admin
@@ -121,6 +124,27 @@ Deno.serve(async (req) => {
       const card = readCard(await complete(cardPrompt(), turns, true), last);
       await log('card');
       return json({ kind: 'card', card });
+    }
+    if (mode === 'act') {
+      // the facts they saved go with what they ask, only while they let it (AI-02); nothing else from their account
+      const { data: s } = await admin.from('ai_settings').select('use_memory').eq('user_id', user.id).maybeSingle();
+      const { data: mem } = s?.use_memory === false
+        ? { data: [] }
+        : await admin.from('ai_memory').select('text').eq('user_id', user.id).order('created_at').limit(50);
+      const now = new Date(Date.now() + 5.5 * 3600_000); // India time, as a UTC date
+      const todayIst = now.toISOString().slice(0, 10);
+      const todayLine = `${now.toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' })} ${todayIst}`;
+      const plan = readPlan(
+        await complete(actPrompt({ first: p?.first_name ?? '', teen }, (mem ?? []).map((r) => String(r.text)), todayLine), turns, true),
+        last,
+        todayIst,
+      );
+      if (!plan) {
+        await log('failed');
+        return json({ kind: 'failed' }, 502);
+      }
+      await log('plan');
+      return json({ kind: 'plan', plan });
     }
     const { reply, replaced } = checkReply(
       await complete(chatPrompt({ first: p?.first_name ?? '', teen }), turns, false),
