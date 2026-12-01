@@ -131,10 +131,10 @@ class Security(Db):
         self.assertEqual([r[0] for r in rows], [
             'add_own_medicine', 'advance_visit', 'agree_to_care', 'am_i_reviewer', 'answer_checkin', 'answer_parent_request', 'app_requirements',
             'attach_pro_document', 'book_visit', 'cancel_visit', 'care_departments', 'check_in', 'decide_application',
-            'doctor_page', 'doctor_tokens', 'doctors_online', 'find_places', 'finish_onboarding_step', 'forget', 'her_log_day', 'her_period_ended', 'her_period_started', 'her_period_undo',
+            'doctor_page', 'doctor_tokens', 'doctors_online', 'find_places', 'finish_onboarding_step', 'forget', 'her_after_mood', 'her_clear_all', 'her_log_body', 'her_log_change', 'her_log_day', 'her_lost_pregnancy', 'her_period_ended', 'her_period_started', 'her_period_undo', 'her_set_life',
             'keep_my_account', 'log_ai_action', 'log_dose', 'mark_first_home_seen', 'med_note', 'meds_seen', 'moments_seen', 'move_visit', 'my_checkin_answers', 'my_checkins', 'my_companion', 'my_day',
             'my_doctor', 'my_emergency_card', 'my_gender_check',
-            'my_her_space', 'my_launch_state', 'my_medicines', 'my_notification_choices',
+            'my_her_more', 'my_her_space', 'my_launch_state', 'my_medicines', 'my_notification_choices',
             'my_parent_requests', 'my_parent_status', 'my_people', 'my_plans', 'my_practice', 'my_prescriptions', 'my_space',
             'my_templates', 'my_visits', 'my_words', 'open_application', 'pad_check_item', 'pad_keep_allergy',
             'pad_open', 'pad_remove_item', 'pad_repeat_last', 'pad_save_item', 'pad_save_rest', 'pad_sign',

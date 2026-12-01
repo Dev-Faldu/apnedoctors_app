@@ -252,10 +252,14 @@ class Meds(BookHelpers):
     def test_md_11_md_12_the_doctor_sees_two_weeks_as_they_were_and_my_words(self):
         doc, d = self.doctor()
         me = self.patient()
-        self.signed(doc, d, me, [ORS], days_ago=2)
-        k = self.key(me, 'ORS sachet')
+        _, rx = self.signed(doc, d, me, [ORS], days_ago=2)
         two = today() - datetime.timedelta(days=2)
         one = today() - datetime.timedelta(days=1)
+        # signed at 8 am that day, so all of its moments count whatever the time of this run (late at night, the
+        # signing minute would fall after dinner and that night would not be part of the course)
+        self.as_owner()
+        self.q('update public.prescriptions set signed_at = %s where id = %s', at(two, 8), rx)
+        k = self.key(me, 'ORS sachet')
         self.log(me, k, one, 'morning', 'taken', at(one, 8, 50))
         self.log(me, k, one, 'afternoon', 'skipped')
         self.log(me, k, one, 'night', 'taken', at(one, 20, 40))
