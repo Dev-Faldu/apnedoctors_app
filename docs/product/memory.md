@@ -3,9 +3,32 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (wave F: Apne Mind and his space; her space in depth deployed).
+Last updated: 2026-12-01 (wave G part 1: your records; Apne Mind and his space deployed).
 
-## Wave F, part 2: Apne Mind and his space (founder: "okay deploy and move to next wave", 2026-12-01, newest)
+## Wave G, part 1: your records (founder: "okay deploy and move to next wave", 2026-12-01, newest)
+- **Deployed first:** `20261205090000_mind_and_his_space` (22 of 22 live, every live check passes).
+- Wave G is records and family. ABHA needs a registered company, so part 1 builds records without it, from the canvas
+  rows R1–R11, M9 and the fam records boards. Spec and cases: [`specs/records.md`](specs/records.md) (RC-01–RC-10).
+- **Decided:** we copy, never interpret: values typed as printed with the lab's range and the lab's own mark, and no
+  words of ours about what a value means; readings have no verdicts (no bands, no judging colours); vaccines only as the
+  doctor or vaccination centre set them (India's schedule waits for a paediatrician); photos in a private `records`
+  bucket in each person's folder, links that last a minute, erased with the account (the daily erase empties
+  `pro-docs` then `records`); a vaccine reminder never names it on the lock screen.
+- **Built:** your records on Care (one thread of visits, papers and vaccines by month, chips, search the way you
+  remember it with seasons and month names, tiles for health ID, readings and vaccines), add a paper (kind, name, place,
+  doctor, date, up to 5 photos or PDFs, values as printed), a paper as printed (values with the range bar and the lab's
+  marks, open a photo, ask a doctor, delete), vaccines (due with Book, done, add; reminders a week before and on the
+  day), readings (blood pressure, sugar with when, pulse; tap ±1, long press ±10; the chart as dots), your health ID
+  from your card; for the people you manage too.
+- Migration `20261206090000_records` (records, vaccines, readings, the bucket and its policies, seven functions; the
+  erase waits for both folders). 252 database tests (10 new); two new live checks; `erase-accounts` updated (33 Deno
+  tests). **Not deployed: waits for the founder's yes; deploy the function after the migration.**
+- App: `lib/features/records/`; 13 tests (RC named), 40 new goldens and 7 Care goldens looked at (fixed: values broke
+  words at 200%, now under their names; the search field's example sat as a tiny label; a prescription repeated its
+  kind). 
+- **Next in wave G:** fam (an adult says yes on their own phone and picks what to share, I'm okay, who looked).
+
+## Wave F, part 2: Apne Mind and his space (founder: "okay deploy and move to next wave", 2026-12-01)
 - **Deployed first:** `20261204090000_her_space_deep` (21 of 21 live, every live check passes; two new: the public can't
   read anyone's her space or her logs).
 - The blueprint's wave F is her space, his space and Mind; only her space was done, so this finishes F before G. Spec and
@@ -954,7 +977,7 @@ Last updated: 2026-12-01 (wave F: Apne Mind and his space; her space in depth de
 - A gynaecologist (name and registration) to approve her space's medical lists: every `gynaeReview` line in
   `her_deep.dart` (first period, what to use, worth a doctor's look, the fertile-day guess, PMSMA).
 - A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
-- The yes to deploy `20261205090000_mind_and_his_space` (Apne Mind and his space).
+- The yes to deploy `20261206090000_records` (your records) and the updated `erase-accounts` function after it.
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase

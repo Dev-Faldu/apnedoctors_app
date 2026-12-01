@@ -18,11 +18,15 @@ class CareScreen extends ConsumerStatefulWidget {
     required this.onFind,
     required this.onDoctor,
     this.onMedicines,
+    this.onRecords,
   });
   final VoidCallback onBack;
 
   /// Your medicines, in your day (docs/product/specs/medicines.md).
   final VoidCallback? onMedicines;
+
+  /// Your records: visits, papers, vaccines, readings (docs/product/specs/records.md).
+  final VoidCallback? onRecords;
 
   /// Opens one; returns when they come back (the list is read again).
   final Future<void> Function(Visit visit) onOpen;
@@ -122,6 +126,29 @@ class _CareScreenState extends ConsumerState<CareScreen> {
                       children: [
                         Text(BookCopy.yourMedicines, style: KpType.tileTitle),
                         Text(BookCopy.yourMedicinesLine, style: KpType.help),
+                      ],
+                    ),
+                  ),
+                  const CareChevron(),
+                ],
+              ),
+            ),
+          ],
+          if (widget.onRecords != null) ...[
+            const SizedBox(height: 12),
+            CareCard(
+              label: '${BookCopy.yourRecords}. ${BookCopy.yourRecordsLine}',
+              onTap: widget.onRecords,
+              child: Row(
+                children: [
+                  const AdIcon(AdGlyph.doc, size: 26, color: AdColors.vermilion),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(BookCopy.yourRecords, style: KpType.tileTitle),
+                        Text(BookCopy.yourRecordsLine, style: KpType.help),
                       ],
                     ),
                   ),

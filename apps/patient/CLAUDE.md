@@ -136,6 +136,10 @@ lib/
                        `her_deep.dart` (the parts, models, the fertile-day and pregnancy-week maths, every word with
                        `gynaeReview` lines marked, the real service `my_her_more` …), `her_deep_screens.dart` (one
                        screen per part at `/her-space/:part`)
+    records/           your records, wave G part 1 (docs/product/specs/records.md): `records.dart` (papers with values as
+                       printed, vaccines, readings, the thread, search the way you remember it, every word,
+                       `RecordsService` over `my_records` … and the private `records` bucket) and `records_screens.dart`
+                       (the thread, add a paper, a paper as printed, vaccines, readings, your health ID)
     mind/              Apne Mind, wave F part 2 (docs/product/specs/mind-and-his-space.md): `mind.dart` (moods, what it's
                        about, your week, heavy days, every word, `MindService` over `my_mind` / `mind_check_in` /
                        `mind_forget`, the journal kept only on the phone: `SecureJournalStore`, cleared on sign out) and

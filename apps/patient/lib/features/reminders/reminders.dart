@@ -9,6 +9,7 @@ import '../../core/backend/backend.dart';
 import '../book/book.dart';
 import '../launch/launch_store.dart';
 import '../meds/meds.dart';
+import '../records/records.dart' show RecordsView, Vaccine, recordsServiceProvider;
 import '../notify/notify.dart';
 import '../pro/practice.dart' show clock12;
 
@@ -20,7 +21,7 @@ import '../pro/practice.dart' show clock12;
 // ---------------------------------------------------------------------------------------------------------------------
 // what to remind
 
-enum ReminderKind { medicine, later, visit, cup }
+enum ReminderKind { medicine, later, visit, cup, vaccine }
 
 @immutable
 class Reminder {
@@ -88,6 +89,11 @@ abstract final class ReminderCopy {
   /// Her cup's nudge, 8 hours after she said it went in. The lock screen says nothing more than this (HD-01).
   static const cupTitle = 'A note for you.';
   static const cupBody = 'Tap to open your space.';
+
+  /// A vaccine due, a week before and on the day, as your doctor set it (RC-05). Never its name on the lock screen.
+  static const vaccineTitle = 'A note for you.';
+  static const vaccineWeekBody = 'Something is due next week. Tap to see.';
+  static const vaccineDayBody = 'Something is due today. Tap to see.';
   static const laterSet = 'We’ll remind you on this phone.';
   static const laterWaits = 'It waits at the top of your day.';
 }
@@ -100,6 +106,7 @@ abstract final class ReminderCopy {
   List<Visit> visits = const [],
   NotifyChoices choices = const NotifyChoices(),
   DateTime? cupAt,
+  List<Vaccine> vaccines = const [],
   required DateTime now,
   int days = 3,
   int cap = 60,
@@ -196,6 +203,26 @@ abstract final class ReminderCopy {
         route: '/her-space',
       ),
     );
+  }
+
+  // vaccines due, as set: a week before and on the day, at 9:30 am
+  if (choices.visits) {
+    for (final v in vaccines) {
+      final due = v.dueOn;
+      if (v.done || due == null) continue;
+      for (final (back, body) in [(7, ReminderCopy.vaccineWeekBody), (0, ReminderCopy.vaccineDayBody)]) {
+        add(
+          Reminder(
+            id: _id('vaccine', due, back, v.id),
+            kind: ReminderKind.vaccine,
+            at: atMinute(due.subtract(Duration(days: back)), 9 * 60 + 30),
+            title: ReminderCopy.vaccineTitle,
+            body: body,
+            route: '/care/records/vaccines',
+          ),
+        );
+      }
+    }
   }
 
   out.sort((a, b) => a.at.compareTo(b.at));
@@ -361,12 +388,14 @@ class ReminderSync {
         _ref.read(medsServiceProvider).view(),
         _ref.read(bookServiceProvider).visits(),
         _ref.read(notifyChoicesReaderProvider)(),
+        _ref.read(recordsServiceProvider).view(),
       ]);
       return last = planReminders(
         meds: r[0] as MedsView,
         visits: r[1] as List<Visit>,
         choices: r[2] as NotifyChoices,
         cupAt: _ref.read(launchStoreProvider).cupAt,
+        vaccines: (r[3] as RecordsView?)?.vaccines ?? const [],
         now: now,
       );
     } catch (_) {

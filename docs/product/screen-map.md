@@ -5,7 +5,7 @@ The whole application: the 186 screens of the final screen list
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
 [in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md),
-[her space in depth](specs/her-space-deep.md), [Apne Mind and his space](specs/mind-and-his-space.md).
+[her space in depth](specs/her-space-deep.md), [Apne Mind and his space](specs/mind-and-his-space.md), [your records](specs/records.md).
 
 
 ## Opening and getting in (19 screens)
@@ -105,18 +105,18 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **M6 Book a lab test**: Tests your doctor ordered, home collection or walk-in
 - [ ] **M7 Home collection tracking**: Collector on the way with a code to check at the door
 - [ ] **M8 Report detail**: One report in full, share PDF
-- [ ] **M9 Health trends**: Your own readings over time (BP, sugar), as recorded, no verdicts
+- [x] **M9 Health trends**: Your own readings over time (BP, sugar), as recorded, no verdicts *(and pulse)*
 
 ## Records, sharing and consent (11 screens)
-- [ ] **R1 Records**: Visits, reports, trends, vaccines, from every hospital
+- [x] **R1 Records**: Visits, reports, trends, vaccines, from every hospital *(one thread of your visits, papers and vaccines; hospitals through ABHA wait for ABDM)*
 - [ ] **R2 Visit detail**: One visit: what the doctor found and prescribed
-- [ ] **R3 Search records**: Search the way you remember it: "that BP report from summer"
-- [ ] **R4 Upload a report**: Old paper reports in; you check what was read before it's saved
-- [ ] **R5 Vaccinations**: Yours and your kids' immunisation schedule: due, overdue, done
+- [x] **R3 Search records**: Search the way you remember it: "that BP report from summer"
+- [~] **R4 Upload a report**: Old paper reports in; you check what was read before it's saved *(typed as printed with its photos; reading the photo for you comes next)*
+- [x] **R5 Vaccinations**: Yours and your kids' immunisation schedule: due, overdue, done *(as your doctor set it, reminders a week before; India's schedule waits for a paediatrician)*
 - [~] **R6 Sharing**: Consent centre: who can see what, per category; withdraw any time *(your rules (care and two optional uses))*
 - [ ] **R7 Share with any doctor**: A QR that shares chosen records for a set time, even with a doctor not on ApneDoctors
 - [ ] **R8 Who's looked**: Every read of your record, including emergency access, kept forever
-- [ ] **R9 Your health ID**: ABHA, blood group, allergies, profile
+- [~] **R9 Your health ID**: ABHA, blood group, allergies, profile *(from your card; ABHA waits for ABDM)*
 - [ ] **R10 Edit health ID**: Change what you're allowed to change
 - [x] **R11 Your data**: Download everything, correct it, delete my data (DPDP) *(download it all, delete my account)*
 

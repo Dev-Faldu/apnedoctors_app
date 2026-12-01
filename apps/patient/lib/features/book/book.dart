@@ -929,6 +929,8 @@ abstract final class BookCopy {
   static const indiaTime = 'Times are India time.';
   static const yourMedicines = 'Your medicines';
   static const yourMedicinesLine = 'In your day, by your meal times.';
+  static const yourRecords = 'Your records';
+  static const yourRecordsLine = 'Visits, papers, vaccines and readings, in one place.';
   static String tokenNo(int n) => 'token $n';
   static const taken = 'taken';
   static const noTimesThatDay = 'No free times this day. Try another.';

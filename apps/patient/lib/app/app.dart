@@ -44,6 +44,8 @@ import '../features/her/her_home_screen.dart';
 import '../features/her/her_deep.dart' show HerPart;
 import '../features/her/her_deep_screens.dart';
 import '../features/mind/mind_screens.dart';
+import '../features/records/records.dart' show PaperRecord;
+import '../features/records/records_screens.dart';
 import '../features/space/space_home_screen.dart';
 import '../features/notify/notify_screen.dart';
 import '../features/today/today_screen.dart';
@@ -138,6 +140,12 @@ abstract final class Routes {
   // reminders on this phone (docs/product/specs/reminders.md)
   static const reminders = '/you/reminders';
   static const mind = '/mind';
+  static const records = '/care/records';
+  static const recordsAdd = '/care/records/add';
+  static const paper = '/care/records/paper';
+  static const vaccines = '/care/records/vaccines';
+  static const readings = '/care/records/readings';
+  static const healthId = '/care/records/health-id';
   static const spaceHome = '/my-space';
   static const quit = '/my-space/quit';
 }
@@ -166,6 +174,12 @@ final router = GoRouter(
     GoRoute(path: '${Routes.her}/:part', pageBuilder: herPartPage),
     GoRoute(path: Routes.mind, pageBuilder: mindPage),
     GoRoute(path: '${Routes.mind}/:part', pageBuilder: mindPage),
+    GoRoute(path: Routes.records, pageBuilder: recordsPage),
+    GoRoute(path: Routes.recordsAdd, pageBuilder: recordsAddPage),
+    GoRoute(path: Routes.paper, pageBuilder: paperPage),
+    GoRoute(path: Routes.vaccines, pageBuilder: vaccinesPage),
+    GoRoute(path: Routes.readings, pageBuilder: readingsPage),
+    GoRoute(path: Routes.healthId, pageBuilder: healthIdPage),
     GoRoute(path: Routes.spaceHome, pageBuilder: spaceHomePage),
     GoRoute(path: Routes.quit, pageBuilder: quitPage),
     GoRoute(path: Routes.card, pageBuilder: cardPage),
@@ -583,6 +597,89 @@ Page<void> mindPage(BuildContext context, GoRouterState state) {
     ),
   );
 }
+
+/// Whose records: yours (null), or a person you manage.
+typedef RecordsFor = ({String? id, String? name});
+
+RecordsFor _recordsFor(GoRouterState state) =>
+    state.extra is RecordsFor ? state.extra! as RecordsFor : (id: null, name: null);
+
+/// RC-01 · your records, one thread.
+Page<void> recordsPage(BuildContext context, GoRouterState state) {
+  final who = _recordsFor(state);
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => RecordsScreen(
+        personId: who.id,
+        personName: who.name,
+        onBack: () => _back(context, Routes.visits),
+        onPaper: (p) => context.push<void>(Routes.paper, extra: p),
+        onVisit: (v) => context.push(v.plan == 'signed' ? Routes.plan : Routes.visit, extra: v),
+        onAdd: () => context.push<void>(Routes.recordsAdd, extra: who),
+        onVaccines: () => context.push<void>(Routes.vaccines, extra: who),
+        onReadings: () => context.push(Routes.readings, extra: who),
+        onHealthId: () => context.push(Routes.healthId),
+      ),
+    ),
+  );
+}
+
+Page<void> recordsAddPage(BuildContext context, GoRouterState state) {
+  final who = _recordsFor(state);
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => AddPaperScreen(
+        personId: who.id,
+        onBack: () => _back(context, Routes.records),
+        onSaved: () => _back(context, Routes.records),
+      ),
+    ),
+  );
+}
+
+Page<void> paperPage(BuildContext context, GoRouterState state) {
+  final paper = state.extra is PaperRecord ? state.extra! as PaperRecord : null;
+  if (paper == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => PaperScreen(
+        paper: paper,
+        onBack: () => _back(context, Routes.records),
+        onAsk: () => context.push(Routes.find),
+        onDeleted: () => _back(context, Routes.records),
+      ),
+    ),
+  );
+}
+
+Page<void> vaccinesPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => VaccinesScreen(
+      personId: _recordsFor(state).id,
+      onBack: () => _back(context, Routes.records),
+      onBook: () => context.push(Routes.find),
+    ),
+  ),
+);
+
+Page<void> readingsPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => ReadingsScreen(personId: _recordsFor(state).id, onBack: () => _back(context, Routes.records)),
+  ),
+);
+
+Page<void> healthIdPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) =>
+        HealthIdScreen(onBack: () => _back(context, Routes.records), onCard: () => context.push(Routes.card)),
+  ),
+);
 
 /// His space or your space (HM-01).
 Page<void> spaceHomePage(BuildContext context, GoRouterState state) => _fadePage(
@@ -1117,6 +1214,7 @@ Page<void> carePage(BuildContext context, GoRouterState state) => _fadePage(
       onFind: () => context.push(Routes.find),
       onDoctor: (VisitDoctor d) => context.push(Routes.doctor, extra: DoctorArgs(d.id)),
       onMedicines: () => context.push(Routes.medicines),
+      onRecords: () => context.push(Routes.records),
     ),
   ),
 );
