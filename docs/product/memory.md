@@ -30,7 +30,11 @@ Last updated: 2026-12-01 (the companion, wave A: Ask does things, automations, H
 - Migration `20261203090000_companion` (ai_settings, ai_memory, ai_actions, automations, moments; `my_companion`,
   `save_ai_settings`, `remember`, `forget`, `log_ai_action`, `set_automation`, `moments_seen`; `private.run_automations`
   on pg_cron; the assistant log takes `act`). 221 database tests (14 new). The `ask` function gains `act` mode
-  (`actPrompt`, `readPlan`, `resolveDay`): 33 Deno tests (5 new). **Neither deployed: both wait for the founder's yes.**
+  (`actPrompt`, `readPlan`, `resolveDay`): 33 Deno tests (5 new). **Deployed (founder: "okay deploy and move to next
+  wave", 2026-12-01):** `20261202090000_medicines` and `20261203090000_companion` live (20 of 20), every live check
+  passes, the `companion-automations` job runs every 10 minutes (a live run made 0 notes: no people yet); `ask` v5 live
+  (deployed with the Supabase CLI, `--use-api`, a placeholder token the proxy replaces), answering `sign_in` to a call
+  without an account. Act mode not yet exercised live by a signed-in person (no test code in this session).
 - App: `lib/features/companion/` (companion.dart, agent.dart, plan_card.dart, companion_screens.dart, sos_sheet.dart).
   19 tests, 24 new goldens looked at (one fix: the Handled card broke words at 200% on a small phone; the pill moved
   under the title). 1,426 app tests pass.
@@ -82,8 +86,8 @@ Last updated: 2026-12-01 (the companion, wave A: Ask does things, automations, H
   token and a check-in); Care has Your medicines; the plan has "See them in your day".
 - Migration `20261202090000_medicines` (your day, own medicines, doses, stock, notes; `my_medicines`, `save_med_day`,
   `log_dose`, `undo_dose`, `set_med_stock`, `med_note`, `add_own_medicine`, `stop_own_medicine`, `meds_seen`; the pad's
-  `missed_note`; `visit_brief` with two weeks). 207 database tests (11 new); two new live checks. **Not deployed: waits
-  for the founder's yes.**
+  `missed_note`; `visit_brief` with two weeks). 207 database tests (11 new); two new live checks. **Deployed 2026-12-01**
+  with the companion (see the newest section).
 - App: `lib/features/meds/` (meds.dart: models, the day's moments, the strip, two weeks, every string, the service;
   sun_arc.dart; meds_screens.dart; med_screens.dart). 26 tests (MD named), 64 new goldens looked at. Fixed from the
   goldens: the moment card's title broke a word at 200%; "your day" split every label on a small phone (label above the
@@ -888,7 +892,6 @@ Last updated: 2026-12-01 (the companion, wave A: Ask does things, automations, H
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
 - A doctor to look over the kinds of doctor and their one-line descriptions (and, later, write the pre-visit question bank).
 - A doctor to read how a medicine line is phrased for patients ("Take 1 tablet when …") and the pad's units and limits.
-- Deploy `20261202090000_medicines` and `20261203090000_companion`, and the `ask` function with its act mode?
 - The blueprint's calls: a Firebase project (push), opt-in background location, a map provider, heat and air data, the
   medicine catalogue's source, a private AI endpoint before real health data.
 - A map service (free tier) for the drawn map and travel times; Razorpay keys for UPI; push (FCM/APNs) for "it's your turn" and the lock-screen queue.
