@@ -23,7 +23,12 @@ import '../her/her.dart';
 import '../her/her_art.dart';
 import '../launch/launch_store.dart';
 import '../parent/parent.dart' show openerProvider;
+import '../book/book_kit.dart' show CareRow;
+import '../mind/mind.dart' show MindCopy;
 import '../space/space.dart' show SpaceKind;
+import '../space/space_art.dart' show SpaceSymbol;
+import '../space/space_home.dart' show SpaceHomeCopy;
+import '../space/space_home_screen.dart' show spaceTone;
 import 'ask_sheet.dart';
 import 'aura.dart';
 import '../companion/agent.dart' show AgentLink;
@@ -44,6 +49,8 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.doors = false,
     this.alreadyHad = false,
     this.onOpenHer,
+    this.onOpenSpace,
+    this.onOpenMind,
     this.onOpenCard,
     this.onMakeCard,
     this.onOpenYou,
@@ -64,6 +71,12 @@ class TodayScreen extends ConsumerStatefulWidget {
   /// Just signed in from Get started with a number that already had an account (GI-33): Today says so, once.
   final bool alreadyHad;
   final VoidCallback? onOpenHer;
+
+  /// His space or your space (HM-01); null keeps the older layout (your card and explain a report).
+  final VoidCallback? onOpenSpace;
+
+  /// Apne Mind (MN-00): a tile under the cards, when given.
+  final VoidCallback? onOpenMind;
   final VoidCallback? onOpenCard;
   final VoidCallback? onMakeCard;
 
@@ -327,8 +340,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
       tall: false,
       onTap: card == null ? widget.onMakeCard : widget.onOpenCard,
     );
-    final first = her ? _HerWidget(rhythm: _her, time: _clock, reduced: reduced, onTap: widget.onOpenHer) : cardWidget;
-    final second = her ? cardWidget : _ReportWidget(onTap: () => _ask(TodayCopy.suggestions[2]));
+    final space = !her && widget.onOpenSpace != null;
+    final first = her
+        ? _HerWidget(rhythm: _her, time: _clock, reduced: reduced, onTap: widget.onOpenHer)
+        : space
+        ? _SpaceWidget(kind: widget.kind, time: _clock, reduced: reduced, onTap: widget.onOpenSpace!)
+        : cardWidget;
+    final second = her || space ? cardWidget : _ReportWidget(onTap: () => _ask(TodayCopy.suggestions[2]));
     final tileH = short ? 160.0 : 178.0;
     final pair = bigText
         ? Column(
@@ -356,6 +374,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
         ExcludeSemantics(child: Text(TodayCopy.forYou, style: KpType.sectionLabel)),
         const SizedBox(height: 10),
         pair,
+        if (widget.onOpenMind != null) ...[const SizedBox(height: 12), _MindWidget(onTap: widget.onOpenMind!)],
         const SizedBox(height: 12),
         _SosWidget(onTap: () => _show(_Sheet.sos)),
       ],
@@ -823,6 +842,66 @@ class _SosWidget extends StatelessWidget {
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// His space (or your space) as a widget: its ring of dots in its colour, and one line.
+class _SpaceWidget extends StatelessWidget {
+  const _SpaceWidget({required this.kind, required this.time, required this.reduced, required this.onTap});
+  final SpaceKind kind;
+  final ValueListenable<double> time;
+  final bool reduced;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = spaceTone(kind);
+    final label = SpaceHomeCopy.label(kind);
+    return _Widget(
+      label: '${label.toLowerCase()}. ${SpaceHomeCopy.tileLine}',
+      colour: AdColors.white,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 16,
+            top: 16,
+            child: Text(label, style: KpType.sectionLabel.copyWith(color: tone.ink)),
+          ),
+          Positioned(
+            right: 10,
+            top: 30,
+            child: SizedBox.square(
+              dimension: 74,
+              child: SpaceSymbol(kind: kind, open: kAlwaysCompleteAnimation, time: time, size: 74, reduced: reduced),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 14,
+            bottom: 14,
+            child: Text(SpaceHomeCopy.tileLine, style: KpType.widgetLine, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Apne Mind as a widget across the page: its mark in a soft round, how are you, really, one tap.
+class _MindWidget extends StatelessWidget {
+  const _MindWidget({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _Widget(
+    label: '${MindCopy.tileTitle}. ${MindCopy.tileLine}',
+    colour: AdColors.white,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: CareRow(glyph: AdGlyph.spiral, title: MindCopy.tileTitle, line: MindCopy.tileLine, chevron: true),
     ),
   );
 }

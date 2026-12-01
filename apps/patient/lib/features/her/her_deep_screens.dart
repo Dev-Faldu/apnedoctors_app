@@ -602,7 +602,12 @@ class _HerDeepScreenState extends ConsumerState<HerDeepScreen> {
         if (asking) ...[
           Text(HerDeepCopy.dueWhy, style: KpType.why),
           const SizedBox(height: 18),
-          _DatePick(
+          CareDatePick(
+            wash: AdColors.herBlush,
+            ink: AdColors.raniText,
+            longDate: HerDeepCopy.longDate,
+            byDay: HerDeepCopy.byDay,
+            byWeek: HerDeepCopy.byWeek,
             label: HerDeepCopy.dueAsk,
             value: _date ?? more.today.add(const Duration(days: 180)),
             first: more.today.subtract(const Duration(days: 7)),
@@ -677,7 +682,12 @@ class _HerDeepScreenState extends ConsumerState<HerDeepScreen> {
     return (
       [
         if (asking) ...[
-          _DatePick(
+          CareDatePick(
+            wash: AdColors.herBlush,
+            ink: AdColors.raniText,
+            longDate: HerDeepCopy.longDate,
+            byDay: HerDeepCopy.byDay,
+            byWeek: HerDeepCopy.byWeek,
             label: HerDeepCopy.bornAsk,
             value: _date ?? more.today,
             first: more.today.subtract(const Duration(days: 400)),
@@ -910,8 +920,7 @@ class _OpenCard extends StatelessWidget {
   );
 }
 
-/// A drawn icon on blush, a name and a line (and the chevron when it opens something). With very large text the icon
-/// sits above the words, so they keep the card's whole width.
+/// A drawn icon on blush, a name and a line (and the chevron when it opens something), in her colours.
 class HerRow extends StatelessWidget {
   const HerRow({super.key, required this.glyph, required this.title, required this.line, this.chevron = false});
   final AdGlyph glyph;
@@ -920,53 +929,13 @@ class HerRow extends StatelessWidget {
   final bool chevron;
 
   @override
-  Widget build(BuildContext context) {
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: KpType.rowTitle),
-        Text(line, style: KpType.help),
-      ],
-    );
-    if (MediaQuery.textScalerOf(context).scale(10) / 10 > 1.3) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              HerRound(glyph: glyph),
-              const Spacer(),
-              if (chevron) const CareChevron(),
-            ],
-          ),
-          const SizedBox(height: 10),
-          words,
-        ],
-      );
-    }
-    return Row(
-      children: [
-        HerRound(glyph: glyph),
-        const SizedBox(width: 14),
-        Expanded(child: words),
-        if (chevron) ...[const SizedBox(width: 8), const CareChevron()],
-      ],
-    );
-  }
-}
-
-/// Her icon round: a drawn icon on blush, in rani.
-class HerRound extends StatelessWidget {
-  const HerRound({super.key, required this.glyph});
-  final AdGlyph glyph;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(color: AdColors.herBlush, shape: BoxShape.circle),
-    child: AdIcon(glyph, size: 22, color: AdColors.raniText),
+  Widget build(BuildContext context) => CareRow(
+    glyph: glyph,
+    title: title,
+    line: line,
+    chevron: chevron,
+    wash: AdColors.herBlush,
+    ink: AdColors.raniText,
   );
 }
 
@@ -1104,101 +1073,6 @@ class _CrisisLine extends StatelessWidget {
           ],
         ),
       ],
-    ),
-  );
-}
-
-/// A date, a day or a week at a time (a screen reader turns each up and down).
-class _DatePick extends StatelessWidget {
-  const _DatePick({
-    required this.label,
-    required this.value,
-    required this.first,
-    required this.last,
-    required this.onChanged,
-  });
-  final String label;
-  final DateTime value;
-  final DateTime first;
-  final DateTime last;
-  final ValueChanged<DateTime> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    DateTime clamp(DateTime d) => d.isBefore(first) ? first : (d.isAfter(last) ? last : d);
-    VoidCallback? by(int days) {
-      final next = clamp(value.add(Duration(days: days)));
-      return next == value ? null : () => onChanged(next);
-    }
-
-    return CareCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(label, style: KpType.help),
-          const SizedBox(height: 6),
-          Text(HerDeepCopy.longDate(value), style: KpType.tileTitle),
-          const SizedBox(height: 14),
-          _Step(label: HerDeepCopy.byDay, value: HerDeepCopy.longDate(value), onMinus: by(-1), onPlus: by(1)),
-          const SizedBox(height: 10),
-          _Step(label: HerDeepCopy.byWeek, value: HerDeepCopy.longDate(value), onMinus: by(-7), onPlus: by(7)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Step extends StatelessWidget {
-  const _Step({required this.label, required this.value, required this.onMinus, required this.onPlus});
-  final String label;
-  final String value;
-  final VoidCallback? onMinus;
-  final VoidCallback? onPlus;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: label,
-    value: value,
-    increasedValue: onPlus == null ? null : '+',
-    decreasedValue: onMinus == null ? null : '−',
-    onIncrease: onPlus,
-    onDecrease: onMinus,
-    excludeSemantics: true,
-    child: Row(
-      children: [
-        _Round(glyph: '−', onTap: onMinus),
-        Expanded(
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: KpType.help.copyWith(color: AdColors.ink),
-          ),
-        ),
-        _Round(glyph: '+', onTap: onPlus),
-      ],
-    ),
-  );
-}
-
-class _Round extends StatelessWidget {
-  const _Round({required this.glyph, required this.onTap});
-  final String glyph;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap == null
-        ? null
-        : () {
-            HapticFeedback.selectionClick();
-            onTap!();
-          },
-    child: Container(
-      width: 48,
-      height: 48,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: onTap == null ? AdColors.lockedFill : AdColors.herBlush, shape: BoxShape.circle),
-      child: Text(glyph, style: KpType.tileTitle.copyWith(color: onTap == null ? AdColors.muted : AdColors.raniText)),
     ),
   );
 }

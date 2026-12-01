@@ -54,6 +54,7 @@ Future<({FakeAskService ask, List<String> went, List<Uri> dialled})> pumpToday(
   bool reduced = true,
   double textScale = 1,
   Key? key,
+  bool spaces = false,
 }) async {
   setPhone(tester, size);
   final went = <String>[];
@@ -68,6 +69,8 @@ Future<({FakeAskService ask, List<String> went, List<Uri> dialled})> pumpToday(
           firstName: name,
           doors: doors,
           onOpenHer: () => went.add('her'),
+          onOpenSpace: spaces ? () => went.add('space') : null,
+          onOpenMind: spaces ? () => went.add('mind') : null,
           onOpenCard: () => went.add('card'),
           onMakeCard: () => went.add('make card'),
         ),

@@ -335,6 +335,9 @@ class SupabaseYouService implements YouService {
         maybe(client.rpc<dynamic>('my_her_space')),
         maybe(client.rpc<dynamic>('my_gender_check')),
         maybe(client.rpc<dynamic>('my_parent_status')),
+        maybe(client.rpc<dynamic>('my_her_more')),
+        maybe(client.rpc<dynamic>('my_mind')),
+        maybe(client.rpc<dynamic>('my_space_home')),
       ]);
       return exportDocument(
         now: DateTime.now(),
@@ -347,6 +350,9 @@ class SupabaseYouService implements YouService {
         herSpace: parts[3],
         womenOnlyCheck: parts[4],
         parentStatus: parts[5],
+        herSpaceMore: parts[6],
+        mind: parts[7],
+        spaceHome: parts[8],
       );
     } catch (_) {
       return null;
@@ -381,6 +387,9 @@ Map<String, Object?> exportDocument({
   Object? herSpace,
   Object? womenOnlyCheck,
   Object? parentStatus,
+  Object? herSpaceMore,
+  Object? mind,
+  Object? spaceHome,
 }) => {
   'about': 'Everything the ApneDoctors app can read about you, downloaded by you.',
   'downloaded_at': now.toUtc().toIso8601String(),
@@ -393,8 +402,12 @@ Map<String, Object?> exportDocument({
   'her_space': ?herSpace,
   'women_only_check': ?womenOnlyCheck,
   'parent_status': ?parentStatus,
+  'her_space_in_depth': ?herSpaceMore,
+  'apne_mind_check_ins': ?mind,
+  'your_space_days': ?spaceHome,
   'not_in_this_file': [
     'The assistant log: one line per question (when, and how it ended), never your words. It stays on our server.',
+    'Your Apne Mind journal: it lives only on your phone, never on our server.',
   ],
 };
 

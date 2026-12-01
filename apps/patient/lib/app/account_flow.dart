@@ -11,6 +11,7 @@ import '../features/account/account.dart';
 import '../features/get_started/door.dart';
 import '../features/launch/launch_state.dart';
 import '../features/launch/launch_store.dart';
+import '../features/mind/mind.dart' show journalStoreProvider;
 import '../features/parent/parent.dart';
 import '../features/parent/parent_screen.dart' show ParentArrival;
 import 'app.dart';
@@ -65,7 +66,7 @@ Future<void> goLanding(BuildContext context, Landing landing, {double clockAt = 
       final store = c.read(launchStoreProvider);
       await store.setUnder13Until(until);
       await c.read(accountServiceProvider).signOut();
-      await clearPhone(store);
+      await clearPhone(store, c.read(journalStoreProvider));
       if (context.mounted) context.go('/', extra: const WelcomeArrival());
     case LandOnHold(:final reason):
       context.go(Routes.onHold, extra: OnHoldArrival(reason));
@@ -153,7 +154,7 @@ Future<void> landAfterSignIn(BuildContext context, {required Door door, double c
 Future<void> signOutHere(BuildContext context, {bool forget = false}) async {
   final c = ProviderScope.containerOf(context, listen: false);
   await c.read(accountServiceProvider).signOut();
-  await clearPhone(c.read(launchStoreProvider));
+  await clearPhone(c.read(launchStoreProvider), c.read(journalStoreProvider));
   c.read(accountReachProvider.notifier).set(null);
   if (forget) await c.read(rememberedProvider.notifier).forget();
   if (context.mounted) context.go('/', extra: const WelcomeArrival());
@@ -251,7 +252,7 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
   Future<void> _signedOutForSafety() async {
     final router = widget.router;
     await ref.read(accountServiceProvider).signOut();
-    await clearPhone(ref.read(launchStoreProvider));
+    await clearPhone(ref.read(launchStoreProvider), ref.read(journalStoreProvider));
     ref.read(accountReachProvider.notifier).set(null);
     router?.go('/', extra: const WelcomeArrival(signedOutForSafety: true));
   }

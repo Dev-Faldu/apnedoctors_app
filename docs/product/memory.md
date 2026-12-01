@@ -3,9 +3,37 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (wave F: her space in depth).
+Last updated: 2026-12-01 (wave F: Apne Mind and his space; her space in depth deployed).
 
-## Wave F: her space in depth (founder: "okay go wave F, make her space deep", 2026-12-01, newest)
+## Wave F, part 2: Apne Mind and his space (founder: "okay deploy and move to next wave", 2026-12-01, newest)
+- **Deployed first:** `20261204090000_her_space_deep` (21 of 21 live, every live check passes; two new: the public can't
+  read anyone's her space or her logs).
+- The blueprint's wave F is her space, his space and Mind; only her space was done, so this finishes F before G. Spec and
+  cases: [`specs/mind-and-his-space.md`](specs/mind-and-his-space.md) (MN-00–MN-09, HM-00–HM-09). Apne Mind from the
+  canvas rows MN0–MN3; his space from the blueprint (no canvas boards).
+- **Decided:** a check-in is one tap (a mood and up to four known words), never typed words, never a score or streak.
+  The journal lives only on the phone (Keychain or Keystore), is screened on the phone with the server's own crisis
+  patterns (`lib/shared/safety_screen.dart`; a test fails if they differ from `_shared/safety.ts`), and goes with sign
+  out. Heavy moments get people: really low → Tele-MANAS (and Childline for a teen); three heavy days in a week → talk
+  and see someone. His space: no calories, weight or targets; quitting has no "streak lost" ("Had one?" moves his quit
+  day to today, nothing counted); the National Tobacco Quit Line 1800-11-2356. Download it all now carries her space in
+  depth, the check-ins and his days, and says the journal never leaves the phone.
+- **Built:** Today's Apne Mind tile for everyone and his space's tile for him (your space in haldi); Apne Mind (check in,
+  what it's about, your week as drawn marks, heavy days, one slow minute, the journal, talk to someone, what's coming and
+  our promise, forget my check-ins); his space home (his week as dots, sleep / stress / moved, head full → Apne Mind,
+  his parts with your space's topics first, yours only yours, clear my space); quit tobacco (what he uses, his quit day,
+  the quit line, a craving → one slow minute, had one?). Her space's icon row and date picker moved into the page kit
+  (`CareRow`, `CareRound`, `CareDatePick`); her goldens stayed pixel-identical.
+- Migration `20261205090000_mind_and_his_space` (`mind_checkins`, `space_days`, `quit_plans`; `my_mind`, `mind_check_in`,
+  `mind_forget`, `my_space_home`, `space_log_day`, `quit_set`, `quit_again`, `space_clear`). 242 database tests (13
+  new); two new live checks. **Not deployed: waits for the founder's yes.**
+- App: `lib/features/mind/`, `lib/features/space/space_home*.dart`, `lib/shared/safety_screen.dart`; routes `/mind`,
+  `/mind/:part`, `/my-space`, `/my-space/quit`. 21 tests (MN, HM named), 64 new goldens looked at (fixed from them: a
+  really-low reply wore a green success tick, now calm words; his tile's ring now carries the lock).
+- **Still:** a therapist by video (verified psychologists first), sleep from a watch, calm sessions, asking a doctor
+  anonymously; a doctor's look at the mind replies and his space's words.
+
+## Wave F: her space in depth (founder: "okay go wave F, make her space deep", 2026-12-01)
 - From the canvas rows H2–H15, read first. Spec and cases: [`specs/her-space-deep.md`](specs/her-space-deep.md)
   (HD-01–HD-15).
 - **Decided:** everything comes from what she logged or what her doctor gave. Her likely fertile days are a guess from
@@ -22,7 +50,7 @@ Last updated: 2026-12-01 (wave F: her space in depth).
   dots, her cycles, share as text); yours only yours (the lock screen, promises, delete all my cycle data).
 - Migration `20261204090000_her_space_deep` (`her_logs`, `her_life`; `my_her_more`, `her_log_body`, `her_log_change`,
   `her_after_mood`, `her_set_life`, `her_lost_pregnancy`, `her_clear_all`). 229 database tests (8 new). **Not deployed:
-  waits for the founder's yes.**
+  waits for the founder's yes.** Deployed 2026-12-01 (see the newest section).
 - App: `lib/features/her/her_deep.dart`, `her_deep_screens.dart`, the route `/her-space/:part`. 30 tests (HD named),
   60 new goldens looked at (fixed from them: a teen briefly saw an adult part's headline, now "this part is for later.";
   the WhatsApp button didn't fill the dock; cards squeezed their words at 200%, now the icon sits above). 1,530 app tests
@@ -925,7 +953,8 @@ Last updated: 2026-12-01 (wave F: her space in depth).
 - UIDAI's offline e-KYC certificate (`UIDAI_OFFLINE_CERT`): fetched from UIDAI once its server answers.
 - A gynaecologist (name and registration) to approve her space's medical lists: every `gynaeReview` line in
   `her_deep.dart` (first period, what to use, worth a doctor's look, the fertile-day guess, PMSMA).
-- The yes to deploy `20261204090000_her_space_deep` (her space in depth).
+- A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
+- The yes to deploy `20261205090000_mind_and_his_space` (Apne Mind and his space).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase

@@ -12,6 +12,7 @@ import '../card/card.dart';
 import '../get_started/door.dart';
 import '../launch/launch_state.dart';
 import '../launch/launch_store.dart';
+import '../mind/mind.dart' show JournalStore;
 import '../space/space.dart';
 
 /// The account as the server knows it, read once after signing in and once at launch
@@ -275,7 +276,8 @@ Future<void> applyAccount(LaunchStore store, AccountView v) async {
 
 /// Everything personal this phone kept, gone (GI-50, GI-116). The phone's own flags stay: opened before, and an
 /// under-13 lock (GI-41).
-Future<void> clearPhone(LaunchStore store) async {
+Future<void> clearPhone(LaunchStore store, [JournalStore? journal]) async {
+  await journal?.clear();
   await store.setPendingCode(null);
   await store.setBasicsDraft(null);
   await store.setOnboardingStep(null);

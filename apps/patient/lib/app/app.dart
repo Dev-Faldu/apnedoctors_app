@@ -43,6 +43,8 @@ import '../features/card/card_view_screen.dart';
 import '../features/her/her_home_screen.dart';
 import '../features/her/her_deep.dart' show HerPart;
 import '../features/her/her_deep_screens.dart';
+import '../features/mind/mind_screens.dart';
+import '../features/space/space_home_screen.dart';
 import '../features/notify/notify_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/you/you_screen.dart';
@@ -135,6 +137,9 @@ abstract final class Routes {
 
   // reminders on this phone (docs/product/specs/reminders.md)
   static const reminders = '/you/reminders';
+  static const mind = '/mind';
+  static const spaceHome = '/my-space';
+  static const quit = '/my-space/quit';
 }
 
 final router = GoRouter(
@@ -159,6 +164,10 @@ final router = GoRouter(
     GoRoute(path: Routes.space, pageBuilder: spacePage),
     GoRoute(path: Routes.her, pageBuilder: herPage),
     GoRoute(path: '${Routes.her}/:part', pageBuilder: herPartPage),
+    GoRoute(path: Routes.mind, pageBuilder: mindPage),
+    GoRoute(path: '${Routes.mind}/:part', pageBuilder: mindPage),
+    GoRoute(path: Routes.spaceHome, pageBuilder: spaceHomePage),
+    GoRoute(path: Routes.quit, pageBuilder: quitPage),
     GoRoute(path: Routes.card, pageBuilder: cardPage),
     GoRoute(path: Routes.notify, pageBuilder: notifyPage),
     GoRoute(path: Routes.today, pageBuilder: todayPage),
@@ -473,6 +482,8 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
           alreadyHad: arrival.alreadyHad,
           onOpenYou: () => context.push(Routes.you),
           onOpenHer: () => context.push(Routes.her),
+          onOpenSpace: () => context.push(Routes.spaceHome),
+          onOpenMind: () => context.push(Routes.mind),
           onOpenCard: () => context.push(Routes.cardView),
           onMakeCard: () => context.push(Routes.card),
           onFindDoctor: () => context.push(Routes.find),
@@ -555,6 +566,46 @@ Page<void> herPage(BuildContext context, GoRouterState state) => CustomTransitio
       child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(grow), child: child),
     );
   },
+);
+
+/// Apne Mind (MN): the home at /mind, a part at /mind/:part.
+Page<void> mindPage(BuildContext context, GoRouterState state) {
+  final part = MindPart.of(state.pathParameters['part']);
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => MindScreen(
+        part: part,
+        onBack: () => _back(context, part == MindPart.home ? Routes.today : Routes.mind),
+        onOpen: (p) => context.push(p == MindPart.home ? Routes.mind : '${Routes.mind}/${p.path}'),
+        onFind: () => context.push(Routes.places, extra: Department.mind),
+      ),
+    ),
+  );
+}
+
+/// His space or your space (HM-01).
+Page<void> spaceHomePage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => SpaceHomeScreen(
+      onBack: () => _back(context, Routes.today),
+      onQuit: () => context.push(Routes.quit),
+      onMind: (p) => context.push(p == MindPart.home ? Routes.mind : '${Routes.mind}/${p.path}'),
+      onFind: (d) => d == null ? context.push(Routes.find) : context.push(Routes.places, extra: d),
+    ),
+  ),
+);
+
+/// Quitting tobacco (HM-04, HM-05).
+Page<void> quitPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => QuitScreen(
+      onBack: () => _back(context, Routes.spaceHome),
+      onBreathe: () => context.push('${Routes.mind}/${MindPart.breathe.path}'),
+    ),
+  ),
 );
 
 /// Her space, in depth (HD): one part, over her home.

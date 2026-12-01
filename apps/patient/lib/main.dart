@@ -9,6 +9,7 @@ import 'core/backend/backend.dart';
 import 'core/theme/tokens.dart';
 import 'features/account/account.dart';
 import 'features/launch/launch_store.dart';
+import 'features/mind/mind.dart' show SecureJournalStore, journalStoreProvider;
 import 'features/reminders/reminders.dart' show onReminderTap;
 
 Future<void> main() async {
@@ -48,6 +49,7 @@ Future<void> main() async {
         launchStoreProvider.overrideWithValue(store),
         launchKindProvider.overrideWithValue(kind),
         accountMemoryProvider.overrideWithValue(memory),
+        journalStoreProvider.overrideWithValue(SecureJournalStore()),
         rememberedAtLaunchProvider.overrideWithValue(remembered),
       ],
       child: const ApneDoctorsApp(),

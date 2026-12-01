@@ -69,6 +69,8 @@ lib/
                        pictures (`space_art.dart`: `SpaceSymbol`, `SpaceColours`, `LotusBloom` (now a small ring) for
                        the gender step, promise icons), the
                        welcome → where are you / topics → ready, and the real service (`set_my_space`)
+                       and his space / your space's home (`space_home.dart`: his day, quit plan, `my_space_home` …;
+                       `space_home_screen.dart`: the home and quitting tobacco)
     card/              GS7 your emergency card: the model and rules (`card.dart`: blood groups, relations, the five
                        colours, tidy lists, the real service `save_emergency_card` / `my_emergency_card`), the card
                        itself (`card_art.dart`: `CardStage` with tilt, flip and foil, the painted paper, front and
@@ -134,8 +136,14 @@ lib/
                        `her_deep.dart` (the parts, models, the fertile-day and pregnancy-week maths, every word with
                        `gynaeReview` lines marked, the real service `my_her_more` …), `her_deep_screens.dart` (one
                        screen per part at `/her-space/:part`)
+    mind/              Apne Mind, wave F part 2 (docs/product/specs/mind-and-his-space.md): `mind.dart` (moods, what it's
+                       about, your week, heavy days, every word, `MindService` over `my_mind` / `mind_check_in` /
+                       `mind_forget`, the journal kept only on the phone: `SecureJournalStore`, cleared on sign out) and
+                       `mind_screens.dart` (the home, one slow minute, the journal, talk to someone)
   shared/
     indian_phone.dart  parses Indian mobile numbers as people type and paste them (GI-20..23)
+    safety_screen.dart the crisis screen on the phone, pattern for pattern the server's (`_shared/safety.ts`; a test
+                       compares the two), for words that never leave the phone (the journal)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)
     widgets/           the Getting-in kit: PhoneField (painted dot slots), CodeTiles (six painted tiles), PrimaryButton,
                        GoogleButton, LivingA (moods), KpScaffold, FillColumn, HoldScroll, kp_icons, page_moves

@@ -5,7 +5,7 @@ The whole application: the 186 screens of the final screen list
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
 [in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md),
-[her space in depth](specs/her-space-deep.md).
+[her space in depth](specs/her-space-deep.md), [Apne Mind and his space](specs/mind-and-his-space.md).
 
 
 ## Opening and getting in (19 screens)
@@ -245,6 +245,22 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **Yours, only yours**: the lock screen, the promises, delete all my cycle data (HD-12)
 - [ ] Ask anonymously and a woman doctor answering (needs verified women doctors), a plain-box period kit
   (pharmacies), lock with face or fingerprint
+
+## Apne Mind ([spec](specs/mind-and-his-space.md))
+- [x] **MN0 The tile on Today**: How are you, really? One tap
+- [x] **Check in**: one tap a day, what it's about, a calm reply, Tele-MANAS close when it's heavy (MN-01, MN-03)
+- [x] **Your week**: seven days of your own marks (MN-02)
+- [x] **MN2 One slow minute**: breathe with the a, nothing logged (MN-04)
+- [x] **Your journal**: only on this phone, screened for crisis words on the phone (MN-05)
+- [x] **Talk to someone**: Tele-MANAS, Childline for a teen, 112, a psychologist near you (MN-06)
+- [x] **MN3 What's coming and our promise** (on the home)
+- [ ] A therapist by video, sleep from a watch, calm sessions
+
+## His space and your space ([spec](specs/mind-and-his-space.md))
+- [x] **His space home**: his week, today's three taps, head full → Apne Mind, his parts, yours only yours (HM-01, HM-02, HM-07)
+- [x] **Quit tobacco**: what he uses, his quit day, the national quit line, had one? (HM-04, HM-05)
+- [x] **Your space**: the same home in haldi, your topics first
+- [ ] Ask a verified doctor anonymously (needs doctors answering)
 
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved

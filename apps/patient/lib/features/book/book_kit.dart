@@ -1124,3 +1124,169 @@ class _MalaPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MalaPainter old) => old.t != t || old.beads != beads;
 }
+
+/// A drawn icon in a soft round of a section's colour (her blush and rani, his indigo, the mind's cream and ink).
+class CareRound extends StatelessWidget {
+  const CareRound({super.key, required this.glyph, this.wash = AdColors.cream, this.ink = AdColors.ink});
+  final AdGlyph glyph;
+  final Color wash;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: wash, shape: BoxShape.circle),
+    child: AdIcon(glyph, size: 22, color: ink),
+  );
+}
+
+/// A drawn icon in its round, a name and a line (and the chevron when it opens something). With very large text the
+/// icon sits above the words, so they keep the card's whole width.
+class CareRow extends StatelessWidget {
+  const CareRow({
+    super.key,
+    required this.glyph,
+    required this.title,
+    required this.line,
+    this.chevron = false,
+    this.wash = AdColors.cream,
+    this.ink = AdColors.ink,
+  });
+  final AdGlyph glyph;
+  final String title;
+  final String line;
+  final bool chevron;
+  final Color wash;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: KpType.rowTitle),
+        Text(line, style: KpType.help),
+      ],
+    );
+    final round = CareRound(glyph: glyph, wash: wash, ink: ink);
+    if (MediaQuery.textScalerOf(context).scale(10) / 10 > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [round, const Spacer(), if (chevron) const CareChevron()]),
+          const SizedBox(height: 10),
+          words,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        round,
+        const SizedBox(width: 14),
+        Expanded(child: words),
+        if (chevron) ...[const SizedBox(width: 8), const CareChevron()],
+      ],
+    );
+  }
+}
+
+/// A date, a day or a week at a time (a screen reader turns each up and down), in a section's colours.
+class CareDatePick extends StatelessWidget {
+  const CareDatePick({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.first,
+    required this.last,
+    required this.onChanged,
+    required this.longDate,
+    required this.byDay,
+    required this.byWeek,
+    this.wash = AdColors.cream,
+    this.ink = AdColors.vermilion,
+  });
+  final String label;
+  final DateTime value;
+  final DateTime first;
+  final DateTime last;
+  final ValueChanged<DateTime> onChanged;
+  final String Function(DateTime) longDate;
+  final String byDay;
+  final String byWeek;
+  final Color wash;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    DateTime clamp(DateTime d) => d.isBefore(first) ? first : (d.isAfter(last) ? last : d);
+    VoidCallback? by(int days) {
+      final next = clamp(value.add(Duration(days: days)));
+      return next == value ? null : () => onChanged(next);
+    }
+
+    Widget step(String what, int days) => Semantics(
+      label: what,
+      value: longDate(value),
+      increasedValue: by(days) == null ? null : '+',
+      decreasedValue: by(-days) == null ? null : '−',
+      onIncrease: by(days),
+      onDecrease: by(-days),
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          _StepRound(glyph: '−', onTap: by(-days), wash: wash, ink: ink),
+          Expanded(
+            child: Text(
+              what,
+              textAlign: TextAlign.center,
+              style: KpType.help.copyWith(color: AdColors.ink),
+            ),
+          ),
+          _StepRound(glyph: '+', onTap: by(days), wash: wash, ink: ink),
+        ],
+      ),
+    );
+
+    return CareCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: KpType.help),
+          const SizedBox(height: 6),
+          Text(longDate(value), style: KpType.tileTitle),
+          const SizedBox(height: 14),
+          step(byDay, 1),
+          const SizedBox(height: 10),
+          step(byWeek, 7),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepRound extends StatelessWidget {
+  const _StepRound({required this.glyph, required this.onTap, required this.wash, required this.ink});
+  final String glyph;
+  final VoidCallback? onTap;
+  final Color wash;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap == null
+        ? null
+        : () {
+            HapticFeedback.selectionClick();
+            onTap!();
+          },
+    child: Container(
+      width: 48,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: onTap == null ? AdColors.lockedFill : wash, shape: BoxShape.circle),
+      child: Text(glyph, style: KpType.tileTitle.copyWith(color: onTap == null ? AdColors.muted : ink)),
+    ),
+  );
+}

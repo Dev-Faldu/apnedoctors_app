@@ -125,7 +125,12 @@ void main() {
         );
         expect(doc['profile'], {'first_name': 'Priya'});
         expect(doc.containsKey('her_space'), isFalse, reason: 'a part that doesn\'t apply is left out');
-        expect((doc['not_in_this_file']! as List).single, contains('assistant log'));
+        expect((doc['not_in_this_file']! as List).first, contains('assistant log'));
+        expect(
+          (doc['not_in_this_file']! as List).last,
+          contains('journal'),
+          reason: 'MN-08: it never leaves the phone',
+        );
         expect(jsonDecode(utf8.decode(exportBytes(doc)))['emergency_card']['blood_group'], 'B+');
         expect(exportFileName(DateTime.utc(2026, 11, 29, 20)), 'apnedoctors-my-data-2026-11-30.json');
       },
