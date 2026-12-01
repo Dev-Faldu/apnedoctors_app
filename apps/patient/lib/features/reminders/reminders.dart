@@ -7,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/backend/backend.dart';
 import '../book/book.dart';
+import '../launch/launch_store.dart';
 import '../meds/meds.dart';
 import '../notify/notify.dart';
 import '../pro/practice.dart' show clock12;
@@ -19,7 +20,7 @@ import '../pro/practice.dart' show clock12;
 // ---------------------------------------------------------------------------------------------------------------------
 // what to remind
 
-enum ReminderKind { medicine, later, visit }
+enum ReminderKind { medicine, later, visit, cup }
 
 @immutable
 class Reminder {
@@ -83,6 +84,10 @@ abstract final class ReminderCopy {
   static String quieted(int n) => n == 1
       ? '1 falls in quiet nights (10 pm to 7 am), so it stays quiet.'
       : '$n fall in quiet nights (10 pm to 7 am), so they stay quiet.';
+
+  /// Her cup's nudge, 8 hours after she said it went in. The lock screen says nothing more than this (HD-01).
+  static const cupTitle = 'A note for you.';
+  static const cupBody = 'Tap to open your space.';
   static const laterSet = 'We’ll remind you on this phone.';
   static const laterWaits = 'It waits at the top of your day.';
 }
@@ -94,6 +99,7 @@ abstract final class ReminderCopy {
   MedsView? meds,
   List<Visit> visits = const [],
   NotifyChoices choices = const NotifyChoices(),
+  DateTime? cupAt,
   required DateTime now,
   int days = 3,
   int cap = 60,
@@ -175,6 +181,21 @@ abstract final class ReminderCopy {
         ),
       );
     }
+  }
+
+  // her cup, 8 hours on (her space, HD-01): private words, quiet nights kept like every other
+  if (cupAt != null) {
+    final at = cupAt.add(const Duration(hours: 8));
+    add(
+      Reminder(
+        id: _id('cup', istDay(cupAt), 0),
+        kind: ReminderKind.cup,
+        at: at,
+        title: ReminderCopy.cupTitle,
+        body: ReminderCopy.cupBody,
+        route: '/her-space',
+      ),
+    );
   }
 
   out.sort((a, b) => a.at.compareTo(b.at));
@@ -345,6 +366,7 @@ class ReminderSync {
         meds: r[0] as MedsView,
         visits: r[1] as List<Visit>,
         choices: r[2] as NotifyChoices,
+        cupAt: _ref.read(launchStoreProvider).cupAt,
         now: now,
       );
     } catch (_) {

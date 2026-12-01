@@ -18,10 +18,21 @@ import '../get_started/get_started_a.dart';
 /// caps, the body, and the main action docked at the bottom (above the keyboard). The page's clock drives the a and any
 /// gentle motion; it stops with reduced motion.
 class CarePage extends StatefulWidget {
-  const CarePage({super.key, required this.label, required this.body, this.onBack, this.dock, this.overlay});
+  const CarePage({
+    super.key,
+    required this.label,
+    required this.body,
+    this.onBack,
+    this.dock,
+    this.overlay,
+    this.labelColor,
+  });
 
   /// The section's name, in caps beside Back.
   final String label;
+
+  /// The label's colour, when the section has its own (her space: rani).
+  final Color? labelColor;
   final Widget Function(BuildContext context, ValueListenable<double> time) body;
   final VoidCallback? onBack;
   final Widget? dock;
@@ -79,7 +90,9 @@ class _CarePageState extends State<CarePage> with SingleTickerProviderStateMixin
                             softWrap: false,
                             overflow: TextOverflow.fade,
                             textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                            style: KpType.sectionLabel,
+                            style: widget.labelColor == null
+                                ? KpType.sectionLabel
+                                : KpType.sectionLabel.copyWith(color: widget.labelColor),
                           ),
                         ),
                       ),

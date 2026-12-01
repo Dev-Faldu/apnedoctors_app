@@ -115,6 +115,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                           ReminderKind.visit => AdGlyph.calendar,
                           ReminderKind.later => AdGlyph.clock,
                           ReminderKind.medicine => AdGlyph.pill,
+                          ReminderKind.cup => AdGlyph.lock,
                         },
                         title: r.title,
                         sub: '${BookCopy.when(r.at, now)} · ${r.body}',

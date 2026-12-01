@@ -130,7 +130,10 @@ lib/
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the pictures (`her_art.dart`: `CycleRing`, a ring of day dots with her day in the middle;
                        `FeelingChip`; the shield, phone and lock marks), the home with its day sheet and safe circle
-                       sheet
+                       sheet and its MORE FOR YOU tiles; wave F, her space in depth (docs/product/specs/her-space-deep.md):
+                       `her_deep.dart` (the parts, models, the fertile-day and pregnancy-week maths, every word with
+                       `gynaeReview` lines marked, the real service `my_her_more` …), `her_deep_screens.dart` (one
+                       screen per part at `/her-space/:part`)
   shared/
     indian_phone.dart  parses Indian mobile numbers as people type and paste them (GI-20..23)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)

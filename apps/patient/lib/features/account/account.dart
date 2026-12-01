@@ -283,6 +283,7 @@ Future<void> clearPhone(LaunchStore store) async {
   await store.setEmergencyCard(null);
   await store.setAssistantOff(false);
   await store.setProKind(null);
+  await store.setCupAt(null);
 }
 
 // ---- the remembered account (Welcome back) --------------------------------------------------------------------

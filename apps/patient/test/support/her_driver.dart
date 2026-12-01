@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/features/her/her.dart';
+import 'package:apnedoctors/features/her/her_deep.dart' show HerPart;
 import 'package:apnedoctors/features/her/her_home_screen.dart';
 import 'package:apnedoctors/features/parent/parent.dart' show openerProvider;
 import 'package:apnedoctors/features/space/space.dart' show HerStage;
@@ -112,6 +113,7 @@ Future<({FakeHerService service, List<Uri> calls})> pumpHer(
   bool reduced = true,
   double textScale = 1,
   Key? key,
+  ValueChanged<HerPart>? onOpen,
 }) async {
   setPhone(tester, size);
   final s = service ?? FakeHerService();
@@ -120,7 +122,7 @@ Future<({FakeHerService service, List<Uri> calls})> pumpHer(
     RepaintBoundary(
       key: key,
       child: phone(
-        const HerHomeScreen(),
+        HerHomeScreen(onOpen: onOpen),
         overrides: [
           herServiceProvider.overrideWithValue(s),
           herClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 6)),

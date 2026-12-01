@@ -41,6 +41,8 @@ import '../features/space/space_screen.dart';
 import '../features/card/card_screen.dart';
 import '../features/card/card_view_screen.dart';
 import '../features/her/her_home_screen.dart';
+import '../features/her/her_deep.dart' show HerPart;
+import '../features/her/her_deep_screens.dart';
 import '../features/notify/notify_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/you/you_screen.dart';
@@ -156,6 +158,7 @@ final router = GoRouter(
     GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
     GoRoute(path: Routes.space, pageBuilder: spacePage),
     GoRoute(path: Routes.her, pageBuilder: herPage),
+    GoRoute(path: '${Routes.her}/:part', pageBuilder: herPartPage),
     GoRoute(path: Routes.card, pageBuilder: cardPage),
     GoRoute(path: Routes.notify, pageBuilder: notifyPage),
     GoRoute(path: Routes.today, pageBuilder: todayPage),
@@ -539,7 +542,7 @@ Page<void> herPage(BuildContext context, GoRouterState state) => CustomTransitio
   key: state.pageKey,
   transitionDuration: const Duration(milliseconds: 620),
   reverseTransitionDuration: const Duration(milliseconds: 420),
-  child: const HerHomeScreen(),
+  child: Builder(builder: (context) => HerHomeScreen(onOpen: (p) => context.push('${Routes.her}/${p.path}'))),
   transitionsBuilder: (context, animation, secondary, child) {
     final fade = CurvedAnimation(
       parent: animation,
@@ -553,6 +556,23 @@ Page<void> herPage(BuildContext context, GoRouterState state) => CustomTransitio
     );
   },
 );
+
+/// Her space, in depth (HD): one part, over her home.
+Page<void> herPartPage(BuildContext context, GoRouterState state) {
+  final part = HerPart.of(state.pathParameters['part']) ?? HerPart.where;
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => HerDeepScreen(
+        part: part,
+        onBack: () => _back(context, Routes.her),
+        onOpen: (p) => context.push('${Routes.her}/${p.path}'),
+        onSwitch: (p) => context.replace('${Routes.her}/${p.path}'),
+        onFindWomen: () => context.push(Routes.places, extra: Department.women),
+      ),
+    ),
+  );
+}
 
 /// The full privacy notice: slides in from the right over your rules, and back.
 Page<void> noticePage(BuildContext context, GoRouterState state) => CustomTransitionPage(

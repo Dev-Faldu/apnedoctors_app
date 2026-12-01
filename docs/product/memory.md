@@ -3,9 +3,36 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (wave B part 1: reminders on this phone).
+Last updated: 2026-12-01 (wave F: her space in depth).
 
-## Wave B, part 1: reminders on this phone (founder: "okay deploy and move to next wave", 2026-12-01, newest)
+## Wave F: her space in depth (founder: "okay go wave F, make her space deep", 2026-12-01, newest)
+- From the canvas rows H2–H15, read first. Spec and cases: [`specs/her-space-deep.md`](specs/her-space-deep.md)
+  (HD-01–HD-15).
+- **Decided:** everything comes from what she logged or what her doctor gave. Her likely fertile days are a guess from
+  her own two or more cycles (about 14 days before the next period, the five days before it and that day), always said
+  as "a guess, not a promise. It isn't birth control"; weeks pregnant only from the due date her doctor gave. Nothing
+  adult (trying, pregnancy, after a birth, a loss, her changes) for under-18s: no tile, no headline, the server refuses.
+  A loss puts pregnancy away at once (due date gone, stage "just care") and her space is gentle for 60 days. Tele-MANAS
+  and 112 one tap away after a birth and a loss, always. Telling someone is her draft, sent by her (wa.me or a text).
+  Her cup's 8-hour nudge is set on her phone with "A note for you." only (kept on the phone, cleared on sign out).
+- **Built:** MORE FOR YOU tiles on her home by stage and age; log today (flow, cramps, what she used, an ovulation test
+  when trying); her first period; tell someone; worth a doctor's look (signs, 108, Find → women's health); where you are
+  now (stages, I lost my pregnancy); trying (her cycle as dots); pregnant week by week (forty beads, PMSMA on the 9th);
+  after the birth (her week, low → Tele-MANAS); gentle days and a message for her; her changes (four a day, the week as
+  dots, her cycles, share as text); yours only yours (the lock screen, promises, delete all my cycle data).
+- Migration `20261204090000_her_space_deep` (`her_logs`, `her_life`; `my_her_more`, `her_log_body`, `her_log_change`,
+  `her_after_mood`, `her_set_life`, `her_lost_pregnancy`, `her_clear_all`). 229 database tests (8 new). **Not deployed:
+  waits for the founder's yes.**
+- App: `lib/features/her/her_deep.dart`, `her_deep_screens.dart`, the route `/her-space/:part`. 30 tests (HD named),
+  60 new goldens looked at (fixed from them: a teen briefly saw an adult part's headline, now "this part is for later.";
+  the WhatsApp button didn't fill the dock; cards squeezed their words at 200%, now the icon sits above). 1,530 app tests
+  pass.
+- **A gynaecologist must review** every line marked `gynaeReview` (what's happening at a first period, what to use, the
+  signs worth a doctor's look, the fertile-day guess, PMSMA) before release.
+- **Still from these rows:** ask anonymously and a woman doctor answering (needs verified women doctors), a plain-box
+  period kit (pharmacies), lock with face or fingerprint.
+
+## Wave B, part 1: reminders on this phone (founder: "okay deploy and move to next wave", 2026-12-01)
 - Push from our server needs a Firebase project (the founder's to make), so wave B starts with what needs none:
   reminders set on the phone itself (`flutter_local_notifications` + `timezone`, new dependencies). Spec and cases:
   [`specs/reminders.md`](specs/reminders.md) (RE-01–RE-08).
@@ -896,7 +923,9 @@ Last updated: 2026-12-01 (wave B part 1: reminders on this phone).
 - The NVIDIA key in Supabase → Edge Functions → Secrets as `AI_API_KEY` (build.nvidia.com → Get API Key); the `ask`
   function and its log are deployed. Before launch: a private paid model endpoint.
 - UIDAI's offline e-KYC certificate (`UIDAI_OFFLINE_CERT`): fetched from UIDAI once its server answers.
-- A gynaecologist (name and registration) to approve her space's medical lists (worth a doctor's look, first period).
+- A gynaecologist (name and registration) to approve her space's medical lists: every `gynaeReview` line in
+  `her_deep.dart` (first period, what to use, worth a doctor's look, the fertile-day guess, PMSMA).
+- The yes to deploy `20261204090000_her_space_deep` (her space in depth).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase

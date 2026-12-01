@@ -81,6 +81,10 @@ abstract class LaunchStore {
   /// resumes there (PR-02, PR-18). Null: the patient path.
   String? get proKind;
   Future<void> setProKind(String? kind);
+
+  /// When she said a cup went in today (her space, HD-01), for its private 8-hour nudge on this phone. Null: none.
+  DateTime? get cupAt;
+  Future<void> setCupAt(DateTime? at);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -167,6 +171,15 @@ class PrefsLaunchStore implements LaunchStore {
 
   @override
   Future<void> setProKind(String? kind) => kind == null ? _prefs.remove(proKey) : _prefs.setString(proKey, kind);
+
+  static const cupKey = 'apnedoctors.cup-at';
+
+  @override
+  DateTime? get cupAt => DateTime.tryParse(_prefs.getString(cupKey) ?? '')?.toUtc();
+
+  @override
+  Future<void> setCupAt(DateTime? at) =>
+      at == null ? _prefs.remove(cupKey) : _prefs.setString(cupKey, at.toUtc().toIso8601String());
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -225,6 +238,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setProKind(String? kind) async => proKind = kind;
+
+  @override
+  DateTime? cupAt;
+
+  @override
+  Future<void> setCupAt(DateTime? at) async => cupAt = at;
 }
 
 final launchStoreProvider = Provider<LaunchStore>((ref) => MemoryLaunchStore());

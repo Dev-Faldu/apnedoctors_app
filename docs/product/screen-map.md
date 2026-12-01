@@ -4,7 +4,8 @@ The whole application: the 186 screens of the final screen list
 ([doc](https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7)), her space, and the team's tools. `[x]` built, `[~]` partly
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
-[in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md).
+[in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md),
+[her space in depth](specs/her-space-deep.md).
 
 
 ## Opening and getting in (19 screens)
@@ -230,8 +231,20 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 
 ## Her space (the whole app, decided)
 - [x] **HS1 Her space home**: her ring of days, period started/ended, how's today, safe circle
-- [ ] **H2–H15**: log today in full, first period, tell someone, a woman doctor, ask anonymously, trying for a baby,
-  pregnancy, after birth, loss mode, menopause, a plain-box period kit, clear my space
+- [x] **More for you** on her home: the parts for where she is (HD-13)
+- [x] **Log today**: flow, cramps, what she used; the cup's private nudge (HD-01)
+- [x] **Her first period**: what's happening, what to use, Childline, tell someone (HD-03)
+- [x] **Tell someone**: a draft she changes, sent by her on WhatsApp or as a text (HD-02)
+- [x] **Worth a doctor's look**: the signs, 108, a women's doctor near her (HD-03)
+- [x] **Where you are now**: her stages for her age; I lost my pregnancy (HD-14)
+- [x] **Trying**: her likely fertile days from her own cycles, an ovulation test (HD-04, HD-05)
+- [x] **Pregnant, week by week**: from her doctor's due date, PMSMA on the 9th (HD-06, HD-08)
+- [x] **After the birth**: you matter too, her week, Tele-MANAS close (HD-09)
+- [x] **Gentle days** after a loss, and a message for her (HD-10)
+- [x] **Her changes**: four changes a day, her week, her cycles, share with her doctor (HD-07)
+- [x] **Yours, only yours**: the lock screen, the promises, delete all my cycle data (HD-12)
+- [ ] Ask anonymously and a woman doctor answering (needs verified women doctors), a plain-box period kit
+  (pharmacies), lock with face or fingerprint
 
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved

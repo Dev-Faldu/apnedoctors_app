@@ -14,11 +14,15 @@ import '../../shared/widgets/docked_action.dart';
 import '../../shared/widgets/fill_column.dart';
 import '../../shared/widgets/kp_icons.dart';
 import '../../shared/widgets/primary_button.dart';
+import '../../shared/widgets/ad_icon.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
+import '../book/book_kit.dart' show CareCard;
 import '../get_started/get_started_a.dart';
 import '../parent/parent.dart' show openerProvider;
 import 'her.dart';
 import 'her_art.dart';
+import 'her_deep.dart';
+import 'her_deep_screens.dart' show HerRow;
 
 enum _Sheet { none, startDay, endDay, safe }
 
@@ -28,9 +32,12 @@ enum _Sheet { none, startDay, endDay, safe }
 /// or ended (or a day she picks, with an undo); "how's today?" saves her feelings quietly; her safe circle is one tap
 /// away. Everything it says comes from her own logs.
 class HerHomeScreen extends ConsumerStatefulWidget {
-  const HerHomeScreen({super.key, this.onBack, this.clockFrom = 0});
+  const HerHomeScreen({super.key, this.onBack, this.onOpen, this.clockFrom = 0});
 
   final VoidCallback? onBack;
+
+  /// Opens one of her space's deeper parts (HD-13).
+  final ValueChanged<HerPart>? onOpen;
   final double clockFrom;
 
   @override
@@ -519,6 +526,23 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
               ],
             ),
           ),
+          // her space, in depth: the parts for where she is (HD-13)
+          if (widget.onOpen != null) ...[
+            SizedBox(height: short ? 22 : 28),
+            Semantics(
+              header: true,
+              child: Text(
+                HerDeepCopy.moreLabel,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                style: KpType.sectionLabel,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final part in herTiles(d!.stage, teen: teen)) ...[
+              _PartTile(part: part, onTap: () => widget.onOpen!(part)),
+              const SizedBox(height: 10),
+            ],
+          ],
         ],
       );
     }
@@ -672,6 +696,38 @@ class _HerHomeScreenState extends ConsumerState<HerHomeScreen> with TickerProvid
 }
 
 /// A round white button in the top bar (her safe circle).
+/// One of her space's deeper parts, as a card: a drawn icon on blush, its name, one line, the chevron.
+class _PartTile extends StatelessWidget {
+  const _PartTile({required this.part, required this.onTap});
+  final HerPart part;
+  final VoidCallback onTap;
+
+  static AdGlyph glyph(HerPart p) => switch (p) {
+    HerPart.log => AdGlyph.drop,
+    HerPart.first => AdGlyph.sparkle,
+    HerPart.tell || HerPart.tellLoss => AdGlyph.chat,
+    HerPart.doctor => AdGlyph.stethoscope,
+    HerPart.where => AdGlyph.compass,
+    HerPart.trying => AdGlyph.calendar,
+    HerPart.pregnant => AdGlyph.heart,
+    HerPart.after => AdGlyph.family,
+    HerPart.loss => AdGlyph.heart,
+    HerPart.change => AdGlyph.waves,
+    HerPart.private => AdGlyph.lock,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, line) = HerDeepCopy.tile(part);
+    return CareCard(
+      label: '$title. $line',
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      onTap: onTap,
+      child: HerRow(glyph: glyph(part), title: title, line: line, chevron: true),
+    );
+  }
+}
+
 class _RoundButton extends StatelessWidget {
   const _RoundButton({required this.label, required this.onTap, required this.child});
   final String label;
