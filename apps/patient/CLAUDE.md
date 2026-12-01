@@ -111,6 +111,11 @@ lib/
                        `plan_screens.dart` (sharing for today, in the room, the plan arriving, your plan with the day's
                        arc, at the chemist, the next morning), `care_now.dart` (Today's one care card). Every medicine and
                        dose comes from the doctor; the app phrases their own fields and adds nothing.
+    meds/              medicines on a sun arc (docs/product/specs/medicines.md): `meds.dart` (your day, medicines, doses, the
+                       day's moments, the strip, two weeks, course done, every string, `MedsService`), `sun_arc.dart`
+                       (the arc, the a on its orbit, the katori), `meds_screens.dart` (the home: Taken, Later, still open,
+                       when needed, Ba; large type), `med_screens.dart` (one medicine, your day, add one in your
+                       doctor's words, two weeks, course done). A dose only ever comes from a doctor.
     her/               HS1 her space: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the pictures (`her_art.dart`: `CycleRing`, a ring of day dots with her day in the middle;

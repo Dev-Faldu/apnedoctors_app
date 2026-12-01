@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../shared/widgets/ad_icon.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'book.dart';
 import 'book_kit.dart';
@@ -16,8 +17,12 @@ class CareScreen extends ConsumerStatefulWidget {
     required this.onOpen,
     required this.onFind,
     required this.onDoctor,
+    this.onMedicines,
   });
   final VoidCallback onBack;
+
+  /// Your medicines, in your day (docs/product/specs/medicines.md).
+  final VoidCallback? onMedicines;
 
   /// Opens one; returns when they come back (the list is read again).
   final Future<void> Function(Visit visit) onOpen;
@@ -98,6 +103,29 @@ class _CareScreenState extends ConsumerState<CareScreen> {
                     CareChip(label: label, on: _who == id, onTap: () => setState(() => _who = id)),
                     const SizedBox(width: 8),
                   ],
+                ],
+              ),
+            ),
+          ],
+          if (widget.onMedicines != null) ...[
+            const SizedBox(height: 18),
+            CareCard(
+              label: '${BookCopy.yourMedicines}. ${BookCopy.yourMedicinesLine}',
+              onTap: widget.onMedicines,
+              child: Row(
+                children: [
+                  const AdIcon(AdGlyph.pill, size: 26, color: AdColors.vermilion),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(BookCopy.yourMedicines, style: KpType.tileTitle),
+                        Text(BookCopy.yourMedicinesLine, style: KpType.help),
+                      ],
+                    ),
+                  ),
+                  const CareChevron(),
                 ],
               ),
             ),

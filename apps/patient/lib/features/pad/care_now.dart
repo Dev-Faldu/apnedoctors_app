@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/ad_icon.dart';
-import '../book/book.dart' show BookCopy, Visit, VisitStatus, bookClockProvider, bookServiceProvider;
+import '../book/book.dart' show BookCopy, Visit, VisitStatus, bookClockProvider, bookServiceProvider, istDay;
+import '../meds/meds.dart';
 import 'rx.dart';
 import 'rx_paper.dart';
 
 /// What matters now in your care, one thing at a time (consult.md, Today): your token today (live), else a check-in
-/// waiting, else a plan with medicines still running.
+/// waiting, else a dose due now or still open (medicines.md), else a plan with medicines still running.
 sealed class CareNow {
   const CareNow();
 }
@@ -23,6 +24,11 @@ class NowCheckin extends CareNow {
   final Checkin checkin;
 }
 
+class NowDose extends CareNow {
+  const NowDose(this.moment);
+  final Moment moment;
+}
+
 class NowPlan extends CareNow {
   const NowPlan(this.plan, this.visit);
   final RunningPlan plan;
@@ -31,14 +37,21 @@ class NowPlan extends CareNow {
   final Visit? visit;
 }
 
-/// The rule, pure: a token today that's still open comes first, then a check-in, then a running plan.
-CareNow? careNow(List<Visit> visits, List<Checkin> checkins, List<RunningPlan> plans, DateTime now) {
+/// The rule, pure: a token today that's still open comes first, then a check-in, then a dose due now (or still open
+/// today), then a running plan.
+CareNow? careNow(List<Visit> visits, List<Checkin> checkins, List<RunningPlan> plans, DateTime now, {MedsView? meds}) {
   final today = [
     for (final v in visits)
       if (v.isToday(now) && v.status.open) v,
   ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
   if (today.isNotEmpty) return NowToken(today.first);
   if (checkins.isNotEmpty) return NowCheckin(checkins.first);
+  if (meds != null) {
+    final f = focusOf(momentsOn(meds, istDay(now), now));
+    if (f != null && const [MomentState.due, MomentState.missed, MomentState.later].contains(f.state)) {
+      return NowDose(f);
+    }
+  }
   if (plans.isNotEmpty) {
     final p = plans.first;
     final v = visits.where((x) => x.id == p.visitId);
@@ -56,8 +69,12 @@ class CareNowCard extends ConsumerStatefulWidget {
     required this.onCheckin,
     required this.onPlan,
     required this.onCare,
+    this.onMedicines,
   });
   final Future<void> Function(Visit visit) onVisit;
+
+  /// Your medicines (a dose due now).
+  final Future<void> Function()? onMedicines;
   final Future<void> Function(Checkin checkin) onCheckin;
   final Future<void> Function(Visit visit) onPlan;
   final Future<void> Function() onCare;
@@ -82,6 +99,14 @@ class _CareNowCardState extends ConsumerState<CareNowCard> {
         ref.read(planServiceProvider).checkins(),
         ref.read(planServiceProvider).plans(),
       ]);
+      MedsView? meds;
+      if (widget.onMedicines != null) {
+        try {
+          meds = await ref.read(medsServiceProvider).view();
+        } catch (_) {
+          // a dose card is a help; the rest of the card still shows
+        }
+      }
       if (!mounted) return;
       setState(
         () => _now = careNow(
@@ -89,6 +114,7 @@ class _CareNowCardState extends ConsumerState<CareNowCard> {
           results[1] as List<Checkin>,
           results[2] as List<RunningPlan>,
           ref.read(bookClockProvider)(),
+          meds: meds,
         ),
       );
     } catch (_) {
@@ -119,6 +145,15 @@ class _CareNowCardState extends ConsumerState<CareNowCard> {
         '${RxCopy.better}, ${RxCopy.same.toLowerCase()} or ${RxCopy.worse.toLowerCase()}: one tap.',
         AdGlyph.chat,
         () => _open(() => widget.onCheckin(checkin)),
+      ),
+      NowDose(:final moment) => (
+        RxCopy.todayDose,
+        moment.state == MomentState.missed
+            ? '${MedCopy.meal(moment.slot)}’s is still open'
+            : '${MedCopy.meal(moment.slot)} · ${MedCopy.time(moment.minute)}',
+        '${MedCopy.what(moment.meds)}: ${[for (final m in moment.meds) m.$1.item.name.split(' ').first].join(', ')}.',
+        AdGlyph.pill,
+        () => _open(widget.onMedicines!),
       ),
       NowPlan(:final plan, :final visit) => (
         RxCopy.todayPlan,

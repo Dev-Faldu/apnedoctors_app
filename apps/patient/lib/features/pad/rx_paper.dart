@@ -15,6 +15,16 @@ abstract final class RxCopy {
   static const noAllergyShared = 'No allergies shared. Ask them.';
   static String conditions(List<String> c) => 'A doctor told them: ${c.join(', ')}';
   static const lastVisit = 'LAST VISIT WITH YOU';
+  static const taking = 'YOUR MEDICINES, LAST 2 WEEKS';
+  static String takingLine(Taking t) => '${t.taken} of ${t.due} taken, as they marked them.';
+  static String skippedAt(Map<String, int> s) => s.isEmpty
+      ? 'None skipped.'
+      : 'Skipped: ${[for (final e in s.entries) '${e.value} at ${switch (e.key) {
+            'morning' => 'breakfast',
+            'afternoon' => 'lunch',
+            _ => 'dinner',
+          }}'].join(', ')}.';
+  static const takingNote = 'Exactly as they logged it. Nothing is added or explained.';
   static const firstVisit = 'Their first visit with you.';
   static String dayAfter(String a) => 'The day after: ${a == 'worse' ? 'worse' : a}';
   static const write = 'Write prescription';
@@ -75,6 +85,8 @@ abstract final class RxCopy {
   static const untilStop = 'Until I say stop';
   static const purpose = '“For …” (optional)';
   static const purposeHint = 'In your words, like “for fever”.';
+  static const missedLabel = 'If a dose is missed (optional)';
+  static const missedHint = 'Your words. They see this when they miss one, and nothing else is said.';
   static String howTheyRead(String name) => 'HOW ${name.split(' ').first.toUpperCase()} WILL READ IT';
   static const done = 'Done';
   static const saving = 'Saving';
@@ -167,6 +179,7 @@ abstract final class RxCopy {
       'Signed ${BookCopy.date(at)} · ${[d.council, d.registrationNumber].whereType<String>().join(' · ')}';
   static const comeBackNow = 'COME BACK STRAIGHT AWAY IF';
   static const yourMedicines = 'YOUR MEDICINES';
+  static const inYourDay = 'See them in your day';
   static String dosesOnly(String doctor) => 'Doses only change if $doctor changes them.';
   static const yourTests = 'YOUR TESTS';
   static const testsLater = 'Booking a lab from here comes soon. Show this plan at any lab.';
@@ -240,6 +253,7 @@ abstract final class RxCopy {
   static const todayToken = 'YOUR TOKEN TODAY';
   static const todayCheckin = 'A QUICK QUESTION';
   static const todayPlan = 'YOUR PLAN';
+  static const todayDose = 'YOUR MEDICINES';
   static String planCard(RunningPlan p) =>
       '${p.items.length == 1 ? '1 medicine' : '${p.items.length} medicines'} from ${p.doctor}';
 }

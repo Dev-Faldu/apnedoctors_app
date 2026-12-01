@@ -4,7 +4,7 @@ The whole application: the 186 screens of the final screen list
 ([doc](https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7)), her space, and the team's tools. `[x]` built, `[~]` partly
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
-[in the room and after](specs/consult.md).
+[in the room and after](specs/consult.md), [medicines](specs/medicines.md).
 
 
 ## Opening and getting in (19 screens)
@@ -16,7 +16,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **G6 Sign in**: Existing account only, never creates one
 - [x] **G7 Basics**: Name, date of birth or just your age, gender
 - [x] **G8 Health**: Blood group, allergies, conditions you already know, all optional *(in your emergency card)*
-- [x] **G9 Medicines and contact**: What you take now, an emergency contact *(who to call, on your card)*
+- [x] **G9 Medicines and contact**: What you take now, an emergency contact *(who to call, on your card; what you take now, in your doctor's words, in your medicines)*
 - [x] **G10 Your data, your rules**: What we keep, who sees it, consent per purpose (DPDP)
 - [x] **G11 Parent consent**: Ages 13–17: a parent says yes before consults or medicines
 - [x] **G12 Under 13**: Can't join alone; a parent adds them as family
@@ -88,8 +88,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **V21 Medicine delivery**: Prescription medicines to your door (see conflict 1)
 
 ## Medicines and lab tests (9 screens)
-- [ ] **M1 Medicine reminders**: Set from the prescription; mark taken or skipped
-- [ ] **M2 Medicine info**: How the doctor said to take it and common side effects, in plain words (see conflict 6)
+- [x] **M1 Medicine reminders**: Set from the prescription; mark taken or skipped *(your day on a sun arc: placed by your meals, Taken into the katori, Later, skipped, still open with the doctor's note, when needed with their limit, the strip counted down, two weeks for your doctors, course done, large type, Ba's; phone reminders wait for push)*
+- [~] **M2 Medicine info**: How the doctor said to take it and common side effects, in plain words (see conflict 6) *(one medicine: the doctor's words, 1–0–1, the course, a missed one, the strip, how it's going; side effects wait for a doctor-written source)*
 - [ ] **M3 Order from a pharmacy**: Nearby licensed pharmacies, price, delivery time (see conflict 1)
 - [ ] **M4 Substitute?**: Same salt, same strength, other brand: you approve or say no
 - [ ] **M5 Track delivery**: Rx checked, packed, out, delivered

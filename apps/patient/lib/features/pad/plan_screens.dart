@@ -325,6 +325,7 @@ class PlanScreen extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onChemist,
     required this.onFollowUp,
+    this.onMedicines,
   });
   final Visit visit;
   final String firstName;
@@ -333,6 +334,9 @@ class PlanScreen extends ConsumerStatefulWidget {
 
   /// Book the follow-up with the same doctor, from around this day.
   final ValueChanged<DateTime> onFollowUp;
+
+  /// The medicines, placed in your day (V14 → medicines.md).
+  final VoidCallback? onMedicines;
 
   @override
   ConsumerState<PlanScreen> createState() => _PlanScreenState();
@@ -419,6 +423,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               const SizedBox(height: 12),
               for (final i in rx.items) ...[MedicineCard(item: i), const SizedBox(height: 10)],
               Text(RxCopy.dosesOnly(doctor), style: KpType.help),
+              if (widget.onMedicines != null) CareQuiet(label: RxCopy.inYourDay, onTap: widget.onMedicines),
             ],
             if (rx.tests.isNotEmpty) ...[
               const SizedBox(height: 22),

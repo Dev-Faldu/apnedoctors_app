@@ -169,6 +169,7 @@ class FakePadService implements PadService {
     food: i.food,
     days: i.days,
     purpose: i.purpose,
+    missedNote: i.missedNote,
     checked: checked,
   );
 

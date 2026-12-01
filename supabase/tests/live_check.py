@@ -66,6 +66,10 @@ status, body = public('GET', '/rest/v1/prescriptions?select=*')
 check('the public cannot read prescriptions', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/visit_plan', {'visit_id': '00000000-0000-0000-0000-000000000000'})
 check('the public cannot read a plan', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/med_doses?select=*')
+check('the public cannot read anyone’s doses', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/my_medicines', {})
+check('the public cannot read medicines', status in (401, 403, 404), f'{status} {body}')
 
 if TOKEN:
     def query(sql):

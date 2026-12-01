@@ -59,6 +59,7 @@ class RxItem {
     this.food = 'any',
     this.days,
     this.purpose,
+    this.missedNote,
     this.checked = true,
   });
   final String? id;
@@ -83,6 +84,9 @@ class RxItem {
 
   /// "for fever", in the doctor's words.
   final String? purpose;
+
+  /// What the doctor wants done if a dose is missed, in their words (MD-10). Null: they left no note.
+  final String? missedNote;
 
   /// False for a line copied by Repeat last or a template, until the doctor checks it.
   final bool checked;
@@ -119,6 +123,7 @@ class RxItem {
     food: food ?? this.food,
     days: clearDays ? null : (days ?? this.days),
     purpose: purpose ?? this.purpose,
+    missedNote: missedNote,
     checked: checked,
   );
 
@@ -136,6 +141,7 @@ class RxItem {
     'food': food,
     'days': days,
     'purpose': (purpose?.trim().isEmpty ?? true) ? null : purpose!.trim(),
+    'missed_note': (missedNote?.trim().isEmpty ?? true) ? null : missedNote!.trim(),
   };
 
   /// The times in a day, in words: "Morning · Night".
@@ -172,6 +178,9 @@ class RxItem {
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
+/// A line as the server sends it (also used by medicines).
+RxItem? rxItemFrom(Object? r) => _item(r);
+
 RxItem? _item(Object? r) {
   if (r is! Map || r['name'] is! String) return null;
   final amount = r['amount'] is num
@@ -192,6 +201,7 @@ RxItem? _item(Object? r) {
     food: _text(r['food']) ?? 'any',
     days: _int(r['days']),
     purpose: _text(r['purpose']),
+    missedNote: _text(r['missed_note']),
     checked: r['checked'] != false,
   );
 }
@@ -351,6 +361,7 @@ class Brief {
     this.lastReason,
     this.lastMedicines = const [],
     this.lastCheckin,
+    this.taking,
   });
   final String visitId;
   final int token;
@@ -370,6 +381,26 @@ class Brief {
   final String? lastReason;
   final List<String> lastMedicines;
   final String? lastCheckin;
+
+  /// Their medicines from you over the last two weeks, as they logged them (MD-12). Null: none to show.
+  final Taking? taking;
+}
+
+/// How someone took a doctor's medicines over two weeks: counts and their own words, nothing added.
+@immutable
+class Taking {
+  const Taking({
+    required this.due,
+    required this.taken,
+    this.skipped = 0,
+    this.skippedAt = const {},
+    this.notes = const [],
+  });
+  final int due;
+  final int taken;
+  final int skipped;
+  final Map<String, int> skippedAt;
+  final List<(String, String)> notes;
 }
 
 Brief? briefFrom(Object? raw) {
@@ -393,6 +424,26 @@ Brief? briefFrom(Object? raw) {
     lastReason: last is Map ? _text(last['reason']) : null,
     lastMedicines: last is Map ? _texts(last['medicines']) : const [],
     lastCheckin: last is Map ? _text(last['checkin']) : null,
+    taking: _taking(raw['medicines']),
+  );
+}
+
+Taking? _taking(Object? m) {
+  if (m is! Map || _int(m['due']) == null) return null;
+  final at = m['skipped_at'];
+  return Taking(
+    due: _int(m['due'])!,
+    taken: _int(m['taken']) ?? 0,
+    skipped: _int(m['skipped']) ?? 0,
+    skippedAt: {
+      if (at is Map)
+        for (final e in at.entries)
+          if (e.key is String && _int(e.value) != null) e.key as String: _int(e.value)!,
+    },
+    notes: [
+      for (final n in (m['notes'] is List ? m['notes'] as List : const []))
+        if (n is Map && n['text'] is String) (_text(n['medicine']) ?? '', n['text'] as String),
+    ],
   );
 }
 

@@ -3,9 +3,42 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (in the room and after, and the doctor's prescription pad).
+Last updated: 2026-12-01 (medicines: your day on a sun arc).
 
-## In the room and after, and the doctor's prescription pad (founder: "make it amazingly very nice with everything … dont forget any single thing", 2026-12-01, newest)
+## Medicines: your day on a sun arc (founder: "okay deploy and move to all the next screens … dont miss out a single thing", 2026-12-01, newest)
+- Deployed first (see the section below): 18 of 18 migrations live. Then the build order's next phase, medicines, from
+  the canvas rows **medicines, rebuilt** (MD1–MD17, parts 1–3), read first. Spec and cases:
+  [`specs/medicines.md`](specs/medicines.md) (MD-01–MD-14).
+- **The rule:** a dose only ever comes from a doctor. Medicines arrive from the signed prescription, placed by the
+  person's own meal times; one you add is written in your doctor's words ("we never fill in a dose"); a missed one gets
+  the doctor's own note (new on the pad: "if a dose is missed") or "your pharmacist can tell you", never advice; the
+  doctor's limit for a when-needed medicine is shown, the record never refused.
+- **Built:** **your day** (wake, breakfast, lunch, dinner, sleep, a quarter hour at a time; morning doses at breakfast,
+  afternoon at lunch, night at dinner; the first day starts after the signing); **the arc** (one painted arc from waking
+  to sleep, the a riding the outer orbit at now, the moments as beads: taken, due (breathing), later, still open; the
+  katori holding today's taken doses); the moment's card with **Taken** ("Lunch, done. Taken at 1:41. Next: dinner at
+  8:30", Undo for 12 hours) and **Later** (30 minutes or an hour; "it waits at the top of your day; nobody else is told";
+  phone reminders wait for push, said honestly); **still open** from earlier (I took it, roughly when, or Skip, kept as
+  skipped); **when needed** (the doctor's condition, limit and gap; your last; one tap records one); **from the doctor**
+  ("already placed in your day; check they look right"); **one medicine** (how the doctor wrote it, 1–0–1 · after food ·
+  5 days, the course as beads, missed one?, the strip counted down with "enough till Thursday" / "exactly enough",
+  **how it's going** in your words for the doctor, stop one you added); **Ba** (people you manage, their own day and
+  medicines, through you); **large type** (one moment, one big button, never under 150%); **two weeks** (moments × days:
+  taken, late, skipped, not marked; your notes; Share as text) and the same counts and words in the **doctor's brief**;
+  **course done** ("ORS, done. 3 days, 9 of 9. Every one on time."). Today's care card shows a dose due now (after your
+  token and a check-in); Care has Your medicines; the plan has "See them in your day".
+- Migration `20261202090000_medicines` (your day, own medicines, doses, stock, notes; `my_medicines`, `save_med_day`,
+  `log_dose`, `undo_dose`, `set_med_stock`, `med_note`, `add_own_medicine`, `stop_own_medicine`, `meds_seen`; the pad's
+  `missed_note`; `visit_brief` with two weeks). 207 database tests (11 new); two new live checks. **Not deployed: waits
+  for the founder's yes.**
+- App: `lib/features/meds/` (meds.dart: models, the day's moments, the strip, two weeks, every string, the service;
+  sun_arc.dart; meds_screens.dart; med_screens.dart). 26 tests (MD named), 64 new goldens looked at. Fixed from the
+  goldens: the moment card's title broke a word at 200%; "your day" split every label on a small phone (label above the
+  stepper now); the two weeks' row labels broke; large type's button word was small; an upcoming moment repeated its time. 1,383 app tests pass.
+- **Still to build from these rows:** scanning a strip or prescription (MD6), doses in steps (MD7), the drop gap timer
+  and injection spots (MD8, MD9), the lock screen (MD14), reminders on the phone (push), reordering (pharmacies, next).
+
+## In the room and after, and the doctor's prescription pad (founder: "make it amazingly very nice with everything … dont forget any single thing", 2026-12-01)
 - Built from the canvas rows **In the room and after** (V11–V21), **the prescription pad** (P12–P25) and V5 (the sharing
   ask), read first as the rule says. Spec and cases: [`specs/consult.md`](specs/consult.md) (SH, RM, PL, PD, CI, FB).
 - **The rule that never bends:** every medicine and dose comes from the doctor. The app writes down, phrases, checks and
@@ -802,6 +835,7 @@ Last updated: 2026-12-01 (in the room and after, and the doctor's prescription p
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
 - A doctor to look over the kinds of doctor and their one-line descriptions (and, later, write the pre-visit question bank).
 - A doctor to read how a medicine line is phrased for patients ("Take 1 tablet when …") and the pad's units and limits.
+- Deploy `20261202090000_medicines`?
 - A map service (free tier) for the drawn map and travel times; Razorpay keys for UPI; push (FCM/APNs) for "it's your turn" and the lock-screen queue.
 - The first release: which city and which kind of doctor first; Google keys or an SMS provider (no real person can
   sign in until one exists); the legal blanks.

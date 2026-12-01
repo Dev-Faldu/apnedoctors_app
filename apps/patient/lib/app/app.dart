@@ -21,6 +21,9 @@ import '../features/book/doctor_screen.dart';
 import '../features/book/find_screens.dart';
 import '../features/book/token_screens.dart';
 import '../features/book/visit_screen.dart';
+import '../features/meds/med_screens.dart';
+import '../features/meds/meds.dart' show MedDay, Medicine;
+import '../features/meds/meds_screens.dart';
 import '../features/pad/care_now.dart';
 import '../features/pad/pad_home.dart';
 import '../features/pad/pad_screens.dart';
@@ -110,6 +113,15 @@ abstract final class Routes {
   static const plan = '/care/plan';
   static const chemist = '/care/chemist';
   static const checkin = '/care/checkin';
+
+  // Medicines: your day on a sun arc (docs/product/specs/medicines.md)
+  static const medicines = '/care/medicines';
+  static const medicine = '/care/medicines/one';
+  static const medDay = '/care/medicines/day';
+  static const medAdd = '/care/medicines/add';
+  static const medReport = '/care/medicines/report';
+  static const medLarge = '/care/medicines/large';
+  static const medDone = '/care/medicines/done';
 }
 
 final router = GoRouter(
@@ -455,6 +467,7 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
           onCheckin: (c) => context.push<void>(Routes.checkin, extra: c),
           onPlan: (v) => context.push<void>(Routes.plan, extra: v),
           onCare: () => context.push<void>(Routes.visits),
+          onMedicines: () => context.push<void>(Routes.medicines),
         ),
       ),
     ),
@@ -829,6 +842,13 @@ final careRoutes = [
   GoRoute(path: Routes.plan, pageBuilder: planPage),
   GoRoute(path: Routes.chemist, pageBuilder: chemistPage),
   GoRoute(path: Routes.checkin, pageBuilder: checkinPage),
+  GoRoute(path: Routes.medicines, pageBuilder: medicinesPage),
+  GoRoute(path: Routes.medicine, pageBuilder: medicinePage),
+  GoRoute(path: Routes.medDay, pageBuilder: medDayPage),
+  GoRoute(path: Routes.medAdd, pageBuilder: medAddPage),
+  GoRoute(path: Routes.medReport, pageBuilder: medReportPage),
+  GoRoute(path: Routes.medLarge, pageBuilder: medLargePage),
+  GoRoute(path: Routes.medDone, pageBuilder: medDonePage),
 ];
 
 /// What the doctor's page needs: whose page, the day to open on, and the visit being moved (if any).
@@ -980,6 +1000,7 @@ Page<void> carePage(BuildContext context, GoRouterState state) => _fadePage(
       onOpen: (Visit v) => context.push(Routes.visit, extra: v),
       onFind: () => context.push(Routes.find),
       onDoctor: (VisitDoctor d) => context.push(Routes.doctor, extra: DoctorArgs(d.id)),
+      onMedicines: () => context.push(Routes.medicines),
     ),
   ),
 );
@@ -1092,6 +1113,7 @@ Page<void> planPage(BuildContext context, GoRouterState state) {
         onBack: () => _back(context, Routes.visits),
         onChemist: (rx) => context.push<void>(Routes.chemist, extra: rx),
         onFollowUp: (DateTime day) => context.push(Routes.doctor, extra: DoctorArgs(visit.doctor.id, firstDay: day)),
+        onMedicines: () => context.push(Routes.medicines, extra: visit.forSelf ? null : visit.personId),
       ),
     ),
   );
@@ -1123,6 +1145,110 @@ Page<void> checkinPage(BuildContext context, GoRouterState state) {
         onBack: () => _back(context, Routes.today),
         onBookEarlier: (String doctorId) => context.push(Routes.doctor, extra: DoctorArgs(doctorId)),
       ),
+    ),
+  );
+}
+
+/// MD1 · your medicines today (for me, or a person I manage).
+Page<void> medicinesPage(BuildContext context, GoRouterState state) {
+  final person = state.extra is String ? state.extra! as String : null;
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => MedsScreen(
+        personId: person,
+        links: MedsLinks(
+          onBack: () => _back(context, Routes.visits),
+          onMedicine: (key, p) => context.push<void>(Routes.medicine, extra: (key, p)),
+          onDay: (p, d) => context.push<void>(Routes.medDay, extra: (p, d)),
+          onAdd: (p) => context.push<void>(Routes.medAdd, extra: p),
+          onReport: (p) => context.push<void>(Routes.medReport, extra: p),
+          onLarge: (p) => context.push<void>(Routes.medLarge, extra: p),
+          onDone: (m, t) => context.push<void>(Routes.medDone, extra: (m, t)),
+        ),
+      ),
+    ),
+  );
+}
+
+/// MD5 · one medicine.
+Page<void> medicinePage(BuildContext context, GoRouterState state) {
+  final (key, person) = state.extra is (String, String?) ? state.extra! as (String, String?) : ('', null);
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => MedicineScreen(
+        medKey: key,
+        personId: person,
+        onBack: () => _back(context, Routes.medicines),
+        onBookDoctor: (doctorId) => context.push(Routes.doctor, extra: DoctorArgs(doctorId)),
+      ),
+    ),
+  );
+}
+
+/// MD17 · your day.
+Page<void> medDayPage(BuildContext context, GoRouterState state) {
+  final (person, day) = state.extra is (String?, MedDay?) ? state.extra! as (String?, MedDay?) : (null, null);
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => MedDayScreen(
+        personId: person,
+        day: day,
+        onBack: () => _back(context, Routes.medicines),
+        onSaved: () => _back(context, Routes.medicines),
+      ),
+    ),
+  );
+}
+
+/// MD9 · a medicine you take, in your doctor's words.
+Page<void> medAddPage(BuildContext context, GoRouterState state) {
+  final person = state.extra is String ? state.extra! as String : null;
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => AddMedScreen(
+        personId: person,
+        onBack: () => _back(context, Routes.medicines),
+        onAdded: () => _back(context, Routes.medicines),
+      ),
+    ),
+  );
+}
+
+/// MD15 · two weeks, for your doctors.
+Page<void> medReportPage(BuildContext context, GoRouterState state) {
+  final person = state.extra is String ? state.extra! as String : null;
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => MedReportScreen(personId: person, onBack: () => _back(context, Routes.medicines)),
+    ),
+  );
+}
+
+/// MD13 · large type.
+Page<void> medLargePage(BuildContext context, GoRouterState state) {
+  final person = state.extra is String ? state.extra! as String : null;
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => LargeMedsScreen(personId: person, onBack: () => _back(context, Routes.medicines)),
+    ),
+  );
+}
+
+/// MD16 · course done.
+Page<void> medDonePage(BuildContext context, GoRouterState state) {
+  final args = state.extra is (Medicine, (int, int, int)) ? state.extra! as (Medicine, (int, int, int)) : null;
+  if (args == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) =>
+          CourseDoneScreen(medicine: args.$1, tally: args.$2, onDone: () => _back(context, Routes.medicines)),
     ),
   );
 }

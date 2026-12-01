@@ -97,6 +97,27 @@ class _BriefScreenState extends ConsumerState<BriefScreen> {
             _Label(RxCopy.theirWords),
             const SizedBox(height: 8),
             _Card(child: Text(b.reason == null ? RxCopy.noWords : '“${b.reason}”', style: ProType.body)),
+            if (b.taking != null) ...[
+              const SizedBox(height: 20),
+              _Label(RxCopy.taking),
+              const SizedBox(height: 8),
+              _Card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(RxCopy.takingLine(b.taking!), style: ProType.tileTitle),
+                    Text(RxCopy.skippedAt(b.taking!.skippedAt), style: ProType.body),
+                    for (final (med, text) in b.taking!.notes.take(3)) ...[
+                      const SizedBox(height: 6),
+                      Text('“$text”', style: ProType.body.copyWith(color: AdColors.ink)),
+                      if (med.isNotEmpty) Text(med, style: ProType.help),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(RxCopy.takingNote, style: ProType.help),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             _Label(RxCopy.lastVisit),
             const SizedBox(height: 8),
@@ -1045,18 +1066,20 @@ class _DoseEditorState extends State<_DoseEditor> {
   late final _name = TextEditingController(text: widget.item.name);
   late final _onlyIf = TextEditingController(text: widget.item.whenNeeded ?? '');
   late final _purpose = TextEditingController(text: widget.item.purpose ?? '');
+  late final _missed = TextEditingController(text: widget.item.missedNote ?? '');
   final _nameFocus = FocusNode();
   final _onlyIfFocus = FocusNode();
   final _purposeFocus = FocusNode();
+  final _missedFocus = FocusNode();
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_name, _onlyIf, _purpose]) {
+    for (final c in [_name, _onlyIf, _purpose, _missed]) {
       c.dispose();
     }
-    for (final f in [_nameFocus, _onlyIfFocus, _purposeFocus]) {
+    for (final f in [_nameFocus, _onlyIfFocus, _purposeFocus, _missedFocus]) {
       f.dispose();
     }
     super.dispose();
@@ -1064,7 +1087,7 @@ class _DoseEditorState extends State<_DoseEditor> {
 
   /// The line as it stands, with an emptied "only if" or "for …" gone (not kept from before).
   RxItem get _current {
-    final need = _onlyIf.text.trim(), purpose = _purpose.text.trim();
+    final need = _onlyIf.text.trim(), purpose = _purpose.text.trim(), missed = _missed.text.trim();
     final i = _item;
     return RxItem(
       id: i.id,
@@ -1081,6 +1104,7 @@ class _DoseEditorState extends State<_DoseEditor> {
       food: i.food,
       days: i.days,
       purpose: purpose.isEmpty ? null : purpose,
+      missedNote: missed.isEmpty ? null : missed,
       checked: i.checked,
     );
   }
@@ -1315,6 +1339,16 @@ class _DoseEditorState extends State<_DoseEditor> {
             accent: AdColors.proIndigo,
             onChanged: (_) => setState(() {}),
           ),
+          const SizedBox(height: 12),
+          CareField(
+            label: RxCopy.missedLabel,
+            hint: RxCopy.missedHint,
+            controller: _missed,
+            focusNode: _missedFocus,
+            max: 200,
+            lines: 2,
+            accent: AdColors.proIndigo,
+          ),
           const SizedBox(height: 18),
           Container(
             width: double.infinity,
@@ -1363,6 +1397,7 @@ class _DoseEditorState extends State<_DoseEditor> {
     food: _item.food,
     days: _item.days,
     purpose: _item.purpose,
+    missedNote: _item.missedNote,
   );
 
   RxItem _withGap(int? v) => RxItem(
@@ -1380,5 +1415,6 @@ class _DoseEditorState extends State<_DoseEditor> {
     food: _item.food,
     days: _item.days,
     purpose: _item.purpose,
+    missedNote: _item.missedNote,
   );
 }
