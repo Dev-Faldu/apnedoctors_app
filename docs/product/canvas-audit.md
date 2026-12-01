@@ -63,3 +63,68 @@ Every section of the design canvas ([ApneDoctors: Get started](https://claude.ai
 | AI and automation · patients: the glass Ask orb in the centre of the bar | AI2 · the glass sheet: ask, or tell it what to do; AI3 · ask: routes to the right doctor, never diagnoses; AI4 · it does the task, with your yes; AI5 · automations: things that happen on their own; AI6 · make an automation in a sentence | partly | Ask and the card from your words built; automations, Handled for you and the yes gate not. |
 | AI and automation · doctors and partners: prepares and drafts, the human decides | PAI1 · Pro: your assistant (glass centre button); PAI2 · Pro: replies drafted, red flags never; PAI3 · Pro: automations that ask first; PAI4 · Partners: forecast and reorder, drafted | missing |  |
 | Profile and settings · everything, from the photo on Today | PF1 · profile: you, at a glance; PF1b · profile: money, connected, help, account; PF2 · personal details and health profile; PF3 · privacy and your data; PF4 · notifications; PF5 · appearance and accessibility; PF6 · AI and automation settings; PF7 · emergency medical ID; PF8 · export and delete | partly | Most of You built. |
+
+
+## Missing inside what's built (checked 2026-12-01)
+
+A careful pass over every section's notes and boards, the plan doc ("the whole app, decided") and the screen map,
+against the code. Sections still marked missing above are not repeated here.
+
+**Passed over from the plan's build order (phase 2, the heart of the app)**
+- The assistant doing the work with your yes: a sentence becomes a plan, the steps run, paying, sharing and messaging a
+  doctor wait for the yes gate (Ask answers questions and fills the card; it doesn't do tasks yet).
+- Automations as stored rules run on the server with a log; "Handled for you today" on Today; make one in a sentence.
+- AI controls in You: what it may read (her space off), what it may do (each set to ask first), its memory.
+- SOS as the canvas has it: hold 3 seconds (never one accidental tap), the phone dials 108 with your exact address in big
+  type to read out, your emergency contact told with your location, nearest 24×7 emergency rooms, I'm safe now, the calm
+  Tele-MANAS screen. Today has a sheet of numbers only. The emergency card on the lock screen (native).
+
+**Getting in and Today**
+- Today, first time: "you're all set" and one main action, "not feeling great?" with a box (type or speak) and chips that
+  lead to the right kind of doctor, never a diagnosis. Now Today's chips go straight to "which kind of doctor".
+- The a's sheet with every care action (see a doctor, find a hospital, scan in, order medicines, book a test, ask a
+  doctor) and SOS on every screen. The centre button opens the assistant only.
+- A new phone number moving the account (Aadhaar OTP); the hospital landing from its poster QR (G18); I have a token
+  already (G19).
+- Simple home for elders (large type, medicines first, three tabs), offered on Today and set in You.
+- The app at night (indigo, one diya) and Day / Night / Auto in You.
+
+**Find, book and the visit day**
+- Pre-visit questions from a doctor-written bank (needs the bank), the summary the doctor sees, "how we chose each
+  question", important checks → "show this to the desk now".
+- Filters: distance, cashless insurance and video (open now, fee, woman doctor, wheelchair, lab and language are built).
+- Booking for an adult who says yes on their own phone (Meena); add the token to the calendar.
+- The teen's one-line POCSO note before booking or messaging a doctor alone, with the anonymous route.
+- Visit day: step out (your place kept), the doctor is running late (X5: wait, move free, cancel), missed your turn
+  (X6: "I'm here now" puts you after the next two), water and washroom, directions inside, the pre-screening card.
+- Rate your visit as the canvas has it (five faces from the a, three yes/no questions); now "did you feel heard" only.
+- Next morning: your results with the doctor's note, today's tablet, "message Dr Mehta now".
+
+**Care and You**
+- Messages with your doctor (async, their usual reply time, crisis screen on every message, "not for emergencies").
+- Getting ready for a follow-up (a summary since the last visit, "anything new?" sent before the visit).
+- A past visit as a thread (booking to report, plan, prescription, report, bill).
+- On the next-visit ticket: Get ready and Move it; your doctors' online dot and unread count.
+- Who can see what (every grant, Stop, ended grants) and a real "who looked" log; switch account (personal, for Ba,
+  work); app lock (the jaali window, the card opens without unlocking); help from a person; the grievance officer's
+  details (the founder's legal blanks).
+
+**Medicines**
+- Offline: the medicines don't show or record without a connection yet (the plan: medicines work offline).
+- Each medicine drawn as it looks (see "kept in mind" in memory); medicine info's leaflet in plain words (M2).
+
+**Her space** (home and safe circle built)
+- First period (H4), tell someone (H5), worth a doctor's look with the women-doctors filter (H6, a gynaecologist's list),
+  her space's own lock (H13), ask anonymously (H7), and part 2 (trying for a baby, after birth, loss mode, menopause,
+  the plain-box kit).
+
+**Doctors and partners**
+- P5's tiles (questions waiting, today so far), "Brief ready" and "Allergy noted" on the next patient, the register
+  check when a doctor types their number (no council API yet), the liveness selfie.
+- B1 one number, many hats (doctor and pharmacy), B2 hospital or clinic → ApneOS.
+- A doctor's portal by profession, and pharmacies connected to the pad (see "kept in mind" in memory).
+
+**Waiting on something outside the code**: a map service (the drawn map, distance and travel time), Razorpay (UPI, the
+failed payment screen, refunds, payments, one bill), push (your turn, the lock-screen queue, reminders, nudges), a
+transcriber (take notes for me, dictation), native widgets and live activities, ABDM keys (ABHA, records), a doctor-
+written question bank, a gynaecologist's lists, verified doctors' content (Discover, P6–P9).

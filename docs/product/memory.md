@@ -5,6 +5,26 @@ Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-01 (medicines: your day on a sun arc).
 
+## Kept in mind, not to build yet (founder, 2026-12-01: "dont make this … keep this in mind")
+- **Every doctor gets their own portal by profession.** Pro is shaped by the doctor's specialty and how they practise
+  (the canvas's "every doctor" rows S1–S42: specialty read from the council registration and degree; practice flags:
+  OPD, procedures, OT, rounds, video, home; modules = core + specialty modules the doctor can switch on or off: the
+  ortho surgeon's OT and implant scan, paediatrics' growth chart and vaccines, OB-GYN's pregnancy line, cardiology's ECG,
+  dentistry tooth by tooth, AYUSH pads, psychology's locked notes with no pad, and the rest).
+- **Every medicine with its own design.** A medicine catalogue where each medicine carries how it looks (shape, colour,
+  the strip, the bottle or tube), so patients see their own medicine drawn as it really is on the arc, in their plan
+  and at the chemist (the canvas note: "pill art is drawn from shape + colour fields on the medicine record").
+- **The doctor's portal is connected to pharmacies.** What the doctor signs reaches the pharmacy (P23 "sent to all
+  three": patient, pharmacy, lab), and a doctor may run or link a pharmacy of their own.
+- Build these when their turn comes in the order; don't start them on the side.
+
+## Gaps found by a careful pass over the canvas, the plan and the screen list (2026-12-01)
+- Founder asked "do you feel anything is missing … research very carefully". Every canvas section's notes and boards,
+  the plan doc and the screen map were read against the code. The list: [`canvas-audit.md`](canvas-audit.md), "Missing
+  inside what's built". Biggest: the plan's phase 2 (the assistant doing tasks with a yes gate, automations, "Handled for
+  you", SOS hold-to-call with the address and the contact told, nearest emergency rooms, I'm safe) was passed over;
+  pre-visit questions; medicines don't work offline yet; messages to your doctor; her space's next screens.
+
 ## Medicines: your day on a sun arc (founder: "okay deploy and move to all the next screens … dont miss out a single thing", 2026-12-01, newest)
 - Deployed first (see the section below): 18 of 18 migrations live. Then the build order's next phase, medicines, from
   the canvas rows **medicines, rebuilt** (MD1–MD17, parts 1–3), read first. Spec and cases:
