@@ -86,6 +86,10 @@ status, body = public('POST', '/rest/v1/rpc/my_records', {})
 check('the public cannot read anyone’s records', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/records?select=*')
 check('the public cannot read the records table', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/my_fam', {})
+check('the public cannot read anyone’s fam', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/access_log?select=*')
+check('the public cannot read who looked', status in (401, 403, 404), f'{status} {body}')
 
 if TOKEN:
     def query(sql):
