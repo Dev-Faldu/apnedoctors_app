@@ -129,21 +129,21 @@ class Security(Db):
                          where n.nspname in ('public', 'private')
                            and has_function_privilege('authenticated', p.oid, 'execute') order by 1""")
         self.assertEqual([r[0] for r in rows], [
-            'advance_visit', 'agree_to_care', 'am_i_reviewer', 'answer_checkin', 'answer_parent_request', 'app_requirements',
+            'add_own_medicine', 'advance_visit', 'agree_to_care', 'am_i_reviewer', 'answer_checkin', 'answer_parent_request', 'app_requirements',
             'attach_pro_document', 'book_visit', 'cancel_visit', 'care_departments', 'check_in', 'decide_application',
             'doctor_page', 'doctor_tokens', 'doctors_online', 'find_places', 'finish_onboarding_step', 'her_log_day', 'her_period_ended', 'her_period_started', 'her_period_undo',
-            'keep_my_account', 'mark_first_home_seen', 'move_visit', 'my_checkin_answers', 'my_checkins', 'my_day',
+            'keep_my_account', 'log_dose', 'mark_first_home_seen', 'med_note', 'meds_seen', 'move_visit', 'my_checkin_answers', 'my_checkins', 'my_day',
             'my_doctor', 'my_emergency_card', 'my_gender_check',
-            'my_her_space', 'my_launch_state', 'my_notification_choices',
+            'my_her_space', 'my_launch_state', 'my_medicines', 'my_notification_choices',
             'my_parent_requests', 'my_parent_status', 'my_people', 'my_plans', 'my_practice', 'my_prescriptions', 'my_space',
             'my_templates', 'my_visits', 'my_words', 'open_application', 'pad_check_item', 'pad_keep_allergy',
             'pad_open', 'pad_remove_item', 'pad_repeat_last', 'pad_save_item', 'pad_save_rest', 'pad_sign',
             'place_by_code', 'place_page', 'record_consent', 'remove_person',
             'request_account_deletion', 'request_parent_consent', 'review_queue', 'reviewer_may_read', 'running_late',
-            'save_emergency_card', 'save_my_hours', 'save_my_practice', 'save_notification_choices', 'save_person',
-            'save_pro_application', 'save_template', 'set_basics', 'set_bookings_paused', 'set_doctor_presence', 'set_mode',
-            'set_my_clinic_location', 'set_my_space', 'share_for_visit',
-            'submit_pro_application', 'use_template', 'visit_brief', 'visit_heard', 'visit_live', 'visit_plan',
+            'save_emergency_card', 'save_med_day', 'save_my_hours', 'save_my_practice', 'save_notification_choices', 'save_person',
+            'save_pro_application', 'save_template', 'set_basics', 'set_bookings_paused', 'set_doctor_presence', 'set_med_stock', 'set_mode',
+            'set_my_clinic_location', 'set_my_space', 'share_for_visit', 'stop_own_medicine',
+            'submit_pro_application', 'undo_dose', 'use_template', 'visit_brief', 'visit_heard', 'visit_live', 'visit_plan',
             'withdraw_consent'])
 
     def test_ec_sec_03_the_private_schema_is_closed(self):
