@@ -140,6 +140,10 @@ lib/
                        printed, vaccines, readings, the thread, search the way you remember it, every word,
                        `RecordsService` over `my_records` … and the private `records` bucket) and `records_screens.dart`
                        (the thread, add a paper, a paper as printed, vaccines, readings, your health ID)
+    fam/               fam, wave G part 2 (docs/product/specs/fam.md): `fam.dart` (shares, links, what a member shares,
+                       who looked, every word, `FamService` over `my_fam` / `fam_invite` / `fam_join` …) and
+                       `fam_screens.dart` (your fam, add, join with a code, someone in your fam, who looked, Today's
+                       "I'm okay" card)
     mind/              Apne Mind, wave F part 2 (docs/product/specs/mind-and-his-space.md): `mind.dart` (moods, what it's
                        about, your week, heavy days, every word, `MindService` over `my_mind` / `mind_check_in` /
                        `mind_forget`, the journal kept only on the phone: `SecureJournalStore`, cleared on sign out) and

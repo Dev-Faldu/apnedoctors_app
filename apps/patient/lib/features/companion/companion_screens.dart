@@ -265,6 +265,8 @@ class _Row extends StatelessWidget {
     AutoKind.checkinDue => AdGlyph.chat,
     AutoKind.stockLow => AdGlyph.pill,
     AutoKind.doseMissed => AdGlyph.clock,
+    AutoKind.famJoined => AdGlyph.family,
+    AutoKind.okayMissing => AdGlyph.sun,
   };
 }
 

@@ -43,6 +43,8 @@ import '../features/card/card_view_screen.dart';
 import '../features/her/her_home_screen.dart';
 import '../features/her/her_deep.dart' show HerPart;
 import '../features/her/her_deep_screens.dart';
+import '../features/fam/fam.dart' show FamLink;
+import '../features/fam/fam_screens.dart';
 import '../features/mind/mind_screens.dart';
 import '../features/records/records.dart' show PaperRecord;
 import '../features/records/records_screens.dart';
@@ -146,6 +148,11 @@ abstract final class Routes {
   static const vaccines = '/care/records/vaccines';
   static const readings = '/care/records/readings';
   static const healthId = '/care/records/health-id';
+  static const fam = '/fam';
+  static const famAdd = '/fam/add';
+  static const famJoin = '/fam/join';
+  static const famMember = '/fam/member';
+  static const famLooked = '/fam/looked';
   static const spaceHome = '/my-space';
   static const quit = '/my-space/quit';
 }
@@ -180,6 +187,11 @@ final router = GoRouter(
     GoRoute(path: Routes.vaccines, pageBuilder: vaccinesPage),
     GoRoute(path: Routes.readings, pageBuilder: readingsPage),
     GoRoute(path: Routes.healthId, pageBuilder: healthIdPage),
+    GoRoute(path: Routes.fam, pageBuilder: famPage),
+    GoRoute(path: Routes.famAdd, pageBuilder: famAddPage),
+    GoRoute(path: Routes.famJoin, pageBuilder: famJoinPage),
+    GoRoute(path: Routes.famMember, pageBuilder: famMemberPage),
+    GoRoute(path: Routes.famLooked, pageBuilder: famLookedPage),
     GoRoute(path: Routes.spaceHome, pageBuilder: spaceHomePage),
     GoRoute(path: Routes.quit, pageBuilder: quitPage),
     GoRoute(path: Routes.card, pageBuilder: cardPage),
@@ -502,6 +514,8 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
           onMakeCard: () => context.push(Routes.card),
           onFindDoctor: () => context.push(Routes.find),
           onCare: () => context.push(Routes.visits),
+          onFam: () => context.push(Routes.fam),
+          okay: const FamOkayCard(),
           careNow: CareNowCard(
             onVisit: (v) => context.push<void>(Routes.visit, extra: v),
             onCheckin: (c) => context.push<void>(Routes.checkin, extra: c),
@@ -530,6 +544,7 @@ Page<void> handledPage(BuildContext context, GoRouterState state) => _fadePage(
         AutoKind.newPlan ||
         AutoKind.stockLow ||
         AutoKind.doseMissed => context.push<void>(Routes.medicines, extra: m.personId),
+        AutoKind.famJoined || AutoKind.okayMissing => context.push<void>(Routes.fam),
       },
     ),
   ),
@@ -597,6 +612,49 @@ Page<void> mindPage(BuildContext context, GoRouterState state) {
     ),
   );
 }
+
+/// FM-01 · your fam.
+Page<void> famPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => FamScreen(
+      onBack: () => _back(context, Routes.today),
+      onAdd: () => context.push<void>(Routes.famAdd),
+      onJoin: () => context.push<void>(Routes.famJoin),
+      onMember: (l) => context.push<void>(Routes.famMember, extra: l),
+      onWhoLooked: () => context.push<void>(Routes.famLooked),
+    ),
+  ),
+);
+
+Page<void> famAddPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) =>
+        AddFamScreen(onBack: () => _back(context, Routes.fam), onDone: () => _back(context, Routes.fam)),
+  ),
+);
+
+Page<void> famJoinPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, Builder(builder: (context) => JoinFamScreen(onBack: () => _back(context, Routes.fam))));
+
+Page<void> famMemberPage(BuildContext context, GoRouterState state) {
+  final link = state.extra is FamLink ? state.extra! as FamLink : null;
+  if (link == null) return _fadePage(state, const SizedBox.shrink());
+  return _fadePage(
+    state,
+    Builder(
+      builder: (context) => FamMemberScreen(
+        link: link,
+        onBack: () => _back(context, Routes.fam),
+        onStopped: () => _back(context, Routes.fam),
+      ),
+    ),
+  );
+}
+
+Page<void> famLookedPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, Builder(builder: (context) => WhoLookedScreen(onBack: () => _back(context, Routes.fam))));
 
 /// Whose records: yours (null), or a person you manage.
 typedef RecordsFor = ({String? id, String? name});

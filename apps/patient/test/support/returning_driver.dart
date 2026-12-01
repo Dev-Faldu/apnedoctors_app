@@ -17,6 +17,7 @@ import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
+import 'package:apnedoctors/features/fam/fam.dart' show famServiceProvider;
 import 'package:apnedoctors/features/records/records.dart' show recordsServiceProvider;
 import 'package:apnedoctors/features/reminders/reminders.dart';
 import 'package:apnedoctors/features/meds/meds.dart' show medsServiceProvider;
@@ -36,6 +37,7 @@ import 'package:apnedoctors/features/you/you.dart';
 import 'about_driver.dart' show FakeSaver;
 import 'account_driver.dart';
 import 'companion_driver.dart';
+import 'fam_driver.dart' show FakeFamService;
 import 'records_driver.dart' show FakeRecordsService;
 import 'reminders_driver.dart';
 import 'book_driver.dart';
@@ -192,6 +194,7 @@ Future<AppFlow> pumpFlow(
           companionServiceProvider.overrideWithValue(companion ?? FakeCompanionService()),
           reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),
           recordsServiceProvider.overrideWithValue(FakeRecordsService()),
+          famServiceProvider.overrideWithValue(FakeFamService()),
           notifyChoicesReaderProvider.overrideWithValue(() async => choices),
           todayClockProvider.overrideWithValue(() => indiaAt(20)),
           youServiceProvider.overrideWithValue(you ?? FakeYouService()),

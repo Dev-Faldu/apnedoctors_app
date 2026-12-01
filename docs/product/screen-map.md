@@ -5,7 +5,7 @@ The whole application: the 186 screens of the final screen list
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
 [in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md),
-[her space in depth](specs/her-space-deep.md), [Apne Mind and his space](specs/mind-and-his-space.md), [your records](specs/records.md).
+[her space in depth](specs/her-space-deep.md), [Apne Mind and his space](specs/mind-and-his-space.md), [your records](specs/records.md), [fam](specs/fam.md).
 
 
 ## Opening and getting in (19 screens)
@@ -115,15 +115,15 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **R5 Vaccinations**: Yours and your kids' immunisation schedule: due, overdue, done *(as your doctor set it, reminders a week before; India's schedule waits for a paediatrician)*
 - [~] **R6 Sharing**: Consent centre: who can see what, per category; withdraw any time *(your rules (care and two optional uses))*
 - [ ] **R7 Share with any doctor**: A QR that shares chosen records for a set time, even with a doctor not on ApneDoctors
-- [ ] **R8 Who's looked**: Every read of your record, including emergency access, kept forever
+- [~] **R8 Who's looked**: Every read of your record, including emergency access, kept forever *(every look by your fam, the last 90 days on screen)*
 - [~] **R9 Your health ID**: ABHA, blood group, allergies, profile *(from your card; ABHA waits for ABDM)*
 - [ ] **R10 Edit health ID**: Change what you're allowed to change
 - [x] **R11 Your data**: Download everything, correct it, delete my data (DPDP) *(download it all, delete my account)*
 
 ## Ghar: family (8 screens)
-- [ ] **Y1 Ghar**: Family feed: "Ba took her tablet", "Papa's report is ready"
-- [ ] **Y2 Family members**: Everyone on your phone, and what you manage for each
-- [ ] **Y3 Add family member**: Child, parent or partner; adults approve on their own phone
+- [~] **Y1 Ghar**: Family feed: "Ba took her tablet", "Papa's report is ready" *(your fam: who you look out for and who looks out for you, I'm okay, the notes in your inbox)*
+- [~] **Y2 Family members**: Everyone on your phone, and what you manage for each *(fam links with what each shares; people you manage stay in Care)*
+- [x] **Y3 Add family member**: Child, parent or partner; adults approve on their own phone *(a code they send themselves; nothing pre-ticked)*
 - [ ] **Y4 Home, managing Ba**: The whole app switched to act for one person, "Back to me"
 - [ ] **Y5 Guardian access**: Who can act for you or your child, and how to take it back
 - [ ] **Y6 Pregnancy visits**: The antenatal visit schedule, booked one by one

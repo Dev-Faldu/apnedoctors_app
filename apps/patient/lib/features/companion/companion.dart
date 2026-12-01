@@ -17,12 +17,17 @@ enum AutoKind {
   visitTomorrow('visit_tomorrow', 'A token tomorrow', 'The evening before: the doctor, the time, and be there by.'),
   checkinDue('checkin_due', 'The doctor’s check-in', 'The morning after a visit: better, the same, or worse.'),
   stockLow('stock_low', 'Running low', 'When 5 or fewer are left and the course needs more.'),
-  doseMissed('dose_missed', 'A dose not marked', 'An hour after breakfast, lunch or dinner, if it isn’t marked yet.');
+  doseMissed('dose_missed', 'A dose not marked', 'An hour after breakfast, lunch or dinner, if it isn’t marked yet.'),
+  famJoined('fam_joined', 'Someone joins your fam', 'When the person you invited says yes on their phone.'),
+  okayMissing('okay_missing', 'No “I’m okay” by 11', 'When someone who shares it hasn’t said it by 11 am.');
 
   const AutoKind(this.key, this.label, this.line);
   final String key;
   final String label;
   final String line;
+
+  /// The automations a person can switch (fam's notes come from what the other person chose to share).
+  bool get switchable => this != famJoined && this != okayMissing;
 
   static AutoKind? of(Object? raw) {
     for (final k in values) {

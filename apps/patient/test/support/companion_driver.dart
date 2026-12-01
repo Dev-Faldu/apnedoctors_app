@@ -46,7 +46,7 @@ class FakeCompanionService implements CompanionService {
       memory: [...memory_],
       automations: [
         for (final p in <String?>[null, ...people.keys])
-          for (final k in AutoKind.values)
+          for (final k in AutoKind.values.where((k) => k.switchable))
             AutoSwitch(kind: k, personId: p, person: p == null ? null : people[p], enabled: _on(k, p)),
       ],
       moments: [...moments_]..sort((a, b) => b.at.compareTo(a.at)),

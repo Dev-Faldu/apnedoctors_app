@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (wave G part 1: your records; Apne Mind and his space deployed).
+Last updated: 2026-12-01 (wave G: your records and fam; Apne Mind and his space deployed).
 
 ## Wave G, part 1: your records (founder: "okay deploy and move to next wave", 2026-12-01, newest)
 - **Deployed first:** `20261205090000_mind_and_his_space` (22 of 22 live, every live check passes).
@@ -26,7 +26,16 @@ Last updated: 2026-12-01 (wave G part 1: your records; Apne Mind and his space d
 - App: `lib/features/records/`; 13 tests (RC named), 40 new goldens and 7 Care goldens looked at (fixed: values broke
   words at 200%, now under their names; the search field's example sat as a tiny label; a prescription repeated its
   kind). 
-- **Next in wave G:** fam (an adult says yes on their own phone and picks what to share, I'm okay, who looked).
+- **Fam, wave G part 2** (spec [`specs/fam.md`](specs/fam.md), FM-01–FM-08): an adult says yes on their own phone with
+  a code they send themselves (WhatsApp or a text; 7 days; no 0/O/1/I) and turns on each thing you may see (appointments,
+  medicines today, reports, I'm okay; nothing pre-ticked); they change it or stop any time and access stops at once;
+  every look is in their "who looked"; 18 and over only (a teen sees why). "I'm okay": one tap on Today or Fam; by 11 am
+  a note in the inbox for whoever looks out (`private.fam_okay_check` on pg_cron; push waits for Firebase). Built: your
+  fam, add with the code as tiles, join with a code, what they see of you (change or stop), someone in your fam (only
+  what they share, the doses of today), who looked, the Fam tab on Today, the two new inbox notes. Migration
+  `20261207090000_fam`, 260 database tests (8 new), two live checks. App `lib/features/fam/`, 11 tests (FM named), 44
+  goldens looked at (fixed: the code wrapped its last letter; "Sees i'm okay"; a share's name broke beside its switch at
+  200%, now the switch sits under; the first share was indented). **Not deployed: waits for the founder's yes.**
 
 ## Wave F, part 2: Apne Mind and his space (founder: "okay deploy and move to next wave", 2026-12-01)
 - **Deployed first:** `20261204090000_her_space_deep` (21 of 21 live, every live check passes; two new: the public can't
@@ -977,7 +986,8 @@ Last updated: 2026-12-01 (wave G part 1: your records; Apne Mind and his space d
 - A gynaecologist (name and registration) to approve her space's medical lists: every `gynaeReview` line in
   `her_deep.dart` (first period, what to use, worth a doctor's look, the fertile-day guess, PMSMA).
 - A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
-- The yes to deploy `20261206090000_records` (your records) and the updated `erase-accounts` function after it.
+- The yes to deploy `20261206090000_records` and `20261207090000_fam` (your records and fam), and the updated
+  `erase-accounts` function after them.
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase

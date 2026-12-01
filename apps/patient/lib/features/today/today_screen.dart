@@ -56,6 +56,8 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.onOpenYou,
     this.onFindDoctor,
     this.onCare,
+    this.onFam,
+    this.okay,
     this.careNow,
     this.handled,
     this.onLink,
@@ -86,6 +88,12 @@ class TodayScreen extends ConsumerStatefulWidget {
   /// "Find me the right doctor" opens find a doctor (FB1); Care opens your visits (FB5).
   final VoidCallback? onFindDoctor;
   final VoidCallback? onCare;
+
+  /// The Fam tab (FM-01); null keeps "coming soon".
+  final VoidCallback? onFam;
+
+  /// "I'm okay" for someone who shares it with their fam (FM-05): shows itself only when it's needed.
+  final Widget? okay;
 
   /// What matters now in your care (your token today, a check-in, a running plan), above "for you".
   final Widget? careNow;
@@ -398,6 +406,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
             SizedBox(height: short ? 16 : 22),
             rise(ask, .2),
             SizedBox(height: short ? 18 : 24),
+            if (widget.okay != null) rise(widget.okay!, .22),
             if (widget.handled != null) rise(widget.handled!, .24),
             if (widget.careNow != null) rise(widget.careNow!, .26),
             rise(forYou, .32),
@@ -414,6 +423,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
               onAsk: () => _ask(),
               onTab: (i) => TodayCopy.tabs[i] == 'Care' && widget.onCare != null
                   ? widget.onCare!()
+                  : TodayCopy.tabs[i] == 'Fam' && widget.onFam != null
+                  ? widget.onFam!()
                   : _show(_Sheet.soon, tab: TodayCopy.tabs[i]),
             ),
             .4,
