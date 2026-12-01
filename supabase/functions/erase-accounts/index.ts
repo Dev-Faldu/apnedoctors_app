@@ -1,4 +1,5 @@
-// POST (from the daily job, 00:30 IST): erases the accounts whose day has come, their uploaded partner documents first.
+// POST (from the daily job, 00:30 IST): erases the accounts whose day has come, their files first (a partner's documents
+// in pro-docs, the photos of their records in records).
 // It takes no input and only ever acts on accounts the database itself says are due, so calling it early does nothing
 // that wasn't already due. Answers counts only. Runs as the service role (Supabase sets SUPABASE_SERVICE_ROLE_KEY for
 // every function); deploy with verify_jwt off, since the job calls it without a person's token.
@@ -14,7 +15,9 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return json({ kind: 'not_ready' }, 503);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const bucket = db.storage.from('pro-docs');
+  // each account's folder in each bucket, one bucket at a time: the next is read once the one before is empty
+  const buckets = ['pro-docs', 'records'];
+  let from = buckets[0];
   try {
     const r = await eraseDue({
       due: async () => {
@@ -23,13 +26,20 @@ Deno.serve(async (req) => {
         return ((data ?? []) as { id: string }[]).map((row) => row.id);
       },
       list: async (folder) => {
-        const { data, error } = await bucket.list(folder, { limit: 100 });
-        if (error) throw error;
-        // files have an id; a nested folder doesn't (there are none: files sit right in the person's folder)
-        return (data ?? []).filter((o) => o.id).map((o) => `${folder}/${o.name}`);
+        for (const b of buckets) {
+          const { data, error } = await db.storage.from(b).list(folder, { limit: 100 });
+          if (error) throw error;
+          // files have an id; a nested folder doesn't (there are none: files sit right in the person's folder)
+          const paths = (data ?? []).filter((o) => o.id).map((o) => `${folder}/${o.name}`);
+          if (paths.length > 0) {
+            from = b;
+            return paths;
+          }
+        }
+        return [];
       },
       remove: async (paths) => {
-        const { error } = await bucket.remove(paths);
+        const { error } = await db.storage.from(from).remove(paths);
         if (error) throw error;
       },
       eraseAccounts: async () => {
