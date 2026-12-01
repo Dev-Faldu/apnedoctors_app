@@ -17,6 +17,7 @@ import '../meds/meds.dart' show medsServiceProvider;
 import '../her/her_art.dart' show CallMark;
 import '../parent/parent.dart' show openerProvider;
 import 'today.dart';
+import '../reminders/reminders.dart' show reminderSyncProvider;
 
 /// The Ask sheet: the assistant, ApneDoctors. It rises from the orb. Her words on the right in ink, its words on the
 /// left on paper beside the orb; while it thinks, three dots breathe. When the safety screen answers (a crisis, an
@@ -131,6 +132,8 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     try {
       await (await _theAgent()).log(p, outcome);
     } catch (_) {}
+    // a token booked, moved or cancelled, or a dose marked, changes the phone's reminders (RE-05)
+    if (outcome == 'done' || outcome == 'undone') ref.read(reminderSyncProvider).sync();
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {

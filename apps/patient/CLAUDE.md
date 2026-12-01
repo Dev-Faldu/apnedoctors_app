@@ -122,6 +122,10 @@ lib/
                        a yes), `plan_card.dart` (the step in the Ask sheet), `companion_screens.dart` (Today's Handled
                        card, the inbox, You → AI and automation), `sos_sheet.dart` (hold to call 112, tell my people,
                        I'm safe, nearest emergency rooms). The model never sees her records.
+    reminders/         wave B, reminders on this phone (docs/product/specs/reminders.md): `reminders.dart` (the planner:
+                       medicine moments, Later, tokens; private lock-screen words, quiet nights; `ReminderScheduler` over
+                       flutter_local_notifications; `ReminderSync` and `ReminderKeeper`, which keep them right) and
+                       `reminders_screen.dart` (You → Reminders)
     her/               HS1 her space: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the pictures (`her_art.dart`: `CycleRing`, a ring of day dots with her day in the middle;
@@ -246,6 +250,10 @@ one line (the phone number, the code digits) grow as far as their width allows a
 Notifications use `permission_handler` (`Permission.notification`). Android declares `POST_NOTIFICATIONS` in the
 manifest. iOS: when the iOS project is first set up on a Mac, add `'PERMISSION_NOTIFICATIONS=1'` to the Podfile's
 `GCC_PREPROCESSOR_DEFINITIONS` (permission_handler's documented setup); every other permission stays off.
+
+Reminders use `flutter_local_notifications`: Android has core library desugaring on, the scheduled and boot
+receivers in the manifest, and the status-bar mark `res/drawable/ic_stat_a.xml` (kept in release by `res/raw/keep.xml`);
+iOS sets the notification centre's delegate in `AppDelegate.swift`.
 
 ## Native splash and icon
 

@@ -9,6 +9,7 @@ import '../parent/parent.dart' show openerProvider;
 import '../pro/practice.dart' show HoursRange, clock12;
 import 'book.dart';
 import 'book_kit.dart';
+import '../reminders/reminders.dart' show reminderSyncProvider;
 
 /// BK-02, BK-03: one doctor, as verified: who they are (registration checked, years, languages), today at their place
 /// (in till, now seeing, waiting), the fee, the free follow-up window, the room, no stars (and why), and their tokens
@@ -120,6 +121,7 @@ class _DoctorScreenState extends ConsumerState<DoctorScreen> {
     switch (r) {
       case BookDone(:final visit):
         HapticFeedback.mediumImpact();
+        ref.read(reminderSyncProvider).sync();
         widget.onMoved?.call(visit);
       case BookRefused(:final word):
         final why = BookCopy.refused(word);

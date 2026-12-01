@@ -47,6 +47,7 @@ abstract final class YouCopy {
   static const quiet = NotifyCopy.quiet;
   static const quietWhy = NotifyCopy.quietWhy;
   static const phoneDecides = 'Your phone decides whether taps can show at all.';
+  static const remindersLink = 'Reminders on this phone';
 
   // the assistant
   static const assistant = 'The assistant';

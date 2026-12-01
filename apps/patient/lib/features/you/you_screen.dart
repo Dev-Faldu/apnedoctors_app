@@ -45,6 +45,7 @@ class YouScreen extends ConsumerStatefulWidget {
     this.onDeleted,
     this.onReview,
     this.onAi,
+    this.onReminders,
   });
 
   final SpaceKind kind;
@@ -60,6 +61,9 @@ class YouScreen extends ConsumerStatefulWidget {
 
   /// You → AI and automation (companion.md, AI).
   final VoidCallback? onAi;
+
+  /// You → Reminders on this phone (RE-06).
+  final VoidCallback? onReminders;
   final ValueChanged<bool>? onSignOut;
 
   /// After a deletion was asked and seen: sign out and forget this account on the phone.
@@ -438,6 +442,8 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
                         if (_notifyNote != null) _Note(_notifyNote!),
                         const SizedBox(height: 6),
                         Text(YouCopy.phoneDecides, style: KpType.help),
+                        if (widget.onReminders != null)
+                          TextLinkButton(label: YouCopy.remindersLink, onTap: widget.onReminders!),
                       ],
                     ],
                   ),

@@ -58,6 +58,8 @@ import '../features/launch/launch_store.dart';
 import '../features/welcome/doorway_hand_off.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart';
+import '../features/reminders/reminders.dart' show ReminderKeeper;
+import '../features/reminders/reminders_screen.dart';
 
 export 'account_flow.dart' show OnHoldArrival, WelcomeArrival, authExpiredProvider, stepFrom;
 
@@ -128,6 +130,9 @@ abstract final class Routes {
   // the companion (docs/product/specs/companion.md)
   static const handled = '/handled';
   static const ai = '/you/ai';
+
+  // reminders on this phone (docs/product/specs/reminders.md)
+  static const reminders = '/you/reminders';
 }
 
 final router = GoRouter(
@@ -456,27 +461,29 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
     transitionDuration: Duration(milliseconds: arrival.doors ? 1 : 520),
     reverseTransitionDuration: const Duration(milliseconds: 360),
     child: Builder(
-      builder: (context) => TodayScreen(
-        kind: who.kind,
-        firstName: who.first,
-        doors: arrival.doors,
-        teen: who.teen,
-        alreadyHad: arrival.alreadyHad,
-        onOpenYou: () => context.push(Routes.you),
-        onOpenHer: () => context.push(Routes.her),
-        onOpenCard: () => context.push(Routes.cardView),
-        onMakeCard: () => context.push(Routes.card),
-        onFindDoctor: () => context.push(Routes.find),
-        onCare: () => context.push(Routes.visits),
-        careNow: CareNowCard(
-          onVisit: (v) => context.push<void>(Routes.visit, extra: v),
-          onCheckin: (c) => context.push<void>(Routes.checkin, extra: c),
-          onPlan: (v) => context.push<void>(Routes.plan, extra: v),
-          onCare: () => context.push<void>(Routes.visits),
-          onMedicines: () => context.push<void>(Routes.medicines),
+      builder: (context) => ReminderKeeper(
+        child: TodayScreen(
+          kind: who.kind,
+          firstName: who.first,
+          doors: arrival.doors,
+          teen: who.teen,
+          alreadyHad: arrival.alreadyHad,
+          onOpenYou: () => context.push(Routes.you),
+          onOpenHer: () => context.push(Routes.her),
+          onOpenCard: () => context.push(Routes.cardView),
+          onMakeCard: () => context.push(Routes.card),
+          onFindDoctor: () => context.push(Routes.find),
+          onCare: () => context.push(Routes.visits),
+          careNow: CareNowCard(
+            onVisit: (v) => context.push<void>(Routes.visit, extra: v),
+            onCheckin: (c) => context.push<void>(Routes.checkin, extra: c),
+            onPlan: (v) => context.push<void>(Routes.plan, extra: v),
+            onCare: () => context.push<void>(Routes.visits),
+            onMedicines: () => context.push<void>(Routes.medicines),
+          ),
+          handled: HandledCard(onOpen: () => context.push<void>(Routes.handled)),
+          onLink: (l) => context.push<void>(l.route, extra: l.extra),
         ),
-        handled: HandledCard(onOpen: () => context.push<void>(Routes.handled)),
-        onLink: (l) => context.push<void>(l.route, extra: l.extra),
       ),
     ),
     transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
@@ -499,6 +506,10 @@ Page<void> handledPage(BuildContext context, GoRouterState state) => _fadePage(
     ),
   ),
 );
+
+/// RE-06 · You → Reminders on this phone.
+Page<void> remindersPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, Builder(builder: (context) => RemindersScreen(onBack: () => _back(context, Routes.you))));
 
 /// AI-01–AI-03, AU-01 · You → AI and automation.
 Page<void> aiPage(BuildContext context, GoRouterState state) =>
@@ -679,6 +690,7 @@ Page<void> youPage(BuildContext context, GoRouterState state) {
         onReadNotice: () => context.push(Routes.notice),
         onReview: () => context.push(Routes.review),
         onAi: () => context.push(Routes.ai),
+        onReminders: () => context.push(Routes.reminders),
         onSignOut: (forget) => signOutHere(context, forget: forget),
         // asked to be deleted: signed out, and this phone forgets the account (YOU-24)
         onDeleted: () => signOutHere(context, forget: true),
@@ -856,6 +868,7 @@ Page<void> practicePage(BuildContext context, GoRouterState state) => _fadePage(
 final careRoutes = [
   GoRoute(path: Routes.handled, pageBuilder: handledPage),
   GoRoute(path: Routes.ai, pageBuilder: aiPage),
+  GoRoute(path: Routes.reminders, pageBuilder: remindersPage),
   GoRoute(path: Routes.find, pageBuilder: findPage),
   GoRoute(path: Routes.places, pageBuilder: placesPage),
   GoRoute(path: Routes.place, pageBuilder: placePage),

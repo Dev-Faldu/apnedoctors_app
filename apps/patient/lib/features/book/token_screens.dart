@@ -9,6 +9,7 @@ import '../get_started/get_started_a.dart' show GsMood;
 import '../parent/parent.dart' show openerProvider;
 import 'book.dart';
 import 'book_kit.dart';
+import '../reminders/reminders.dart' show reminderSyncProvider;
 
 /// Who a token is for: me (null person) or someone I manage.
 typedef Who = ({Person? person, String name, int? age});
@@ -426,6 +427,7 @@ class _ConfirmScreenState extends ConsumerState<ConfirmScreen> {
     switch (r) {
       case BookDone(:final visit):
         HapticFeedback.heavyImpact();
+        ref.read(reminderSyncProvider).sync();
         widget.onBooked(visit);
       case BookRefused(:final word):
         setState(() {

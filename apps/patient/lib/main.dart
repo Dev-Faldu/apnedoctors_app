@@ -9,6 +9,7 @@ import 'core/backend/backend.dart';
 import 'core/theme/tokens.dart';
 import 'features/account/account.dart';
 import 'features/launch/launch_store.dart';
+import 'features/reminders/reminders.dart' show onReminderTap;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,9 @@ Future<void> main() async {
   // the account this phone remembers for Welcome back (GI-02), from the Keychain / Keystore (GI-118)
   final memory = SecureAccountMemory();
   final remembered = await memory.read();
+
+  // RE-07: a tapped reminder opens where it points (medicines, your care)
+  onReminderTap = (route) => router.push(route);
 
   runApp(
     ProviderScope(

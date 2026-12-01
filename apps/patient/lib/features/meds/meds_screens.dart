@@ -13,6 +13,7 @@ import '../get_started/get_started_a.dart' show GsMood;
 import '../pad/rx.dart' show amountWord, unitWord;
 import 'meds.dart';
 import 'sun_arc.dart';
+import '../reminders/reminders.dart' show reminderSyncProvider;
 
 /// Where the medicines home sends people (routes live in the app shell).
 class MedsLinks {
@@ -85,6 +86,8 @@ class _MedsScreenState extends ConsumerState<MedsScreen> {
     try {
       final v = await ref.read(medsServiceProvider).view(personId: _person);
       if (mounted) setState(() => _view = v);
+      // RE-05: the phone's reminders follow what changed (a dose marked, Later, your day)
+      unawaited(ref.read(reminderSyncProvider).sync());
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -127,6 +130,7 @@ class _MedsScreenState extends ConsumerState<MedsScreen> {
       }
       kept.add(r.dose!);
     }
+    unawaited(ref.read(reminderSyncProvider).sync());
     if (!mounted) return null;
     final v = _view!;
     final next = [

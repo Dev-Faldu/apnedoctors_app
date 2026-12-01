@@ -4,7 +4,7 @@ The whole application: the 186 screens of the final screen list
 ([doc](https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7)), her space, and the team's tools. `[x]` built, `[~]` partly
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
-[in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md).
+[in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md).
 
 
 ## Opening and getting in (19 screens)
@@ -33,6 +33,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **Handled for you (Today)**: today's count and the newest note, only when there's something
 - [x] **Handled for you (inbox)**: notes and actions, today first; each opens where it belongs
 - [x] **AI and automation (You)**: what it may use, its memory, automations for you and each person, everything it did
+- [x] **Reminders on this phone (You)**: what comes next, turn on notifications, a test reminder
 - [ ] **Make an automation in a sentence**, **Needs your yes** (paying, sharing), push for every note (wave B)
 
 ## Today, Discover and the living a (16 screens)
@@ -148,7 +149,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **S9 Delete my account**: Statutory, and it actually works
 - [ ] **W1 Lock screen: live queue**: Token and wait as a Live Activity
 - [ ] **W2 Dynamic Island**: Token and turn alert on iPhone
-- [ ] **W3 Lock screen: medicine**: Next dose, Took it, In 15 min
+- [~] **W3 Lock screen: medicine**: Next dose, Took it, In 15 min *(reminders on this phone at your moments and for Later, private words; Took it from the lock screen comes with notification actions)*
 - [ ] **W4 Home screen widgets**: Token, next dose, blood group and allergy
 - [ ] **W5 Widget gallery**: Pick the widgets you want
 - [ ] **W6 Home, large text**: The home at the largest text size

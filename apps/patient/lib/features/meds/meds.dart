@@ -628,7 +628,7 @@ abstract final class MedCopy {
   static String laterIn(int minutes) => minutes < 60 ? 'In $minutes minutes' : 'In an hour';
   static String laterLine(DateTime until) =>
       'Okay, ${BookCopy.time(until)} then. It waits at the top of your day. Nobody else is told.';
-  static const laterNote = 'Phone reminders come with notifications. For now it waits here.';
+  static const laterNote = 'This phone reminds you then, if its notifications are on. Nobody else is told.';
 
   // when needed
   static const whenNeeded = 'WHEN NEEDED';

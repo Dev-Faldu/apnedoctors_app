@@ -3,7 +3,23 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (the companion, wave A: Ask does things, automations, Handled for you, SOS).
+Last updated: 2026-12-01 (wave B part 1: reminders on this phone).
+
+## Wave B, part 1: reminders on this phone (founder: "okay deploy and move to next wave", 2026-12-01, newest)
+- Push from our server needs a Firebase project (the founder's to make), so wave B starts with what needs none:
+  reminders set on the phone itself (`flutter_local_notifications` + `timezone`, new dependencies). Spec and cases:
+  [`specs/reminders.md`](specs/reminders.md) (RE-01–RE-08).
+- **Decided:** the lock screen never names a medicine, a doctor or a place ("Your 8:30 one.", "Token 4 at 10:30 am.");
+  quiet nights and switched-off kinds are kept, never moved; inexact timing (no exact-alarm permission); only your own
+  medicines remind you (Ba's missed doses come through the automation).
+- **Built:** your medicine moments for 3 days at your meal times, Later at its time, tokens the evening before at 7 pm
+  and an hour before; kept right when Today opens, when the app comes back, and after every change (a dose, Later, your
+  day, a token booked, moved or cancelled, also from Ask); You → Reminders (what comes next, Turn on notifications,
+  a test reminder); a tapped reminder opens medicines or care, even from closed. The medicines Later sheet now says so.
+- Native setup: Android desugaring, the boot receiver, a white status-bar a (`ic_stat_a`, kept in release); iOS
+  notification delegate. **Not built or run on a phone from here** (no Android SDK, no Mac): check before release.
+- 9 tests (RE named), 5 new goldens looked at; 1,440 app tests pass. No migration (reads deployed functions).
+- **Still in wave B, waiting:** push (Firebase), the live queue on the lock screen, widgets, Safety mode.
 
 ## The companion, wave A: researched, decided, built (founder: "think like antopic … make whole app", "its for genz not 1900s", 2026-12-01, newest)
 - Founder wants the whole app as a 24/7 daily companion for Gen Z India, AI and automation everywhere, deep (not "periods

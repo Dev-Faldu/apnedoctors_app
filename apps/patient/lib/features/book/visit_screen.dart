@@ -17,6 +17,7 @@ import 'token_screens.dart' show TokenTicket;
 import '../pad/plan_screens.dart' show InRoomCard, PlanArriving, ShareAskCard, WordsOverlay;
 import '../pad/rx.dart' show Prescription, planServiceProvider;
 import '../pad/rx_paper.dart' show RxCopy;
+import '../reminders/reminders.dart' show reminderSyncProvider;
 
 /// How often the visit is read again while its day is today and it's still open (VD-03). Tests set their own.
 final visitRefreshProvider = Provider<Duration>((ref) => const Duration(seconds: 10));
@@ -146,6 +147,7 @@ class _VisitScreenState extends ConsumerState<VisitScreen> {
   Future<void> _cancel() async {
     setState(() => _busy = true);
     final r = await ref.read(bookServiceProvider).cancel(_visit.id);
+    if (r is BookDone) ref.read(reminderSyncProvider).sync();
     if (!mounted) return;
     setState(() => _busy = false);
     _apply(r, BookCopy.cancelled);

@@ -17,6 +17,7 @@ import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
+import 'package:apnedoctors/features/reminders/reminders.dart';
 import 'package:apnedoctors/features/meds/meds.dart' show medsServiceProvider;
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/pad/plan_screens.dart' show textSharerProvider;
@@ -34,6 +35,7 @@ import 'package:apnedoctors/features/you/you.dart';
 import 'about_driver.dart' show FakeSaver;
 import 'account_driver.dart';
 import 'companion_driver.dart';
+import 'reminders_driver.dart';
 import 'book_driver.dart';
 import 'card_driver.dart' show FakeCardService;
 import 'code_driver.dart';
@@ -103,6 +105,8 @@ Future<AppFlow> pumpFlow(
   FakeMedsService? meds,
   FakeCompanionService? companion,
   FakeAskService? ask,
+  FakeReminderScheduler? reminders,
+  NotifyChoices choices = const NotifyChoices(),
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -184,6 +188,8 @@ Future<AppFlow> pumpFlow(
           herServiceProvider.overrideWithValue(herWithCycles()),
           askServiceProvider.overrideWithValue(ask ?? FakeAskService()),
           companionServiceProvider.overrideWithValue(companion ?? FakeCompanionService()),
+          reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),
+          notifyChoicesReaderProvider.overrideWithValue(() async => choices),
           todayClockProvider.overrideWithValue(() => indiaAt(20)),
           youServiceProvider.overrideWithValue(you ?? FakeYouService()),
           proServiceProvider.overrideWithValue(pro ?? FakeProService()),
