@@ -74,6 +74,10 @@ status, body = public('POST', '/rest/v1/rpc/my_companion', {})
 check('the public cannot read anyone’s companion', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/moments?select=*')
 check('the public cannot read anyone’s notes', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/my_her_more', {})
+check('the public cannot read anyone’s her space', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/her_logs?select=*')
+check('the public cannot read her logs', status in (401, 403, 404), f'{status} {body}')
 
 if TOKEN:
     def query(sql):
