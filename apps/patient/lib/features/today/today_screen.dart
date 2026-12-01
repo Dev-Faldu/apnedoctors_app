@@ -26,6 +26,8 @@ import '../parent/parent.dart' show openerProvider;
 import '../space/space.dart' show SpaceKind;
 import 'ask_sheet.dart';
 import 'aura.dart';
+import '../companion/agent.dart' show AgentLink;
+import '../companion/sos_sheet.dart';
 import 'today.dart';
 
 /// Today: the home everything lives in. The whole screen is her aura: big soft glows in India's colours for this part
@@ -48,6 +50,8 @@ class TodayScreen extends ConsumerStatefulWidget {
     this.onFindDoctor,
     this.onCare,
     this.careNow,
+    this.handled,
+    this.onLink,
   });
 
   final SpaceKind kind;
@@ -72,6 +76,12 @@ class TodayScreen extends ConsumerStatefulWidget {
 
   /// What matters now in your care (your token today, a check-in, a running plan), above "for you".
   final Widget? careNow;
+
+  /// "Handled for you today" (CO-04), above your care.
+  final Widget? handled;
+
+  /// Where a step the assistant planned goes (a route and its extra).
+  final ValueChanged<AgentLink>? onLink;
 
   @override
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
@@ -369,6 +379,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
             SizedBox(height: short ? 16 : 22),
             rise(ask, .2),
             SizedBox(height: short ? 18 : 24),
+            if (widget.handled != null) rise(widget.handled!, .24),
             if (widget.careNow != null) rise(widget.careNow!, .26),
             rise(forYou, .32),
           ],
@@ -408,9 +419,23 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with TickerProviderSt
                 CurvedAnimation(parent: _sheet, curve: const Cubic(.2, 1, .3, 1), reverseCurve: Curves.easeInCubic),
               ),
               child: switch (_open) {
-                _Sheet.ask => AskSheet(time: _clock, firstAsk: _firstAsk, onClose: _hide),
-                _Sheet.sos => _SosSheet(
+                _Sheet.ask => AskSheet(
+                  time: _clock,
+                  firstAsk: _firstAsk,
+                  onClose: _hide,
+                  onLink: (l) async {
+                    if (l.route == 'sos') {
+                      _show(_Sheet.sos);
+                      return;
+                    }
+                    await _hide();
+                    widget.onLink?.call(l);
+                  },
+                ),
+                _Sheet.sos => SosSheet(
                   teen: widget.teen,
+                  contacts: card?.contacts ?? const [],
+                  firstName: widget.firstName,
                   bottomPad: math.max(20, mq.padding.bottom),
                   onCall: (n) => ref.read(openerProvider)(Uri(scheme: 'tel', path: n)),
                   onCard: card == null
@@ -967,113 +992,6 @@ class _Bar extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// SOS: the numbers that help right now, one tap each; her card to show a helper.
-class _SosSheet extends StatelessWidget {
-  const _SosSheet({
-    required this.teen,
-    required this.bottomPad,
-    required this.onCall,
-    required this.onClose,
-    this.onCard,
-  });
-  final bool teen;
-  final double bottomPad;
-  final ValueChanged<String> onCall;
-  final VoidCallback? onCard;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final lines = [
-      ('112', 'Emergency', 'Police, ambulance, fire.'),
-      ('108', 'Ambulance', 'Free, in most states.'),
-      if (teen) ('1098', 'Childline', 'If anyone hurts or scares you.'),
-      ('14416', 'Tele-MANAS', 'Someone to talk to when it’s too much.'),
-    ];
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
-      decoration: const BoxDecoration(
-        color: AdColors.paper,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(AdSpace.side, 22, AdSpace.side, bottomPad),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(TodayCopy.sosTitle, style: KpType.sheetTitle)),
-            const SizedBox(height: 8),
-            Text(TodayCopy.sosWhy, style: KpType.why),
-            const SizedBox(height: 14),
-            for (final (n, name, why) in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Semantics(
-                  button: true,
-                  label: 'Call $name, ${n.split('').join(' ')}. $why',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      HapticFeedback.heavyImpact();
-                      onCall(n);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
-                      decoration: BoxDecoration(
-                        color: n == '112' ? AdColors.vermilion : AdColors.white,
-                        borderRadius: const BorderRadius.all(Radius.circular(22)),
-                        border: Border.all(color: n == '112' ? AdColors.vermilion : AdColors.line, width: 1.5),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  n,
-                                  style: KpType.helpline.copyWith(
-                                    color: n == '112' ? AdColors.white : AdColors.vermilion,
-                                  ),
-                                ),
-                                Text(
-                                  '$name · $why',
-                                  style: KpType.help.copyWith(color: n == '112' ? AdColors.white : AdColors.muted),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            width: 48,
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: n == '112' ? AdColors.white : AdColors.vermilion,
-                              shape: BoxShape.circle,
-                            ),
-                            child: CallMark(color: n == '112' ? AdColors.vermilion : AdColors.white),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (onCard != null)
-              Center(
-                child: TextLinkButton(label: TodayCopy.showCard, onTap: onCard!),
-              ),
-            Center(
-              child: TextLinkButton(label: TodayCopy.close, onTap: onClose),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/features/book/book.dart' show bookServiceProvider, locationSourceProvider;
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/her/her.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -9,6 +10,7 @@ import 'package:apnedoctors/features/space/space.dart' show SpaceKind;
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
 
+import 'book_driver.dart' show FakeBookService, FakeLocation;
 import 'card_driver.dart' show fullCard;
 import 'harness.dart';
 import 'her_driver.dart';
@@ -23,6 +25,12 @@ class FakeAskService implements AskService {
 
   @override
   Future<AskAnswer> chat(List<AskTurn> turns) async {
+    sent.add(turns);
+    return answer;
+  }
+
+  @override
+  Future<AskAnswer> act(List<AskTurn> turns) async {
     sent.add(turns);
     return answer;
   }
@@ -68,6 +76,8 @@ Future<({FakeAskService ask, List<String> went, List<Uri> dialled})> pumpToday(
           todayClockProvider.overrideWithValue(() => indiaAt(hour, 30)),
           launchStoreProvider.overrideWithValue(MemoryLaunchStore()..emergencyCard = card?.encode()),
           herServiceProvider.overrideWithValue(her ?? herWithCycles()),
+          bookServiceProvider.overrideWithValue(FakeBookService()),
+          locationSourceProvider.overrideWithValue(FakeLocation()),
           openerProvider.overrideWithValue((uri) async {
             dialled.add(uri);
             return true;

@@ -4,7 +4,7 @@ The whole application: the 186 screens of the final screen list
 ([doc](https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7)), her space, and the team's tools. `[x]` built, `[~]` partly
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
-[in the room and after](specs/consult.md), [medicines](specs/medicines.md).
+[in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md).
 
 
 ## Opening and getting in (19 screens)
@@ -28,10 +28,17 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **G18 Hospital landing**: Opened by scanning a hospital's QR: the hospital's name, Check in, I have a token already. Works as a web page too
 - [ ] **G19 I have a token already**: Token from the desk + phone number, then follow it live
 
+## The companion (wave A, [spec](specs/companion.md))
+- [x] **Ask does it**: one step from your words, a card with Yes / Not now, the outcome, a link, Undo
+- [x] **Handled for you (Today)**: today's count and the newest note, only when there's something
+- [x] **Handled for you (inbox)**: notes and actions, today first; each opens where it belongs
+- [x] **AI and automation (You)**: what it may use, its memory, automations for you and each person, everything it did
+- [ ] **Make an automation in a sentence**, **Needs your yes** (paying, sharing), push for every note (wave B)
+
 ## Today, Discover and the living a (16 screens)
 - [x] **T1 Today**: The home: one primary action, then your day
-- [~] **T2 The a sheet**: See a doctor, find a hospital, scan in, order medicines, book a test, ask a doctor, SOS *(the Ask sheet and the SOS sheet)*
-- [ ] **T3 Updates**: Notifications and inbox in one list: visits, reports, orders, family
+- [~] **T2 The a sheet**: See a doctor, find a hospital, scan in, order medicines, book a test, ask a doctor, SOS *(the Ask sheet does the step with your yes: find, book, move, cancel, mark a dose, remember; the SOS sheet)*
+- [~] **T3 Updates**: Notifications and inbox in one list: visits, reports, orders, family *(Handled for you: what the automations noticed and the assistant did; push comes next)*
 - [~] **T4 Search**: Doctors, hospitals, departments, medicines, tests *(doctors, in find a doctor)*
 - [ ] **T5 Discover feed**: Shorts from verified doctors only, every claim stamped "doctor checked"
 - [ ] **T6 Comments**: On a short; screened for crisis and abuse
@@ -123,7 +130,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 
 ## Safety and the companion (6 screens)
 - [x] **E1 Emergency card**: Blood group, allergies, medicines, who to call; works offline and from the lock screen
-- [ ] **E2 SOS in progress**: Calling 108, family told your live location, emergency card on the lock screen
+- [~] **E2 SOS in progress**: Calling 108, family told your live location, emergency card on the lock screen *(hold to call 112, tell my people with a map link, I'm safe now, nearest emergency rooms; live location and the lock screen wait for wave B)*
 - [x] **E3 Help in one tap**: 112, ambulance 108, Tele-MANAS 14416 *(the SOS sheet)*
 - [ ] **C1 Companion**: Check-in chat with the organs, on by default; can be turned off in settings
 - [x] **C2 Crisis support**: Helplines first, before any reply *(the assistant screens crisis words first)*

@@ -52,8 +52,11 @@ abstract final class YouCopy {
   static const assistant = 'The assistant';
   static const useIt = 'Use the assistant';
   static const useItWhy = 'On this phone.';
-  static const reads = 'It reads your first name and whether you’re under 18. Nothing else.';
-  static const keeps = 'It keeps no words: one line per question, when and how it ended.';
+  static const reads =
+      'The model reads your first name, whether you’re under 18, and the facts you saved. Your visits and '
+      'medicines are matched on this phone, never sent to it.';
+  static const keeps = 'It keeps no words: one line per question, and one line for each thing it did with your yes.';
+  static const aiLink = 'What it may read and do, its memory, automations';
   static const forgets = 'It forgets your questions when you close Ask.';
   static const runsOn =
       'While we’re testing, it runs on NVIDIA’s trial service. Don’t type anything you’d rather '

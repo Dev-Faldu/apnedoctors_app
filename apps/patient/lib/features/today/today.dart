@@ -117,7 +117,8 @@ abstract final class TodayCopy {
   // the Ask sheet
   static const askTitle = 'ask\nanything.';
   static const askWhy =
-      'I listen and point you to the right care. I never diagnose or suggest medicines; a doctor does.';
+      'Tell me what you need: a doctor, a token moved, your medicines marked, something to remember. I '
+      'ask before I do anything. I never diagnose or suggest medicines; a doctor does.';
   static const typeHere = 'Type here';
   static const send = 'Send';
   static const thinking = 'Thinking';
@@ -164,9 +165,84 @@ class AskProblem extends AskAnswer {
   final String word;
 }
 
+/// The assistant planned one step from what she said (companion.md, AG): the app matches it against her own records,
+/// shows it, and waits for her yes before anything that books, moves, cancels, remembers or switches something.
+class AskPlan extends AskAnswer {
+  const AskPlan(this.plan);
+  final AgentPlan plan;
+}
+
+/// One step, in the person's own words where it names someone or something. Checked on the server already: a known
+/// intent and kind, a day within 14 days, and free words (who, doctor, medicine, fact) that she actually wrote.
+@immutable
+class AgentPlan {
+  const AgentPlan({
+    required this.say,
+    required this.intent,
+    this.kind,
+    this.who,
+    this.day,
+    this.part,
+    this.doctor,
+    this.medicine,
+    this.moment,
+    this.status,
+    this.fact,
+    this.place,
+    this.automation,
+    this.enabled,
+  });
+  final String say;
+
+  /// chat, find_care, book, move_visit, cancel_visit, mark_dose, remember, open, automation
+  final String intent;
+
+  /// A kind of doctor's key (book.dart's Department).
+  final String? kind;
+  final String? who;
+
+  /// An India day, as a UTC midnight date.
+  final DateTime? day;
+  final String? part;
+  final String? doctor;
+  final String? medicine;
+  final String? moment;
+  final String? status;
+  final String? fact;
+  final String? place;
+  final String? automation;
+  final bool? enabled;
+}
+
+AgentPlan? agentPlanFrom(Object? raw) {
+  if (raw is! Map || raw['say'] is! String || raw['intent'] is! String) return null;
+  String? s(String k) => raw[k] is String && (raw[k] as String).trim().isNotEmpty ? (raw[k] as String).trim() : null;
+  final day = s('day');
+  final d = day == null ? null : DateTime.tryParse(day);
+  return AgentPlan(
+    say: raw['say'] as String,
+    intent: raw['intent'] as String,
+    kind: s('kind'),
+    who: s('who'),
+    day: d == null ? null : DateTime.utc(d.year, d.month, d.day),
+    part: s('part'),
+    doctor: s('doctor'),
+    medicine: s('medicine'),
+    moment: s('moment'),
+    status: s('status'),
+    fact: s('fact'),
+    place: s('place'),
+    automation: s('automation'),
+    enabled: raw['enabled'] is bool ? raw['enabled'] as bool : null,
+  );
+}
+
 /// Talks to the assistant (the `ask` edge function). Screens ask; tests swap in their own.
 abstract class AskService {
   Future<AskAnswer> chat(List<AskTurn> turns);
+
+  /// One step from what she said (AG), or a reply, a screen or a problem like [chat].
+  Future<AskAnswer> act(List<AskTurn> turns);
 }
 
 class SupabaseAskService implements AskService {
@@ -174,13 +250,18 @@ class SupabaseAskService implements AskService {
   final SupabaseClient client;
 
   @override
-  Future<AskAnswer> chat(List<AskTurn> turns) async {
+  Future<AskAnswer> chat(List<AskTurn> turns) => _ask('chat', turns);
+
+  @override
+  Future<AskAnswer> act(List<AskTurn> turns) => _ask('act', turns);
+
+  Future<AskAnswer> _ask(String mode, List<AskTurn> turns) async {
     try {
       final r = await client.functions
           .invoke(
             'ask',
             body: {
-              'mode': 'chat',
+              'mode': mode,
               'messages': [
                 for (final t in turns.where((t) => !t.screened))
                   {'role': t.mine ? 'user' : 'assistant', 'content': t.text},
@@ -202,6 +283,10 @@ AskAnswer askAnswerFrom(Object? d) {
   if (d is! Map) return const AskProblem('failed');
   return switch (d['kind']) {
     'reply' when d['reply'] is String => AskReply(d['reply'] as String),
+    'plan' when agentPlanFrom(d['plan']) != null =>
+      agentPlanFrom(d['plan'])!.intent == 'chat'
+          ? AskReply(agentPlanFrom(d['plan'])!.say)
+          : AskPlan(agentPlanFrom(d['plan'])!),
     'screen' when d['reply'] is String => AskScreened(d['reply'] as String, [
       for (final n in (d['call'] is List ? d['call'] as List : const [])) ?(n is String ? n : null),
     ]),

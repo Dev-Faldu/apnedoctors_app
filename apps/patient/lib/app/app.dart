@@ -22,6 +22,8 @@ import '../features/book/find_screens.dart';
 import '../features/book/token_screens.dart';
 import '../features/book/visit_screen.dart';
 import '../features/meds/med_screens.dart';
+import '../features/companion/companion.dart' show AutoKind;
+import '../features/companion/companion_screens.dart';
 import '../features/meds/meds.dart' show MedDay, Medicine;
 import '../features/meds/meds_screens.dart';
 import '../features/pad/care_now.dart';
@@ -122,6 +124,10 @@ abstract final class Routes {
   static const medReport = '/care/medicines/report';
   static const medLarge = '/care/medicines/large';
   static const medDone = '/care/medicines/done';
+
+  // the companion (docs/product/specs/companion.md)
+  static const handled = '/handled';
+  static const ai = '/you/ai';
 }
 
 final router = GoRouter(
@@ -469,11 +475,34 @@ Page<void> todayPage(BuildContext context, GoRouterState state) {
           onCare: () => context.push<void>(Routes.visits),
           onMedicines: () => context.push<void>(Routes.medicines),
         ),
+        handled: HandledCard(onOpen: () => context.push<void>(Routes.handled)),
+        onLink: (l) => context.push<void>(l.route, extra: l.extra),
       ),
     ),
     transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
   );
 }
+
+/// CO-02 · Handled for you: what the automations noticed and what the assistant did.
+Page<void> handledPage(BuildContext context, GoRouterState state) => _fadePage(
+  state,
+  Builder(
+    builder: (context) => HandledScreen(
+      onBack: () => _back(context, Routes.today),
+      onSettings: () => context.push<void>(Routes.ai),
+      onOpen: (m) => switch (m.kind) {
+        AutoKind.visitTomorrow || AutoKind.checkinDue => context.push<void>(Routes.visits),
+        AutoKind.newPlan ||
+        AutoKind.stockLow ||
+        AutoKind.doseMissed => context.push<void>(Routes.medicines, extra: m.personId),
+      },
+    ),
+  ),
+);
+
+/// AI-01–AI-03, AU-01 · You → AI and automation.
+Page<void> aiPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, Builder(builder: (context) => AiScreen(onBack: () => _back(context, Routes.you))));
 
 /// Your card, to show: it slides up over Today and back down.
 Page<void> cardViewPage(BuildContext context, GoRouterState state) {
@@ -649,6 +678,7 @@ Page<void> youPage(BuildContext context, GoRouterState state) {
         onOpenHer: () => context.push(Routes.her),
         onReadNotice: () => context.push(Routes.notice),
         onReview: () => context.push(Routes.review),
+        onAi: () => context.push(Routes.ai),
         onSignOut: (forget) => signOutHere(context, forget: forget),
         // asked to be deleted: signed out, and this phone forgets the account (YOU-24)
         onDeleted: () => signOutHere(context, forget: true),
@@ -824,6 +854,8 @@ Page<void> practicePage(BuildContext context, GoRouterState state) => _fadePage(
 
 /// Every page of the care journey, for the app's router and the tests' own.
 final careRoutes = [
+  GoRoute(path: Routes.handled, pageBuilder: handledPage),
+  GoRoute(path: Routes.ai, pageBuilder: aiPage),
   GoRoute(path: Routes.find, pageBuilder: findPage),
   GoRoute(path: Routes.places, pageBuilder: placesPage),
   GoRoute(path: Routes.place, pageBuilder: placePage),

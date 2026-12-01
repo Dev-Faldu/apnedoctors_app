@@ -186,12 +186,17 @@ void main() {
     expect(findParagraph('still up,\npriya?'), findsOneWidget);
   });
 
-  testWidgets('TD-20 SOS: one tap to 112, 108 and 14416, and the card to show', (tester) async {
+  testWidgets('TD-20 SOS: 108 and 14416 in one tap; 112 held, or one double tap with a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
     final r = await pumpToday(tester);
     await tapToday(tester, find.bySemanticsLabel(RegExp('^${TodayCopy.sos}')));
     expect(find.text(TodayCopy.sosTitle), findsOneWidget);
-    await tapToday(tester, find.bySemanticsLabel(RegExp(r'^Call .*, 1 1 2\.')));
-    expect(r.dialled, [Uri(scheme: 'tel', path: '112')]);
+    await tapToday(tester, find.bySemanticsLabel(RegExp(r'^Call .*, 1 0 8\.')));
+    expect(r.dialled, [Uri(scheme: 'tel', path: '108')]);
+    tester.semantics.tap(find.semantics.byLabel(RegExp(r'^Call 112, emergency')));
+    await tester.pump();
+    expect(r.dialled.last, Uri(scheme: 'tel', path: '112'));
+    semantics.dispose();
   });
 
   for (final size in const [Size(360, 640), Size(390, 844)]) {

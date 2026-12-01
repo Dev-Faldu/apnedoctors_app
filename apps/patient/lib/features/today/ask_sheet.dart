@@ -9,20 +9,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/ask_mark.dart';
 import '../about_you/about_you_parts.dart' show TextLinkButton;
+import '../book/book.dart' show bookClockProvider, bookServiceProvider;
+import '../companion/agent.dart';
+import '../companion/companion.dart';
+import '../companion/plan_card.dart';
+import '../meds/meds.dart' show medsServiceProvider;
 import '../her/her_art.dart' show CallMark;
 import '../parent/parent.dart' show openerProvider;
 import 'today.dart';
 
 /// The Ask sheet: the assistant, ApneDoctors. It rises from the orb. Her words on the right in ink, its words on the
 /// left on paper beside the orb; while it thinks, three dots breathe. When the safety screen answers (a crisis, an
-/// emergency, someone hurting her), its fixed words come in a blush card with one-tap calls.
+/// emergency, someone hurting her), its fixed words come in a blush card with one-tap calls. When it plans a step (book,
+/// move, cancel, mark a dose, remember, switch an automation), the step comes as a card matched on this phone against
+/// her own records, waiting for her yes (AG).
 class AskSheet extends ConsumerStatefulWidget {
-  const AskSheet({super.key, required this.time, this.firstAsk, required this.onClose});
+  const AskSheet({super.key, required this.time, this.firstAsk, required this.onClose, this.onLink});
   final ValueListenable<double> time;
 
   /// A suggestion she tapped on Today: sent at once.
   final String? firstAsk;
   final VoidCallback onClose;
+
+  /// Where a step's link goes (a route and its extra; 'sos' opens SOS).
+  final ValueChanged<AgentLink>? onLink;
 
   @override
   ConsumerState<AskSheet> createState() => _AskSheetState();
@@ -33,7 +43,27 @@ class _AskSheetState extends ConsumerState<AskSheet> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _turns = <AskTurn>[];
+
+  /// What the sheet shows, in order: the conversation's turns and the steps' cards.
+  final _items = <Object>[];
   bool _thinking = false;
+  Agent? _agent;
+
+  Future<Agent> _theAgent() async {
+    if (_agent != null) return _agent!;
+    final c = ref.read(companionServiceProvider);
+    var readCare = false; // unknown: the switch she may have turned off wins
+    try {
+      readCare = (await c.view()).settings.readCare;
+    } catch (_) {}
+    return _agent = Agent(
+      book: ref.read(bookServiceProvider),
+      meds: ref.read(medsServiceProvider),
+      companion: c,
+      now: ref.read(bookClockProvider),
+      readCare: readCare,
+    );
+  }
 
   @override
   void initState() {
@@ -55,20 +85,28 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     if (words.isEmpty || _thinking || !mounted) return;
     HapticFeedback.lightImpact();
     setState(() {
-      _turns.add(AskTurn(mine: true, text: words));
+      final t = AskTurn(mine: true, text: words);
+      _turns.add(t);
+      _items.add(t);
       _thinking = true;
       _text.clear();
     });
     _toEnd();
     // the safety screen's fixed words never go back to the model as if it had said them (TD-10)
-    final a = await ref.read(askServiceProvider).chat([
+    final a = await ref.read(askServiceProvider).act([
       for (final t in _turns)
         if (!t.screened) t,
     ]);
     if (!mounted) return;
+    Proposal? proposal;
+    if (a is AskPlan) {
+      proposal = await (await _theAgent()).propose(a.plan);
+      if (!mounted) return;
+    }
     setState(() {
       _thinking = false;
-      _turns.add(switch (a) {
+      final t = switch (a) {
+        AskPlan(:final plan) => AskTurn(mine: false, text: plan.say),
         AskReply(:final text) => AskTurn(mine: false, text: text),
         AskScreened(:final text, :final call) => AskTurn(mine: false, text: text, call: call, screened: true),
         AskProblem(:final word) => AskTurn(
@@ -81,9 +119,18 @@ class _AskSheetState extends ConsumerState<AskSheet> {
             _ => TodayCopy.failed,
           },
         ),
-      });
+      };
+      _turns.add(t);
+      _items.add(t);
+      if (proposal != null) _items.add(proposal);
     });
     _toEnd();
+  }
+
+  void _log(Proposal p, String outcome) async {
+    try {
+      await (await _theAgent()).log(p, outcome);
+    } catch (_) {}
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -130,10 +177,15 @@ class _AskSheetState extends ConsumerState<AskSheet> {
                 const SizedBox(height: 6),
                 Text(TodayCopy.askWhy, style: KpType.help),
                 const SizedBox(height: 18),
-                for (final t in _turns)
+                for (final it in _items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: t.screened ? _Screened(turn: t) : _Bubble(turn: t),
+                    child: switch (it) {
+                      Proposal p => PlanCard(proposal: p, onLink: (l) => widget.onLink?.call(l), onLog: _log),
+                      AskTurn t when t.screened => _Screened(turn: t),
+                      final AskTurn t => _Bubble(turn: t),
+                      _ => const SizedBox.shrink(),
+                    },
                   ),
                 if (_thinking) _Thinking(time: widget.time, reduced: reduced),
               ],

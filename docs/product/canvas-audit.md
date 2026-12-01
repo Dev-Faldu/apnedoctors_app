@@ -70,7 +70,10 @@ Every section of the design canvas ([ApneDoctors: Get started](https://claude.ai
 A careful pass over every section's notes and boards, the plan doc ("the whole app, decided") and the screen map,
 against the code. Sections still marked missing above are not repeated here.
 
-**Passed over from the plan's build order (phase 2, the heart of the app)**
+**Passed over from the plan's build order (phase 2, the heart of the app)** *(wave A built the assistant doing the
+step with your yes, five automations with Handled for you, AI controls and memory, and SOS's hold, tell my people, I'm
+safe and nearest emergency rooms; still open: an automation from a sentence, paying and sharing with a yes, 108 with
+your address read out, the lock screen)*
 - The assistant doing the work with your yes: a sentence becomes a plan, the steps run, paying, sharing and messaging a
   doctor wait for the yes gate (Ask answers questions and fills the card; it doesn't do tasks yet).
 - Automations as stored rules run on the server with a log; "Handled for you today" on Today; make one in a sentence.

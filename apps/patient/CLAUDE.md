@@ -116,6 +116,12 @@ lib/
                        (the arc, the a on its orbit, the katori), `meds_screens.dart` (the home: Taken, Later, still open,
                        when needed, Ba; large type), `med_screens.dart` (one medicine, your day, add one in your
                        doctor's words, two weeks, course done). A dose only ever comes from a doctor.
+    companion/         the companion, wave A (docs/product/specs/companion.md): `companion.dart` (settings, memory,
+                       automations, inbox notes, the log, every string, `CompanionService`), `agent.dart` (the server's
+                       step matched on the phone against her own visits, medicines and people; proposals that wait for
+                       a yes), `plan_card.dart` (the step in the Ask sheet), `companion_screens.dart` (Today's Handled
+                       card, the inbox, You → AI and automation), `sos_sheet.dart` (hold to call 112, tell my people,
+                       I'm safe, nearest emergency rooms). The model never sees her records.
     her/               HS1 her space: her rhythm learned only from her logs (`her.dart`: rhythm, copy,
                        helplines, the real service `my_her_space`, `her_period_started`/`ended`/`undo`, `her_log_day`),
                        the pictures (`her_art.dart`: `CycleRing`, a ring of day dots with her day in the middle;

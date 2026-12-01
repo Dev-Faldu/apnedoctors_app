@@ -16,6 +16,7 @@ import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
+import 'package:apnedoctors/features/companion/companion.dart';
 import 'package:apnedoctors/features/meds/meds.dart' show medsServiceProvider;
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/pad/plan_screens.dart' show textSharerProvider;
@@ -32,6 +33,7 @@ import 'package:apnedoctors/features/you/you.dart';
 
 import 'about_driver.dart' show FakeSaver;
 import 'account_driver.dart';
+import 'companion_driver.dart';
 import 'book_driver.dart';
 import 'card_driver.dart' show FakeCardService;
 import 'code_driver.dart';
@@ -99,6 +101,8 @@ Future<AppFlow> pumpFlow(
   FakePadService? pad,
   FakePlanService? plan,
   FakeMedsService? meds,
+  FakeCompanionService? companion,
+  FakeAskService? ask,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -178,7 +182,8 @@ Future<AppFlow> pumpFlow(
           cardServiceProvider.overrideWithValue(card ?? FakeCardService()),
           notifyServiceProvider.overrideWithValue(FakeNotifyService()),
           herServiceProvider.overrideWithValue(herWithCycles()),
-          askServiceProvider.overrideWithValue(FakeAskService()),
+          askServiceProvider.overrideWithValue(ask ?? FakeAskService()),
+          companionServiceProvider.overrideWithValue(companion ?? FakeCompanionService()),
           todayClockProvider.overrideWithValue(() => indiaAt(20)),
           youServiceProvider.overrideWithValue(you ?? FakeYouService()),
           proServiceProvider.overrideWithValue(pro ?? FakeProService()),

@@ -1,0 +1,350 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/backend/backend.dart';
+import '../book/book.dart' show istDay;
+
+/// The companion, wave A (docs/product/specs/companion.md: CO, AU, AI): what the assistant may read and remember, what
+/// it did for you, and the built-in automations that leave moments in your inbox.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// models
+
+/// AU-01: the built-in automations. Each tells; none pays, shares, books or decides anything.
+enum AutoKind {
+  newPlan('new_plan', 'A new plan arrives', 'When a doctor’s plan is here, its medicines already placed in the day.'),
+  visitTomorrow('visit_tomorrow', 'A token tomorrow', 'The evening before: the doctor, the time, and be there by.'),
+  checkinDue('checkin_due', 'The doctor’s check-in', 'The morning after a visit: better, the same, or worse.'),
+  stockLow('stock_low', 'Running low', 'When 5 or fewer are left and the course needs more.'),
+  doseMissed('dose_missed', 'A dose not marked', 'An hour after breakfast, lunch or dinner, if it isn’t marked yet.');
+
+  const AutoKind(this.key, this.label, this.line);
+  final String key;
+  final String label;
+  final String line;
+
+  static AutoKind? of(Object? raw) {
+    for (final k in values) {
+      if (k.key == raw) return k;
+    }
+    return null;
+  }
+}
+
+@immutable
+class AiSettings {
+  const AiSettings({this.readCare = true, this.useMemory = true});
+  final bool readCare;
+  final bool useMemory;
+
+  AiSettings copyWith({bool? readCare, bool? useMemory}) =>
+      AiSettings(readCare: readCare ?? this.readCare, useMemory: useMemory ?? this.useMemory);
+}
+
+@immutable
+class MemoryFact {
+  const MemoryFact({required this.id, required this.text, required this.at});
+  final String id;
+  final String text;
+  final DateTime at;
+}
+
+@immutable
+class AutoSwitch {
+  const AutoSwitch({required this.kind, this.personId, this.person, required this.enabled});
+  final AutoKind kind;
+  final String? personId;
+  final String? person;
+  final bool enabled;
+}
+
+/// CO-02: what an automation did or noticed.
+@immutable
+class InboxMoment {
+  const InboxMoment({
+    required this.id,
+    required this.kind,
+    this.personId,
+    required this.title,
+    this.body,
+    this.data = const {},
+    required this.at,
+    this.seen = false,
+  });
+  final String id;
+  final AutoKind kind;
+  final String? personId;
+  final String title;
+  final String? body;
+  final Map<String, Object?> data;
+  final DateTime at;
+  final bool seen;
+}
+
+/// AI-03: one thing the assistant did, or that you said no to.
+@immutable
+class AiAction {
+  const AiAction({
+    required this.id,
+    required this.intent,
+    required this.summary,
+    required this.outcome,
+    required this.at,
+  });
+  final String id;
+  final String intent;
+  final String summary;
+  final String outcome; // done, declined, failed, undone
+  final DateTime at;
+}
+
+@immutable
+class CompanionView {
+  const CompanionView({
+    this.settings = const AiSettings(),
+    this.memory = const [],
+    this.automations = const [],
+    this.moments = const [],
+    this.actions = const [],
+    this.handledToday = 0,
+  });
+  final AiSettings settings;
+  final List<MemoryFact> memory;
+  final List<AutoSwitch> automations;
+  final List<InboxMoment> moments;
+  final List<AiAction> actions;
+  final int handledToday;
+
+  int get unseen => moments.where((m) => !m.seen).length;
+
+  /// Today's moments and actions done, newest first (India day).
+  List<Object> today(DateTime now) => [
+    ...moments.where((m) => istDay(m.at) == istDay(now)),
+    ...actions.where((a) => a.outcome == 'done' && istDay(a.at) == istDay(now)),
+  ]..sort((a, b) => _at(b).compareTo(_at(a)));
+
+  static DateTime _at(Object o) => o is InboxMoment ? o.at : (o as AiAction).at;
+}
+
+DateTime? _time(Object? r) => r is String ? DateTime.tryParse(r)?.toUtc() : null;
+
+CompanionView companionFrom(Object? raw) {
+  final r = raw is Map ? raw : const {};
+  final s = r['settings'];
+  return CompanionView(
+    settings: s is Map
+        ? AiSettings(readCare: s['read_care'] != false, useMemory: s['use_memory'] != false)
+        : const AiSettings(),
+    memory: [
+      for (final m in (r['memory'] is List ? r['memory'] as List : const []))
+        if (m is Map && m['id'] is String && m['text'] is String && _time(m['at']) != null)
+          MemoryFact(id: m['id'] as String, text: m['text'] as String, at: _time(m['at'])!),
+    ],
+    automations: [
+      for (final a in (r['automations'] is List ? r['automations'] as List : const []))
+        if (a is Map && AutoKind.of(a['kind']) != null)
+          AutoSwitch(
+            kind: AutoKind.of(a['kind'])!,
+            personId: a['person_id'] as String?,
+            person: a['person'] as String?,
+            enabled: a['enabled'] == true,
+          ),
+    ],
+    moments: [
+      for (final m in (r['moments'] is List ? r['moments'] as List : const []))
+        if (m is Map &&
+            m['id'] is String &&
+            AutoKind.of(m['kind']) != null &&
+            m['title'] is String &&
+            _time(m['at']) != null)
+          InboxMoment(
+            id: m['id'] as String,
+            kind: AutoKind.of(m['kind'])!,
+            personId: m['person_id'] as String?,
+            title: m['title'] as String,
+            body: m['body'] as String?,
+            data: m['data'] is Map ? Map<String, Object?>.from(m['data'] as Map) : const {},
+            at: _time(m['at'])!,
+            seen: m['seen'] == true,
+          ),
+    ],
+    actions: [
+      for (final a in (r['actions'] is List ? r['actions'] as List : const []))
+        if (a is Map && a['id'] is String && a['summary'] is String && _time(a['at']) != null)
+          AiAction(
+            id: a['id'] as String,
+            intent: '${a['intent']}',
+            summary: a['summary'] as String,
+            outcome: '${a['outcome']}',
+            at: _time(a['at'])!,
+          ),
+    ],
+    handledToday: r['handled_today'] is num ? (r['handled_today'] as num).toInt() : 0,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the words
+
+abstract final class CompanionCopy {
+  // Today
+  static String handled(int n) => n == 1 ? 'Handled for you today: 1 thing' : 'Handled for you today: $n things';
+  static const handledNone = 'Nothing needed you yet today';
+  static String waiting(int n) => n == 1 ? '1 new' : '$n new';
+  static const seeAll = 'See what it did';
+
+  // the inbox
+  static const inboxLabel = 'HANDLED FOR YOU';
+  static const inboxTitle = 'quietly,\ndone.';
+  static const inboxWhy =
+      'What your automations noticed and what the assistant did, with your yes. Nobody else sees '
+      'this.';
+  static const todayLabel = 'TODAY';
+  static const earlierLabel = 'EARLIER';
+  static const nothingYet =
+      'Nothing yet. When a plan arrives, a token is tomorrow, or Ba’s dose isn’t marked, it shows '
+      'up here.';
+  static const settingsLink = 'Automations and what it may read';
+  static const couldNotLoad = 'This couldn’t load. Check your connection, then try again.';
+  static const tryAgain = 'Try again';
+  static String outcome(String o) => switch (o) {
+    'declined' => 'You said no',
+    'failed' => 'Didn’t go through',
+    'undone' => 'Undone',
+    _ => 'Done',
+  };
+
+  // You → AI and automation
+  static const aiLabel = 'AI AND AUTOMATION';
+  static const aiTitle = 'what it may\nread and do.';
+  static const aiWhy =
+      'The model only ever sees your words and the facts you save. Your visits, medicines and people '
+      'are matched on this phone.';
+  static const readLabel = 'IT MAY USE';
+  static const readCare = 'Your visits and medicines';
+  static const readCareLine =
+      'To move a token, mark a dose or tell you what’s next. Used on this phone, never sent to '
+      'the model.';
+  static const useMemory = 'What you asked it to remember';
+  static const useMemoryLine = 'Sent with what you ask, so you don’t repeat yourself.';
+  static const alwaysAsks =
+      'It always asks before it books, moves, cancels, remembers or switches anything. Paying and '
+      'sharing records will always ask, every time.';
+  static const memoryLabel = 'ITS MEMORY';
+  static const memoryNone = 'Nothing saved. Say “remember that Ba prefers mornings” in Ask, and say yes.';
+  static const forget = 'Forget';
+  static const forgetAll = 'Forget everything';
+  static const autoLabel = 'AUTOMATIONS';
+  static const autoWhy = 'They run on our server and leave a note in Handled for you. They never pay, share or book.';
+  static const forMe = 'For you';
+  static String forPerson(String name) => 'For ${name.split(' ').first}';
+  static const actionsLabel = 'EVERYTHING IT DID';
+  static const actionsNone = 'Nothing yet.';
+  static const notSaved = 'That didn’t save. Check your connection, then try again.';
+  static const pushLater = 'Phone notifications come next. Until then, these wait for you on Today.';
+
+  // SOS
+  static const holdToCall = 'Hold to call 112';
+  static const holdHint = 'Keep holding: it calls when the ring fills.';
+  static const tellPeople = 'Tell my people where I am';
+  static const tellPeopleLine = 'A text with your location to the people on your card. You send it.';
+  static const noPeople = 'Add who to call on your card, and this sends to them.';
+  static const imSafe = 'I’m safe now';
+  static const imSafeLine = 'Tell them it’s over.';
+  static const nearLabel = 'EMERGENCY ROOMS NEAR YOU';
+  static const nearNone =
+      'None of our places near you has a 24-hour emergency yet. Call 112 or 108: they know the '
+      'nearest.';
+  static const locating = 'Finding where you are…';
+  static const noLocation = 'Without your location, call 112 and tell them where you are.';
+  static String sosText(String? first, String? mapLink) =>
+      'This is ${first == null || first.isEmpty ? 'me' : first}. I need help.'
+      '${mapLink == null ? '' : ' I’m here: $mapLink'} (sent from ApneDoctors SOS)';
+  static String safeText(String? first) =>
+      'I’m safe now. Thank you. ${first == null || first.isEmpty ? '' : '– $first'}'.trim();
+  static String directions(String name) => 'Directions to $name';
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the service
+
+abstract class CompanionService {
+  /// Throws when unreachable.
+  Future<CompanionView> view();
+
+  /// Null when saved; otherwise the refusal's word.
+  Future<String?> saveSettings(AiSettings s);
+  Future<({MemoryFact? fact, String? word})> remember(String text);
+  Future<String?> forget([String? id]);
+  Future<String?> log(String intent, String summary, String outcome);
+  Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId});
+  Future<void> seen();
+}
+
+class SupabaseCompanionService implements CompanionService {
+  SupabaseCompanionService(this._client);
+  final SupabaseClient _client;
+  static const _limit = Duration(seconds: 12);
+
+  Future<Object?> _rpc(String fn, [Map<String, Object?> params = const {}]) =>
+      _client.rpc<dynamic>(fn, params: params).timeout(_limit);
+
+  Future<String?> _write(String fn, Map<String, Object?> params) async {
+    try {
+      await _rpc(fn, params);
+      return null;
+    } on PostgrestException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'failed';
+    }
+  }
+
+  @override
+  Future<CompanionView> view() async => companionFrom(await _rpc('my_companion'));
+
+  @override
+  Future<String?> saveSettings(AiSettings s) =>
+      _write('save_ai_settings', {'read_care': s.readCare, 'use_memory': s.useMemory});
+
+  @override
+  Future<({MemoryFact? fact, String? word})> remember(String text) async {
+    try {
+      final r = await _rpc('remember', {'text': text});
+      if (r is Map && r['id'] is String) {
+        return (
+          fact: MemoryFact(id: r['id'] as String, text: '${r['text']}', at: _time(r['at']) ?? DateTime.now()),
+          word: null,
+        );
+      }
+      return (fact: null, word: 'failed');
+    } on PostgrestException catch (e) {
+      return (fact: null, word: e.message);
+    } catch (_) {
+      return (fact: null, word: 'failed');
+    }
+  }
+
+  @override
+  Future<String?> forget([String? id]) => _write('forget', {'memory_id': id});
+
+  @override
+  Future<String?> log(String intent, String summary, String outcome) =>
+      _write('log_ai_action', {'intent': intent, 'summary': summary, 'outcome': outcome});
+
+  @override
+  Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId}) =>
+      _write('set_automation', {'kind': kind.key, 'enabled': enabled, 'person_id': personId});
+
+  @override
+  Future<void> seen() async {
+    try {
+      await _rpc('moments_seen', {'ids': null});
+    } catch (_) {}
+  }
+}
+
+final companionServiceProvider = Provider<CompanionService>(
+  (ref) => SupabaseCompanionService(ref.read(supabaseProvider)),
+);

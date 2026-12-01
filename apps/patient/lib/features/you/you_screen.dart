@@ -44,6 +44,7 @@ class YouScreen extends ConsumerStatefulWidget {
     this.onSignOut,
     this.onDeleted,
     this.onReview,
+    this.onAi,
   });
 
   final SpaceKind kind;
@@ -56,6 +57,9 @@ class YouScreen extends ConsumerStatefulWidget {
   final Future<void> Function()? onEditCard;
   final Future<void> Function()? onOpenHer;
   final Future<void> Function()? onReadNotice;
+
+  /// You → AI and automation (companion.md, AI).
+  final VoidCallback? onAi;
   final ValueChanged<bool>? onSignOut;
 
   /// After a deletion was asked and seen: sign out and forget this account on the phone.
@@ -459,6 +463,7 @@ class _YouScreenState extends ConsumerState<YouScreen> with TickerProviderStateM
                         YouCopy.sos,
                       ])
                         _Fact(line),
+                      if (widget.onAi != null) TextLinkButton(label: YouCopy.aiLink, onTap: widget.onAi!),
                     ],
                   ),
                   // ---- your data

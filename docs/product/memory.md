@@ -3,7 +3,40 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (medicines: your day on a sun arc).
+Last updated: 2026-12-01 (the companion, wave A: Ask does things, automations, Handled for you, SOS).
+
+## The companion, wave A: researched, decided, built (founder: "think like antopic … make whole app", "its for genz not 1900s", 2026-12-01, newest)
+- Founder wants the whole app as a 24/7 daily companion for Gen Z India, AI and automation everywhere, deep (not "periods
+  pain, cramps, done"), every medicine with its brands, doctors and pharmacies. Researched and wrote one blueprint:
+  [ApneDoctors 2026: the companion, researched](https://claude.ai/artifact/3bgKjku7rTDAv46jeA6qzo) (what 2026 told us,
+  the Gen Z rules, a day with Priya, how the intelligence works, every signal with its switch, every section made deep,
+  the catalogue plan, waves A–H, what only the founder decides). The page check couldn't open the source sites from
+  here, so its figures are marked as from search results.
+- **Decided:** daily pull from real value only (it runs your day; no streaks, guilt or fake urgency). The model never
+  sees visits, medicines or people: it turns words into one step and the phone matches it (the NVIDIA trial endpoint
+  must not get health records). Every step that books, moves, cancels, remembers or switches waits for a yes; marking
+  your own dose runs at once with Undo. Automations tell, never act. 112 is hold-to-call (a screen reader's double tap
+  calls at once). Location only when used (SOS asks when you tell your people). No scraped medicine datasets: the
+  catalogue grows from official data (NLEM, CDSCO, NPPA, Jan Aushadhi), a licensed database or partners, and the QR
+  codes on packs. Background location ("Safety mode", "new city") is opt-in only and waits for the founder.
+- **Built (wave A, spec [`specs/companion.md`](specs/companion.md): AG, AI, AU, CO):** Ask plans one step (find care,
+  book, move, cancel, mark a dose, remember, switch an automation, open a place) and shows it as a card with Yes / Not
+  now, the outcome, a link and Undo; everything logged. Five built-in automations run every 10 minutes on the server (a
+  new plan, a token tomorrow, the check-in, running low only when the course needs more, a dose not marked an hour
+  after its moment, for Ba by default and for you only when on). Today's "Handled for you today: N" (only when there's
+  something), the inbox, You → AI and automation (two switches, memory with Forget, automations per person, every action).
+  SOS: hold to call 112, 108 and helplines, tell my people with a map link (a text you send), I'm safe now, our nearest
+  24-hour emergency rooms with directions.
+- Migration `20261203090000_companion` (ai_settings, ai_memory, ai_actions, automations, moments; `my_companion`,
+  `save_ai_settings`, `remember`, `forget`, `log_ai_action`, `set_automation`, `moments_seen`; `private.run_automations`
+  on pg_cron; the assistant log takes `act`). 221 database tests (14 new). The `ask` function gains `act` mode
+  (`actPrompt`, `readPlan`, `resolveDay`): 33 Deno tests (5 new). **Neither deployed: both wait for the founder's yes.**
+- App: `lib/features/companion/` (companion.dart, agent.dart, plan_card.dart, companion_screens.dart, sos_sheet.dart).
+  19 tests, 24 new goldens looked at (one fix: the Handled card broke words at 200% on a small phone; the pill moved
+  under the title). 1,426 app tests pass.
+- **Next waves** (blueprint): B push and the lock screen (a free Firebase project), C maps, travel time, heat and air
+  (keys), D medicines everywhere (drug data choice), E tests and paying (Razorpay), F her space, his space and Mind in
+  depth (a gynaecologist's review), G records and family (a registered company for ABDM), H doctors' and partners' AI.
 
 ## Kept in mind, not to build yet (founder, 2026-12-01: "dont make this … keep this in mind")
 - **Every doctor gets their own portal by profession.** Pro is shaped by the doctor's specialty and how they practise
@@ -855,7 +888,9 @@ Last updated: 2026-12-01 (medicines: your day on a sun arc).
 - Who reviews partners: add each reviewer with SQL (memory, "Doctors become real"). None yet.
 - A doctor to look over the kinds of doctor and their one-line descriptions (and, later, write the pre-visit question bank).
 - A doctor to read how a medicine line is phrased for patients ("Take 1 tablet when …") and the pad's units and limits.
-- Deploy `20261202090000_medicines`?
+- Deploy `20261202090000_medicines` and `20261203090000_companion`, and the `ask` function with its act mode?
+- The blueprint's calls: a Firebase project (push), opt-in background location, a map provider, heat and air data, the
+  medicine catalogue's source, a private AI endpoint before real health data.
 - A map service (free tier) for the drawn map and travel times; Razorpay keys for UPI; push (FCM/APNs) for "it's your turn" and the lock-screen queue.
 - The first release: which city and which kind of doctor first; Google keys or an SMS provider (no real person can
   sign in until one exists); the legal blanks.
