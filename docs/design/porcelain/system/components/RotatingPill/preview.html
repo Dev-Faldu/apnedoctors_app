@@ -1,0 +1,27 @@
+<!-- @dsCard group="Navigation" height=150 subtitle="Today's top-left pill: weather and air, fam, search, place" -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.r-root{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink);padding:28px 20px;display:flex;flex-direction:column;gap:8px}
+.r-pill{position:relative;height:48px;border-radius:999px;background:var(--card);box-shadow:var(--float-chrome);overflow:hidden;transition:width .55s cubic-bezier(.2,.8,.2,1);width:178px}
+.r-face{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 16px;white-space:nowrap;font-size:15px;font-weight:600;transition:opacity .45s ease,transform .55s cubic-bezier(.2,.8,.2,1);opacity:0;transform:translateY(16px)}
+.r-face.on{opacity:1;transform:none}
+.r-face.off{transform:translateY(-16px)}
+.r-dots{display:flex;gap:4px;padding-left:18px}
+.r-dots span{height:4px;width:4px;border-radius:2px;background:var(--dot-idle);transition:width .4s ease,background .4s ease}
+.r-dots span.on{width:12px;background:var(--ink)}
+.r-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;box-shadow:0 0 0 2px var(--card)}
+</style>
+<div class="r-root">
+<div class="r-pill" id="r-pill">
+<div class="r-face on"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>24°<span style="width:1px;height:18px;background:var(--hairline)"></span><span style="width:8px;height:8px;border-radius:50%;background:var(--air-moderate)"></span><span style="font-size:14px;font-weight:500">AQI 152</span></div>
+<div class="r-face" style="padding-left:8px"><span style="display:flex"><span class="r-av" style="background:var(--blush);color:var(--blush-deep)">Ba</span><span class="r-av" style="background:var(--sky);color:var(--sky-deep);margin-left:-8px">Pa</span><span class="r-av" style="background:var(--mint);color:var(--mint-deep);margin-left:-8px">Ma</span></span><span style="font-size:14px">All okay</span></div>
+<div class="r-face" style="color:var(--muted);font-weight:500"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="var(--ink)" stroke-width="1.7" fill="none"/><path d="M16 16l4 4" stroke="var(--ink)" stroke-width="1.7" stroke-linecap="round"/></svg>Search everything</div>
+<div class="r-face" style="padding-left:12px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" stroke="currentColor" stroke-width="1.7" fill="none"/><circle cx="12" cy="10" r="2.2" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>Navrangpura</div>
+</div>
+<div class="r-dots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
+</div>
+<script>
+(function(){var w=[178,160,196,150],i=0,p=document.getElementById('r-pill'),f=p.querySelectorAll('.r-face'),d=document.querySelectorAll('.r-dots span');
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+setInterval(function(){var o=i;i=(i+1)%4;f[o].className='r-face off';f[i].className='r-face on';setTimeout(function(){f[o].className='r-face'},600);p.style.width=w[i]+'px';d.forEach(function(x,k){x.className=k===i?'on':''})},2600)})();
+</script>

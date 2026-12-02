@@ -1,0 +1,333 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AppIcon.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "O1. The icon on your home screen",
+      "w": 414,
+      "x": 0,
+      "y": 1349
+    },
+    "AskPlan.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "AI4. Here's the plan: nothing happens until yes",
+      "w": 414,
+      "x": 494,
+      "y": 5109
+    },
+    "AskSheet.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "AI2. Ask sheet (tabs work; SOS strip at the bottom)",
+      "w": 414,
+      "x": 0,
+      "y": 5109
+    },
+    "BodyChat.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Your body's chat: organs as marks",
+      "w": 414,
+      "x": 494,
+      "y": 7605
+    },
+    "Care.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Care: today's visit and your care",
+      "w": 414,
+      "x": 988,
+      "y": 6357
+    },
+    "Crisis.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Crisis screen: Tele-MANAS 14416 and 112",
+      "w": 414,
+      "x": 1482,
+      "y": 5109
+    },
+    "Discover.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Discover: five a day, then caught up",
+      "w": 414,
+      "x": 0,
+      "y": 6357
+    },
+    "Fam.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Fam: your fam, everyone's day",
+      "w": 414,
+      "x": 494,
+      "y": 6357
+    },
+    "HerSpace.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Her space: the rhythm ring, private",
+      "w": 414,
+      "x": 0,
+      "y": 7605
+    },
+    "LockScreen.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Lock screen: live token and a quiet note",
+      "w": 414,
+      "x": 988,
+      "y": 8853
+    },
+    "Main.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "1. Porcelain: calm like iOS",
+      "w": 414,
+      "x": 0,
+      "y": 0
+    },
+    "Medicines.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Medicines: the day as a sun arc, the katori",
+      "w": 414,
+      "x": 1482,
+      "y": 6357
+    },
+    "NightToday.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Today at night: calmer, floating stops",
+      "w": 414,
+      "x": 988,
+      "y": 7605
+    },
+    "ParentOkay.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "What the parent sees (opened from a text)",
+      "w": 414,
+      "x": 494,
+      "y": 8853
+    },
+    "PartnerLab.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Partner Today: lab (orange), a critical value",
+      "w": 414,
+      "x": 494,
+      "y": 10101
+    },
+    "PartnerPharmacy.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Partner Today: pharmacy (pink)",
+      "w": 414,
+      "x": 0,
+      "y": 10101
+    },
+    "ProToday.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Pro Today: indigo, the next patient, drafts to check",
+      "w": 414,
+      "x": 1482,
+      "y": 7605
+    },
+    "SOSHold.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "SOS. Hold 3 seconds to call 112 (try it)",
+      "w": 414,
+      "x": 988,
+      "y": 5109
+    },
+    "SignBorn.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "G4. Born when (13 and up)",
+      "w": 414,
+      "x": 1482,
+      "y": 3861
+    },
+    "SignCode.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "G2. The code (fills itself, then Verified)",
+      "w": 414,
+      "x": 494,
+      "y": 3861
+    },
+    "SignName.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "G3. Your name, with a preview of Today",
+      "w": 414,
+      "x": 988,
+      "y": 3861
+    },
+    "SignNumber.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "G1. Your number",
+      "w": 414,
+      "x": 0,
+      "y": 3861
+    },
+    "SimpleHome.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "W6. Simple home for Ba (tap I took it)",
+      "w": 414,
+      "x": 988,
+      "y": 10101
+    },
+    "TeenParent.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "G11. Under 18: a parent says okay",
+      "w": 414,
+      "x": 0,
+      "y": 8853
+    },
+    "WelcomeD.dc.html": {
+      "h": 868,
+      "is_interactive": true,
+      "radius": 64,
+      "title": "Welcome, final: breathe, then feels like with the still life, the sheet rises (tap the a to replay)",
+      "w": 414,
+      "x": 0,
+      "y": 2538
+    },
+    "Widgets.dc.html": {
+      "h": 868,
+      "radius": 64,
+      "title": "Widgets: next dose, fam, today",
+      "w": 414,
+      "x": 1482,
+      "y": 8853
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-01T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "title1": {
+      "kind": "title1",
+      "maxW": 2884,
+      "text": "Today, six directions: whitish, quiet, slightly floating",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "title2": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "The opening, in Porcelain: icon, first open, welcome",
+      "w": 240,
+      "x": 0,
+      "y": 1089
+    },
+    "title3": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "Welcome, three new directions (nothing from inside the app)",
+      "w": 240,
+      "x": 0,
+      "y": 2341
+    },
+    "title4": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "Getting in: sign-up, one question per screen",
+      "w": 240,
+      "x": 0,
+      "y": 3601
+    },
+    "title5": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "Ask and safety: the orb's sheet, a plan to approve, SOS, the crisis screen",
+      "w": 240,
+      "x": 0,
+      "y": 4849
+    },
+    "title6": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "The tabs: Discover, Fam, Care, and Medicines on the sun arc",
+      "w": 240,
+      "x": 0,
+      "y": 6097
+    },
+    "title7": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "Spaces, night and Pro",
+      "w": 240,
+      "x": 0,
+      "y": 7345
+    },
+    "title8": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "Teens, the lock screen and widgets",
+      "w": 240,
+      "x": 0,
+      "y": 8593
+    },
+    "title9": {
+      "kind": "title1",
+      "maxW": 1896,
+      "text": "Partners and the Simple home",
+      "w": 240,
+      "x": 0,
+      "y": 9841
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "AppIcon.dc.html",
+    "WelcomeD.dc.html",
+    "SignNumber.dc.html",
+    "SignCode.dc.html",
+    "SignName.dc.html",
+    "SignBorn.dc.html",
+    "AskSheet.dc.html",
+    "AskPlan.dc.html",
+    "SOSHold.dc.html",
+    "Crisis.dc.html",
+    "Discover.dc.html",
+    "Fam.dc.html",
+    "Care.dc.html",
+    "Medicines.dc.html",
+    "HerSpace.dc.html",
+    "BodyChat.dc.html",
+    "NightToday.dc.html",
+    "ProToday.dc.html",
+    "TeenParent.dc.html",
+    "ParentOkay.dc.html",
+    "LockScreen.dc.html",
+    "Widgets.dc.html",
+    "PartnerPharmacy.dc.html",
+    "PartnerLab.dc.html",
+    "SimpleHome.dc.html"
+  ],
+  "pages": [],
+  "title": "ApneDoctors: Home, six directions"
+}

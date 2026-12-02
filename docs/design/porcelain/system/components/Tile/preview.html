@@ -1,0 +1,22 @@
+<!-- @dsCard group="Cards" height=170 subtitle="Pastel tiles: body's chat, ApneMind, her space" -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.t-root{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink);padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:560px}
+.t-tile{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}
+.t-l{font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.t-b{font-size:15px;line-height:20px;font-weight:600}
+.t-ty{display:inline-flex;gap:2px}
+.t-ty i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:t-ty 1.2s ease-in-out infinite}
+.t-ty i:nth-child(2){animation-delay:.15s}.t-ty i:nth-child(3){animation-delay:.3s}
+@keyframes t-ty{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-3px);opacity:1}}
+.t-br{position:relative;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+.t-br i{position:absolute;inset:0;border-radius:50%;animation:t-b 5s ease-in-out infinite}
+@keyframes t-b{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.t-ty i,.t-br i{animation:none}}
+</style>
+<div class="t-root">
+<a class="t-tile" href="#gang" style="background:var(--peach)"><span class="t-l" style="color:var(--peach-deep)">Your body's chat <span class="t-ty"><i></i><i></i><i></i></span></span><span class="t-b">Heart: 7,800 steps yesterday. Proud of us.</span></a>
+<a class="t-tile" href="#mind" style="background:var(--mind)"><span class="t-l" style="color:var(--mind-deep)">ApneMind <span class="t-br"><i style="background:var(--lilac-print)"></i><b style="position:relative;width:6px;height:6px;border-radius:50%;background:var(--mind-deep)"></b></span></span><span class="t-b">One slow minute, whenever you need it</span></a>
+<a class="t-tile" href="#her" style="background:var(--her)"><span class="t-l" style="color:var(--her-deep)">Her space</span><span class="t-b">Day 12. This never leaves your phone.</span></a>
+</div>
+<script></script>

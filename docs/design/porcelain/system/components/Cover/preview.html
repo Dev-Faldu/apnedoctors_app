@@ -1,0 +1,38 @@
+<!-- @dsCard height=288 -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+.c-root{position:relative;width:960px;height:288px;background:var(--surface);overflow:hidden;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.c-svg{position:absolute;inset:0}
+.c-lilac{fill:var(--lilac)}.c-sky{fill:var(--sky)}.c-ink{fill:var(--ink)}.c-brand{fill:var(--brand)}.c-peach{fill:var(--peach)}
+.c-dot{fill:var(--stack-2)}.c-act{fill:var(--card)}
+.c-text{position:absolute;left:40px;bottom:36px;max-width:440px}
+.c-name{margin:0;font-size:64px;line-height:.95;font-weight:700;letter-spacing:-2px;color:var(--ink)}
+.c-tag{margin:14px 0 0;font-size:14px;font-weight:500;color:var(--muted)}
+</style>
+<div class="c-root">
+<svg class="c-svg" viewBox="0 0 960 288" aria-hidden="true">
+<!-- blocks: lilac 300x140 r24 (radius-card), sky 340x150 r26, ink 380x160 r28 (radius-hero), brand disc r44, peach disc r28 -->
+<!-- arrangement: a staggered float stack, back cards 20px higher and narrower, the brand disc bleeding off the top right -->
+<!-- pattern: the pager dots row (the app's swipe dots), 9 dots at space-3 pitch with one stretched active pill; chosen because the stack-and-dots is how every screen says "there's more" -->
+<!-- steps and radii: space-3 12, space-5 20, radius-card 24, radius-hero 28, radius-pill for the active dot -->
+<rect class="c-lilac" x="548" y="44" width="300" height="140" rx="24"></rect>
+<rect class="c-sky" x="528" y="64" width="340" height="150" rx="26"></rect>
+<rect class="c-ink" x="508" y="84" width="380" height="160" rx="28"></rect>
+<circle class="c-brand" cx="900" cy="34" r="44"></circle>
+<circle class="c-peach" cx="560" cy="250" r="28"></circle>
+<rect class="c-act" x="548" y="208" width="24" height="8" rx="4"></rect>
+<circle class="c-dot" cx="584" cy="212" r="4"></circle>
+<circle class="c-dot" cx="596" cy="212" r="4"></circle>
+<circle class="c-dot" cx="608" cy="212" r="4"></circle>
+<circle class="c-dot" cx="620" cy="212" r="4"></circle>
+<circle class="c-dot" cx="632" cy="212" r="4"></circle>
+<circle class="c-dot" cx="644" cy="212" r="4"></circle>
+<circle class="c-dot" cx="656" cy="212" r="4"></circle>
+<circle class="c-dot" cx="668" cy="212" r="4"></circle>
+</svg>
+<div class="c-text">
+<h1 class="c-name">ApneDoctors Porcelain</h1>
+<p class="c-tag">White like porcelain, quiet, slightly floating.</p>
+</div>
+</div>
+<script></script>

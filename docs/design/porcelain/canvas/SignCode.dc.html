@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enter the code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+.pz{--surface:#FFFFFF;--card:#FFFFFF;--s1:#F6F6F9;--s2:#EEEEF2;--hair:#EFEFF2;--hair2:#E1E1E7;--ink:#1C1C1E;--inkon:#FFFFFF;--muted:#6E6E73;--faint:#AEAEB2;--dot:#D5D3DC;--brand:#C8302B;--eyes:#1A1410;--peach:#FFE9E1;--peachd:#8A3324;--peachp:#FFD3BF;--lilac:#EEEAFD;--lilacd:#3E3470;--lilacp:#E4DDFE;--sky:#E3EDFF;--skyd:#2D4A86;--skyp:#BCD3FF;--mint:#DDF4E7;--mintd:#1E5A3A;--mintp:#A6E3C3;--blush:#FDE4EC;--blushd:#6B2A44;--blushp:#F8BCCF;--live:#2E9E5B;--mind:#ECE7FD;--mindd:#4F4680;--her:#FCE6EA;--herd:#9A3550;--herp:#F6C3CF;--pro:#E8EBFB;--prod:#2F3F96;--sos:#D92D20;--sossoft:#FDECEA;--sosd:#B42318;--bar:rgba(255,255,255,0.92);--fade:255,255,255;--dim:rgba(28,28,30,0.22);--sh-chrome:0 0 2px rgba(28,28,40,0.06), 0 4px 14px rgba(28,28,40,0.06), 0 14px 36px rgba(28,28,40,0.07);--sh-bar:0 0 2px rgba(28,28,40,0.06), 0 2px 10px rgba(28,28,40,0.05), 0 8px 28px rgba(28,28,40,0.07), 0 18px 56px rgba(28,28,40,0.08), 0 30px 90px rgba(28,28,40,0.06);--sh-card:0 18px 36px -24px rgba(28,28,40,0.25);--sh-hero:0 26px 50px -24px rgba(28,28,40,0.32);--sh-orb:0 2px 6px rgba(28,28,40,0.08), 0 12px 30px -8px rgba(28,28,40,0.3);--sh-ink:0 12px 24px -12px rgba(28,28,40,0.55)}.pz.nt{--surface:#0E0E10;--card:#19191C;--s1:#212125;--s2:#28282D;--hair:#2A2A30;--hair2:#34343B;--ink:#F2F2F4;--inkon:#111113;--muted:#A1A1A8;--faint:#5C5C63;--dot:#3A3A42;--brand:#E8574F;--eyes:#FBF7EF;--peach:#3A2420;--peachd:#FFC2AE;--peachp:#6B3A2E;--lilac:#2A2540;--lilacd:#CFC6FF;--lilacp:#3B3460;--sky:#1C2740;--skyd:#B9CDFF;--skyp:#2C3F6B;--mint:#17321F;--mintd:#A8E6C1;--mintp:#2A5A3E;--blush:#3A1E28;--blushd:#FFC1D4;--blushp:#6B3448;--live:#4CC27D;--mind:#24204A;--mindd:#CEC6FF;--her:#FCE6EA;--herd:#9A3550;--herp:#F6C3CF;--pro:#E8EBFB;--prod:#2F3F96;--sos:#D92D20;--sossoft:#FDECEA;--sosd:#B42318;--bar:rgba(25,25,28,0.9);--fade:14,14,16;--dim:rgba(28,28,30,0.22);--sh-chrome:0 0 0 1px rgba(255,255,255,0.06), 0 10px 30px rgba(0,0,0,0.5);--sh-bar:0 0 0 1px rgba(255,255,255,0.07), 0 18px 50px rgba(0,0,0,0.6);--sh-card:0 18px 36px -20px rgba(0,0,0,0.7);--sh-hero:0 26px 50px -20px rgba(0,0,0,0.75);--sh-orb:0 0 0 1px rgba(255,255,255,0.08), 0 12px 30px -8px rgba(0,0,0,0.7);--sh-ink:0 12px 24px -12px rgba(0,0,0,0.8)}
+body{margin:0;background:#E9E9E6}
+a{color:inherit}
+button{font-family:inherit}
+@keyframes pf{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pfront{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pbreathe{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+@keyframes porb{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes pin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pnav{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes psheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pdim{from{opacity:0}to{opacity:1}}
+@keyframes ptilt{0%,82%,100%{transform:rotate(0)}88%{transform:rotate(-8deg)}94%{transform:rotate(5deg)}}
+@keyframes pslosh{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes psway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes pring{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(14deg)}92%{transform:rotate(-11deg)}95%{transform:rotate(6deg)}}
+@keyframes prise{0%,100%{transform:translate(1.2px,1.8px)}50%{transform:translate(1.2px,0.4px)}}
+@keyframes plive{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.6);opacity:0}}
+@keyframes ptype{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-3px);opacity:1}}
+@keyframes pbreath2{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1);opacity:1}}
+@keyframes pbig{0%,100%{transform:scale(.82);opacity:.55}50%{transform:scale(1);opacity:1}}
+@keyframes pcaret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes pblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+@keyframes pdraw{to{stroke-dashoffset:0}}
+@keyframes ppop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.02);opacity:1}100%{transform:scale(1)}}
+@keyframes psospulse{0%{transform:scale(1);opacity:.35}100%{transform:scale(1.5);opacity:0}}
+@keyframes pmsg{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes pbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes porbwait{0%{box-shadow:0 0 0 0 rgba(28,28,30,.16)}100%{box-shadow:0 0 0 14px rgba(28,28,30,0)}}
+.p-float{animation:pf 7s ease-in-out infinite}
+.p-front{animation:pfront 6s ease-in-out infinite}
+.p-d1{animation-delay:-2s}.p-d2{animation-delay:-4s}.p-d3{animation-delay:-5.5s}
+.p-now{animation:pbreathe 2.6s ease-in-out infinite}
+.p-orb{animation:porb 5s ease-in-out infinite}
+.p-in{animation:pin .7s cubic-bezier(.2,.8,.2,1) both}
+.p-i1{animation-delay:.05s}.p-i2{animation-delay:.12s}.p-i3{animation-delay:.2s}.p-i4{animation-delay:.3s}.p-i5{animation-delay:.42s}.p-i6{animation-delay:.52s}.p-i7{animation-delay:.62s}.p-i8{animation-delay:.74s}
+.p-navin{animation:pnav .9s cubic-bezier(.2,.8,.2,1) .5s both}
+.p-sheet{animation:psheet .7s cubic-bezier(.2,.9,.25,1) .15s both}
+.p-dim{animation:pdim .5s ease both}
+.p-tilt{transform-origin:12px 12px;transform-box:view-box;animation:ptilt 7s ease-in-out infinite}
+.p-slosh{transform-origin:12px 14px;transform-box:view-box;animation:pslosh 3.2s ease-in-out infinite}
+.p-sway{transform-origin:12px 11px;transform-box:view-box;animation:psway 4.5s ease-in-out infinite}
+.p-ring{transform-origin:12px 4px;transform-box:view-box;animation:pring 8s ease-in-out infinite}
+.p-rise{animation:prise 4s ease-in-out infinite}
+.p-live{animation:plive 1.8s ease-out infinite}
+.p-type{display:inline-block;animation:ptype 1.2s ease-in-out infinite}
+.p-t2{animation-delay:.15s}.p-t3{animation-delay:.3s}
+.p-breath{animation:pbreath2 5s ease-in-out infinite}
+.p-big{animation:pbig 5s ease-in-out infinite}
+.p-caret{animation:pcaret 1.05s steps(1) infinite}
+.p-blink{transform-origin:center;transform-box:fill-box;animation:pblink 4.5s ease-in-out infinite}
+.p-draw{stroke-dasharray:22;stroke-dashoffset:22;animation:pdraw .45s ease-out .12s forwards}
+.p-pop{animation:ppop .45s cubic-bezier(.2,.8,.2,1) both}
+.p-press{transition:transform .15s ease}.p-press:active{transform:scale(.97)}
+.p-sosp{animation:psospulse 2.2s ease-out infinite}
+.p-m{animation:pmsg .55s cubic-bezier(.2,.8,.2,1) both}
+.p-bob{animation:pbob 4s ease-in-out infinite}
+.p-wait{animation:porbwait 2.4s ease-out infinite}
+.nt .p-float,.nt .p-front{animation:none}
+@media (prefers-reduced-motion: reduce){.p-float,.p-front,.p-now,.p-orb,.p-in,.p-navin,.p-sheet,.p-dim,.p-tilt,.p-slosh,.p-sway,.p-ring,.p-rise,.p-live,.p-type,.p-breath,.p-big,.p-caret,.p-blink,.p-pop,.p-sosp,.p-m,.p-bob,.p-wait{animation:none}.p-draw{animation:none;stroke-dashoffset:0}}
+
+</style>
+</helmet>
+<div class="pz" style="width: 414px; height: 868px; box-sizing: border-box; padding: 12px; border-radius: 64px; background: #141414; font-family: 'Plus Jakarta Sans', system-ui, sans-serif"><div style="position: relative; width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: var(--surface); color: var(--ink)"><div style="position: absolute; top: 11px; left: 135px; width: 120px; height: 34px; border-radius: 20px; background: #000000; z-index: 9"></div><div style="padding: 60px 20px 0; display: flex; flex-direction: column"><div class="p-in p-i1" style="display: flex; align-items: center; justify-content: space-between"><button type="button" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); box-shadow: var(--sh-chrome); display: flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><div aria-label="Step 2 of 5" style="display: flex; gap: 5px; align-items: center"><span style="width: 6px; height: 6px; border-radius: 3px; background: var(--ink)"></span><span style="width: 18px; height: 6px; border-radius: 3px; background: var(--ink)"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: var(--dot)"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: var(--dot)"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: var(--dot)"></span></div></div><h1 class="p-in p-i2" style="margin: 36px 0 0; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -1.2px">Enter the code</h1><p class="p-in p-i3" style="margin: 10px 0 0; font-size: 16px; line-height: 23px; color: var(--muted)">Sent to +91 98250 41312. <u style="color: var(--ink); text-decoration-color: var(--lilacp); text-decoration-thickness: 3px; text-underline-offset: 3px">Change</u></p><div class="p-in p-i4" role="group" aria-label="Six digit code" style="display: flex; justify-content: space-between; margin-top: 30px"><span style="width: 48px; height: 56px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .35s ease, box-shadow .35s ease, color .35s ease; {{s0}}">{{c0}}<span class="p-caret" style="width: 2px; height: 24px; background: var(--ink); border-radius: 1px; {{k0}}"></span></span><span style="width: 48px; height: 56px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .35s ease, box-shadow .35s ease, color .35s ease; {{s1}}">{{c1}}<span class="p-caret" style="width: 2px; height: 24px; background: var(--ink); border-radius: 1px; {{k1}}"></span></span><span style="width: 48px; height: 56px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .35s ease, box-shadow .35s ease, color .35s ease; {{s2}}">{{c2}}<span class="p-caret" style="width: 2px; height: 24px; background: var(--ink); border-radius: 1px; {{k2}}"></span></span><span style="width: 48px; height: 56px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .35s ease, box-shadow .35s ease, color .35s ease; {{s3}}">{{c3}}<span class="p-caret" style="width: 2px; height: 24px; background: var(--ink); border-radius: 1px; {{k3}}"></span></span><span style="width: 48px; height: 56px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .35s ease, box-shadow .35s ease, color .35s ease; {{s4}}">{{c4}}<span class="p-caret" style="width: 2px; height: 24px; background: var(--ink); border-radius: 1px; {{k4}}"></span></span><span style="width: 48px; height: 56px; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background .35s ease, box-shadow .35s ease, color .35s ease; {{s5}}">{{c5}}<span class="p-caret" style="width: 2px; height: 24px; background: var(--ink); border-radius: 1px; {{k5}}"></span></span></div><div class="p-in p-i5" style="margin-top: 22px; min-height: 36px"><sc-if value="{{ notOk }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums">Resend in 0:24</span><a href="#call" style="font-size: 15px; font-weight: 600; text-decoration: none">Call me instead</a></div></sc-if><sc-if value="{{ ok }}" hint-placeholder-val="{{ false }}"><div class="p-pop" style="display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 6px; border-radius: 18px; background: var(--mint)"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--ink); display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path class="p-draw" d="M5 12.5l4.5 4.5L19 7.5" stroke="var(--inkon)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span style="font-size: 15px; font-weight: 600; color: var(--mintd)">Verified. Signing you in</span></div></sc-if></div><p class="p-in p-i6" style="margin: 26px 0 0; font-size: 14px; line-height: 20px; color: var(--muted)">The code fills in by itself when the text arrives.</p></div><div style="position: absolute; bottom: 8px; left: 128px; width: 134px; height: 5px; border-radius: 3px; background: var(--ink); z-index: 9"></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":414,"height":868}}'>
+class Component extends DCLogic {
+componentDidMount() {
+let reduce = false;
+try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+if (reduce) { this.setState({ n: 3 }); return; }
+this.t = setInterval(() => { const n = (this.state && this.state.n) || 0; this.setState({ n: n >= 11 ? 0 : n + 1 }); }, 520);
+}
+componentWillUnmount() { clearInterval(this.t); }
+renderVals() {
+const n = (this.state && this.state.n) || 0;
+const digits = '482913';
+const ok = n >= 6;
+const v = {};
+for (let k = 0; k < 6; k++) {
+v['c' + k] = n > k ? digits[k] : '';
+let s;
+if (ok) s = 'background: var(--mint); color: var(--mintd); box-shadow: none; transition-delay: ' + (k * 50) + 'ms';
+else if (k === n) s = 'background: var(--card); box-shadow: 0 0 0 2px var(--ink), var(--sh-card)';
+else if (n > k) s = 'background: var(--card); box-shadow: 0 0 0 1px var(--hair2)';
+else s = 'background: var(--s1); box-shadow: 0 0 0 1px var(--hair)';
+v['s' + k] = s;
+v['k' + k] = (!ok && k === n) ? 'display: inline-block' : 'display: none';
+}
+v.ok = ok; v.notOk = !ok;
+return v;
+}
+}
+</script>
+</body>
+</html>

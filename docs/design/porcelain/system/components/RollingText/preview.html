@@ -1,0 +1,71 @@
+<!-- @dsCard group="Motion" height=330 subtitle="The last words roll up and change; a pastel brushstroke draws under them" -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+.r-root{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink);padding:24px 20px;display:grid;gap:28px;max-width:600px}
+.r-cap{font-size:13px;color:var(--muted);margin:0 0 8px}
+.r-h{font-size:46px;line-height:52px;font-weight:800;letter-spacing:-2px;margin:0}
+.r-win{position:relative;display:block;overflow:hidden}
+.r-big .r-win{height:62px}
+.r-small .r-win{height:30px}
+.r-line{position:absolute;left:0;top:0;white-space:nowrap;transform:translateY(110%);opacity:0;transition:transform .7s cubic-bezier(.65,0,.25,1),opacity .5s ease}
+.r-line.on{transform:translateY(0);opacity:1}
+.r-line.out{transform:translateY(-110%);opacity:0}
+.r-line svg{position:absolute;left:0;width:100%;overflow:visible;z-index:-1}
+.r-big .r-line svg{bottom:4px;height:14px}
+.r-small .r-line svg{bottom:2px;height:9px}
+.r-line path{fill:none;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1) .35s}
+.r-line.on path{stroke-dashoffset:0}
+.r-t{position:relative;z-index:1}
+.r-small{font-size:17px;line-height:26px;color:var(--muted);font-weight:500}
+.r-greet{color:var(--ink);font-size:34px;line-height:40px;font-weight:700;letter-spacing:-1.4px;margin:0 0 4px}
+@media (prefers-reduced-motion:reduce){.r-line,.r-line path{transition:none}}
+</style>
+<div class="r-root">
+  <div class="r-big">
+    <p class="r-cap">Welcome headline, every 2.6s</p>
+    <p class="r-h">Health that<br>feels like<span class="r-win" data-every="2600" data-w="9">
+      <span class="r-line" data-c="--peach-print"><span class="r-t">home.</span></span>
+      <span class="r-line" data-c="--lilac-print"><span class="r-t">a deep breath.</span></span>
+      <span class="r-line" data-c="--blush-print"><span class="r-t">your people.</span></span>
+      <span class="r-line" data-c="--mint-print"><span class="r-t">Ba's chai.</span></span>
+      <span class="r-line" data-c="--sky-print"><span class="r-t">you.</span></span>
+    </span></p>
+  </div>
+  <div class="r-small">
+    <p class="r-cap">Under Today's greeting, every 3.2s</p>
+    <p class="r-greet">Good morning, Priya</p>
+    <span class="r-win" data-every="3200" data-w="5">
+      <span class="r-line" data-c="--peach-print"><span class="r-t">4 things today. Swipe through them.</span></span>
+      <span class="r-line" data-c="--blush-print"><span class="r-t">Ba took her 9:00 tablets.</span></span>
+      <span class="r-line" data-c="--sky-print"><span class="r-t">Leave by 10:20 for Dr Mehta.</span></span>
+      <span class="r-line" data-c="--mint-print"><span class="r-t">Your blood test is in.</span></span>
+    </span>
+  </div>
+</div>
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.r-win').forEach(function(win){
+    var lines = Array.prototype.slice.call(win.querySelectorAll('.r-line'));
+    var w = win.getAttribute('data-w');
+    lines.forEach(function(l){
+      var svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 300 10'); svg.setAttribute('preserveAspectRatio','none');
+      var p = document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d','M2 8 C70 2 170 2 298 7'); p.setAttribute('pathLength','100');
+      p.setAttribute('stroke','var(' + l.getAttribute('data-c') + ')'); p.setAttribute('stroke-width', w);
+      p.setAttribute('vector-effect','non-scaling-stroke');
+      svg.appendChild(p); l.appendChild(svg);
+    });
+    var i = 0;
+    lines[0].classList.add('on');
+    if (reduce) return;
+    setInterval(function(){
+      var prev = lines[i]; i = (i + 1) % lines.length; var next = lines[i];
+      lines.forEach(function(l){ l.classList.remove('out'); });
+      prev.classList.remove('on'); prev.classList.add('out');
+      next.classList.add('on');
+    }, +win.getAttribute('data-every'));
+  });
+})();
+</script>

@@ -1,0 +1,33 @@
+<!-- @dsCard group="Welcome" height=330 subtitle="Floating porcelain shapes above the Welcome headline" -->
+<style>
+.s-root{background:var(--surface);padding:20px;display:flex;justify-content:center}
+.s-stage{position:relative;width:390px;max-width:100%;height:290px;overflow:hidden}
+.s-o{position:absolute;opacity:1;animation:s-in .9s cubic-bezier(.2,.8,.2,1) both,s-float 6.5s ease-in-out infinite}
+@keyframes s-in{from{opacity:0;translate:0 26px;scale:.9}to{opacity:1;translate:0 0;scale:1}}
+@keyframes s-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.s-shadow{position:absolute;height:16px;border-radius:50%;background:radial-gradient(closest-side,rgba(28,28,30,.13),transparent);animation:s-sh 6.5s ease-in-out infinite}
+@keyframes s-sh{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.88);opacity:.7}}
+.s-sphere{left:44px;top:96px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#FFFFFF,#F4F3F7 55%,#DEDDE5);box-shadow:0 26px 50px rgba(28,28,30,.08);animation-delay:0s,-1s}
+.s-arch{left:212px;top:80px;width:108px;height:156px;border-radius:54px 54px 16px 16px;background:linear-gradient(160deg,#FFFFFF,#F1F0F5 70%,#E4E3EA);box-shadow:0 26px 50px rgba(28,28,30,.08);animation-delay:.1s,-3s;animation-duration:.9s,8s}
+.s-arch::after{content:"";position:absolute;left:28px;right:28px;top:38px;bottom:0;border-radius:26px 26px 0 0;background:linear-gradient(180deg,#ECEBF1,#E2E1E8)}
+.s-cap{left:162px;top:6px;width:54px;height:126px;border-radius:27px;overflow:hidden;background:linear-gradient(180deg,#EDE7FF,#CBBEFB 50%,#FFFFFF 50%,#F2F2F6);box-shadow:0 18px 34px rgba(62,52,112,.12);animation:s-in .9s cubic-bezier(.2,.8,.2,1) .2s both,s-cap 7s ease-in-out infinite}
+@keyframes s-cap{0%,100%{transform:rotate(32deg) translateY(0)}50%{transform:rotate(38deg) translateY(-10px)}}
+.s-peach{left:316px;top:180px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#FFF1EA,#FFCDB8 55%,#F4A98D);box-shadow:0 14px 26px rgba(138,51,36,.12);animation-delay:.3s,-2s;animation-duration:.9s,5.5s}
+.s-red{left:120px;top:40px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#F57D72,#C8302B 70%);box-shadow:0 8px 16px rgba(200,48,43,.22);animation-delay:.4s,-4s;animation-duration:.9s,6s}
+.s-ring{left:26px;top:8px;width:62px;height:62px;border-radius:50%;box-sizing:border-box;border:10px solid #FFFFFF;box-shadow:0 10px 24px rgba(28,28,30,.08),inset 0 2px 6px rgba(28,28,30,.06);animation-delay:.5s,-5s;animation-duration:.9s,7.5s}
+@media (prefers-reduced-motion:reduce){.s-o,.s-shadow,.s-cap{animation:none!important;transform:none}.s-cap{transform:rotate(32deg)!important}}
+</style>
+<div class="s-root">
+  <div class="s-stage" aria-hidden="true">
+    <span class="s-shadow" style="left:48px;top:244px;width:134px"></span>
+    <span class="s-shadow" style="left:206px;top:242px;width:120px"></span>
+    <span class="s-shadow" style="left:318px;top:238px;width:50px"></span>
+    <span class="s-o s-sphere"></span>
+    <span class="s-o s-arch"></span>
+    <span class="s-o s-cap"></span>
+    <span class="s-o s-peach"></span>
+    <span class="s-o s-red"></span>
+    <span class="s-o s-ring"></span>
+  </div>
+</div>
+<script></script>

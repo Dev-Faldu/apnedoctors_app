@@ -175,7 +175,15 @@ tool/
   design_compare/      renders the board frame by frame and diffs the two
 ```
 
-## The one design system (2026-11-30)
+## The look: Porcelain (founder, 2026-12-01; replaces everything below that names an older look)
+
+The look of every app is **Porcelain**: `docs/design/porcelain/system/` (start with its README; `5-flutter.md` says how
+to carry it into this app) and the drawn boards in `docs/design/porcelain/canvas/`. Tokens come from its `tokens.json`
+(day and night); nine pattern scaffolds (Home, Flow step, Detail, Sheet, Full moment, Chat, Camera, Map, Board) build
+every screen. Screens still in the older soft-white system (`AdColors.paper`, Anek Latin, vermilion buttons, `AdIcon`)
+are rebuilt in Porcelain one section at a time; the notes below describe what is built today.
+
+## The one design system (2026-11-30, being replaced by Porcelain)
 
 Soft white pages (`AdColors.paper`), pure white cards with no border on `AdShadow.card`, the ink objects on
 `AdShadow.deep`; three kinds of page (flow, place, detail); one headline style; section labels in caps. The partner side

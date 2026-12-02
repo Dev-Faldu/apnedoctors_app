@@ -1,0 +1,41 @@
+<!-- @dsCard group="Welcome" height=420 subtitle="Liquid-glass sheet on Welcome; coloured shapes glow through the blur" -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.g-root{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink);padding:20px;display:flex;justify-content:center}
+.g-phone{position:relative;width:360px;max-width:100%;height:380px;overflow:hidden;border-radius:34px;background:var(--surface);box-shadow:0 0 0 1px var(--hairline)}
+.g-shape{position:absolute;border-radius:50%;animation:g-drift 7s ease-in-out infinite}
+@keyframes g-drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.g-peach{left:22px;top:150px;width:96px;height:96px;background:radial-gradient(circle at 34% 28%,#FFF1EA,#FFCDB8 55%,#F4A98D)}
+.g-cap{left:150px;top:118px;width:54px;height:126px;border-radius:27px;transform:rotate(34deg);overflow:hidden;background:linear-gradient(180deg,#EDE7FF,#CBBEFB 50%,#FFFFFF 50%,#F2F2F6);animation:none}
+.g-sky{right:24px;top:160px;width:88px;height:88px;background:radial-gradient(circle at 34% 28%,#F4F8FF,#BCD3FF 55%,#8FB2F0);animation-delay:-2s}
+.g-mint{left:120px;top:250px;width:70px;height:70px;background:radial-gradient(circle at 34% 28%,#F2FCF6,#A6E3C3 55%,#74C9A0);animation-delay:-4s}
+.g-red{right:96px;top:140px;width:22px;height:22px;background:radial-gradient(circle at 34% 28%,#F57D72,#C8302B 70%);animation-delay:-1s}
+.g-sheet{position:absolute;left:0;right:0;bottom:0;height:262px;border-radius:34px 34px 0 0;padding:14px 20px 22px;display:flex;flex-direction:column;gap:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.42));-webkit-backdrop-filter:blur(22px) saturate(200%);backdrop-filter:blur(22px) saturate(200%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,1),inset 0 0 0 1px rgba(255,255,255,.6),inset 0 -40px 60px -30px rgba(255,255,255,.7),0 -10px 40px rgba(28,28,30,.06);overflow:hidden;
+  transform:translateY(0);animation:g-rise .9s cubic-bezier(.2,.9,.25,1) both}
+@keyframes g-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.g-sweep{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-100%);animation:g-sweep 7s ease-in-out 1.2s infinite;pointer-events:none}
+@keyframes g-sweep{0%{transform:translateX(-100%)}30%,100%{transform:translateX(100%)}}
+.g-handle{width:36px;height:5px;border-radius:3px;background:rgba(28,28,30,.18);align-self:center;margin-bottom:10px}
+.g-btn{height:56px;border-radius:999px;border:0;font:600 17px/1 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;position:relative;transition:transform .15s ease}
+.g-btn:active{transform:scale(.97)}
+.g-ink{background:var(--ink);color:var(--ink-on);box-shadow:var(--float-ink)}
+.g-glass{background:rgba(255,255,255,.4);color:var(--ink);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 4px 14px rgba(28,28,30,.05)}
+.g-terms{font-size:13px;line-height:18px;color:var(--muted);text-align:center;margin:4px 0 0}
+.g-terms u{text-decoration-color:var(--hairline-strong)}
+@media (prefers-reduced-motion:reduce){.g-shape,.g-sheet,.g-sweep{animation:none}}
+</style>
+<div class="g-root">
+  <div class="g-phone">
+    <span class="g-shape g-peach"></span><span class="g-shape g-cap"></span><span class="g-shape g-sky"></span><span class="g-shape g-mint"></span><span class="g-shape g-red"></span>
+    <div class="g-sheet">
+      <span class="g-sweep"></span>
+      <span class="g-handle"></span>
+      <button class="g-btn g-ink" type="button">Get started</button>
+      <button class="g-btn g-glass" type="button">I already have an account</button>
+      <p class="g-terms">By continuing you agree to our <u>Terms</u> and <u>Privacy</u>.</p>
+    </div>
+  </div>
+</div>
+<script></script>

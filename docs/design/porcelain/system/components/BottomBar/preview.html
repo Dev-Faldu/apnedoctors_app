@@ -1,0 +1,21 @@
+<!-- @dsCard group="Navigation" height=190 subtitle="Floating capsule, five equal slots, the Ask orb" -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.n-root{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--surface);padding:58px 18px 30px;display:flex;justify-content:center}
+.n-bar{width:354px;max-width:100%;height:72px;box-sizing:border-box;border-radius:999px;background:var(--card);box-shadow:var(--float-bar);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;padding:0 4px}
+.n-tab{width:60px;height:56px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font:500 11px "Plus Jakarta Sans",sans-serif}
+.n-tab[aria-current]{color:var(--ink);font-weight:600}
+.n-orb{width:68px;height:68px;margin-top:-30px;border:0;border-radius:50%;background:var(--card);box-shadow:var(--float-orb);display:flex;align-items:center;justify-content:center;animation:n-drift 5s ease-in-out infinite}
+@keyframes n-drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.n-orb{animation:none}}
+</style>
+<div class="n-root">
+<nav class="n-bar" aria-label="Main">
+<button class="n-tab" type="button" aria-current="page"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(1.2 1.2)" d="M7 16.5a5 5 0 0 1 10 0z" fill="var(--peach-print)"/><path d="M7 16.5a5 5 0 0 1 10 0M3.5 16.5h17M12 7V5M6.6 10.1 5.2 8.7M17.4 10.1l1.4-1.4M8.5 19.5h7" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>Today</button>
+<button class="n-tab" type="button"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4c.7 3.8 2.4 5.5 6.2 6.2-3.8.7-5.5 2.4-6.2 6.2-.7-3.8-2.4-5.5-6.2-6.2C8.6 9.5 10.3 7.8 11 4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M18.5 15.5v4M16.5 17.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Discover</button>
+<button class="n-orb" type="button" aria-label="Ask"><svg width="38" height="34" viewBox="168 66 140 124" aria-hidden="true"><g stroke="var(--brand)" stroke-width="16" stroke-linecap="round" fill="none"><circle cx="230" cy="130" r="45"/><path d="M275 86 V156 Q275 176 294 176"/></g><circle cx="214" cy="126" r="8" fill="var(--brand-eyes)"/><circle cx="246" cy="126" r="8" fill="var(--brand-eyes)"/></svg></button>
+<button class="n-tab" type="button"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11C9 6.5 3.5 6.5 3.5 10.5S9 14 12 11zM12 11c3-4.5 8.5-4.5 8.5-.5S15 14 12 11zM11 12l-2.5 7M13 12l2.5 7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="11.3" r="1.4" fill="currentColor"/></svg>Fam</button>
+<button class="n-tab" type="button"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.5v5a4 4 0 0 0 8 0v-5M9.5 12.5v2a4.5 4.5 0 0 0 9 0V13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="18.5" cy="11" r="2" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Care</button>
+</nav>
+</div>
+<script></script>

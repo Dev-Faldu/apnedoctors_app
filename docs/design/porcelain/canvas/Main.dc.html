@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today, Porcelain</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=Outfit:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E9E6}
+a{color:#1C1C1E}a:hover{color:#000}
+button{font-family:inherit}
+@keyframes pf{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pfront{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pb2{0%,100%{transform:translateY(-16px) scale(.95)}50%{transform:translateY(-20px) scale(.95)}}
+@keyframes pb3{0%,100%{transform:translateY(-32px) scale(.9)}50%{transform:translateY(-35px) scale(.9)}}
+@keyframes pbreathe{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+@keyframes porb{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.p-float{animation:pf 7s ease-in-out infinite}
+.p-front{animation:pfront 6s ease-in-out infinite}
+.p-b2{animation:pb2 6s ease-in-out infinite;animation-delay:-.6s}
+.p-b3{animation:pb3 6s ease-in-out infinite;animation-delay:-1.2s}
+.p-d1{animation-delay:-2s}.p-d2{animation-delay:-4s}.p-d3{animation-delay:-5.5s}
+.p-now{animation:pbreathe 2.6s ease-in-out infinite}
+.p-orb{animation:porb 5s ease-in-out infinite}
+@keyframes pin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pnav{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes ptilt{0%,82%,100%{transform:rotate(0)}88%{transform:rotate(-8deg)}94%{transform:rotate(5deg)}}
+@keyframes pslosh{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes psway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes pring{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(14deg)}92%{transform:rotate(-11deg)}95%{transform:rotate(6deg)}}
+@keyframes pspin{to{transform:rotate(360deg)}}
+@keyframes prise{0%,100%{transform:translate(1.2px,1.8px)}50%{transform:translate(1.2px,0.4px)}}
+@keyframes plive{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.6);opacity:0}}
+@keyframes ptype{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-3px);opacity:1}}
+@keyframes pbreath2{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1);opacity:1}}
+@keyframes pdraw{to{stroke-dashoffset:0}}
+@keyframes ppop{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.02);opacity:1}100%{transform:scale(1)}}
+.p-in{animation:pin .7s cubic-bezier(.2,.8,.2,1) both}
+.p-i1{animation-delay:.05s}.p-i2{animation-delay:.12s}.p-i3{animation-delay:.2s}.p-i4{animation-delay:.3s}.p-i5{animation-delay:.42s}.p-i7{animation-delay:.62s}
+.p-list{animation:pin .7s cubic-bezier(.2,.8,.2,1) .52s both, pf 7s ease-in-out 1.3s infinite}
+.p-navin{animation:pnav .9s cubic-bezier(.2,.8,.2,1) .5s both}
+.p-tilt{transform-origin:12px 12px;transform-box:view-box;animation:ptilt 7s ease-in-out infinite}
+.p-slosh{transform-origin:12px 14px;transform-box:view-box;animation:pslosh 3.2s ease-in-out infinite}
+.p-sway{transform-origin:12px 11px;transform-box:view-box;animation:psway 4.5s ease-in-out infinite}
+.p-ring{transform-origin:12px 4px;transform-box:view-box;animation:pring 8s ease-in-out infinite}
+.p-spin{transform-origin:12px 12px;transform-box:view-box;animation:pspin 18s linear infinite}
+.p-rise{animation:prise 4s ease-in-out infinite}
+.p-live{animation:plive 1.8s ease-out infinite}
+.p-type{display:inline-block;animation:ptype 1.2s ease-in-out infinite}
+.p-t2{animation-delay:.15s}.p-t3{animation-delay:.3s}
+.p-breath{animation:pbreath2 5s ease-in-out infinite}
+.p-draw{stroke-dasharray:22;stroke-dashoffset:22;animation:pdraw .45s ease-out .12s forwards}
+.p-pop{animation:ppop .45s cubic-bezier(.2,.8,.2,1) both}
+.p-press{transition:transform .15s ease}.p-press:active{transform:scale(.97)}
+.p-roll{position:absolute;left:0;top:0;white-space:nowrap;transition:transform .7s cubic-bezier(.65,0,.25,1),opacity .5s ease}
+.p-uline{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1) .35s}
+@media (prefers-reduced-motion: reduce){.p-roll,.p-uline{transition:none}.p-float,.p-front,.p-now,.p-orb,.p-in,.p-list,.p-navin,.p-tilt,.p-slosh,.p-sway,.p-ring,.p-spin,.p-rise,.p-live,.p-type,.p-breath,.p-pop{animation:none}.p-draw{animation:none;stroke-dashoffset:0}.p-b2{animation:none;transform:translateY(-16px) scale(.95)}.p-b3{animation:none;transform:translateY(-32px) scale(.9)}}
+</style>
+</helmet>
+<div style="width: 414px; height: 868px; box-sizing: border-box; padding: 12px; border-radius: 64px; background: #141414; font-family: {{font}}">
+<div style="position: relative; width: 390px; height: 844px; border-radius: 52px; overflow: hidden; background: #FFFFFF; color: #1C1C1E">
+<div style="position: absolute; top: 11px; left: 135px; width: 120px; height: 34px; border-radius: 20px; background: #000000; z-index: 5"></div>
+
+<div style="padding: 60px 20px 0; display: flex; flex-direction: column">
+<div class="p-in p-i1" style="display: flex; align-items: flex-start; justify-content: space-between">
+<div onPointerDown="{{down}}" onPointerUp="{{up}}" onMouseEnter="{{pause}}" onFocus="{{pause}}" style="position: relative; padding-top: 2px; touch-action: pan-y; user-select: none">
+<div style="position: relative; height: 48px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 0 2px rgba(28,28,40,0.06), 0 4px 14px rgba(28,28,40,0.06), 0 14px 36px rgba(28,28,40,0.07); overflow: hidden; transition: width 0.55s cubic-bezier(0.2,0.8,0.2,1); {{capW}}">
+<a href="#weather" onClick="{{guard}}" aria-label="24 degrees, air quality 152" style="position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; white-space: nowrap; text-decoration: none; color: #1C1C1E; transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2,0.8,0.2,1); {{s0}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g class="p-spin"><circle cx="12" cy="12" r="4" stroke="#1C1C1E" stroke-width="1.7" fill="none"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" stroke="#1C1C1E" stroke-width="1.7" stroke-linecap="round"></path></g></svg><span style="font-size: 15px; font-weight: 600">24°</span><span style="width: 1px; height: 18px; background: #E6E6EA"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #E2A23A"></span><span style="font-size: 14px; font-weight: 500">AQI 152</span></a>
+<a href="#fam" onClick="{{guard}}" aria-label="Fam: Ba, Papa and Mummy, all okay today" style="position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; white-space: nowrap; text-decoration: none; color: #1C1C1E; transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2,0.8,0.2,1); {{s1}}"><span style="display: flex; align-items: center"><span style="position: relative; width: 32px; height: 32px; border-radius: 50%; background: #FDE4EC; box-shadow: 0 0 0 2px #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #6B2A44">Ba<span style="position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #1C1C1E; box-shadow: 0 0 0 2px #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="8" height="8" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span><span style="width: 32px; height: 32px; margin-left: -8px; border-radius: 50%; background: #E3EDFF; box-shadow: 0 0 0 2px #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #2D4A86">Pa</span><span style="width: 32px; height: 32px; margin-left: -8px; border-radius: 50%; background: #DDF4E7; box-shadow: 0 0 0 2px #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #22603F">Ma</span></span><span style="font-size: 14px; font-weight: 600">All okay</span></a>
+<a href="#search" onClick="{{guard}}" style="position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; white-space: nowrap; text-decoration: none; color: #6E6E73; font-size: 15px; font-weight: 500; transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2,0.8,0.2,1); {{s2}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="#1C1C1E" stroke-width="1.7" fill="none"></circle><path d="M16 16l4 4" stroke="#1C1C1E" stroke-width="1.7" stroke-linecap="round"></path></svg>Search everything</a>
+<a href="#place" onClick="{{guard}}" style="position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 12px; white-space: nowrap; text-decoration: none; color: #1C1C1E; transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2,0.8,0.2,1); {{s3}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" stroke="#1C1C1E" stroke-width="1.7" fill="none" stroke-linejoin="round"></path><circle cx="12" cy="10" r="2.2" stroke="#1C1C1E" stroke-width="1.7" fill="none"></circle></svg><span style="display: flex; flex-direction: column; line-height: 1.15"><span style="font-size: 12px; font-weight: 500; color: #6E6E73">Near you</span><span style="font-size: 15px; font-weight: 600">Navrangpura</span></span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#6E6E73" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</div>
+<div aria-hidden="true" style="display: flex; gap: 4px; margin-top: 8px; padding-left: 18px"><span style="height: 4px; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease; {{d0}}"></span><span style="height: 4px; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease; {{d1}}"></span><span style="height: 4px; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease; {{d2}}"></span><span style="height: 4px; border-radius: 2px; transition: width 0.4s ease, background 0.4s ease; {{d3}}"></span></div>
+</div>
+<div style="height: 52px; padding: 4px; box-sizing: border-box; border-radius: 26px; background: #FFFFFF; box-shadow: 0 0 2px rgba(28,28,40,0.06), 0 4px 14px rgba(28,28,40,0.06), 0 14px 36px rgba(28,28,40,0.07); display: flex; align-items: center; gap: 2px">
+<button type="button" aria-label="Updates, 2 new" style="position: relative; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g class="p-ring"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" stroke="#1C1C1E" stroke-width="1.6" fill="none" stroke-linejoin="round"></path><path d="M10 20.5a2.2 2.2 0 0 0 4 0" stroke="#1C1C1E" stroke-width="1.6" fill="none" stroke-linecap="round"></path></g></svg><span style="position: absolute; top: 11px; right: 12px; width: 7px; height: 7px; border-radius: 50%; background: #C8302B; box-shadow: 0 0 0 2px #FFFFFF"></span></button>
+<button type="button" aria-label="Your profile" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: linear-gradient(145deg, #FDE7EE, #F3E6FB); color: #5A2C48; font-size: 16px; font-weight: 600; cursor: pointer">P</button>
+</div>
+</div>
+
+<div class="p-in p-i2" style="display: flex; align-items: center; gap: 7px; margin-top: 12px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="p-rise" transform="translate(1 1)" d="M7 16.5a5 5 0 0 1 10 0z" fill="#FFD3BF"></path><path d="M7 16.5a5 5 0 0 1 10 0M3.5 16.5h17M12 7V5M6.6 10.1 5.2 8.7M17.4 10.1l1.4-1.4" stroke="#6E6E73" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg><span style="font-size: 14px; font-weight: 500; color: #6E6E73">Tuesday, 1 December</span></div>
+<h1 class="p-in p-i3" style="margin: 6px 0 4px; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -1px">Good morning, Priya</h1>
+<div class="p-in p-i3" aria-live="polite" style="position: relative; height: 30px; overflow: hidden; font-size: 16px; line-height: 22px; color: #6E6E73">
+<span class="p-roll" style="{{g0}}"><span style="position: relative; display: inline-block">4 things today. Swipe through them.<svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -5px; width: 100%; height: 8px; overflow: visible"><path class="p-uline" pathLength="100" d="M2 6 C 70 2, 170 2, 298 5" stroke="#FFD3BF" stroke-width="5" stroke-linecap="round" fill="none" style="stroke-dasharray: 100; {{gu0}}"></path></svg></span></span>
+<span class="p-roll" style="{{g1}}"><span style="position: relative; display: inline-block">Ba took her 9:00 tablets.<svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -5px; width: 100%; height: 8px; overflow: visible"><path class="p-uline" pathLength="100" d="M2 6 C 70 2, 170 2, 298 5" stroke="#F8BCCF" stroke-width="5" stroke-linecap="round" fill="none" style="stroke-dasharray: 100; {{gu1}}"></path></svg></span></span>
+<span class="p-roll" style="{{g2}}"><span style="position: relative; display: inline-block">Leave by 10:20 for Dr Mehta.<svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -5px; width: 100%; height: 8px; overflow: visible"><path class="p-uline" pathLength="100" d="M2 6 C 70 2, 170 2, 298 5" stroke="#BCD3FF" stroke-width="5" stroke-linecap="round" fill="none" style="stroke-dasharray: 100; {{gu2}}"></path></svg></span></span>
+<span class="p-roll" style="{{g3}}"><span style="position: relative; display: inline-block">Your blood test is in.<svg viewBox="0 0 300 10" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: -5px; width: 100%; height: 8px; overflow: visible"><path class="p-uline" pathLength="100" d="M2 6 C 70 2, 170 2, 298 5" stroke="#A6E3C3" stroke-width="5" stroke-linecap="round" fill="none" style="stroke-dasharray: 100; {{gu3}}"></path></svg></span></span>
+</div>
+
+<div class="p-in p-i4" style="position: relative; margin-top: 36px">
+<div style="position: absolute; top: -20px; left: 28px; right: 28px; bottom: 40px; border-radius: 24px; background: #EEEEF2; border: 1px solid #E1E1E7"></div>
+<div style="position: absolute; top: -10px; left: 14px; right: 14px; bottom: 20px; border-radius: 26px; background: #F6F6F9; border: 1px solid #E5E5EA; box-shadow: 0 -2px 8px -4px rgba(28,28,40,0.08)"></div>
+<div class="p-front" style="position: relative; background: #FFFFFF; border-radius: 28px; padding: 20px; border: 1px solid #EFEFF2; box-shadow: 0 26px 50px -24px rgba(28,28,40,0.32)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 13px; background: #FFE9E1"><span class="p-now" style="width: 7px; height: 7px; border-radius: 50%; background: #C8302B; display: inline-block"></span><span style="font-size: 13px; font-weight: 600; color: #8A3324">Now</span></span>
+<span style="font-size: 14px; color: #6E6E73">9:00, after breakfast</span>
+</div>
+<div style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.5px">Your morning dose</div>
+<div style="font-size: 15px; color: #6E6E73">2 tablets, as Dr Mehta wrote</div>
+</div>
+<span style="font-size: 13px; font-weight: 500; color: #6E6E73; padding-top: 4px">1 of 4</span>
+</div>
+<sc-if value="{{ notTaken }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px; margin-top: 18px">
+<button type="button" class="p-press" onClick="{{take}}" style="flex: 1; height: 52px; padding: 0 16px 0 8px; border-radius: 26px; border: 0; background: #1C1C1E; color: #FFFFFF; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; box-shadow: 0 12px 24px -12px rgba(28,28,40,0.55)"><span style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Mark as taken</button>
+<button type="button" class="p-press" style="height: 52px; padding: 0 18px 0 14px; border-radius: 26px; border: 0; background: #FFFFFF; color: #1C1C1E; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 0 2px rgba(28,28,40,0.08), 0 4px 14px rgba(28,28,40,0.07), 0 12px 28px -6px rgba(28,28,40,0.12)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.3" cy="13.3" r="8" fill="#E4DDFE"></circle><circle cx="12" cy="12" r="8" stroke="#1C1C1E" stroke-width="1.7" fill="none"></circle><path d="M12 8v4.5l3 2" stroke="#1C1C1E" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Later</button>
+</div>
+</sc-if>
+<sc-if value="{{ taken }}" hint-placeholder-val="{{ false }}">
+<div class="p-pop" style="display: flex; align-items: center; gap: 12px; margin-top: 18px; height: 52px; padding: 0 6px 0 6px; border-radius: 26px; background: #EAF7EF">
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #1C1C1E; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="p-draw" d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+<span style="flex: 1; font-size: 16px; font-weight: 600; color: #1E5A3A">Taken at 9:02</span>
+<button type="button" onClick="{{undo}}" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: #FFFFFF; color: #1C1C1E; font-size: 14px; font-weight: 600; cursor: pointer">Undo</button>
+</div>
+</sc-if>
+<a href="#why" style="display: inline-block; margin-top: 12px; font-size: 13px; color: #6E6E73; text-decoration: none">Why am I seeing this?</a>
+</div>
+</div>
+
+<div class="p-in p-i5" style="display: flex; justify-content: center; gap: 6px; margin-top: 14px" aria-hidden="true">
+<span style="width: 18px; height: 6px; border-radius: 3px; background: #1C1C1E"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: #D5D3DC"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: #D5D3DC"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: #D5D3DC"></span>
+</div>
+
+<div class="p-in p-i5" style="margin-top: 22px; font-size: 15px; font-weight: 600">Later today</div>
+<div class="p-list" style="margin-top: 10px; background: #FFFFFF; border-radius: 24px; border: 1px solid #EFEFF2; box-shadow: 0 18px 36px -24px rgba(28,28,40,0.25); overflow: hidden">
+<a href="#token" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; color: #1C1C1E">
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #E3EDFF; display: flex; align-items: center; justify-content: center; flex: none"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><g class="p-tilt"><path transform="translate(1.4 1.4)" d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z" fill="#BCD3FF"></path><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z" stroke="#1C1C1E" stroke-width="1.7" fill="none" stroke-linejoin="round"></path><path d="M14.5 7.5v9" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0.1 3"></path></g></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-size: 16px; font-weight: 600">Dr Mehta, token 14</span><span style="display: flex; align-items: center; gap: 7px; font-size: 14px; color: #6E6E73"><span style="position: relative; width: 7px; height: 7px; flex: none"><span class="p-live" style="position: absolute; inset: 0; border-radius: 50%; background: #2E9E5B"></span><span style="position: absolute; inset: 0; border-radius: 50%; background: #2E9E5B"></span></span>Live: 4 ahead, leave by 10:20</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="#AEAEB2" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</a>
+<div style="height: 1px; background: #F0EFF2; margin-left: 70px"></div>
+<a href="#report" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; color: #1C1C1E">
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #DDF4E7; display: flex; align-items: center; justify-content: center; flex: none"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><g class="p-slosh"><path transform="translate(1.4 1.4)" d="M9.5 11h5v5.5a2.5 2.5 0 0 1-5 0z" fill="#A6E3C3"></path></g><path d="M8 3.5h8M9.5 3.5v13a2.5 2.5 0 0 0 5 0v-13M9.5 11h5" stroke="#1C1C1E" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="7.5" r="0.95" fill="#1C1C1E"></circle></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-size: 16px; font-weight: 600">Your blood test is in</span><span style="font-size: 14px; color: #6E6E73">6 values ready, 2 with Dr Mehta</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="#AEAEB2" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</a>
+<div style="height: 1px; background: #F0EFF2; margin-left: 70px"></div>
+<a href="#fam" style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; color: #1C1C1E">
+<span style="width: 40px; height: 40px; border-radius: 50%; background: #FDE4EC; display: flex; align-items: center; justify-content: center; flex: none"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g class="p-sway"><path transform="translate(1.2 1.2)" d="M12 11C9 6.5 3.5 6.5 3.5 10.5S9 14 12 11zM12 11c3-4.5 8.5-4.5 8.5-.5S15 14 12 11z" fill="#F8BCCF"></path><path d="M12 11C9 6.5 3.5 6.5 3.5 10.5S9 14 12 11zM12 11c3-4.5 8.5-4.5 8.5-.5S15 14 12 11zM11 12l-2.5 7M13 12l2.5 7" stroke="#1C1C1E" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="11.3" r="1.6" fill="#1C1C1E"></circle></g></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-size: 16px; font-weight: 600">Ba took her 9:00 tablets</span><span style="font-size: 14px; color: #6E6E73">Fam, 8 minutes ago</span></span>
+</a>
+</div>
+
+<div class="p-in p-i7" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px">
+<a href="#gang" class="p-float p-d2" style="background: #FFE9DE; border-radius: 24px; padding: 16px; text-decoration: none; color: #1C1C1E; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #7A4632">Your body's chat<span aria-hidden="true" style="display: inline-flex; gap: 2px"><span class="p-type" style="width: 4px; height: 4px; border-radius: 50%; background: #7A4632"></span><span class="p-type p-t2" style="width: 4px; height: 4px; border-radius: 50%; background: #7A4632"></span><span class="p-type p-t3" style="width: 4px; height: 4px; border-radius: 50%; background: #7A4632"></span></span></span>
+<span style="font-size: 15px; line-height: 20px; font-weight: 600">Heart: 7,800 steps yesterday. Proud of us.</span>
+</a>
+<a href="#mind" class="p-float p-d3" style="background: #ECE7FD; border-radius: 24px; padding: 16px; text-decoration: none; color: #1C1C1E; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; color: #4F4680">ApneMind<span aria-hidden="true" style="position: relative; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center"><span class="p-breath" style="position: absolute; inset: 0; border-radius: 50%; background: #D9D0FB"></span><span style="position: relative; width: 6px; height: 6px; border-radius: 50%; background: #4F4680"></span></span></span>
+<span style="font-size: 15px; line-height: 20px; font-weight: 600">One slow minute, whenever you need it</span>
+</a>
+</div>
+<p style="margin: 20px 0 0; text-align: center; font-size: 14px; color: #6E6E73">That's everything for today.</p>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; background: linear-gradient(to bottom, rgba(255,255,255,0), #FFFFFF 66%); pointer-events: none"></div>
+
+<nav aria-label="Main" class="p-navin" style="position: absolute; left: 18px; right: 18px; bottom: 28px; height: 72px; box-sizing: border-box; border-radius: 36px; background: rgba(255,255,255,0.92); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border: 0; box-shadow: 0 0 2px rgba(28,28,40,0.06), 0 2px 10px rgba(28,28,40,0.05), 0 8px 28px rgba(28,28,40,0.07), 0 18px 56px rgba(28,28,40,0.08), 0 30px 90px rgba(28,28,40,0.06); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; justify-items: center; padding: 0 4px">
+<button type="button" aria-current="page" style="width: 60px; height: 56px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #1C1C1E; font-size: 11px; font-weight: 600; cursor: pointer"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path class="p-rise" transform="translate(1.2 1.2)" d="M7 16.5a5 5 0 0 1 10 0z" fill="#FFD3BF"></path><path d="M7 16.5a5 5 0 0 1 10 0M3.5 16.5h17M12 7V5M6.6 10.1 5.2 8.7M17.4 10.1l1.4-1.4M8.5 19.5h7" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"></path></svg>Today</button>
+<button type="button" style="width: 60px; height: 56px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #6E6E73; font-size: 11px; font-weight: 500; cursor: pointer"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4c.7 3.8 2.4 5.5 6.2 6.2-3.8.7-5.5 2.4-6.2 6.2-.7-3.8-2.4-5.5-6.2-6.2C8.6 9.5 10.3 7.8 11 4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"></path><path d="M18.5 15.5v4M16.5 17.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>Discover</button>
+<button type="button" aria-label="Ask" class="p-orb" style="width: 68px; height: 68px; margin-top: -30px; border: 0; padding: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgba(28,28,40,0.08), 0 12px 30px -8px rgba(28,28,40,0.3); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="38" height="34" viewBox="168 66 140 124" aria-hidden="true"><g stroke="#C8302B" stroke-width="16" stroke-linecap="round" fill="none"><circle cx="230" cy="130" r="45"></circle><path d="M275 86 V156 Q275 176 294 176"></path></g><circle cx="214" cy="126" r="8" fill="#1A1410"></circle><circle cx="246" cy="126" r="8" fill="#1A1410"></circle></svg></button>
+<button type="button" style="width: 60px; height: 56px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #6E6E73; font-size: 11px; font-weight: 500; cursor: pointer"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11C9 6.5 3.5 6.5 3.5 10.5S9 14 12 11zM12 11c3-4.5 8.5-4.5 8.5-.5S15 14 12 11zM11 12l-2.5 7M13 12l2.5 7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="12" cy="11.3" r="1.4" fill="currentColor"></circle></svg>Fam</button>
+<button type="button" style="width: 60px; height: 56px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #6E6E73; font-size: 11px; font-weight: 500; cursor: pointer"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3.5v5a4 4 0 0 0 8 0v-5M9.5 12.5v2a4.5 4.5 0 0 0 9 0V13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="18.5" cy="11" r="2" stroke="currentColor" stroke-width="1.6" fill="none"></circle></svg>Care</button>
+</nav>
+<div style="position: absolute; bottom: 8px; left: 128px; width: 134px; height: 5px; border-radius: 3px; background: #1C1C1E"></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"font":{"editor":"enum","options":["Plus Jakarta Sans","DM Sans","Outfit","Manrope"],"default":"Plus Jakarta Sans"},"$preview":{"width":414,"height":868}}'>
+class Component extends DCLogic {
+componentDidMount() {
+let reduce = false;
+try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+if (!reduce) {
+this.timer = setInterval(() => {
+if (Date.now() < (this.pauseUntil || 0)) return;
+this.go(1);
+}, 4200);
+this.timer2 = setInterval(() => {
+const j = (this.state && this.state.j) || 0;
+this.setState({ j: (j + 1) % 4 });
+}, 3200);
+}
+}
+componentWillUnmount() { clearInterval(this.timer); clearInterval(this.timer2); }
+go(d) {
+const i = (this.state && this.state.i) || 0;
+this.setState({ i: (i + d + 4) % 4 });
+}
+renderVals() {
+const f = this.props.font ?? 'Plus Jakarta Sans';
+const i = (this.state && this.state.i) || 0;
+const widths = [178, 160, 196, 158];
+const st = (k) => k === i ? 'opacity: 1; transform: translateY(0); pointer-events: auto' : (k === (i + 3) % 4 ? 'opacity: 0; transform: translateY(-16px); pointer-events: none' : 'opacity: 0; transform: translateY(16px); pointer-events: none');
+const dot = (k) => k === i ? 'width: 12px; background: #1C1C1E' : 'width: 4px; background: #D5D3DC';
+const j = (this.state && this.state.j) || 0;
+const gr = (k) => k === j ? 'transform: translateY(0); opacity: 1' : (k === (j + 3) % 4 ? 'transform: translateY(-110%); opacity: 0' : 'transform: translateY(110%); opacity: 0');
+const gu = (k) => k === j ? 'stroke-dashoffset: 0' : 'stroke-dashoffset: 100';
+return {
+font: "'" + f + "', system-ui, sans-serif",
+g0: gr(0), g1: gr(1), g2: gr(2), g3: gr(3),
+gu0: gu(0), gu1: gu(1), gu2: gu(2), gu3: gu(3),
+taken: !!(this.state && this.state.taken),
+notTaken: !(this.state && this.state.taken),
+take: () => this.setState({ taken: true }),
+undo: () => this.setState({ taken: false }),
+capW: 'width: ' + widths[i] + 'px',
+s0: st(0), s1: st(1), s2: st(2), s3: st(3),
+d0: dot(0), d1: dot(1), d2: dot(2), d3: dot(3),
+down: (e) => { this.x0 = e.clientX; this.swiped = false; this.pauseUntil = Date.now() + 9000; },
+up: (e) => {
+if (this.x0 == null) return;
+const dx = e.clientX - this.x0;
+this.x0 = null;
+if (Math.abs(dx) > 24) { this.swiped = true; this.go(dx < 0 ? 1 : -1); }
+},
+pause: () => { this.pauseUntil = Date.now() + 9000; },
+guard: (e) => { if (this.swiped) { e.preventDefault(); this.swiped = false; } }
+};
+}
+}
+</script>
+</body>
+</html>

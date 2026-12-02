@@ -23,18 +23,26 @@ plan wins.
 |---|---|
 | `apps/patient/` | The patient app (Flutter, iOS + Android). How to run and test: [`apps/patient/CLAUDE.md`](apps/patient/CLAUDE.md). |
 | `supabase/` | Database: `migrations/` (append-only), `deploy.py` (applies them to the live project), `tests/`; edge functions in `functions/` (Deno, tests beside the code: `deno test --allow-env --allow-read supabase/functions`): `verify-woman` (Aadhaar offline check), `ask` (the assistant: crisis screen first, replies checked; model by `AI_BASE_URL` / `AI_MODEL`, key in the `AI_API_KEY` secret), `erase-accounts` (the daily erase: a due person's partner documents through the Storage API, then the account; called by pg_cron, verify_jwt off), shared screens in `_shared/`. |
-| `docs/design/kalighat-pop/` | Design boards (HTML, they animate) and their generators. The source of truth for look and motion. |
+| `docs/design/porcelain/` | **Porcelain**, the look of every app: the design system (`system/`) and the drawn boards (`canvas/`, HTML that animates). The source of truth for look and motion. `docs/design/kalighat-pop/` is the old look, kept for history. |
 | `docs/product/` | Memory, edge cases, screen map. |
 
 The legacy Expo app and the old Supabase project live in `Dev-Faldu/apnedoctors-app`. Don't change them.
 
 ## Rules
 
-**Design ("Kalighat pop", approved)**
-- Colours, type and sizes only from `apps/patient/lib/core/theme/tokens.dart`. No ad-hoc values.
-- No plain emoji (draw icons), no static screens (gentle motion, respect reduced motion), no Instagram or
-  Snapchat patterns, one idea per screen, 24 px side margins, body text 16 px or larger, WCAG AA.
-- Check every screen at 360×640 and 390×844. Match the boards frame for frame (`apps/patient/tool/design_compare`).
+**Design ("Porcelain", approved by the founder 2026-12-01; replaces Kalighat pop and the soft-white system)**
+- The system: [`docs/design/porcelain/system/`](docs/design/porcelain/system/README.md) (README first, then roles,
+  motion, icons, screens, Flutter, and 6a–6f: how each of the 412 screens looks and moves). The drawn boards:
+  [`docs/design/porcelain/canvas/`](docs/design/porcelain/canvas/) (build those exactly). Live sources: the design
+  system https://claude.ai/artifact/1hkKMzzKtRUsHKZhhjqurv and the canvas https://claude.ai/artifact/8ZUf4YVswqNfx47X3FdGLq.
+- Colours, type, spacing, radii and shadows only from the tokens generated from `tokens.json` (day and night). No ad-hoc
+  values.
+- Pure white ground; floating cards with a hairline; ink capsule buttons (vermilion only for the a, the Now dot and the
+  new dot); at most three pastel touches above the fold; Plus Jakarta Sans; riso icons (ink line, a pastel print offset);
+  20 px side margins; body text 16 px or larger (tab labels 11 px are the one exception); WCAG AA by day and night;
+  reduced motion stops everything.
+- No plain emoji, no static screens, no Instagram or Snapchat patterns, one idea per screen.
+- Check every screen at 360×640 and 390×844, text at 100% and 200%.
 
 **Health and safety (non-negotiable)**
 - The app never diagnoses, names conditions, or suggests or doses medicines. Only verified doctors do.

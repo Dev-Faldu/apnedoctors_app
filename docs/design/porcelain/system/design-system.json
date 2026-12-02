@@ -1,0 +1,24 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T13:30:00Z"
+  },
+  "title": "ApneDoctors Porcelain",
+  "namespace": "ApneDoctorsPorcelain",
+  "libraries": [],
+  "sections": {},
+  "groups": [],
+  "assetGroups": {},
+  "blobs": {},
+  "docs": {
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Dev Faldu",
+    "at": "2026-12-02T04:58:26Z",
+    "via": "Claude",
+    "note": "All 412 deep-layer screens mapped to Porcelain (sections 6 and 6a to 6f): pattern, front card, colours, motion and states for each; older looks replaced; nine pattern scaffolds and the shared widgets added to the Flutter notes."
+  }
+}

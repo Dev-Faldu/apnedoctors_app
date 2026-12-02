@@ -3,7 +3,34 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-02 (the founder's plan of record: every screen and the intelligence in each one).
+Last updated: 2026-12-02 (Porcelain, the look of every app; the founder's plan of record).
+
+## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
+- The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
+  (https://claude.ai/artifact/1hkKMzzKtRUsHKZhhjqurv) and the canvas **ApneDoctors: Home, six directions**
+  (https://claude.ai/artifact/8ZUf4YVswqNfx47X3FdGLq, 26 drawn screens). Copied into the repo:
+  [`docs/design/porcelain/system/`](../design/porcelain/system/README.md) and
+  [`docs/design/porcelain/canvas/`](../design/porcelain/canvas/). **It replaces Kalighat pop and the soft-white system
+  everywhere; safety rules, flows and content stay.** The plan says what each screen does; Porcelain (6a–6f) says how
+  it looks and moves.
+- **The look:** pure white ground (night: #0E0E10); cards float with a 1 px hairline and soft layered shadows; chrome
+  (pills, the bar, the orb) has no border; **ink capsules** for primary actions (Pro: `pro-ink`); **vermilion only for
+  the a, the Now dot and the new dot**, never a button; small pastels say what kind of thing (visit sky, report mint,
+  fam blush, now peach, later lilac), at most three above the fold, text on them in their `-deep` pair; Plus Jakarta Sans
+  (display 40 … tab 11); radii chip 13, icon tile 15, card 24, hero 28, pill; 20 px margins; riso icons (ink line, a
+  pastel print offset); glass only on the Welcome sheet. Role pairs: Plus champagne, Pro indigo, each partner type, ApneOS
+  blue, trust graphite, her space rose, ApneMind lavender, SOS red only in emergencies.
+- **Decided in it (founder):** the Ask orb is plain white with the a, a soft pulse only while something waits for a yes;
+  **her space is a rhythm ring in rose, "This never leaves your phone."** (matches the plan: on her phone); **the body's
+  chat: organs as small drawn marks in pastel circles, riso style, no faces** (answers that decision); Pro's bar Today,
+  Patients, Assistant, Inbox, Studio (money in the profile); Partners' bar Today, Orders or Samples, Assistant, Stock or
+  Reports, Money; night follows the phone (Profile: Day, Night, Auto); the name stays ApneDoctors.
+- **Nine patterns build all 412 screens:** Home, Flow step, Detail, Sheet, Full moment, Chat, Camera, Map, Board
+  (tablet/desktop); shared states (loading as skeletons, empty, error, offline, "switches on soon" in lilac, permission
+  refused, needs your yes, read back, private by default, teen, acting for someone, done, live, night, reduced motion).
+- **Build order:** Porcelain's foundations first (tokens generated from `tokens.json`, the font bundled, shadows, the
+  components and the nine scaffolds; `5-flutter.md`), then the screens in the plan's order, each from its board where
+  one is drawn. Every screen built so far in the soft-white look is rebuilt in Porcelain.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,
