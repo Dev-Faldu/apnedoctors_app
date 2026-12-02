@@ -25,6 +25,10 @@ Last updated: 2026-12-02 (the founder's plan of record: every screen and the int
   for (a private paid AI endpoint for every read/listen/write screen; SMS or Google keys; Firebase; Razorpay; a map
   service; a drug database; a registered company for ABHA and NHCX; an Apple developer account; lab, pharmacy and
   hospital partners; doctors to approve clinical lines).
+- **The deep layer** (founder: "its just upper layer go very in depth deeper"): under the plan, one file per part in
+  [`plan/deep/`](plan/deep/), every screen with now, you see (every state), the intelligence, the technology, data,
+  edge cases (screen-named IDs: G3-01 …), done when, and needs. Written in the plan's order before that part is built.
+  Done: [`01-getting-in.md`](plan/deep/01-getting-in.md) (the launch router to the camera permission, 31 screens).
 - **Where the plan differs from what's built (for the founder to confirm, then change the code):** her space (plan: runs
   on her phone, its own lock, anyone can turn it on; built: on the server, women-only with an Aadhaar check, founder
   2026-11-29); setup (plan: your health, snap your strips, your day, ABHA, connect apps and what your assistant may do

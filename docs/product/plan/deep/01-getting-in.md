@@ -1,0 +1,585 @@
+# Deep layer 1: the launch router, opening and sign-up, coming back and links
+
+The founder's plan ([`../every-screen.md`](../every-screen.md)) gives the top layer. This file is the layer under it, for
+the first 31 screens of the patient app. For every screen it covers:
+
+- **Now:** what the code does today (built, different, partly built, missing).
+- **You see:** every state, not only the happy one.
+- **Intelligence:** what is decided for the person, by what, and what it never does.
+- **Technology:** what runs where.
+- **Data:** what is kept, where, for how long, and who sees it.
+- **Edge cases:** IDs, named in tests and commits. Older GI IDs are kept where they already cover a case.
+- **Done when:** the checks that prove the screen works.
+- **Needs:** anything only the founder can provide. Until it arrives the screen is built fully and says what it is
+  waiting for. Nothing is faked.
+
+The three rules hold everywhere: the crisis screen runs first, the AI never diagnoses or suggests a medicine or diet
+numbers, and paying, sharing and messaging need a yes.
+
+---
+
+## How the intelligence works in this part
+
+Four of the engine's six abilities appear here.
+
+| Ability | Where in this part | How |
+|---|---|---|
+| **Listen** | Talk instead | Speech becomes text **on the phone** (Android `SpeechRecognizer`, iOS `SFSpeechRecognizer`, Indian English, on-device mode where the phone has it). The audio never leaves the phone. |
+| **Read** | Snap your strips (G9), your health put together | First the strip's own QR code: India's Schedule H2 puts one on the top 300 medicine brands, holding brand, name, batch, maker and dates exactly. Then on-device text recognition (ML Kit). Only the recognised text, never the photo, goes to the model, which puts it into fields with a confidence for each. Unsure fields are highlighted. Nothing is saved until the person confirms. |
+| **Write** | Your name's short form; "what does this mean?" on your rules | Short names use plain rules, not a model. Rule explanations are written once by us and checked by a lawyer; a follow-up question is answered only from the notice's own text. |
+| **Watch** | Fraud flags, under-13 device flags, guessing limits | Rules on the server with fixed thresholds and logs. A flag adds a check; it never silently blocks a real person. |
+
+**The model.** Every model call goes through one server function behind the safety layer: crisis screen first, then the
+model, then every output checked against the person's own words (an item must come from what they said or what was
+printed) and against diagnosis, condition, medicine-advice and diet words. The endpoint is set by configuration. **Needs:
+a private paid endpoint that does not train on or keep what we send** (for example Anthropic's API). Until then, every
+screen that needs the model says "Reading and listening switch on soon" and offers the manual way.
+
+---
+
+## OP0. Launch router (no screen)
+
+**Now:** `decideLaunch()` is a tested pure router (GI-01–GI-19): update needed, under-13 lock, session, account status, a
+hospital QR, onboarding. Launch uses parts of it; the account check after sign-in (`landAfterSignIn`) is wired; forced
+update, maintenance, links and notification opens are not yet wired to real inputs.
+
+**What it does:** on every start, in this order, without waiting on the network for anything it already knows:
+1. **Forced update:** the server's minimum version for this platform (cached from the last launch). Below it → Update
+   required (X13). Android uses Play's in-app update flow (immediate mode); iOS opens the App Store page.
+2. **Maintenance:** a server flag with a message and an end time → Down for maintenance (X14). SOS, the medical ID and
+   breathing still work from the phone.
+3. **Under-13 lock:** the phone's own lock and the device flag (see G12).
+4. **Session:** none → the signed-out doors (first time or opened before). Ended by the system → Welcome back with its
+   calm banner (GI-10).
+5. **Account:** on hold → X16; set to be deleted → Keep my account; setup unfinished → the next setup step.
+6. **How it was opened:** a hospital poster link → G18; an invite → the invite on their phone; a notification → the
+   thing it was about (after the lock, if App lock is on); a link meant for another account → asks to switch, never
+   switches silently (GI-18).
+7. Otherwise → Today, from the brief already on the phone.
+
+**Technology:** Android App Links and iOS Universal Links on our own domain (`assetlinks.json`,
+`apple-app-site-association`); for a link opened before the app is installed, Android's Play Install Referrer carries it
+through the install. iOS has no first-party way to do that, so the hospital landing also takes the hospital code (V4).
+Remote config is a small server table read at launch and cached.
+
+**Edge cases:** OP0-01 offline at launch: decide from what's cached; never a blank screen. OP0-02 the minimum version
+can't be read: carry on, check again in the background. OP0-03 a notification for a signed-out account opens Welcome
+back with "Sign in to see it", never its contents. OP0-04 a link for a teen's private area opened on a parent's phone:
+nothing about it is shown. OP0-05 maintenance ends while the screen is open: it moves on by itself.
+
+**Done when:** a table test covers every row (the existing GI table plus OP0-01–05); each real input (version, flag,
+link, notification) is wired and tested on Android and iOS builds.
+
+**Needs:** a domain for links, and store listings (forced update reads the store).
+
+---
+
+## OP1. Splash
+
+**Now:** built and matched to the board frame by frame. The full opening plays on the first open; after that, Welcome's
+own entrance; reduced motion gives the settled frame.
+
+**Change:** from the second launch the opening is **1 second**: the tile, the a, the name. **While it plays, Today's
+brief loads**: the last brief is read from the phone's encrypted store at once, and a fresh one is fetched in the
+background and swapped in without a jump.
+
+**Edge cases:** OP1-01 a tap skips it. OP1-02 the brief isn't on the phone yet (first sign-in on a new phone): Today
+shows its skeleton for at most a second, never a spinner. OP1-03 reduced motion: no opening, the brief straight away.
+
+**Done when:** a cold start to a usable Today takes under 1.5 s on a mid-range Android phone (measured on a real phone
+in the build pipeline), and a test shows the second-launch opening ends at 1.0 s.
+
+---
+
+## OP2. Welcome
+
+**Now:** built (three doors: Get started, I already have an account, For doctors; the live count of doctors online).
+
+**Change:** a poster or invite link opens the right door: a hospital poster → that hospital's landing (G18); a fam
+invite → "Priya invited you" with Join; a doctor's booking link → that doctor. The count of doctors online stays real,
+and stays hidden when it is zero.
+
+**Edge cases:** OP2-01 a link to a hospital that has left ApneDoctors: "This hospital isn't on ApneDoctors any more"
+with Find care. OP2-02 an expired invite: who sent it and "ask them for a new code".
+
+---
+
+## G3. Sign up
+
+**Now:** built. Ten painted slots; pasting, +91, 0 and 0091 handled; anything not 10 digits starting 6–9 is refused;
+another country's code is refused; the code is sent through Supabase. Google: a button that says to use the phone
+number until keys arrive.
+
+**You see:** the number as it's typed, with a live line under it that names the exact problem:
+- 9 digits: "That's 9 digits. A mobile number has 10."
+- a landline (an STD code, such as 079 26…): "That looks like a landline. We need a mobile for your code."
+- starting with 0–5: "Indian mobile numbers start with 6, 7, 8 or 9."
+- another country: "We can only send codes to Indian numbers for now."
+- on Android, before typing: **Use +91 98••• from this phone**, one tap.
+
+**Intelligence:**
+- **The phone's own number in one tap:** Google's Phone Number Hint API. It shows the SIM's numbers and needs no phone
+  permission; the app only sees the one tapped.
+- **Fraud (Watch):** each install has a device key (an app key in the Keystore or Keychain, plus a Play Integrity or
+  App Attest token). The server counts new accounts per device and per number range. More than 3 new accounts from one
+  device in 24 hours, or a device that fails the integrity check, gets an extra check (Cloudflare Turnstile, invisible
+  in most cases) before a code is sent. Every flag is logged for the trust console; nobody is blocked by a guess.
+
+**Technology:** Supabase Auth phone sign-in with the **Send SMS hook**: our own function decides the channel (SMS, then
+WhatsApp, then a voice call) and the provider. Google: `google_sign_in`, then Supabase `signInWithIdToken`. A Google
+account still confirms a mobile number before its first booking, because desks and tokens need one.
+
+**Edge cases:** G3-01 a 9-digit number. G3-02 a landline. G3-03 a number pasted with spaces, dashes or +91 (GI-20).
+G3-04 the SIM number picked belongs to someone else (a shared phone): it's only a suggestion, and the code still goes to
+it. G3-05 offline: "You're offline. We'll send the code when you're back", and the button waits. G3-06 the device check
+fails three times: "We couldn't check this phone. Try again on Wi-Fi or mobile data", plus help from a person. G3-07 an
+already-registered number on Get started: signed in to that account after the code (GI-33), never a second account.
+
+**Done when:** a table test covers every number shape; the hint and integrity flows run on a real Android build; the
+fraud threshold has a database test.
+
+**Needs:** an SMS provider registered on DLT (India's rule for business SMS); Google keys.
+
+---
+
+## G4. Enter code
+
+**Now:** built. Six tiles; checks on the sixth digit; 3 wrong tries per code; resend waits 1, 2 then 3 minutes;
+"Didn't get it?" after 30 s; iOS fills the code from the message. Wrong and expired look the same to Supabase, so the app
+calls a rejected code older than 60 s expired.
+
+**Change and depth:**
+- **Fills itself on Android:** the SMS Retriever API reads our message without any permission. The message must end with
+  the app's hash, which the Send SMS hook adds. If the hash is missing, the SMS User Consent API asks once instead.
+- **No SMS in 30 s:** "Send it on WhatsApp" (an approved WhatsApp authentication template) and "Call me with the code"
+  (a voice call reading it twice, slowly, in English).
+- **Guessing is blocked:** 3 wrong per code, 10 per number per hour, 20 per device per day. A new device that hits the
+  limit gets the extra check from G3.
+- **The code lives 5 minutes, not 60 seconds.** This is an auth setting, and it waits for the founder's yes.
+
+**Edge cases:** G4-01 two codes sent and the older one typed: "That's an older code. Use the newest." G4-02 the app is
+closed and reopened within 10 minutes: back on this screen (GI-29, built). G4-03 a code that arrives after "Change
+number": ignored. G4-04 a WhatsApp code typed into the SMS flow: the same code works on any channel. G4-05 the number is
+on hold: "This number can't sign in right now" and the appeal route.
+
+**Needs:** the SMS provider (DLT), a WhatsApp Business account with an approved template, a voice OTP provider; the
+founder's yes for 5 minutes.
+
+---
+
+## TI. Talk instead (NEW)
+
+**Now:** not built. The nearest thing is "Say it in your words" on the card (GS7b), which takes typed or dictated words
+and puts them on the card.
+
+**You see:** a full-screen listening page with the a listening, your words appearing as you speak, and the next screens'
+fields filling in live beside them: first name, birth month and year, allergies, medicines, who to call. Each filled
+field shows the words it came from ("you said: 'born March 2001'"). Then **one confirm screen per field**, in the normal
+order. Nothing is saved until each one is confirmed.
+
+**Intelligence:**
+- Speech to text on the phone (Listen).
+- The model fills fields only from what was said, with a confidence each (Write, strict mode). It never infers: "I'm
+  24" gives an age, not a birth month, so the birth step still asks for the month. A medicine is written as said; its
+  dose is never filled in.
+- The crisis screen runs on the words first. A crisis gets Tele-MANAS and 112 at once, before sign-up goes on.
+- The server's said-check drops any item not present in the person's own words (built for the card, AI-16).
+
+**Edge cases:** TI-01 the microphone is refused: "Type instead" with the same fields. TI-02 noise or no words in 10 s:
+"I didn't catch that. Try again or type". TI-03 an under-13 birth month said aloud: the under-13 path, nothing kept.
+TI-04 another person speaking ("my mother's name is…"): the field is filled only when the sentence is about the person
+signing up; otherwise it goes to "who to call", unconfirmed. TI-05 a crisis phrase among the answers.
+
+**Done when:** a test feeds transcripts (Indian English, with Hinglish phrases) and checks every field and every refusal;
+a test proves no audio file is ever written or sent.
+
+**Needs:** the private AI endpoint.
+
+---
+
+## G7. Your name
+
+**Now:** built. The a says namaste, then your name as you type; all-lowercase names are capitalised; anything typed with
+capitals is kept.
+
+**Change and depth: the short name.** A rule, shown for the person to confirm ("We'll call you Priya. Change it?"):
+- Titles are dropped (Dr, Mr, Mrs, Ms, Shri, Smt, Kumari, Sardar).
+- "K. Priya", "K Priya" and "Priya K" give Priya, because a single letter is an initial.
+- "Priya Sharma" gives Priya; "Mary Ann Joseph" asks "Mary or Mary Ann?".
+- "Rameshbhai" and "Priyaben" are kept as typed, because the suffix is how people want to be called.
+- A one-word name is used as it is.
+
+**Edge cases:** G7-01 a name in Devanagari or Gujarati script: kept exactly, greeted exactly. G7-02 emoji or digits:
+"Use letters for your name". G7-03 longer than 40 characters. G7-04 a name that is a crisis phrase or abuse: screened,
+never shown back.
+
+---
+
+## BM. Birth month and year
+
+**Now:** built (the month and year wheel, or the age for adults, the confirm sheet, locked once saved, ages worked out in
+India's time).
+
+**Change:** **the device flag.** A device that tried an under-13 sign-up in the last 7 days is flagged on the server,
+not only on the phone, so reinstalling doesn't clear it. iOS uses DeviceCheck (two bits per device kept by Apple, which
+survive reinstalling). Android uses Play Integrity's device recall (bits that survive reinstalls and resets; in beta,
+so we also keep the app key). A flagged device shows the "see you at 13" page again, not the birth wheel.
+
+**Edge cases:** BM-01 the 13th birthday is this month: 13 from the 1st of the month (we never ask for the day). BM-02 a
+year that makes them over 100: "Is that right?" once. BM-03 the confirm sheet dismissed: nothing saved.
+
+---
+
+## GN. Gender
+
+**Now:** built (Woman, Man, Something else, I'd rather not say; each choice gets a warm line). Her space opens only after
+an Aadhaar check (founder, 2026-11-29).
+
+**Plan:** gender only decides whether her space is **offered** later. It's never forced, and **anyone can turn her space
+on**, with its own lock (H2).
+
+**Waits for the founder:** this replaces the Aadhaar-only rule. Once confirmed, her space's women-only parts that meet
+other women (circles, women's live sessions) keep a check of their own; her own private space does not.
+
+---
+
+## G12. Under 13
+
+**Now:** built (a kind "see you at 13", Childline 1098, nothing kept, the account waits 24 hours, this phone 7 days).
+
+**Change:** the 7 days are also kept on the server through the device flag (BM), so a reinstall doesn't clear them.
+
+---
+
+## G11. A parent says yes: the teen's side
+
+**Now:** built. The teen types a parent's number, then sends a ready message on WhatsApp or as a text. The parent signs
+in with that number in the app and answers before anything about themselves. A thread of marigolds shows each step.
+
+**Change and depth:** the message carries **a link**. The parent doesn't need the app: the link opens a small web page
+on our domain (and the app, if installed).
+
+---
+
+## PP. The parent's phone
+
+**Now:** the parent answers inside the app after signing in with their number. They see only the teen's first name and
+age.
+
+**You see (on the link):** who is asking (first name and age only), what a yes allows (chat with doctors, medicines,
+posts) and what it never shows (her space, anonymous questions, consults); **verify with a code** sent to this number;
+**I am their**: mother, father or legal guardian; Yes, or Not this time.
+
+**Intelligence and law:** consent is **verifiable** in the DPDP sense. The verified number, the relationship stated, the
+time, the notice version and how the parent was checked as an adult are all logged and can be exported. The DPDP Rules
+allow checking the parent's age from reliable details or a DigiLocker age token. **A lawyer must confirm the method
+before launch.**
+
+**Edge cases:** PP-01 the link opened by someone other than that number: the code fails. PP-02 the parent says no:
+"Not this time" reaches the teen kindly, with Ask again in 24 hours. PP-03 7 days without an answer: the request
+expires (built: ran out). PP-04 the same parent for two teens: one answer each. PP-05 the teen turns 18: the yes is no
+longer needed and the parent is told nothing (built: welcome to 18).
+
+**Needs:** the domain; a lawyer's confirmation of the method.
+
+---
+
+## G10. Your rules
+
+**Now:** built. Each promise is one card, the versioned notice, optional uses as switches, the seal.
+
+**Change:** **What does this mean?** under each line opens an answer in place: written by us and checked by a lawyer,
+not generated. **Ask about this** (later, with the model) answers a question only from the notice's own text and says
+"The notice doesn't say" when it doesn't. The version and time are stored (built).
+
+---
+
+## G8. Your health
+
+**Now:** part of your card (GS7): blood group, allergies and what a doctor told you as free text, made into stickers.
+
+**Change and depth:**
+- **Allergies autocomplete from a standard list.** The allergen and drug-class terms come from SNOMED CT, which India
+  makes available through its national release centre (NRCeS). The list is reviewed by a doctor before use.
+- **Spelling is caught** ("penicilin" → "Did you mean penicillin?"), by matching on letter trigrams plus Indian
+  spellings. It's always a question; what was typed is kept if they say no.
+- **Conditions only in their words**, never from a list (built).
+- This builds the **medical ID** (PF7) and the card on the lock screen.
+
+**Edge cases:** G8-01 "no known allergies" is saved as said, never as "none". G8-02 an allergy not on the list is kept as
+typed. G8-03 a teen: the same, and visible to the parent only if the teen shares the card.
+
+**Needs:** the NRCeS SNOMED CT release (free for use in India, registration needed); a doctor to review the allergen
+list.
+
+---
+
+## G9. Medicines and who to call
+
+**Now:** not in setup. Medicines arrive from the doctor's signed prescription or are added in the doctor's own words
+(built). Who to call is on the card (built).
+
+**You see:** **Snap all your strips**: a camera that takes one strip after another. Then the read-back, one card per
+strip with name, strength, batch and expiry, and anything unsure highlighted in haldi with "Check this". Then **how
+you take it, as your doctor told you**, in their words, or "Not sure: ask your doctor" (nothing placed on the arc
+until it's known). Then **who to call** from your contacts.
+
+**Intelligence:**
+- **Read:** the Schedule H2 QR code first (exact data where the brand has one), then text recognition on the phone,
+  then the model for structure.
+- **An expired strip** says so plainly ("This strip expired in March 2026"), without advice.
+- **A prescription-only medicine with no prescription on file** is kept in your list, and "Ask your doctor to add it to
+  your plan" is shown before it goes on the arc.
+- **Never a dose from us.**
+
+**Technology:** the camera with live text detection; on Android and iOS the system contact picker, which needs no
+contacts permission and gives us only the one contact picked.
+
+**Edge cases:** G9-01 a cut strip with half the name: highlighted, typed by hand. G9-02 a bottle or tube: the same
+flow, with the label. G9-03 the same medicine twice: merged, with "2 strips". G9-04 a contact without a mobile number:
+"Pick a mobile number". G9-05 the person picks themselves as the contact: "Pick someone else".
+
+**Needs:** the private AI endpoint.
+
+---
+
+## MD17. Tell us your day
+
+**Now:** built inside medicines ("your day": wake, breakfast, lunch, dinner, sleep, a quarter hour at a time).
+
+**Change:** it moves into setup. **Three quick questions** ("When do you wake?", "When's lunch?", "When do you
+sleep?"), with breakfast and dinner offered from those, **or your phone's sleep data**: Health Connect on Android,
+HealthKit on iOS, read once and only with a yes. It sets the arc's moments and the quiet hours (G16). Later, MD1 learns
+your real meal times from when you tick doses off.
+
+**Edge cases:** MD17-01 night shifts (sleep at 8 am): the arc runs across midnight. MD17-02 no sleep data: the
+questions. MD17-03 the sleep data is unrealistic (asleep 3 hours a night): asks to confirm rather than using it.
+
+---
+
+## G13–14. ABHA
+
+**Now:** not built.
+
+**You see:** **Find my ABHA** by mobile (a code to that number, then the ABHAs linked to it, pick one), or **Make my
+ABHA** with Aadhaar (a code to the number on Aadhaar). Then the ABHA address, with suggestions made from your name that
+are free, and **bring in my records**, with a consent request showing which hospitals, which kinds of record and for how
+long.
+
+**Technology:** ABDM's ABHA APIs (find by mobile, create with Aadhaar OTP, address suggestions) and the consent manager
+for records (HIE-CM). Records arrive as FHIR bundles in India's profiles.
+
+**Edge cases:** G13-01 several ABHAs on one mobile: pick, with the name and year of birth shown. G13-02 the Aadhaar
+mobile is different from the sign-up number. G13-03 a teen: ABHA only with the parent's yes. G13-04 ABDM is down:
+"ABHA isn't answering right now. Try later", and setup goes on without it.
+
+**Needs:** a registered company, ABDM sandbox access and certification (M1 for ABHA, M2/M3 to bring in records).
+
+---
+
+## HT. Your health, put together (NEW)
+
+**Now:** not built. Your records (wave G) hold papers, vaccines and readings added by hand.
+
+**You see:** one timeline of what came in: visits, tests, medicines, allergies. Each item shows **where it came from**
+(the hospital, the lab, the date), duplicates already merged ("2 copies, merged"), and **tick, fix or remove** on each.
+Nothing joins your records until it's ticked.
+
+**Intelligence:**
+- Structured data (FHIR) is read as it is.
+- PDFs and photos go through Read.
+- Duplicates are found by the same test, the same day and the same source, and are shown merged, never deleted.
+- Values are copied as printed with the lab's range (the records rule: no verdicts).
+
+**Needs:** ABHA, or Send reports in and Snap.
+
+---
+
+## G15. Connect your apps
+
+**Now:** not built.
+
+**You see:** each kind of data on its own switch (steps, sleep, heart rate, blood pressure, glucose), with the apps
+that have it.
+
+**Intelligence:** no double counting. Health Connect and HealthKit already merge sources by the priority the person
+sets, and we read their merged totals, never two sources added together. Readings come in with their source ("from your
+watch") and the device's range; no verdicts.
+
+**Technology:** Health Connect (Android) and HealthKit (iOS), read-only, only the types switched on.
+
+---
+
+## AP. What your assistant may do (NEW)
+
+**Now:** You → AI and automation has two switches (use the assistant, automations) and the yes gate. Every step that
+books, moves or cancels waits for a yes.
+
+**You see:** five lines, each **Off / Ask first / Allowed**: read records, book visits, draft payments, message doctors
+for you, call fam.
+
+**Rules:**
+- Message doctors for you is always **Ask first**: anything that sends health information to a person is clinical.
+- Draft payments can be Allowed only to draft; paying always asks (rule 3).
+- The server enforces it: each assistant step checks this table before it runs. Off means the assistant never offers
+  it; Ask first shows the plan card; Allowed runs it, logs it in What I did for you, and gives Undo where possible.
+
+**Edge cases:** AP-01 a teen: book visits is at most Ask first, and the parent's rules apply. AP-02 changed in the
+middle of a task: the task stops before its next step.
+
+---
+
+## G16. Notifications
+
+**Now:** built (the living lock screen, four kinds, quiet nights from 10 pm to 7 am, the permission asked only after
+seeing it).
+
+**Change:** quiet hours come from **your sleep times** (MD17) instead of a fixed 10 to 7.
+
+---
+
+## EN. Entering the app
+
+**Now:** built (two rings of dots round the a open onto Today).
+
+**Change:** **your brief is ready**. The first brief is built while the doors open, from what was entered in setup.
+
+---
+
+## G17. Today, first time
+
+**Now:** not built as its own state.
+
+**You see:** **The first three useful things**, each from something you entered and each with "why am I seeing this":
+- add Ba to your fam (you picked Ba as who to call)
+- set a refill (a strip you snapped has 6 days left)
+- book the test you mentioned (only a test you named yourself, never one we pick)
+
+Each can be done in one tap or put away. If nothing fits, nothing is shown; there are never filler cards.
+
+---
+
+## G5. Welcome back
+
+**Now:** built. A paper pass with your initial, name and masked number; Continue sends a code; Use another account; Not
+you? Remove; a calm banner when the system signed you out.
+
+**Change and depth:**
+- **Recognises the device:** if the saved session is still valid, **Face ID or fingerprint** (`local_auth`, with the
+  phone's PIN as the fallback) opens the account **without a code**. The session lives in the Keychain or Keystore and
+  is released only by the biometric check. If the session has ended, it falls back to the code.
+- **What changed while you were away**, as a count only ("3 new things": a report, a plan line, a fam note), shown after
+  the unlock, never on the pass, which anyone holding the phone can see.
+
+**Edge cases:** G5-01 biometrics changed on the phone (a new fingerprint added): the code instead, once. G5-02 no
+biometrics set up: the code. G5-03 an account on hold: the hold screen after the unlock.
+
+---
+
+## G6. Sign in
+
+**Now:** built. It never creates an account, and it never reveals whether a number has one ("We've sent a code if this
+number has an account").
+
+**Plan:** an unknown number gets **"Sign up instead?"**.
+
+**Depth: how to do this without telling a stranger who has an account.** The offer appears **only after the code proves
+the number is theirs**. The code is sent to any number; after it's checked, a number with no account sees "There's no
+account on this number yet. Set one up?", which carries on into setup. A half-made account that doesn't finish setup is
+removed after 24 hours. Someone typing another person's number learns nothing.
+
+---
+
+## G18. Hospital landing
+
+**Now:** the router sends a hospital's QR to a landing (GI-19), but the screen is not built. Places, doctors in today and
+live waits exist from find and book.
+
+**You see:** that hospital's name, open status and till when; **today's doctors with their live wait** (the same queue
+maths as the visit day); then **Book with them**, which takes a signed-out person through sign-up and back to this
+doctor's tokens, without losing the place.
+
+**Edge cases:** G18-01 the hospital is closed today: when it opens, and Find care nearby. G18-02 the poster is from a
+branch that moved: the new address. G18-03 opened on iOS before install: after install, "Came from a poster? Type the
+hospital code" (V4).
+
+---
+
+## G19. I have a token already (NEW in the app)
+
+**Now:** not built.
+
+**You see:** the hospital (from the poster or the code), then **your token number**. It matches a token issued today at
+that desk for your phone number and turns on the live queue (V6).
+
+**Edge cases:**
+- G19-01 the desk didn't take a number: "Show this screen at the desk" with a 4-character claim code the desk types.
+- G19-02 a token for tomorrow: shown for tomorrow.
+- G19-03 a token already claimed by someone else: "This token is linked to another phone. Ask the desk."
+
+---
+
+## V4. Type the hospital code
+
+**Now:** desk codes exist (four letters of the place's name plus two characters, never 0, O, 1 or I) and check people
+in.
+
+**Depth:** typed in any case, with spaces or dashes, it's matched to an active code. 0 is read as O and 1 as I, because
+codes never contain them. One wrong letter is tolerated and the closest code is offered **with the hospital's name and
+address to confirm**. Lookups are rate-limited, so the codes can't be guessed through the app.
+
+---
+
+## LP. Location permission
+
+**Now:** asked at first use in find and book and SOS; the distance is worked out on the phone and never sent.
+
+**Change:** **approximate by default.** Precise location is asked only **during a visit** (arriving at the hospital,
+V2) and for SOS. Android asks for coarse and fine location separately; iOS uses reduced accuracy with a temporary
+full-accuracy request that gives its purpose.
+
+---
+
+## CP. Camera permission
+
+**Now:** asked by the system the first time a photo is taken.
+
+**Change:** a short page first: what we'll scan and that photos stay private. Then the system's ask. Refused: the
+manual way, and how to turn it on in Settings.
+
+---
+
+## Where this part stands
+
+| Screen | Now | Work |
+|---|---|---|
+| OP0 Launch router | partly | wire update, maintenance, links, notifications |
+| OP1 Splash | built | 1 s from the second launch; brief preloaded |
+| OP2 Welcome | built | links open the right door |
+| G3 Sign up | built | SIM hint, specific problems, fraud checks, Send SMS hook; needs SMS (DLT), Google keys |
+| G4 Enter code | built | Android autofill, WhatsApp and call, limits; needs providers, 5-minute code |
+| TI Talk instead | new | needs the private AI endpoint |
+| G7 Your name | built | the short name |
+| BM Birth month and year | built | server device flag |
+| GN Gender | built, different | her space for anyone (founder to confirm) |
+| G12 Under 13 | built | server device flag |
+| G11 A parent says yes | built | the link |
+| PP The parent's phone | built, different | a web page with a code and the relationship; a lawyer |
+| G10 Your rules | built | what does this mean? |
+| G8 Your health | partly | the allergen list and spelling; needs NRCeS and a doctor |
+| G9 Medicines and who to call | partly | snap strips; needs the private AI endpoint |
+| MD17 Tell us your day | built elsewhere | into setup; sleep data |
+| G13–14 ABHA | new | needs a company and ABDM |
+| HT Your health, put together | new | needs ABHA or Snap |
+| G15 Connect your apps | new | Health Connect and HealthKit |
+| AP What your assistant may do | partly | five three-way permissions, enforced on the server |
+| G16 Notifications | built | quiet hours from sleep |
+| EN Entering the app | built | the first brief |
+| G17 Today, first time | new | three suggestions |
+| G5 Welcome back | built | Face ID, what changed |
+| G6 Sign in | built, different | "Sign up instead?" after the code |
+| G18 Hospital landing | router only | the screen |
+| G19 I have a token already | new | claim a desk token |
+| V4 Type the hospital code | partly | typo matching with a confirm |
+| LP Location permission | built | approximate by default |
+| CP Camera permission | built | the page before the ask |
