@@ -1,0 +1,258 @@
+# Deep layer 9: SOS, insurance, ApneMind, the organ companion
+
+Under the plan's Part 4 first half, 21 screens.
+
+---
+
+# SOS
+
+**Now:** built (wave A, `sos_sheet.dart`):
+- hold to call 112, 108 and the helplines (a screen reader's double tap calls at once)
+- tell my people with a map link (a text you send)
+- I'm safe now
+- our nearest 24-hour emergency rooms with directions
+
+The emergency card is built (GS7).
+
+**The rule:** no AI and no network stand between a person and an emergency number.
+
+---
+
+## SOS1. Hold to call
+
+**Change:** **one press works even when the phone is locked or offline**:
+- **iPhone:** an App Intent, so SOS can sit on the Action button, Lock Screen controls and Siri ("ApneDoctors SOS").
+- **Android:** a Quick Settings tile, a lock-screen shortcut and a home-screen widget.
+- A call needs no data: it uses the phone's dialler (`tel:`), the fallback the plan asks for.
+
+**Edge cases:**
+- SOS1-01: no SIM. The phone can still call 112.
+- SOS1-02: the app isn't running. The OS-level shortcut starts the call directly.
+
+---
+
+## SOS2. Calling 108 or 112
+
+**You see:** while calling, **what to say**:
+- your location as an address (worked out on the phone, cached) and as coordinates (GPS works without data)
+- your medical ID: blood group, allergies, conditions in your words, who to call
+
+Android's Emergency Location Service also sends the location with the call where the state's 112 supports it.
+
+---
+
+## SOS3. A fall or crash was detected (NEW)
+
+**What can be done honestly:**
+- **iPhone with an Apple Watch:** Apple lets apps receive fall events from the watch with a special entitlement
+  (`CMFallDetectionManager`). We apply for it.
+- **The phone's own crash and fall detection** (iPhone, Pixel) calls emergency services itself. We can't intercept it,
+  and don't need to.
+- **Android watches:** most don't let apps receive falls. Where one does, we use it.
+
+**You see after a fall event:** a **30-second countdown** ("Are you okay? I'm okay / Call now"), then:
+- the call to 112
+- a text to your people with your location
+- your medical ID on screen for the responders
+
+A **short summary goes to the emergency room** if it's on ApneOS (ER board) and you allowed it.
+
+**Needs:** Apple's entitlement; an Apple developer account.
+
+---
+
+## SOS4. What your emergency contact sees
+
+**Now:** built (a text with a map link, sent by you).
+
+**Change:** **your live location**:
+- a private web page, updated every 30 seconds while SOS is on
+- it stops at "I'm safe now", or after 4 hours
+- the phone shows a notice while location is shared
+
+**Technology:** location shared from the phone during SOS only; the page is a signed link that expires.
+
+---
+
+## SOS5. I'm safe now
+
+**Now:** built.
+
+**Change:** stops the live location and tells your people "Priya is safe now".
+
+---
+
+## SOS6. Emergency card on the lock screen
+
+**Now:** your card is built and kept on the phone.
+
+**Change, honestly:**
+- Apps can't write into the phone's own Medical ID (iPhone) or emergency information (Android), so we offer **"Add to
+  your phone's Medical ID"** with the steps and the text ready to copy.
+- A **lock-screen widget** shows the card (iPhone lock-screen widgets; Android's lock-screen shortcut), for responders.
+
+---
+
+## SOS7. Nearest emergency rooms
+
+**Now:** built (our 24-hour emergency rooms with directions).
+
+**Change:** **ER load for hospitals on ApneOS** ("Busy now: about 40 minutes"), from the ER board. Without ApneOS:
+"Load unknown".
+
+---
+
+## SOS8. Tele-MANAS 14416
+
+**Now:** built (one tap, from the crisis screen and the safe circle).
+
+**Rule:** **no AI between you and the call.** A direct dial.
+
+---
+
+# Insurance
+
+All new. **The national claims exchange (NHCX)** is run by the National Health Authority. It moves FHIR-based messages
+between hospitals and insurers: eligibility, pre-authorisation, claims and queries. **IRDAI's 2024 master circular**
+asks insurers to decide cashless requests within 1 hour and the final discharge within 3 hours.
+
+## INS1. Cashless approval (NEW)
+
+**You see:** at admission, **the cashless request built automatically from the admission details** (ApneOS: the
+diagnosis written by the doctor, the planned procedure, the estimate, the policy). You see what's being sent and to
+whom. **Your yes.** Then the status, with the 1-hour clock.
+
+## INS2. Your claim, in progress (NEW)
+
+**You see:** for a claim (reimbursement, or the final bill), **the Care agent gathers the documents**:
+- the discharge summary
+- bills
+- reports
+- prescriptions
+- your ID
+- the policy
+
+Each one is shown, each step waits for your yes, and it **files through NHCX**, or the insurer's own route where NHCX
+isn't live yet.
+
+## INS3. Claim status (NEW)
+
+**You see:** live status from the exchange, with **the expected date** under the insurer's own timeline, and the
+reason for any amount cut, in the insurer's words.
+
+## INS4. The insurer asks for something (NEW)
+
+**You see:** the insurer's question, the documents it needs (found in your records where possible), and **a reply drafted
+for your yes**.
+
+**Edge cases (insurance):**
+- INS-01: a document missing. Asks the hospital through ApneOS, or you.
+- INS-02: a claim rejected. The reason, the policy line it cites, and how to appeal (the insurer's grievance, then the
+  Insurance Ombudsman).
+- INS-03: two policies. Which first; the second for the balance.
+
+**Needs:** registration with NHCX (a registered company); hospitals on ApneOS or able to send FHIR documents.
+
+---
+
+# ApneMind
+
+**Now:** built **beyond the plan's "coming soon"** (wave F part 2, `lib/features/mind/`):
+- the one-tap check-in, the week, heavy days
+- one slow minute, the journal kept only on the phone
+- talk to someone, what's coming and our promise, forget my check-ins
+
+**For the founder:** the plan lists MN1 as "Coming soon. Waitlist." We read that as therapy sessions (a therapist by
+video), and keep what's built. Confirm.
+
+## MN1. Coming soon
+
+**You see:** **therapy with a verified psychologist or psychiatrist, coming soon**, and **Join the waitlist** (one tap; we
+tell you when it opens, nothing else).
+
+## MN2. One slow minute
+
+**Now:** built. A breathing guide that **works offline** (no network calls; the drawing and timing are on the phone).
+
+## MN3. What's coming
+
+**Now:** built ("what's coming and our promise").
+
+**Change:** the promise in its own line: **"Crisis help is never behind a paywall."** Tele-MANAS and 112 are on every
+plan, always.
+
+---
+
+# The organ companion: your body's group chat
+
+**Now:** not built in the new app. The legacy app had the gang chat (Heart, Brain, Gut, Eyes) with a scripted voice and
+tests (`gang-chat/script.ts` in the old repo, read only, never changed). The founder wants it **on by default**.
+
+**For the founder, a design question:** the newest design rule says no faces in icons ("one icon set, no cartoon
+marks"). The organs as characters were approved earlier in Kalighat pop. Do the organs keep painted faces, or become
+monoline marks with motion instead?
+
+## GANG1. Your body's group chat
+
+**You see:** a group chat where Heart, Brain, Gut and Eyes text you in short, funny, honest lines about your day. They
+draw on what you allowed: steps, sleep, doses taken, a check-in.
+
+**Intelligence:**
+- **Scripted voices first:** lines written by us, each tested against diagnosis, medicine and diet words (the legacy
+  test, carried over).
+- **AI drafts, checked before they show:** the engine writes in an organ's voice from the day's data, then the output
+  check runs. A failed check falls back to a scripted line.
+- **The crisis screen runs on everything typed first.**
+
+**Rules:**
+- never a doctor
+- never preachy
+- no calorie, weight or diet numbers
+- no streaks
+- a teen gets the same safety, with nothing adult
+
+## GANG2. An organ's page
+
+**You see:** one organ: what it's been saying this week, the data it uses (with switches), and Talk to a real doctor.
+
+## GANG3. Breathe with Gut
+
+**You see:** one slow minute (MN2) with Gut leading the breath. It works offline.
+
+## GANG4. Hand-off to a real doctor
+
+**You see:** when a conversation moves towards symptoms, the organs **step back**: "This one's for a real doctor", with
+Find care (F3) carrying your words. Red-flag words go to the emergency screen.
+
+## GANG5. The crisis screen
+
+**You see:** the same crisis screen as everywhere, with no organ voice on it, only the help and the numbers.
+
+## GANG6. The gang's settings
+
+**You see:**
+- **on by default** (founder), with Off always available
+- which organs talk
+- how often (at most twice a day)
+- quiet hours from your sleep
+- what data they may use, each on its own switch
+
+---
+
+## Where this part stands
+
+| Screen | Now | Work |
+|---|---|---|
+| SOS1 Hold to call | built | OS-level shortcuts and widgets |
+| SOS2 Calling | built | what to say, offline location |
+| SOS3 Fall or crash | new | Apple's entitlement; honest on Android |
+| SOS4 Contact sees | built (text) | live location page |
+| SOS5 I'm safe | built | stops sharing |
+| SOS6 Card on lock screen | built (card) | widget; copy to Medical ID |
+| SOS7 Nearest ERs | built | ER load from ApneOS |
+| SOS8 Tele-MANAS | built | |
+| INS1–INS4 Insurance | new | needs NHCX registration |
+| MN1 Coming soon | built beyond | therapy waitlist (founder to confirm) |
+| MN2 One slow minute | built | |
+| MN3 What's coming | built | the promise line |
+| GANG1–GANG6 Organ companion | new | scripted and checked; faces question |
