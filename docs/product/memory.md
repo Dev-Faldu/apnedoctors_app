@@ -28,7 +28,10 @@ Last updated: 2026-12-02 (the founder's plan of record: every screen and the int
 - **The deep layer** (founder: "its just upper layer go very in depth deeper"): under the plan, one file per part in
   [`plan/deep/`](plan/deep/), every screen with now, you see (every state), the intelligence, the technology, data,
   edge cases (screen-named IDs: G3-01 …), done when, and needs. Written in the plan's order before that part is built.
-  Done: [`01-getting-in.md`](plan/deep/01-getting-in.md) (the launch router to the camera permission, 31 screens).
+  **All parts written (founder: "yes go deeper for all parts", 2026-12-02):** the index
+  [`plan/deep/README.md`](plan/deep/README.md) (files 00–16: the engine, the patient app's four parts, Pro, Partners,
+  ApneOS, the trust console), with the founder's five decisions, what only the founder can provide, and the build
+  order (foundations and an Android build in CI first, then the plan's order in sprints).
 - **Where the plan differs from what's built (for the founder to confirm, then change the code):** her space (plan: runs
   on her phone, its own lock, anyone can turn it on; built: on the server, women-only with an Aadhaar check, founder
   2026-11-29); setup (plan: your health, snap your strips, your day, ABHA, connect apps and what your assistant may do

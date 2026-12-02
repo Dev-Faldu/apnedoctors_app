@@ -1,0 +1,221 @@
+# Deep layer 14: the Partners app
+
+Under the plan's "Partners app", 36 screens. Its own app for everyone who isn't a doctor: pharmacies, labs, imaging
+centres, home care, ambulances, blood banks, equipment rentals and opticians. **Built so far:** the partner application
+and review for pharmacies, labs and hospitals (PR0–PR8, in the patient app). Their homes are all new.
+
+**How it's built:**
+- Flutter, sharing the design system and the engine with the other apps, on a phone or a counter tablet.
+- One backend.
+- **Every partner is an organisation with a team.** Row-level security checks the organisation and the person's role on
+  every read, so **each role sees only its own part** (PT3).
+
+---
+
+## Joining
+
+### PT1. What do you run?
+**You see:** pharmacy, lab, imaging centre, home care, ambulance, blood bank, equipment rentals, optician; **a
+hospital** goes to ApneOS onboarding (deep layer 15).
+
+### PT2. Let's verify you
+**You see:** the licences each kind needs, **looked up where a public register exists** and **read** from the documents.
+**A person approves** (Trust console). The documents by kind:
+
+| Kind | Licences |
+|---|---|
+| Pharmacy | the retail drug licence (state drugs controller; looked up through the national online licensing system where the state uses it), the registered pharmacist's registration, GST |
+| Lab | NABL accreditation (looked up in NABL's directory) or the state's clinical establishment registration |
+| Imaging | the PCPNDT registration for ultrasound, and AERB's licence for X-ray and CT (its eLORA system) |
+| Blood bank | the blood centre licence; listed on e-RaktKosh |
+| Ambulance | the vehicle's registration and the state's ambulance norms; staff training |
+| Home care | the clinical establishment registration where required; each nurse's nursing council registration |
+| Optician | the shop's registration; an optometrist's registration where they test eyes |
+
+**Rule:** a lookup that disagrees with the document goes to a person, never auto-approved.
+
+### PT3. Your team
+**You see:** invite people by phone, each with **a role**:
+- owner
+- pharmacist
+- counter
+- delivery
+- collector
+- technician
+- pathologist
+- nurse
+- driver
+
+**Each role sees only its own part.** A delivery rider sees the address and the code, never the prescription. A
+collector sees the tests to collect, never the results.
+
+---
+
+## Pharmacy
+
+### Q1. Welcome
+Today at a glance: orders due, stock alerts, licence reminders.
+
+### Q2. Licences
+Each licence with its expiry. **Reminders 90, 30 and 7 days before.** A licence that lapses pauses new orders until
+renewed.
+
+### Q3. Orders
+**Sorted by the time promised to the patient.** Each order shows:
+- the prescription (signed, with a verify QR)
+- the items
+- substitutions allowed or not
+- pickup or delivery
+
+### Q4. An order with a swap
+The pharmacist proposes a swap, **checked against the drug database** (same salt, same strength, same form). **The
+patient decides** (M4). A swap against the doctor's "no substitution" can't be sent.
+
+### Q5. Pack and hand over
+- **Batch and expiry are scanned** from the pack (the Schedule H2 QR or the GS1 barcode).
+- **Schedule H1** medicines **fill the H1 register automatically** (the patient's and prescriber's names, the drug, the
+  quantity), kept for 3 years.
+- **The patient's code is checked at handover** (PICKUP); delivery needs the code at the door.
+
+### Q6. Stock
+**A demand forecast for each medicine**, from the shop's own sales, its open prescriptions and the season, as "likely to
+run out in about 4 days". Reorder drafts go to PAI4.
+
+### EXPIRY. Expiry radar (NEW)
+Stock close to expiry, **flagged early** (90 and 30 days), sold first-expiry-first-out, with "return to distributor"
+drafted before the return window closes.
+
+### Q7. Payouts
+What's paid and pending, per order, with fees (deep layer 13's Money, for partners).
+
+---
+
+## Lab
+
+### L1. Today
+Home collections, walk-ins, samples in process, reports to sign, critical values open.
+
+### L2. Home collection, live
+Every collector on a map, each visit's status (on the way, at the door, collected), late ones first.
+
+### COLROUTE. Collector routes (NEW)
+**Each day's route planned to be as short as possible** within each patient's time window. A route solver (Google's
+open-source OR-Tools, for routing with time windows) proposes, and the lab manager adjusts.
+
+### L3. Receive tubes
+**Barcode scan** of each tube (labels printed at collection), **a sample quality check**:
+- enough volume, the right tube, haemolysed or not (entered by the technician, or from the analyser's own indices)
+- time since collection
+
+A rejected sample asks for a free re-collection (JOURNEY-01).
+
+### L4. Results from the machines
+**Pulled in straight from the lab machines.** A small bridge program on the lab's own computer speaks the machines'
+standard protocols (ASTM and HL7) and sends results to us over an encrypted connection. No typing, no copying.
+
+### QFLAG. Machine quality flags (NEW)
+**Results that jump sharply from the patient's last values are held for a person to check**: delta checks, with
+thresholds set by the lab director. The lab's daily quality-control runs are checked against the standard multi-rule
+checks (Westgard rules), and a failing run holds that machine's results.
+
+### L5. A critical value
+A value on the lab's own critical list **reaches the doctor first**: a call, a push and the Pro inbox's red-flag top.
+
+### CHAIN. Critical value chain (NEW)
+**Who was alerted and who acknowledged**, with times. **If nobody acknowledges in 15 minutes, it goes to the next
+person**: the ordering doctor → the doctor on duty → the lab director → a call to the patient. Every step is logged for
+NABL's records.
+
+### L6. The signed report
+Signed by the pathologist, **delivered everywhere at once**:
+- the doctor
+- the patient (under the release rule)
+- the record (ABDM)
+- the hospital's system
+
+---
+
+## Imaging
+
+### I1. Every machine, every slot
+Ultrasound, X-ray, CT and MRI, each with its slots, preparation and the radiologist on duty.
+
+### I2. PCPNDT Form F
+**Filled in ahead** from the booking (for an ultrasound in pregnancy), **signed by the doctor**, and filed the way the
+state requires (online in many states). **The baby's sex is never recorded anywhere** (the law).
+
+### I3. Images and report delivered
+Images to the centre's image archive (DICOM) with a viewer link for the patient and doctor; the report as a document and
+structured; delivered like L6.
+
+---
+
+## Other partners
+
+### HC1. Home care: shifts
+**Staff are matched to visits by distance and skills** (and the patient's preference, such as a woman nurse). An
+assignment solver proposes, and the coordinator confirms.
+
+### HC2. Home care: the visit note
+**Spoken, then written up**: the nurse speaks, and the engine writes it in the visit note's fields (vitals as numbers
+she said, care given, notes). She checks and signs. Her words only.
+
+### A1. Ambulance: a request from SOS
+A patient's SOS can **also** request a partner ambulance, **never instead of 112 or 108**. The request carries the
+location and, with the patient's yes, the medical ID. The nearest available crew accepts.
+
+### A2. Ambulance: on the way
+**The route shown** to the patient and their people, and **the hospital alerted** (ApneOS's ER board) with the arrival
+time and a short summary.
+
+### BB1. Blood bank: stock and cross-match
+Stock by group and component, with expiries (synced to e-RaktKosh), and **cross-match requests** from hospitals (S20).
+The cross-match itself is done and recorded by the blood centre's staff.
+
+### E1. Equipment rentals
+Oxygen concentrators, wheelchairs, hospital beds:
+- what's free
+- deposits and returns
+- each item's cleaning record before it goes out again
+
+### O1. Optician: an order from a glasses prescription
+The optometrist's or eye doctor's prescription (S42) arrives with the patient's yes; frames and lenses chosen, ready
+date, pickup code.
+
+---
+
+## Shared
+
+### B1. Switch between your businesses
+One person can run several (a pharmacy and a lab). Each is separate, with its own team and data.
+
+### B2. Go to ApneOS
+For a partner that is part of a hospital: opens the hospital's ApneOS with the same sign-in.
+
+### PAI4. Forecast and reorder
+**Drafts only; a person approves.** Reorders are drafted from the forecast and expiry radar, sent to the distributor
+only after the owner's yes.
+
+### PPAY. Payouts, every partner type (NEW)
+One view: payouts per order, fees, GST and TDS, bank, and statements (as in deep layer 13's Money).
+
+### PSET. Settings (NEW)
+Hours, delivery area, prices, team, licences, linked accounts.
+
+### PNOTE. Notifications (NEW)
+New orders, critical values (always, never quiet), licence expiries, stock alerts.
+
+---
+
+## Where this part stands
+
+All 36 screens are **new**, except the application and review (built for pharmacies, labs and hospitals).
+
+**Needs:**
+- partners
+- Razorpay Route
+- push
+- a drug database
+- the lab bridge program (we write it)
+- an imaging archive (PACS) choice
+- state-by-state checks of the licence registers
