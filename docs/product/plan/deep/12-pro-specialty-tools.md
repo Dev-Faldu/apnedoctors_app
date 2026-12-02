@@ -1,0 +1,251 @@
+# Deep layer 12: Pro specialty tools
+
+Under the plan's "Specialty tools: one set per specialty", 39 sets.
+
+**The plan's rule:** *the tools calculate scores and charts from standard medical formulas and keep records. They don't
+make clinical judgements.*
+
+**How that rule is kept in every tool:**
+- **Formula and source shown.** Every number a tool works out names its formula and source (for example "DAS28-CRP,
+  Prevoo 1995"). Tap it to see the inputs.
+- **No judgement words.** A tool shows numbers, charts and the doctor's own thresholds. It never prints words like
+  "abnormal", "severe" or "high risk", except a scale's own published band, labelled as the scale's.
+- **The doctor sets the thresholds.** Any target or alert line (glucose range, review interval, stent removal date) is
+  set by the doctor, never by us.
+- **Licences.** Some scales and charts are copyrighted (the FIM, the AGP report's name, the AGS Beers criteria). We use
+  only those that are free to use or that we license, and we say which.
+- **Regulation, checked before release.** Software that works out clinical scores for a doctor may count as a medical
+  device under India's Medical Devices Rules (CDSCO). Each tool is reviewed for its class before release.
+- **The patient's side.** Anything the patient logs for a tool (a seizure diary, side effects, exercises) is screened
+  for crisis words first, and the patient never sees a score as a verdict.
+
+Every specialty also has the core: Today, briefs, the pad, the inbox, letters.
+
+---
+
+## Surgery and procedures
+
+### S4. Ortho surgeon: today's OT
+- Each case shows:
+  - **consent** (signed digitally by the patient, the form version)
+  - **fitness** (the anaesthetist's pre-anaesthetic check, S29)
+  - **implant checks** (ordered, the size available, in stock at the OT)
+  - investigations done
+- The **WHO Surgical Safety Checklist** (free to use) for each case.
+- **Anything missing is flagged** in red on the case.
+
+### S5. Ortho surgeon: op note
+- **Drafted from dictation** into a structured op note:
+  - procedure
+  - findings as she says them
+  - implants
+  - closure
+  - post-op orders
+- **The implant barcode is scanned** (GS1 unique device identifiers) and logged against the patient, so **a recall**
+  (CDSCO notices or the maker's) finds every patient with that batch.
+
+### S6. Ortho, no surgery: joint clinic
+- **Range of movement over time**, measured by the doctor or physio (entered per joint and direction), as a chart.
+- **A physio plan sent to the patient** (S40's exercise library).
+
+### S23. General surgery
+- **A pre-op checklist tracked automatically** (WHO checklist, plus the hospital's own): consent, fasting time,
+  investigations, blood arranged, site marked. Each tick comes from the event that proves it where possible (the lab
+  report filed, the consent signed).
+
+### S27. Plastic surgery
+- **Guided photos at the same six angles every visit.** The camera shows a faint outline of the last photo to line up
+  with, plus a level indicator.
+- Photos are compared side by side.
+- A photo consent per visit; photos live in the private bucket and are never used for anything else.
+
+### S28. Gastroenterology
+- **Dictation becomes a structured scope report**, in the field's standard terms (Minimal Standard Terminology for GI
+  endoscopy), with images from the scope.
+
+### S29. Anaesthesia
+- **The pre-anaesthetic check in a structured form**: history, airway (entered), investigations, fasting.
+- **The risk grade (ASA) is the doctor's**, chosen by her, never computed.
+
+---
+
+## Medicine and its branches
+
+### S7. General medicine
+- **Patients overdue for the reviews the doctor herself set** ("See again in 3 months"), with Remind (a message drafted
+  for her) and Book.
+
+### S10. Geriatrics
+- **Every medicine from every doctor in one list**, from all shared prescriptions.
+- **Duplicates** (same salt) and **interactions** are flagged **from the drug database**.
+- No list we can't license (the AGS Beers criteria are copyrighted).
+
+### S11. Endocrinology
+- **14 days of glucose shown as one standard day chart**: the median and spread per hour of the day, from a continuous
+  glucose monitor (through Health Connect, HealthKit, or the maker's partner access).
+- **Time in her target range**, with the range set by the doctor.
+- The "AGP" name is a trademark, so we call it the 14-day profile unless licensed.
+
+### S12. Pulmonology
+- **Breathing tests imported** (the spirometer's export).
+- **Predicted values from the standard equations**: GLI-2012, or the newer race-neutral GLI Global, chosen by the
+  doctor; the GLI software is free.
+- Percent predicted and z-scores are shown. **No interpretation words** ("obstruction" is her call).
+
+### S13. Infectious disease
+- **Culture results** from the lab, with **flags from the hospital's own antibiotic rules** (its antibiogram and
+  stewardship policy, entered by the hospital), never ours.
+
+### S14. Rheumatology
+- **A 28-joint count** on a body diagram (tender, swollen).
+- **DAS28** (ESR or CRP) and **CDAI** worked out from their published formulas, as a trend, with each scale's own
+  published bands labelled as the scale's.
+
+### S15. Cardiology
+- **ECG images** (PDFs from machines; Apple Watch ECGs through HealthKit, with the patient's yes).
+- **Home blood pressure trends** (M9 readings).
+- **The stent card**: stent type, size, date and lot, from the implant scan, also on the patient's medical ID.
+
+### S16. Cardiothoracic
+- **The ICU handover drafted from the chart** (ApneOS) in SBAR (situation, background, assessment, recommendation).
+  The assessment and recommendation are left blank for the doctor.
+
+### S17. Neurology
+- **The patient's seizure diary, synced** (logged in the patient app: when, how long, what happened, in their words).
+- **A frequency chart** by week and month.
+
+### S18. Neurosurgery
+- **Scans side by side**: a DICOM viewer (OHIF, open source) with scrolling locked between two studies.
+
+### S19. Nephrology
+- **The dialysis week**: sessions, as recorded by the unit.
+- **Kidney test trends**, with eGFR worked out by CKD-EPI 2021.
+- Clinical weights for dialysis are doctor-side only. The patient app never shows weight targets.
+
+### S20. Haematology
+- **Blood count trends.**
+- **Transfusion planning**: units planned, cross-match requests sent to the blood bank (BB1).
+
+### S21. Oncology
+- **The chemotherapy calendar**: the regimen's cycles as the doctor set them.
+- **Labs due before each cycle**, from her protocol.
+- **The patient's side-effect diary**: questions in the style of PRO-CTCAE (free to use under its terms), screened for
+  crisis words. Severe entries reach the doctor at once.
+
+### S22. Critical care
+- **The bed board** with each patient's key lines.
+- **Monitor alerts coming through ApneOS** (monitors connected by the hospital's device gateway, HL7).
+
+### S30. Emergency
+- **The triage board** in the hospital's triage scale (for example ESI), **linked to the ApneOS ER**, with ambulances on
+  the way and their summaries.
+
+---
+
+## Women and children
+
+### S8. Paediatrics
+- **Growth plotted on WHO charts**: WHO standards to 5 years, then the WHO 2007 reference or the IAP 2015 charts for
+  Indian children (the doctor chooses), as z-scores.
+- **Vaccines due**, from the national schedule or the IAP schedule (her choice), against what's recorded.
+
+### S9. OB-GYN
+- **Visits, scans and tests on one line** (the pregnancy line), from her plan.
+- **Missed visits flagged.**
+- **The law, built in:** under the PCPNDT Act, **no tool ever records or shows the baby's sex.** Ultrasound centres
+  file Form F (I2).
+
+---
+
+## Senses and skin
+
+### S25. ENT
+- **Hearing tests imported and compared** (audiograms overlaid, left and right).
+
+### S26. Ophthalmology
+- **Vision (Snellen or logMAR) and eye pressure trends for each eye.**
+- **Images** (fundus, OCT) from devices as DICOM.
+
+### S31. Dermatology
+- **Body map pins**, each with a photo series as **a photo timeline** (dermoscopy images where taken).
+
+---
+
+## Mind
+
+### S32. Psychiatry
+- **Questionnaires the patient filled in**: PHQ-9 and GAD-7 (free to use), **scored over time**.
+- **A safety rule:** an answer above zero on PHQ-9's item 9 (thoughts of self-harm) **alerts the doctor at once** and
+  shows the patient the crisis screen with Tele-MANAS.
+- **Locked private notes**: a separate lock, encrypted so only she can open them (the Mental Healthcare Act 2017 gives
+  the right to confidentiality).
+
+### S41. Clinical psychology
+- **Encrypted session notes** (her own key). **No prescribing**: no pad.
+- Registration with RCI.
+
+---
+
+## Recovery and movement
+
+### S33. Rehab
+- **Scores for what the patient can do**: the Barthel Index. The FIM only with a licence.
+
+### S34. Sports medicine
+- **Return to play, stage by stage**: the stages the doctor sets (for concussion, following the international consensus
+  stages). Each stage is cleared by her.
+
+### S40. Physiotherapy
+- **A home exercise plan with videos** from our exercise library, reviewed by physiotherapists.
+- **Whether the patient is doing it**: their ticks.
+- **No streaks.**
+
+---
+
+## Diagnostics
+
+### S35. Radiology
+- **Dictation to report**, with **templates** (RSNA's RadReport, free).
+- **Comparison with earlier scans** (OHIF's layouts).
+- **Critical findings** go through the same chain as critical lab values.
+
+### S36. Pathology
+- **A sign-off queue.**
+- **Results flagged when they jump from last time**: delta checks, with thresholds set by the lab director.
+
+---
+
+## Teeth, eyes and AYUSH
+
+### S37. Dentistry
+- **A tooth chart** (FDI numbering), **a treatment plan** per tooth and **an estimate** from her fees.
+
+### S42. Optometry
+- **Refraction becomes a glasses prescription**: sphere, cylinder, axis, add, and pupil distance.
+- **Sent to the optician** (O1) with the patient's yes.
+
+### S38. Ayurveda
+- **Prakriti** assessment with a published questionnaire she chooses.
+- **A pad that prescribes from Ayurveda only**: classical formulations, coded with the Ministry of AYUSH's NAMASTE
+  terms. Never an allopathic medicine.
+
+### S39. Homoeopathy
+- **Case notes and a potency log**, **from homoeopathy only**.
+
+---
+
+## Where this part stands
+
+All 39 sets are **new**. Order of building, by how many doctors each serves first:
+1. general medicine, paediatrics, OB-GYN, dentistry
+2. dermatology, ENT, ophthalmology, orthopaedics
+3. psychiatry and psychology, physiotherapy, cardiology, endocrinology
+4. the rest
+
+**Needs:**
+- a drug database (S10)
+- device and lab integrations (S11, S12, S15, S22, S25, S26)
+- DICOM viewing (S18, S26, S35)
+- ApneOS (S16, S22, S30)
+- a regulatory check (CDSCO) of each calculator
+- a doctor from each specialty to review its tool before release

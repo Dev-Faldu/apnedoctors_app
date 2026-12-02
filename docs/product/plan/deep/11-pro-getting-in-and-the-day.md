@@ -1,0 +1,344 @@
+# Deep layer 11: Pro app, getting in and the day
+
+Under the plan's Pro "Getting in" and "The day", 24 screens.
+
+**Built so far for doctors:**
+- **Partner sign-up (PR0–PR5):** the kinds, details checked as typed, three documents, where it stands, needs changes,
+  not approved, approved.
+- **Review by a person (PR6–PR8).**
+- **The verified doctor's home** with Here for patients.
+- **Practice and hours (PR9).**
+- **Today (P5):** the mala, the next patient, call in → start → seen, didn't come, pause, the desk code.
+- **The brief and the pad** (deep layer 13).
+
+**One app, two sides.** A doctor uses the same app as a patient and switches into Pro (P1). Partners (pharmacies, labs
+and others) have their own app (deep layer 14).
+
+---
+
+## P1. The switch into Pro
+
+**Now:** For doctors on Welcome; the patient app is always one tap away ("Use ApneDoctors as a patient").
+
+**Change:** **a switch in You** for a doctor who is also a patient. Pro has its own palette (indigo, built) and its own
+bar. Patient data and Pro data never mix: her own records are never in her Pro patient list.
+
+---
+
+## P2. Who are you?
+
+**Now:** built (four kinds: doctor, pharmacy, lab, hospital).
+
+**Change:** **anyone who isn't a doctor is sent to the Partners app**: a pharmacy, a lab, home care, an ambulance, a
+blood bank, an optician, a hospital's staff. Dentists, AYUSH doctors, physiotherapists, psychologists and optometrists
+are clinicians in Pro (they have specialty tools in deep layer 12), each with their own council.
+
+---
+
+## P3. Your registration
+
+**Now:** the council and registration number typed and checked against the council's own format; a person checks the
+register by hand.
+
+**Change:** **looked up in the register by number and name**. The council varies by profession:
+
+| Profession | Council |
+|---|---|
+| Doctor | NMC or the state medical council |
+| Dentist | Dental Council of India |
+| Ayurveda | NCISM |
+| Homoeopathy | NCH |
+| Clinical psychologist | RCI |
+| Physiotherapist or optometrist | NCAHP, or the state council where it exists |
+
+**How:**
+- **ABDM's Healthcare Professionals Registry (HPR)** is the route with an API. It checks against councils, after we
+  register with ABDM.
+- **NMC's public register** has a search page but no public API, so until HPR is live a person checks it (built).
+- No scraping.
+
+**Edge cases:**
+- P3-01: registered in two states. Both are kept; either verifies.
+- P3-02: a registration that is suspended or lapsed. Refused, with the reason.
+- P3-03: a number already verified for another account (built: `registration_taken`).
+
+**Needs:** ABDM registration (a company) for HPR.
+
+---
+
+## P3b. Found in the register
+
+**You see:** what the register says: name, council, year, qualifications. "**Is this you?**" A different name means a
+person checks.
+
+---
+
+## P3c. Three documents
+
+**Now:** built (degree, registration certificate, ID; file or photo; PDF, JPG or PNG up to 10 MB).
+
+**Change:** **read and cross-checked**:
+- the names on all three, and the register's, are compared, allowing for order, initials and spelling across scripts
+  ("Mehta Anand R" = "Anand R. Mehta")
+- the registration number on the certificate must match the one typed
+- the ID's photo is used for the selfie match
+
+**Rules:**
+- If the ID is an Aadhaar card, **only a masked Aadhaar is kept** (UIDAI's rule: the first 8 digits hidden).
+- An unmasked one is masked on the phone before upload.
+
+---
+
+## P3d. A quick selfie
+
+**Now:** built (a selfie with the front camera, stored for the reviewer).
+
+**Change:**
+- **A liveness check** (passive, from one short capture) and **a match against the ID photo**, by a verification
+  provider.
+- **The selfie is deleted once the decision is made**; only the result (live, matched, the score) is kept.
+- Face data is sensitive. A doctor who refuses a face check gets a person-to-person video check instead.
+
+**Needs:** a liveness and face-match provider (paid per check).
+
+---
+
+## P4. Under review
+
+**Now:** built (Sent → Checking → Approved; Check again).
+
+**Change:** **the Trust agent pre-checks everything** before a person:
+- the register match
+- the names
+- the liveness and face match
+- a duplicate registration
+- the document's own date and format
+
+**A person always approves.** The **expected time** comes from the real median time of the last 30 reviews ("usually
+about 1 day").
+
+---
+
+## P4b. One thing to fix
+
+**Now:** built (needs changes: only what was named opens; a document asked for again needs a new one).
+
+**Change:** **exactly what's wrong and how to fix it** ("Your certificate photo is cut off at the bottom. Take it
+again with all four corners in view"), from the pre-check's own finding where it found one.
+
+---
+
+## S1. We read it from your registration
+
+**You see:** "**MS (Orthopaedics), 2014, Gujarat Medical Council.** We've set you up as an orthopaedic surgeon."
+Correct it if it's wrong.
+
+**How:** the degree and any added qualifications from the register map to a specialty through a fixed table (MD
+Medicine → general medicine; DM Cardiology → cardiology; MDS → dentistry; BAMS → Ayurveda; …), with several specialties
+allowed.
+
+---
+
+## S2. How do you practise?
+
+**You see:** switches: **OPD, procedures, OT, ward rounds, video, home visits**.
+
+---
+
+## S3. Your Pro, built for you
+
+**You see:** **the tools for that specialty and style switch on**. Core tools for everyone, plus the specialty's set
+(deep layer 12). Each can be switched off or added later. This replaces the "kept in mind, not to build yet" note:
+the plan now includes them.
+
+---
+
+## P5. Today
+
+**Now:** built:
+- the day as a mala
+- the next patient with their words
+- call them in → start → seen, didn't come
+- pause new bookings
+- the desk code to print
+- Read the brief, Write prescription
+
+**Change:** **the glass Assistant orb** (the doctor's assistant, PAI1) and the queue with **one tap to call the next
+patient in** (already one tap), plus the patient's arrival through the rotating desk QR (V3).
+
+---
+
+## MBRIEF. Morning brief (NEW)
+
+**You see:** at a time she chooses:
+- **today's patients**
+- **what changed since each one's last visit**:
+  - new reports (released or waiting for her note)
+  - a worse check-in
+  - doses missed in two weeks
+  - new medicines from other doctors (if shared)
+- **reports waiting for her note** (the release rule's clock)
+- **anyone worse**
+
+**Intelligence:** built from structured events only; each line links to its source. **It never suggests a diagnosis or
+a treatment.**
+
+---
+
+## SCHED. Schedule and hours (NEW)
+
+**Now:** practice and hours built (PR9).
+
+**Change:** **it predicts no-shows and suggests filling the gaps**.
+
+The **no-show prediction** comes from her own clinic's history:
+- how far ahead it was booked
+- first visit or follow-up
+- the time of day
+- that patient's own past no-shows at her clinic
+
+It's shown as "likely" or "unlikely", never as a number about a person.
+
+**Filling gaps** (never double-booking without her choice):
+- open walk-in tokens
+- offer earlier slots to people waiting for later ones (they choose)
+
+---
+
+## PLIST. Patient list (NEW)
+
+**You see:** her patients **sorted by who needs attention**:
+- worse check-ins
+- reports waiting for her
+- reviews overdue that she set
+- unanswered messages
+
+Then everyone else, with search.
+
+---
+
+## PPAGE. A patient's page (NEW)
+
+**You see:** their health timeline, **limited to what the patient agreed to share** with her (sharing for today, a
+standing grant, a referral). Each look is in the patient's Who looked.
+
+---
+
+## PBRIEF. Patient brief (NEW)
+
+**Now:** built (the brief: the allergy band when shared, their words, the last visit and how they were the day after,
+two weeks of doses).
+
+**Change:** **20 seconds before each patient**, with history, pre-visit answers and the dose record (SUM in deep layer
+4).
+
+---
+
+## ROOM. Consult room (NEW)
+
+**You see:** **the in-person workspace**: the brief, the scribe and the pad **side by side** on a tablet or desktop; on
+a phone, as three tabs.
+
+---
+
+## SCRIBE-P. Scribe, live (NEW)
+
+**You see:** only after the patient's yes (SCRIBE in deep layer 4), a listening mark. **It drafts as the consult goes:**
+- the complaint in the patient's words
+- the history
+- the examination as she says it
+- her assessment as she says it
+- her plan
+
+**Rules:**
+- **It writes down her words only.** It never adds a diagnosis, a test or a dose.
+- A medicine she says aloud becomes a pad line, **unchecked** until she checks it.
+- Speaker separation keeps the patient's words apart from hers.
+
+**Technology:** streaming medical speech recognition on a private endpoint; the audio is encrypted and deleted when she
+signs.
+
+**Needs:** a private speech endpoint; a lawyer for consent.
+
+---
+
+## SIGN. Review and sign (NEW)
+
+**Now:** check it once and sign (the seal stamps) are built for the pad.
+
+**Change:**
+- **The note and the prescription lines are drafted from what she said.** She edits and signs.
+- **The signature becomes a legal digital signature** under the IT Act: Aadhaar eSign through a licensed provider, or her
+  own signing certificate. The seal stays as the picture of it.
+
+**Needs:** an eSign provider (paid per signature).
+
+---
+
+## PVIDEO. Video consult (NEW)
+
+**You see:**
+- the call with **captions and the scribe** (with the patient's yes)
+- at the start, **confirm who the patient is** (name, age; the telemedicine guidelines ask for it)
+- **the pad limits medicines to the guidelines' lists for a video consult**, and refuses those never allowed by video
+
+---
+
+## INBOX. Inbox (NEW)
+
+**You see:**
+- **red flags on top, with no draft**: an alert, Call them, and the patient already shown the emergency screen
+- **replies drafted for everything else**, in her voice (learned from her own past replies, nobody else's)
+- she **edits and sends**; nothing is sent without her
+
+---
+
+## WATCH. Follow-up watchlist (NEW)
+
+**You see:** patients the Care agent checked on (the next-morning check-in, her own questions), **anyone worse
+flagged** at the top, with Call, Message and Book earlier.
+
+---
+
+## LETTERS. Letters and certificates (NEW)
+
+**You see:** **referrals, fitness certificates and discharge summaries drafted for signing**:
+- from the visit's record and her own words
+- in her letterhead
+- each line linked to its source
+
+She edits and signs (SIGN). The patient gets it in R14.
+
+**Rule:** a certificate states only what she confirms. The draft leaves every judgement blank for her ("Fit to return
+to work from: ____").
+
+---
+
+## Where this part stands
+
+| Screen | Now | Work |
+|---|---|---|
+| P1 Switch | built (patient link) | a switch in You |
+| P2 Who are you | built | send partners to their app |
+| P3 Registration | built (format, manual) | HPR lookup; needs ABDM |
+| P3b Found | new | |
+| P3c Documents | built | read and cross-checked; masked Aadhaar |
+| P3d Selfie | built | liveness and match; delete after the decision |
+| P4 Under review | built | the pre-check; the real expected time |
+| P4b One thing to fix | built | exactly what and how |
+| S1 Read specialty | new | degree to specialty |
+| S2 How you practise | new | switches |
+| S3 Pro built for you | new | modules on |
+| P5 Today | built | assistant orb |
+| MBRIEF Morning brief | new | from events, linked |
+| SCHED Schedule | built (hours) | no-shows, fill gaps |
+| PLIST Patient list | new | sorted by need |
+| PPAGE Patient's page | new | as shared |
+| PBRIEF Patient brief | built | 20 seconds |
+| ROOM Consult room | new | side by side |
+| SCRIBE-P Scribe | new | her words only |
+| SIGN Review and sign | built (seal) | eSign |
+| PVIDEO Video | new | identity, the guidelines' lists |
+| INBOX | new | red flags, drafts |
+| WATCH Watchlist | new | |
+| LETTERS | new | drafts with blanks for judgement |
