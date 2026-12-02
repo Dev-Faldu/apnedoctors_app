@@ -6,6 +6,10 @@ medicines, lab tests, admission → records → follow-up, for yourself and your
 
 ## Read first, every session
 
+**The plan: [`docs/product/plan/every-screen.md`](docs/product/plan/every-screen.md)**, the founder's 412 screens across
+five apps and the intelligence in each one. Build only what it says, in its order. Where anything built differs, the
+plan wins.
+
 @docs/product/memory.md
 
 - Edge cases with IDs: [`docs/product/edge-cases.md`](docs/product/edge-cases.md). A feature is done only

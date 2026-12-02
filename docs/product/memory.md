@@ -3,7 +3,35 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-01 (wave G: your records and fam; Apne Mind and his space deployed).
+Last updated: 2026-12-02 (the founder's plan of record: every screen and the intelligence in each one).
+
+## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
+- The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,
+  Pro 100, Partners 36, ApneOS 20, Trust and safety console 15), each with what you see and what the AI or automation
+  does behind it. Founder: "i want this all screens anyhow … with complete intelligence in everything possible, nothing
+  should be left … this is just small 1% of the app". More will come: add it to the plan, word for word.
+- **Why it exists:** the founder read the code and found it "way too different" from their thinking. We had built to our
+  own plans (the whole app decided, the companion blueprint and its waves, the 186-screen list) and kept the AI in a
+  corner. **Rule from now on: build only what the plan says, in its flow order, every screen with its intelligence.
+  Where anything built or decided below differs, the plan wins and the code changes. Our own ideas go to the founder
+  first. No shortcuts: the founder wants it done the way a real product company does.**
+- **How (agreed with the founder):** a written spec per screen (its ID, what you see, what the intelligence does, edge
+  cases, data, how we test it's done) → an audit of what's built against the specs (keep / change / remove, with
+  reasons) → one architecture for the five apps (the intelligence engine: read, listen, write, find and rank, do,
+  watch, all inside the safety layer; test and live setups; every outside service with its cost) → design → sprints of
+  15–30 screens with tests, review and an app the founder installs (Android built by GitHub Actions on every push) →
+  release. A tracker page shows all 412 screens: the founder's words, the screenshot, the status.
+- **Nothing faked:** a screen that needs something only the founder can provide is built fully and says what it waits
+  for (a private paid AI endpoint for every read/listen/write screen; SMS or Google keys; Firebase; Razorpay; a map
+  service; a drug database; a registered company for ABHA and NHCX; an Apple developer account; lab, pharmacy and
+  hospital partners; doctors to approve clinical lines).
+- **Where the plan differs from what's built (for the founder to confirm, then change the code):** her space (plan: runs
+  on her phone, its own lock, anyone can turn it on; built: on the server, women-only with an Aadhaar check, founder
+  2026-11-29); setup (plan: your health, snap your strips, your day, ABHA, connect apps and what your assistant may do
+  inside sign-up; built: moved out); vaccines (plan: the national schedule, to confirm with your doctor; built: only as
+  the doctor set them); assistant permissions (plan: Off / Ask first / Allowed for each); the AI everywhere (plan: it
+  reads, listens and drafts on most screens; built: rules, the model kept away from health data because the only model
+  is NVIDIA's free trial).
 
 ## Wave G, part 1: your records (founder: "okay deploy and move to next wave", 2026-12-01, newest)
 - **Deployed first:** `20261205090000_mind_and_his_space` (22 of 22 live, every live check passes).
