@@ -9,7 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/features/get_started/get_started_screen.dart' show GsCopy;
+import 'package:apnedoctors/features/get_started/pz_number.dart' show PzNumberCopy;
 import 'package:apnedoctors/features/launch/launch_state.dart' show ProStatus;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pro/application_screen.dart';
@@ -93,7 +93,7 @@ void main() {
       await play(.08);
     }
     await play(.4);
-    await tester.tap(find.text(GsCopy.send));
+    await tester.tap(find.text(PzNumberCopy.send));
     await play(1.8);
     for (var i = 1; i <= 6; i++) {
       await tester.enterText(codeInput, '482913'.substring(0, i));

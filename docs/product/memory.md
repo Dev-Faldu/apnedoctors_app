@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-06 (Welcome rebuilt in Porcelain).
+Last updated: 2026-12-06 (Welcome and the number rebuilt in Porcelain).
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
@@ -53,9 +53,19 @@ Last updated: 2026-12-06 (Welcome rebuilt in Porcelain).
   the notice. The Kalighat opening, its Welcome, the doorway walk and their tools are gone; the number screen opens
   without the a's flight until it is rebuilt. Day only for now (the board is day). **OP0 done too:** the native splash
   is white with the a alone, and Welcome's first frame starts from exactly that a (place and size tested), lifting it
-  into its disc or gliding it into the lockup; the app icon is the board's porcelain tile with the a. Next in this
-  order: the number, the code, name, born, gender, under 13, a parent's yes, the rules, then space, card,
-  notifications and entering Today.
+  into its disc or gliding it into the lockup; the app icon is the board's porcelain tile with the a. **G3, the number,
+  done too** (`features/get_started/pz_number.dart`, board SignNumber, one screen for Get started, Sign in and
+  partners): "What's your number?" on a Flow step (step 1 of 5), +91 fixed in a white card, the number in tabular
+  digits with a check when it's a mobile; what's wrong is named in words (too short with the count, a landline, starts
+  with 0–5, a foreign number), never a red field alone; offline, Send code waits and sends the moment the phone is back
+  ("Sends when you're back online"); "Use a number from this phone" on Android only (Google's Phone Number Hint
+  through `smart_auth`, new dependency; no phone permission, the app sees only the number picked, so the capsule
+  can't show it masked beforehand; iOS has the keyboard's own autofill); Google stays "switches on soon" until the
+  keys arrive; Privacy Policy opens the notice, Terms stays plain. **Can't be told:** an 0-79 STD landline from a
+  mobile starting 79 (only 0 + 1–5 is a sure landline). **Waits:** device integrity checks (Play Integrity, App
+  Attest) and the SMS hook (a provider). The code screen opens after a short "Code sent" beat, still in the old look
+  until it's rebuilt. Next in this order: the code, name, born, gender, under 13, a parent's yes, the rules, then
+  space, card, notifications and entering Today.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,

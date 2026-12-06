@@ -32,6 +32,7 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
     return Semantics(
+      container: true, // its own node: a button never takes its neighbours' words
       button: widget.button,
       enabled: enabled,
       label: widget.semanticLabel,
@@ -713,6 +714,7 @@ class StepDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     return Semantics(
+      container: true,
       label: 'Step ${step + 1} of $total',
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -57,11 +57,13 @@ lib/
                        launch_gate.dart: which opening plays (first open, returning, reduced motion)
     welcome/           OP1 → OP2 Welcome in Porcelain (`pz_welcome.dart`, board WelcomeD): the first open's white disc
                        and the a's glide into the lockup, the floating porcelain objects, the rolling last words, the
-                       glass sheet; `doctors_online.dart`: the live count (hidden at zero: never a made-up number);
-                       `doorway_hand_off.dart`: `AFlightStart`, still taken by the old number screen until it is rebuilt
-    get_started/       GS1 (phone) and GS2 (code), and their Sign in versions (SI1, SI2) by `Door`: the screens, their a
-                       (moods), the toran, marigold petals, the real code sender and checker (Supabase phone OTP; Sign in
-                       never creates an account and treats `otp_disabled` as sent, GI-34), CodeArrival
+                       glass sheet; `doctors_online.dart`: the live count (hidden at zero: never a made-up number)
+    get_started/       G3 the number in Porcelain (`pz_number.dart`, board SignNumber) for Get started, Sign in (SI1)
+                       and partners (PR2) by `Door`; `phone_hint.dart`: "Use a number from this phone" (Google's Phone
+                       Number Hint through `smart_auth`, Android only); GS2 the code (old look, rebuilt next) with its a
+                       (moods), the toran and petals; the real code sender and checker (Supabase phone OTP; Sign in never
+                       creates an account and treats `otp_disabled` as sent, GI-34), CodeArrival. What's wrong with a
+                       number is named by `numberIssue` in `shared/indian_phone.dart` (G3-01, G3-02, GI-21, GI-23)
     account/           the account as the server knows it (`account.dart`: `AccountService` reading `my_launch_state`,
                        the own profile row, `my_space`, `my_emergency_card`; `landingFor`; `applyAccount` /
                        `clearPhone`; the remembered account in secure storage), Welcome back (WB1, the pass), and the
@@ -215,14 +217,13 @@ diya, petals or stickers.
 
 ## Moving between screens
 
-Each door on Welcome opens its own path, and the move is part of the design. Welcome (Porcelain) pushes the number
-screen, Sign in and the partner page; their own entrances play (the old walk through the Kalighat doorway went with the
-old Welcome, and the number screens start without the a's flight). With reduced motion it is a cross-fade. The number
-and the rest of getting in are rebuilt in Porcelain next, each with the Flow step's moves (`5-flutter.md`).
+Each door on Welcome opens its own path. Welcome (Porcelain) pushes the number screen (Get started, Sign in) and the
+partner page. The number screen fades in (0.55 s) while its parts rise in reading order (`Entrance`, the Flow step's
+moves in `5-flutter.md`); Back fades it out (0.25 s). With reduced motion everything is in place at once. The rest of
+getting in is rebuilt in Porcelain next, in the plan's order.
 
-Get started → Code keeps the toran, the back button and the a perfectly still (the code screen draws them in the same
-places, on the same clock via `CodeArrival.clockFrom`, while the phone screen hides its own); the phone page steps
-aside to the left, the code page slides in from the right, and the number flies from its field into the pill.
+Number → Code: a beat of "Code sent" (0.42 s), then the code screen (still the old look) opens on its own; the number
+no longer flies into its pill (`CodeArrival.numberFrom` is null), until the code screen is rebuilt.
 
 Code → About you: once the celebration has played, the code screen hands over its clock (`onVerified`) and the router
 replaces the stack (`go`); the code page steps aside while About you draws the toran and the a in the same places. Inside

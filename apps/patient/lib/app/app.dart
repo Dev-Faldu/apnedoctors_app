@@ -9,6 +9,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/backend/backend.dart';
+import '../core/porcelain/porcelain.dart';
 import '../features/account/account.dart';
 import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
@@ -60,10 +61,9 @@ import '../features/review/review.dart' show QueueItem;
 import '../features/review/review_screens.dart';
 import '../features/get_started/code_screen.dart';
 import '../features/get_started/code_verifier.dart';
-import '../features/get_started/get_started_screen.dart';
+import '../features/get_started/pz_number.dart';
 import '../features/launch/launch_gate.dart';
 import '../features/launch/launch_store.dart';
-import '../features/welcome/doorway_hand_off.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart';
 import '../features/reminders/reminders.dart' show ReminderKeeper;
@@ -259,34 +259,41 @@ CodeArrival? _pendingArrival(BuildContext context) {
   return CodeArrival(phone: phone, sentAt: pending.sentAt, sends: pending.sends, door: Door.fromWire(pending.door));
 }
 
-/// Get started, reached by walking through Welcome's doorway: Welcome grows its doorway past you (its secondary
-/// animation), Get started carries the a on and brings its own paper and toran in (its animation). Back reverses it.
+/// Get started (G3, board SignNumber): the number, a Porcelain flow step. Its parts rise in as it fades in; Back fades
+/// it out to Welcome.
 Page<void> getStartedPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.getStarted);
 
-/// Sign in (SI1 · G6): the same walk through the doorway, its own words; never creates an account (GI-34).
+/// Sign in (SI1 · G6): the same screen, its own words; never creates an account (GI-34).
 Page<void> signInPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.signIn);
 
-/// PR2: a partner's number, the same phone screen with its own words and no other door; after the code, the
-/// application (`landAfterSignIn`).
+/// PR2: a partner's number, the same screen with its own line and no other door; after the code, the application
+/// (`landAfterSignIn`).
 Page<void> partnersSignInPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.partner);
 
 Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => CustomTransitionPage(
   key: state.pageKey,
-  transitionDuration: const Duration(milliseconds: 900),
-  reverseTransitionDuration: const Duration(milliseconds: 700),
+  transitionDuration: PorcelainTimes.glide,
+  reverseTransitionDuration: PorcelainTimes.quick,
   child: Builder(
-    builder: (context) => GetStartedScreen(
-      door: door,
-      flightFrom: state.extra is AFlightStart ? state.extra! as AFlightStart : null,
-      initialPhone: state.extra is String ? state.extra! as String : null,
-      openCode: (arrival) => context.push<String>(Routes.code, extra: arrival),
-      // the other door, with the number typed so far (GI-117); it takes this one's place
-      onOtherDoor: door == Door.partner
-          ? null
-          : (digits) => context.pushReplacement(door == Door.signIn ? Routes.getStarted : Routes.signIn, extra: digits),
+    builder: (context) => PorcelainScope(
+      mode: PorcelainMode.day,
+      child: PzNumberScreen(
+        door: door,
+        initialPhone: state.extra is String ? state.extra! as String : null,
+        onPrivacy: () => context.push(Routes.notice),
+        openCode: (arrival) => context.push<String>(Routes.code, extra: arrival),
+        // the other door, with the number typed so far (GI-117); it takes this one's place
+        onOtherDoor: door == Door.partner
+            ? null
+            : (digits) =>
+                  context.pushReplacement(door == Door.signIn ? Routes.getStarted : Routes.signIn, extra: digits),
+      ),
     ),
   ),
-  transitionsBuilder: (context, animation, secondary, child) => child,
+  transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+    child: child,
+  ),
 );
 
 /// The code screen (GS2). From the phone screen the page changes around a still toran and a, and the number flies up

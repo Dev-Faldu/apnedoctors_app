@@ -12,7 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/features/account/account.dart';
-import 'package:apnedoctors/features/get_started/get_started_screen.dart';
+import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pro/application_screen.dart';
@@ -22,7 +22,6 @@ import 'package:apnedoctors/features/pro/pro_art.dart';
 
 import '../support/code_driver.dart' show codeInput;
 import '../support/fonts.dart';
-import '../support/harness.dart' show findParagraph;
 import '../support/returning_driver.dart';
 import '../support/review_driver.dart';
 
@@ -197,8 +196,8 @@ void main() {
       await tapText(tester, ProCopy.next);
       expect(f.store.proKind, 'lab');
       expect(where(f), Routes.partnersSignIn);
-      expect(findParagraph(GsCopy.partnerHeadline), findsOneWidget);
-      expect(findParagraph(GsCopy.partnerLede), findsOneWidget);
+      expect(find.text(PzNumberCopy.question), findsOneWidget);
+      expect(find.text(PzNumberCopy.partnerLine), findsOneWidget);
       expect(find.bySemanticsLabel('Already have an account? Sign in'), findsNothing, reason: 'no other door here');
 
       // closed and opened again, not signed in: back on "join as a partner.", Lab still chosen

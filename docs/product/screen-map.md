@@ -11,10 +11,10 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 ## Opening and getting in (19 screens)
 - [x] **G1 Splash**: Tap the icon; the a wakes, the alpana blooms, the name writes itself
 - [x] **G2 Welcome**: "Health that feels like home.", Get started, I already have an account, Doctor or partner? Join here *(Porcelain, board WelcomeD, 2026-12-06)*
-- [~] **G3 Sign up**: Phone number or Google *(phone works; Google waits for keys)*
+- [~] **G3 Sign up**: Phone number or Google *(Porcelain, board SignNumber, 2026-12-06: the number named exactly, this phone's number on Android, offline waits and sends; Google waits for keys)*
 - [x] **G4 Enter code**: 6-digit code, autofill, resend timer, "Having trouble? Go to the reception desk"
 - [x] **G5 Welcome back**: Signed out before: "welcome back, Priya", continue in one tap
-- [x] **G6 Sign in**: Existing account only, never creates one
+- [x] **G6 Sign in**: Existing account only, never creates one *(the number screen in Porcelain, its own words)*
 - [x] **G7 Basics**: Name, date of birth or just your age, gender
 - [x] **G8 Health**: Blood group, allergies, conditions you already know, all optional *(in your emergency card)*
 - [x] **G9 Medicines and contact**: What you take now, an emergency contact *(who to call, on your card; what you take now, in your doctor's words, in your medicines)*

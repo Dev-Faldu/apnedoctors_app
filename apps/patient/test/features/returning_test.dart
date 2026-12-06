@@ -15,7 +15,7 @@ import 'package:apnedoctors/features/account/welcome_back_screen.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/get_started/code_screen.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
-import 'package:apnedoctors/features/get_started/get_started_screen.dart';
+import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -193,11 +193,11 @@ void main() {
           return null;
         },
       );
-      expect(css(GsCopy.signInHeadline), findsOneWidget);
-      expect(css(GsCopy.signInLede), findsOneWidget);
+      expect(find.text(PzNumberCopy.signInQuestion), findsOneWidget);
+      expect(find.text(PzNumberCopy.signInLine), findsOneWidget);
       await tester.enterText(find.byType(EditableText), '9876543210');
       await tester.pump();
-      await tester.tap(find.text(GsCopy.send));
+      await tester.tap(find.text(PzNumberCopy.send));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(sender.creates, [false]);
@@ -416,7 +416,7 @@ void main() {
       await play(tester, 2);
       await tester.tap(find.text(WbCopy.cont(priya.masked)));
       await tester.pump();
-      expect(find.text(GsCopy.offline), findsOneWidget);
+      expect(find.text(WbCopy.offline), findsOneWidget);
       expect(sender.calls, isEmpty);
     });
 
@@ -448,7 +448,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(WbCopy.another));
       await play(tester, 2);
       expect(where(f), Routes.signIn);
-      expect(css(GsCopy.signInHeadline), findsOneWidget);
+      expect(find.text(PzNumberCopy.signInQuestion), findsOneWidget);
     });
 
     testWidgets('GI-10 signed out by the system: the calm banner', (tester) async {

@@ -16,7 +16,6 @@ import '../../shared/widgets/fill_column.dart';
 import '../../shared/widgets/living_a.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../get_started/code_verifier.dart';
-import '../get_started/get_started_screen.dart' show GsCopy;
 import '../get_started/phone_code_sender.dart';
 import '../get_started/toran.dart';
 import '../launch/launch_store.dart';
@@ -33,6 +32,7 @@ abstract final class WbCopy {
   static const passLabel = 'ON THIS PHONE';
   static String cont(String masked) => 'Continue as $masked';
   static const sending = 'Sending code';
+  static const offline = 'You’re offline. Connect and try again.';
   static const another = 'Use another account';
   static const notYou = 'Not you? ';
   static const remove = 'Remove';
@@ -113,7 +113,7 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> with Tick
     if (_sending || _waiting) return; // GI-24: one code per tap
     final online = ref.read(onlineProvider).value ?? true;
     if (!online) {
-      setState(() => _error = GsCopy.offline); // GI-12
+      setState(() => _error = WbCopy.offline); // GI-12
       return;
     }
     HapticFeedback.selectionClick();

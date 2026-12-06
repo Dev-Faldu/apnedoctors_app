@@ -42,10 +42,7 @@ final Map<String, _Setup> _states = {
     );
     await play(tester, 2);
   },
-  'sign_in': (tester, size, scale, key) async {
-    await pumpFlow(tester, initial: Routes.signIn, size: size, textScale: scale, key: key);
-    await play(tester, 2);
-  },
+  // Sign in itself is in Porcelain now: test/goldens/get_started (signIn_*)
   'sign_in_code': (tester, size, scale, key) async {
     final store = MemoryLaunchStore()
       ..openedBefore = true

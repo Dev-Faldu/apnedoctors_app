@@ -1,208 +1,380 @@
+// G3 · the number in Porcelain (board SignNumber), for Get started, Sign in and partners: every number shape named
+// exactly, sending once, waiting, offline, this phone's number, Google waiting for its keys, and the doors around it.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/get_started/get_started_a.dart';
-import 'package:apnedoctors/features/get_started/get_started_screen.dart';
-import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
-import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/core/porcelain/porcelain.dart';
+import 'package:apnedoctors/core/porcelain/widgets.dart';
+import 'package:apnedoctors/features/get_started/code_verifier.dart';
+import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
+import 'package:apnedoctors/features/get_started/phone_hint.dart';
+import 'package:apnedoctors/features/get_started/pz_number.dart';
+import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
-import 'package:apnedoctors/shared/widgets/google_button.dart';
-import 'package:apnedoctors/shared/widgets/primary_button.dart';
 
 import '../support/fonts.dart';
 import '../support/get_started_driver.dart';
 import '../support/harness.dart';
 
-PrimaryButton sendButton(WidgetTester tester) => tester.widget<PrimaryButton>(find.byType(PrimaryButton));
-GsMood mood(WidgetTester tester) => tester.widget<GetStartedA>(find.byType(GetStartedA)).mood;
+CapsuleButton _button(WidgetTester tester, String label) =>
+    tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, label));
+String _typed(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+String? _line(WidgetTester tester) {
+  final f = find.byKey(const ValueKey('number-line'));
+  return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+}
+
+Future<void> _type(WidgetTester tester, String text) async {
+  await tester.enterText(phoneInput, text);
+  await tester.pump();
+}
 
 void main() {
   setUpAll(loadAppFonts);
 
-  group('the number', () {
-    testWidgets('empty: Send code rests, the a listens', (tester) async {
+  group('G3 every number shape, named exactly', () {
+    // (typed as the field shows it, pasted from another country, Send code tapped) → the line
+    final table = <(String, bool, bool, String?)>[
+      ('', false, false, null),
+      ('', false, true, null),
+      ('9', false, false, null),
+      ('98765 4321', false, false, null), // still typing: nothing to say yet
+      ('98765 4321', false, true, 'That’s 9 digits. A mobile number has 10.'), // G3-01
+      ('9', false, true, 'That’s 1 digit. A mobile number has 10.'),
+      ('98765 43210', false, true, null),
+      ('09876 54321', false, true, 'That’s 9 digits. A mobile number has 10.'), // the 0 isn't a digit of the number
+      ('0', false, false, null), // could be 0 + a mobile
+      ('0', false, true, 'Indian mobile numbers start with 6, 7, 8 or 9.'),
+      ('02', false, false, 'That looks like a landline. We need a mobile for your code.'), // G3-02: 022…
+      ('01412', false, false, 'That looks like a landline. We need a mobile for your code.'), // 0141…
+      ('22261 23456', false, false, 'That looks like a landline. We need a mobile for your code.'), // ten, from 2
+      ('2', false, false, 'Indian mobile numbers start with 6, 7, 8 or 9.'), // GI-21
+      ('12345', false, false, 'Indian mobile numbers start with 6, 7, 8 or 9.'),
+      ('5', false, true, 'Indian mobile numbers start with 6, 7, 8 or 9.'),
+      ('', true, false, 'We can only send codes to Indian numbers for now.'), // GI-23
+    ];
+    for (final (typed, foreign, asked, want) in table) {
+      test('“$typed”${foreign ? ' (foreign paste)' : ''}${asked ? ' after Send code' : ''} → ${want ?? 'nothing'}', () {
+        expect(numberIssue(typed, foreign: foreign, asked: asked)?.text, want);
+      });
+    }
+  });
+
+  group('typing', () {
+    testWidgets('empty: Send code rests, nothing under the field', (tester) async {
       await pumpGetStarted(tester);
-      expect(find.text('let’s get\nyou in.'), findsNothing); // drawn on CSS line boxes
-      expect(findParagraph(GsCopy.headline), findsOneWidget);
-      expect(sendButton(tester).onPressed, isNull);
-      expect(mood(tester), GsMood.listening);
+      expect(find.text(PzNumberCopy.question), findsOneWidget);
+      expect(find.text(PzNumberCopy.line), findsOneWidget);
+      expect(_button(tester, PzNumberCopy.send).onPressed, isNull);
+      expect(_line(tester), isNull);
     });
 
-    testWidgets('GI-20, GI-22: a pasted +91 number wakes Send code and makes the a happy', (tester) async {
+    for (final pasted in ['+91 98765-43210', '0091 98765 43210', '098765 43210', '(987) 654-3210']) {
+      testWidgets('G3-03 GI-20 GI-22 “$pasted” lands as ten digits and looks right', (tester) async {
+        await pumpGetStarted(tester);
+        await _type(tester, pasted);
+        expect(_typed(tester), '98765 43210');
+        expect(_line(tester), PzNumberCopy.valid);
+        expect(_button(tester, PzNumberCopy.send).onPressed, isNotNull);
+      });
+    }
+
+    testWidgets('GI-21 a first digit of 0–5 is named at once', (tester) async {
       await pumpGetStarted(tester);
-      await tester.enterText(phoneInput, '+91 98765-43210');
+      await _type(tester, '5');
+      expect(_line(tester), const NumberStartsWrong().text);
+    });
+
+    testWidgets('G3-02 a landline with its STD code is named as one', (tester) async {
+      await pumpGetStarted(tester);
+      await _type(tester, '022 2612 3456');
+      expect(_line(tester), const NumberLandline().text);
+      await tester.tap(find.text(PzNumberCopy.send));
       await tester.pump();
-      expect(sendButton(tester).onPressed, isNotNull);
-      expect(mood(tester), GsMood.happy);
+      expect(_line(tester), const NumberLandline().text);
     });
 
-    testWidgets('GI-21: a first digit of 0–5 worries the a and says what a mobile looks like', (tester) async {
-      await pumpGetStarted(tester);
-      await tester.enterText(phoneInput, '4');
-      await tester.pump();
-      expect(findParagraph(phoneStartHint), findsOneWidget);
-      expect(mood(tester), GsMood.worried);
-      expect(sendButton(tester).onPressed, isNull);
-    });
-
-    testWidgets('GI-23: another country\'s number is refused, nothing is sent', (tester) async {
-      final sender = FakeSender();
+    testWidgets('GI-23 another country’s number is refused, and nothing is ever sent', (tester) async {
+      final sender = FakeSender(next: const CodeSent());
       await pumpGetStarted(tester, sender: sender);
-      await tester.enterText(phoneInput, '+44 7700 900123');
+      await _type(tester, '+44 7700 900123');
+      expect(_typed(tester), '');
+      expect(_line(tester), const NumberForeign().text);
+      await tester.tap(find.text(PzNumberCopy.send));
       await tester.pump();
-      expect(findParagraph('For now we can only send codes to Indian mobile numbers.'), findsOneWidget);
-      expect(sendButton(tester).onPressed, isNull);
       expect(sender.calls, isEmpty);
+    });
+
+    testWidgets('G3-01 a short number is named only when Send code is tapped; typing on clears it', (tester) async {
+      final sender = FakeSender(next: const CodeSent());
+      await pumpGetStarted(tester, sender: sender);
+      await _type(tester, '987654321');
+      expect(_line(tester), isNull); // still typing
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump();
+      expect(_line(tester), 'That’s 9 digits. A mobile number has 10.');
+      expect(sender.calls, isEmpty);
+      await _type(tester, '9876543210');
+      expect(_line(tester), PzNumberCopy.valid);
     });
   });
 
   group('sending', () {
-    Future<FakeSender> ready(WidgetTester tester, {SendResult? next}) async {
-      final sender = FakeSender(next: next);
+    testWidgets('GI-24 a double tap sends one request; the field locks and the button says so', (tester) async {
+      final sender = FakeSender();
       await pumpGetStarted(tester, sender: sender);
-      await tester.enterText(phoneInput, '9876543210');
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
       await tester.pump();
-      return sender;
-    }
-
-    testWidgets('GI-24: a double tap sends one request; the field locks and the a looks up', (tester) async {
-      final sender = await ready(tester);
-      await tester.tap(find.byType(PrimaryButton));
+      expect(find.text(PzNumberCopy.sending), findsOneWidget);
+      await tester.tap(find.text(PzNumberCopy.sending));
       await tester.pump();
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pump();
-      expect(sender.calls.map((p) => p.e164), ['+919876543210']);
-      expect(sendButton(tester).loading, isTrue);
-      expect(find.text(GsCopy.sending), findsOneWidget);
-      expect(mood(tester), GsMood.thinking);
-      sender.pending!.complete(const CodeSent());
-      await tester.pump();
-    });
-
-    testWidgets('code sent: says where, and offers to change the number', (tester) async {
-      PhoneOk? sentTo;
-      final sender = FakeSender(next: const CodeSent());
-      await pumpGetStarted(tester, sender: sender, onCodeSent: (p) => sentTo = p);
-      await tester.enterText(phoneInput, '9876543210');
-      await tester.pump();
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pump();
-      expect(sentTo?.e164, '+919876543210');
-      expect(findParagraph('Code sent to +91 98765 43210.'), findsOneWidget);
-      expect(sendButton(tester).tone, ButtonTone.ink);
-      await tester.tap(find.text(GsCopy.sentButton));
-      await tester.pump();
-      expect(tester.widget<EditableText>(phoneInput).controller.text, '');
-    });
-
-    testWidgets('GI-26: the server\'s limit shows as a real countdown, then Send code comes back', (tester) async {
-      await ready(tester, next: const SendWait(Duration(seconds: 3)));
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pump();
-      expect(findParagraph('Too many tries. Try again in 3 seconds.'), findsOneWidget);
-      expect(sendButton(tester).onPressed, isNull);
-      await tester.pump(const Duration(seconds: 1));
-      expect(findParagraph('Too many tries. Try again in 2 seconds.'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      expect(sendButton(tester).onPressed, isNotNull);
-    });
-
-    testWidgets('GI-66: after 10 s a slow send says so; it never spins forever', (tester) async {
-      final sender = await ready(tester);
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pump(const Duration(seconds: 11));
-      expect(findParagraph(GsCopy.slow), findsOneWidget);
+      expect(sender.calls, hasLength(1));
+      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
       sender.pending!.complete(const SendFailed(SendCopy.unreachable));
       await tester.pump();
-      expect(sendButton(tester).onPressed, isNotNull);
     });
 
-    testWidgets('GI-67: a failed send says what to do, gives the button back, and worries the a', (tester) async {
-      await ready(tester, next: const SendFailed(SendCopy.unreachable));
-      await tester.tap(find.byType(PrimaryButton));
+    testWidgets('code sent: says where, keeps the code for a reopened app, then opens the code screen', (tester) async {
+      final arrivals = <CodeArrival>[];
+      final sent = <PhoneOk>[];
+      await pumpGetStarted(
+        tester,
+        sender: FakeSender(next: const CodeSent()),
+        onCodeSent: sent.add,
+        openCode: (a) async {
+          arrivals.add(a);
+          return 'change';
+        },
+      );
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
       await tester.pump();
-      expect(findParagraph(SendCopy.unreachable), findsOneWidget);
-      expect(sendButton(tester).onPressed, isNotNull);
-      expect(mood(tester), GsMood.worried);
-      await tester.enterText(phoneInput, '98765 4321'); // editing clears the old problem
+      expect(_line(tester), 'Code sent to +91 98765 43210.');
+      expect(find.text(PzNumberCopy.sent), findsOneWidget);
+      expect(sent.single.e164, '+919876543210');
+      expect(arrivals, isEmpty); // a beat of "Code sent" first
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(arrivals.single.phone.national, '9876543210');
+      expect(arrivals.single.door, Door.getStarted);
       await tester.pump();
-      expect(findParagraph(SendCopy.unreachable), findsNothing);
+      // GI-30 Change: back here with the number kept and the keyboard up
+      expect(_typed(tester), '98765 43210');
+      expect(find.text(PzNumberCopy.send), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('GI-34 Sign in’s “Create an account” comes back as Get started with this number', (tester) async {
+      final went = <String>[];
+      await pumpGetStarted(
+        tester,
+        door: Door.signIn,
+        sender: FakeSender(next: const CodeSent()),
+        onOtherDoor: went.add,
+        openCode: (a) async => 'create',
+      );
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pump();
+      expect(went, ['9876543210']);
+    });
+
+    testWidgets('GI-26 the server’s wait counts down for real, then Send code comes back', (tester) async {
+      await pumpGetStarted(tester, sender: FakeSender(next: const SendWait(Duration(seconds: 3))));
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump();
+      expect(_line(tester), 'Too many tries. Try again in 3 seconds.');
+      expect(_button(tester, PzNumberCopy.send).onPressed, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_line(tester), 'Too many tries. Try again in 2 seconds.');
+      await tester.pump(const Duration(seconds: 2));
+      expect(_line(tester), PzNumberCopy.valid);
+      expect(_button(tester, PzNumberCopy.send).onPressed, isNotNull);
+    });
+
+    testWidgets('GI-66 after 10 s a slow send says so', (tester) async {
+      final sender = FakeSender();
+      await pumpGetStarted(tester, sender: sender);
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump(const Duration(seconds: 9));
+      expect(_line(tester), isNull);
+      await tester.pump(const Duration(seconds: 1));
+      expect(_line(tester), PzNumberCopy.slow);
+      sender.pending!.complete(const SendFailed(SendCopy.unreachable));
+      await tester.pump();
+      expect(_line(tester), SendCopy.unreachable);
+    });
+
+    testWidgets('GI-67 a failed send says what to do next and gives the button back', (tester) async {
+      await pumpGetStarted(tester, sender: FakeSender(next: const SendFailed(SendCopy.smsFailed)));
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump();
+      expect(_line(tester), SendCopy.smsFailed);
+      expect(_button(tester, PzNumberCopy.send).onPressed, isNotNull);
+      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
+    });
+
+    testWidgets('G3-05 offline: the line says so; a tapped Send code waits and goes when the phone is back', (
+      tester,
+    ) async {
+      final online = StreamController<bool>();
+      addTearDown(online.close);
+      final sender = FakeSender(next: const CodeSent());
+      await pumpGetStarted(tester, sender: sender, onlineStream: online.stream);
+      online.add(false);
+      await tester.pump();
+      await _type(tester, '9876543210');
+      expect(_line(tester), PzNumberCopy.offline);
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump();
+      expect(find.text(PzNumberCopy.queued), findsOneWidget);
+      expect(sender.calls, isEmpty);
+      online.add(true);
+      await tester.pump();
+      await tester.pump();
+      expect(sender.calls.single.national, '9876543210');
+    });
+
+    testWidgets('G3-05 changing the number while it waits stops it from going', (tester) async {
+      final online = StreamController<bool>();
+      addTearDown(online.close);
+      final sender = FakeSender(next: const CodeSent());
+      await pumpGetStarted(tester, sender: sender, onlineStream: online.stream);
+      online.add(false);
+      await tester.pump();
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump();
+      await _type(tester, '9876543211'); // a different number: the waiting one no longer goes
+      expect(find.text(PzNumberCopy.send), findsOneWidget);
+      online.add(true);
+      await tester.pump();
+      await tester.pump();
+      expect(sender.calls, isEmpty);
     });
   });
 
   group('the screen', () {
-    testWidgets('GI-12: offline, an ink pill slides in and both buttons rest', (tester) async {
-      await pumpGetStarted(tester, online: false);
-      await tester.enterText(phoneInput, '9876543210');
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(GsCopy.offline), findsOneWidget);
-      expect(sendButton(tester).onPressed, isNull);
-      expect(tester.widget<GoogleButton>(find.byType(GoogleButton)).onPressed, isNull);
-      expect(mood(tester), GsMood.worried);
-    });
-
-    testWidgets('GI-37: Google isn\'t set up yet, so it points to the phone number', (tester) async {
-      await pumpGetStarted(tester);
-      await tester.tap(find.byType(GoogleButton));
+    testWidgets('G3-04 on Android: “Use a number from this phone” fills the field from Google’s picker', (
+      tester,
+    ) async {
+      final hint = FakeHint(available: true, picks: '+919825041312');
+      await pumpGetStarted(tester, hint: hint);
+      await tester.tap(find.text(PzNumberCopy.fromPhone));
       await tester.pump();
-      expect(findParagraph(GsCopy.google), findsOneWidget);
+      expect(hint.asked, 1);
+      expect(_typed(tester), '98250 41312');
+      expect(_line(tester), PzNumberCopy.valid);
+      expect(find.text(PzNumberCopy.fromPhone), findsNothing);
     });
 
-    testWidgets('GI-63: a short phone with the keyboard open keeps Send code above it', (tester) async {
-      const size = Size(360, 640);
-      await pumpGetStarted(tester, size: size);
-      await tester.enterText(phoneInput, '98765');
-      await setKeyboard(tester, boardKeyboard(size));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(findParagraph(GsCopy.headlineCompact), findsOneWidget);
-      expect(tester.getRect(find.byType(PrimaryButton)).bottom, lessThanOrEqualTo(640 - boardKeyboard(size)));
-    });
-
-    testWidgets('GI-63: a tall phone keeps the full layout with the keyboard open', (tester) async {
-      await pumpGetStarted(tester);
-      await tester.enterText(phoneInput, '98765');
-      await setKeyboard(tester, boardKeyboard(const Size(390, 844)));
-      expect(findParagraph(GsCopy.lede), findsOneWidget);
-      expect(tester.getRect(find.byType(PrimaryButton)).bottom, lessThanOrEqualTo(844 - 291));
-    });
-
-    testWidgets('GI-64: back goes to Welcome', (tester) async {
-      var back = 0;
-      await pumpGetStarted(tester, onBack: () => back++);
-      await tester.tap(find.bySemanticsLabel('Back to Welcome'));
-      expect(back, 1);
-    });
-
-    testWidgets('GI-60: at 200% text on a small phone nothing clips; the page scrolls', (tester) async {
-      await pumpGetStarted(tester, size: const Size(360, 640), textScale: 2);
-      expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -600));
+    testWidgets('G3-04 nothing picked: the capsule goes and the keyboard comes up to type it', (tester) async {
+      await pumpGetStarted(tester, hint: FakeHint(available: true));
+      await tester.tap(find.text(PzNumberCopy.fromPhone));
       await tester.pump();
-      expect(find.textContaining('Sign in', findRichText: true), findsOneWidget);
+      expect(find.text(PzNumberCopy.fromPhone), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus, isTrue);
     });
 
-    testWidgets('GI-61: every control is labelled; the a is decorative', (tester) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('G3-04 no capsule where the phone can’t offer its numbers, or once typing has started', (tester) async {
       await pumpGetStarted(tester);
-      expect(find.bySemanticsLabel('Back to Welcome'), findsOneWidget);
+      expect(find.text(PzNumberCopy.fromPhone), findsNothing);
+      await pumpGetStarted(tester, hint: FakeHint(available: true));
+      await _type(tester, '98');
+      expect(find.text(PzNumberCopy.fromPhone), findsNothing);
+    });
+
+    testWidgets('GI-37 Google waits for its keys: a “switches on soon” card, nothing faked', (tester) async {
+      await pumpGetStarted(tester);
+      await tester.tap(find.text(PzNumberCopy.google));
+      await tester.pump();
+      expect(find.byType(SoonCard), findsOneWidget);
+      expect(find.text(PzNumberCopy.googleSoon), findsOneWidget);
+    });
+
+    testWidgets('GI-117 the other door takes the number along', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final went = <String>[];
+      await pumpGetStarted(tester, onOtherDoor: went.add);
+      await _type(tester, '+91 98765 43210');
+      await tester.tap(find.bySemanticsLabel('Already have an account? Sign in'));
+      expect(went, ['9876543210']);
+      semantics.dispose();
+    });
+
+    testWidgets('PR2 a partner’s number: its own line, no other door, and a new account may be made', (tester) async {
+      final sender = FakeSender(next: const CodeSent());
+      await pumpGetStarted(tester, door: Door.partner, sender: sender, onOtherDoor: (_) {});
+      expect(find.text(PzNumberCopy.partnerLine), findsOneWidget);
+      expect(find.textContaining('Already have an account'), findsNothing);
+      await _type(tester, '9876543210');
+      await tester.tap(find.text(PzNumberCopy.send));
+      await tester.pump();
+      expect(sender.creates, [true]);
+    });
+
+    testWidgets('a number brought from the other door is already in the field', (tester) async {
+      await pumpGetStarted(tester, initialPhone: '9876543');
+      expect(_typed(tester), '98765 43');
+    });
+
+    testWidgets('GI-64 Back goes back; the Privacy Policy opens the notice', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final taps = <String>[];
+      await pumpGetStarted(tester, onBack: () => taps.add('back'), onPrivacy: () => taps.add('privacy'));
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.tapOnText(find.textRange.ofSubstring(PzNumberCopy.privacy));
+      expect(taps, ['back', 'privacy']);
+      semantics.dispose();
+    });
+
+    testWidgets('GI-61 the field is read as “Mobile number, plus 91”; every control is labelled', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpGetStarted(tester, onOtherDoor: (_) {});
       expect(find.bySemanticsLabel(RegExp('Mobile number, plus 91')), findsOneWidget);
-      expect(find.bySemanticsLabel('Send code'), findsOneWidget);
-      expect(find.bySemanticsLabel('Continue with Google'), findsOneWidget);
+      expect(find.bySemanticsLabel('Back'), findsOneWidget);
       expect(find.bySemanticsLabel('Already have an account? Sign in'), findsOneWidget);
-      handle.dispose();
+      semantics.dispose();
     });
 
-    testWidgets('GI-62: reduced motion still works, without the entrance', (tester) async {
-      await pumpGetStarted(tester, entrance: true);
-      await tester.enterText(phoneInput, '9876543210');
-      await tester.pumpAndSettle();
-      expect(sendButton(tester).onPressed, isNotNull);
+    testWidgets('GI-63 a short phone with the keyboard open keeps Send code above it', (tester) async {
+      await pumpGetStarted(tester, size: const Size(360, 640));
+      await tester.tap(find.byType(TextField));
+      await setKeyboard(tester, boardKeyboard(const Size(360, 640)));
+      await _type(tester, '98765');
+      final send = tester.getRect(find.text(PzNumberCopy.send));
+      expect(send.bottom, lessThanOrEqualTo(640 - boardKeyboard(const Size(360, 640))));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GI-60 at 200% text on a small phone the number stays on one line and nothing clips', (tester) async {
+      await pumpGetStarted(tester, size: const Size(360, 640), textScale: 2);
+      await tester.ensureVisible(find.byType(EditableText, skipOffstage: false)); // below the words: the page scrolls
+      await tester.pump();
+      await _type(tester, '9876543210');
+      expect(tester.takeException(), isNull);
+      final field = tester.getRect(find.byType(TextField));
+      expect(field.height, lessThan(70)); // one line of digits, not two
+      expect(tester.getRect(find.text(PzNumberCopy.send)).bottom, lessThanOrEqualTo(640));
+    });
+
+    testWidgets('GI-62 with motion the parts rise in and settle; nothing keeps ticking but the caret', (tester) async {
+      await pumpGetStarted(tester, reduced: false);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+      expect(find.text(PzNumberCopy.question), findsOneWidget);
     });
   });
 
@@ -231,28 +403,26 @@ void main() {
           overrides: [
             onlineProvider.overrideWith((ref) => Stream.value(true)),
             phoneCodeSenderProvider.overrideWithValue(FakeSender()),
+            phoneHintProvider.overrideWithValue(FakeHint()),
           ],
         ),
       );
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Get started'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull); // mid-way
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(GetStartedScreen), findsOneWidget);
-      expect(tester.widget<GetStartedScreen>(find.byType(GetStartedScreen)).flightFrom, isNull);
-      await tester.tap(find.bySemanticsLabel('Back to Welcome'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PzNumberScreen), findsOneWidget);
+      await tester.tap(find.byType(BackCircle));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(tester.takeException(), isNull);
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(GetStartedScreen), findsNothing);
+      expect(find.byType(PzNumberScreen), findsNothing);
       expect(find.text('Get started'), findsOneWidget);
     });
   });
 
-  group('Supabase\'s answers, in plain words', () {
+  group('Supabase’s answers, in plain words', () {
     test('GI-26: a rate limit with a wait becomes that wait', () {
       final r = sendResultFor(
         const AuthApiException(

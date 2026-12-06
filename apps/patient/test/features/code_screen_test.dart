@@ -9,7 +9,7 @@ import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/get_started/code_screen.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/get_started_a.dart';
-import 'package:apnedoctors/features/get_started/get_started_screen.dart';
+import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/shared/widgets/code_tiles.dart';
@@ -229,7 +229,6 @@ void main() {
       await tester.pump();
       final arrival = tester.widget<CodeScreen>(find.byType(CodeScreen)).arrival;
       expect(arrival.phone.e164, '+919876543210');
-      expect(arrival.numberFrom, isNotNull); // the number flies up from its field
       await tester.pump(const Duration(milliseconds: 350));
       expect(tester.takeException(), isNull); // mid-move
       await tester.pump(const Duration(milliseconds: 500));
@@ -237,7 +236,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.byType(CodeScreen), findsNothing);
-      expect(find.byType(GetStartedScreen), findsOneWidget);
+      expect(find.byType(PzNumberScreen), findsOneWidget);
       expect(tester.widget<EditableText>(phoneInput).controller.text, '98765 43210');
     });
 

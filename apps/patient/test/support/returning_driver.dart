@@ -13,6 +13,7 @@ import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
+import 'package:apnedoctors/features/get_started/phone_hint.dart';
 import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -184,6 +185,7 @@ Future<AppFlow> pumpFlow(
           authExpiredProvider.overrideWithValue(expired ?? const Stream<void>.empty()),
           onlineProvider.overrideWith((ref) => Stream.value(online)),
           phoneCodeSenderProvider.overrideWithValue(send),
+          phoneHintProvider.overrideWithValue(FakeHint()),
           codeVerifierProvider.overrideWithValue(verify),
           basicsSaverProvider.overrideWithValue(FakeSaver()),
           parentServiceProvider.overrideWithValue(FakeParentService()),
