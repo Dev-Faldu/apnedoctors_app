@@ -51,9 +51,11 @@ Last updated: 2026-12-06 (Welcome rebuilt in Porcelain).
   sheet in the app (Get started, I already have an account). "Doctor or partner? Join here" top right; nothing is a
   door before it can be seen. **Terms is plain text** until there are Terms of use (a lawyer's); Privacy Policy opens
   the notice. The Kalighat opening, its Welcome, the doorway walk and their tools are gone; the number screen opens
-  without the a's flight until it is rebuilt. Day only for now (the board is day). Next in this order: OP0 (the native
-  splash, white, so the first frame carries on from it), the number, the code, name, born, gender, under 13, a parent's
-  yes, the rules, then space, card, notifications and entering Today.
+  without the a's flight until it is rebuilt. Day only for now (the board is day). **OP0 done too:** the native splash
+  is white with the a alone, and Welcome's first frame starts from exactly that a (place and size tested), lifting it
+  into its disc or gliding it into the lockup; the app icon is the board's porcelain tile with the a. Next in this
+  order: the number, the code, name, born, gender, under 13, a parent's yes, the rules, then space, card,
+  notifications and entering Today.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,

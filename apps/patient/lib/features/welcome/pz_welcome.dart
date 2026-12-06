@@ -70,6 +70,11 @@ class PzWelcome extends StatefulWidget {
   /// Welcome is fully on screen (the first open counts as opened, GI-01).
   final VoidCallback? onSettled;
 
+  /// How wide the a itself is on the native splash (OP0) and in Welcome's disc (the board's 86 px svg box, the a
+  /// 125/140 of it), its bounds centred on the screen: Welcome's first frame starts there. `tool/brand/brand_png.js`
+  /// draws the splash at this width.
+  static const splashA = 86 * 125 / 140;
+
   @override
   State<PzWelcome> createState() => _PzWelcomeState();
 }
@@ -80,6 +85,9 @@ abstract final class _T {
   static const rings = CssAnim(3.4, curve: cssLinear);
   static const aIn = CssAnim(.6, curve: Cubic(.2, .8, .2, 1));
   static const glide = CssAnim(.85, delay: 2.8, curve: Cubic(.65, 0, .25, 1));
+
+  /// Opened before: from the splash's place straight into the lockup, as the clock starts.
+  static const glideBack = CssAnim(.85, delay: returningFrom, curve: Cubic(.65, 0, .25, 1));
   static const word = CssAnim(.8, delay: 3.45, curve: Cubic(.65, 0, .25, 1));
   static const top = CssAnim(.6, delay: 3.6);
   static const pushUp = CssAnim(.9, delay: 4.7, curve: Cubic(.2, .9, .25, 1));
@@ -225,7 +233,7 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                   Positioned(
                     left: 22,
                     top: top + 24,
-                    child: _Lockup(t: t, full: _full && !_still, onA: null),
+                    child: _Lockup(t: t, full: !_still, onA: null),
                   ),
                   Positioned(
                     right: 22,
@@ -245,7 +253,7 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                     ),
                   ),
                   // The a, flying from its disc to the lockup on the first open; sitting in the lockup after.
-                  _flyingA(t, w, top),
+                  _flyingA(t, w, box.maxHeight, top),
                   // The glass sheet.
                   Positioned(
                     left: 0,
@@ -329,38 +337,37 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
     ];
   }
 
-  Widget _flyingA(double t, double w, double top) {
-    final end = _lockupCentre(top);
-    // The a's own box on the board is 86 × 76 at the disc; in the lockup it is 26 wide (scale .3023).
+  /// The board draws the a in an svg box (viewBox 168 66 140 124): [box] wide, the a itself 125/140 of that, its
+  /// bounds' centre (1.5, 3) units right of and below the box's centre.
+  static Offset _boundsCentre(Offset boxCentre, double box) => boxCentre + const Offset(1.5, 3) * (box / 140);
+
+  Widget _flyingA(double t, double w, double screenH, double top) {
+    // The a's box on the board is 86 wide at the disc and 26 in the lockup (scale .3023).
     const big = 86.0;
-    var centre = end;
-    var size = big * .3023;
-    var opacity = 1.0;
-    var aScale = 1.0;
-    if (_full && !_still) {
-      final k = _T.glide.lerp(t, 0, 1) ?? 0;
-      final start = _discCentre(w, top);
-      centre = Offset.lerp(start, end, k)!;
-      size = ui.lerpDouble(big, big * .3023, k)!;
-      opacity = (_T.aIn.lerp(t, 0, 1) ?? 1.0).clamp(0, 1);
-      aScale = ui.lerpDouble(.6, 1, _T.aIn.lerp(t, 0, 1) ?? 1.0)!;
+    var bounds = _boundsCentre(_lockupCentre(top), big * .3023);
+    var box = big * .3023;
+    if (!_still) {
+      // It starts exactly where the native splash left it (OP0: its bounds centred on the screen, as big as in the
+      // disc), so the hand-over has no blink. First open: it lifts into its disc as the disc appears, then glides
+      // into the lockup. Opened before: it glides straight there.
+      final splash = Offset(w / 2, screenH / 2);
+      final disc = _boundsCentre(_discCentre(w, top), big);
+      final from = _full ? Offset.lerp(splash, disc, _T.aIn.lerp(t, 0, 1) ?? 1.0)! : splash;
+      final k = (_full ? _T.glide : _T.glideBack).lerp(t, 0, 1) ?? 0;
+      box = ui.lerpDouble(big, big * .3023, k)!;
+      bounds = Offset.lerp(from, _boundsCentre(_lockupCentre(top), big * .3023), k)!;
     }
-    final h = size * 76 / 86;
+    // LivingA is as wide as the a's bounds and stands at the bottom of its box, 16 units of room above for a hop:
+    // its box is 125 × 122 units, the bounds' centre 69 units from its top.
+    final aw = box * 125 / 140;
+    final u = aw / 125;
     return Positioned(
-      left: centre.dx - size / 2,
-      top: centre.dy - h / 2,
-      width: size,
-      height: h,
+      left: bounds.dx - aw / 2,
+      top: bounds.dy - 69 * u,
+      width: aw,
+      height: 122 * u,
       child: IgnorePointer(
-        child: Opacity(
-          opacity: opacity,
-          child: Transform.scale(
-            scale: aScale,
-            child: FittedBox(
-              child: LivingA(size: size, semanticLabel: 'ApneDoctors'),
-            ),
-          ),
-        ),
+        child: LivingA(size: aw, semanticLabel: 'ApneDoctors'),
       ),
     );
   }

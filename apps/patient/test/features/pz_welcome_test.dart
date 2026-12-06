@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/core/porcelain/widgets.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
 import 'package:apnedoctors/features/welcome/pz_welcome.dart';
+import 'package:apnedoctors/shared/widgets/living_a.dart';
 
 import '../support/fonts.dart';
 import '../support/porcelain_samples.dart';
@@ -29,6 +30,20 @@ void main() {
       expect(settled, 1); // told once, never again
       await tester.pumpWidget(const SizedBox());
     });
+
+    for (final start in [PzWelcomeStart.full, PzWelcomeStart.returning]) {
+      testWidgets('OP0 ${start.name}: the first frame draws the a where the native splash left it, as big', (
+        tester,
+      ) async {
+        await pumpPorcelain(tester, PzWelcome(start: start), motion: true);
+        final a = tester.getRect(find.byType(LivingA));
+        // LivingA is as wide as the a's bounds; their centre is 69 of its 122 units down (room for a hop above)
+        expect(a.width, moreOrLessEquals(PzWelcome.splashA, epsilon: .01));
+        expect(a.left + a.width / 2, moreOrLessEquals(390 / 2, epsilon: .01));
+        expect(a.top + a.width * 69 / 125, moreOrLessEquals(844 / 2, epsilon: .01));
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
 
     testWidgets('GI-03 opened before: the lockup is already there; settled in under 3 s', (tester) async {
       var settled = 0;
