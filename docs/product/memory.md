@@ -39,6 +39,9 @@ Last updated: 2026-12-06 (Porcelain's foundations built).
   the frosted bar and the white Ask orb, Flow step, Detail, Full moment, Sheet). Chat, Camera, Map and Board come with
   their first screens. 24 goldens rebuild the boards (Today, the number step, a full moment, a detail page) by day and
   night, at 360×640 and 390×844, text 100% and 200%; tests PZ-01–PZ-09. No screen uses the kit yet.
+- **The Android build (2026-12-06):** `.github/workflows/android.yml` checks and builds an APK on every push to
+  `flutter-v1` (GitHub → Actions → Android → the run → Artifacts). Signed with the debug key: for the founder and
+  testers to install, never for the Play Store (that needs an upload key, the founder's).
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,

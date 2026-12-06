@@ -19,7 +19,8 @@ flutter analyze             # must be clean
 flutter test                # logic, layout and golden tests
 ```
 
-Goldens are rendered on Linux (the CI platform). After an approved design change:
+Every push to `flutter-v1` runs `.github/workflows/android.yml`: analyze, every test and golden, and an APK (debug
+key, for testing) to download from the run's Artifacts. Goldens are rendered on Linux (the CI platform). After an approved design change:
 `flutter test --update-goldens test/goldens`, then look at every changed image before committing.
 
 ## Backend
