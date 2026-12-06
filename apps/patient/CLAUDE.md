@@ -43,6 +43,14 @@ lib/
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock
     brand/             the living "a" painter, the lockup, path helpers, generated lockup glyphs
     config/            public env
+    porcelain/         Porcelain, the look of every app (docs/design/porcelain/system): `porcelain_tokens.g.dart`
+                       (generated from tokens.json by tool/gen_porcelain_tokens.py: colours by day and night, shadows,
+                       spacing, radii, sizes, type), `porcelain.dart` (`PorcelainScope`: day, night or auto, and the
+                       role; kinds, curves, times), `riso_icon.dart` (the riso icons from the boards' own paths, each
+                       with its one move), `svg_path.dart`, `widgets.dart` (capsules, cards, rows, pills, live dots,
+                       Taken with Undo, status beads, "switches on soon"), `moving.dart` (the floating stack, the
+                       rotating pill, the rolling line), `scaffolds.dart` (the bar and the Ask orb, Home, Flow step,
+                       Detail, Full moment, the sheet)
   features/
     launch/            decide_launch.dart: the pure launch router (GI-01..19, G17), launch_state.dart: its inputs;
                        launch_gate.dart: which opening plays (first open, returning, reduced motion)
@@ -161,6 +169,7 @@ lib/
                        `ask_mark.dart` (the vermilion a button, wherever you can ask)
 test/                  unit, widget and golden tests (edge-case IDs in names)
 tool/
+  gen_porcelain_tokens.py  writes lib/core/porcelain/porcelain_tokens.g.dart from Porcelain's tokens.json
   gen_opening_spec.py  writes opening_spec.g.dart and lockup_glyphs.g.dart from the board's own maths
   frames/              renders the app frame by frame (capture_test: the opening; walk_through_test: Welcome →
                        Get started and back; code_flow_test: phone → code → verified; about_you_flow_test: code →
@@ -182,6 +191,13 @@ to carry it into this app) and the drawn boards in `docs/design/porcelain/canvas
 (day and night); nine pattern scaffolds (Home, Flow step, Detail, Sheet, Full moment, Chat, Camera, Map, Board) build
 every screen. Screens still in the older soft-white system (`AdColors.paper`, Anek Latin, vermilion buttons, `AdIcon`)
 are rebuilt in Porcelain one section at a time; the notes below describe what is built today.
+
+The kit lives in `lib/core/porcelain/`. Never type a colour, size or shadow: read `Porcelain.of(context)` (colours,
+shadows, the role's palette) and the `Porcelain*` constants. Plus Jakarta Sans is bundled (`PlusJakartaSans`, OFL).
+Goldens of the kit rebuilding the boards: `test/goldens/porcelain/` (Today, the number step, a full moment, a detail
+page; day and night; 360×640 and 390×844; text 100% and 200%). Shadows are drawn soft in those goldens
+(`debugDisableShadows = false`, restored after). Regenerate tokens after the system changes:
+`python3 tool/gen_porcelain_tokens.py`.
 
 ## The one design system (2026-11-30, being replaced by Porcelain)
 

@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-02 (Porcelain, the look of every app; the founder's plan of record).
+Last updated: 2026-12-06 (Porcelain's foundations built).
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
@@ -31,6 +31,14 @@ Last updated: 2026-12-02 (Porcelain, the look of every app; the founder's plan o
 - **Build order:** Porcelain's foundations first (tokens generated from `tokens.json`, the font bundled, shadows, the
   components and the nine scaffolds; `5-flutter.md`), then the screens in the plan's order, each from its board where
   one is drawn. Every screen built so far in the soft-white look is rebuilt in Porcelain.
+- **Foundations built (2026-12-06):** `apps/patient/lib/core/porcelain/`: tokens generated from `tokens.json` (67
+  colours by day and night, 6 shadows, spacing, radii, sizes, type; a test fails if they drift), Plus Jakarta Sans
+  bundled, the riso icons from the boards' own paths (each with its one move), the components (ink capsules, floating
+  cards, rows, pastel tiles, kind pills, live and Now dots, Taken with Undo, status beads, "switches on soon", offline),
+  the moving pieces (the floating stack, the rotating pill, the rolling line) and five of the nine scaffolds (Home with
+  the frosted bar and the white Ask orb, Flow step, Detail, Full moment, Sheet). Chat, Camera, Map and Board come with
+  their first screens. 24 goldens rebuild the boards (Today, the number step, a full moment, a detail page) by day and
+  night, at 360×640 and 390×844, text 100% and 200%; tests PZ-01–PZ-09. No screen uses the kit yet.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,

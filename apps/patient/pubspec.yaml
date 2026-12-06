@@ -49,6 +49,10 @@ flutter:
         - asset: assets/fonts/AnekLatinExt-Variable.ttf
     # Kaushan Script: the wordmark only. The app draws its outlines (tool/gen_opening_spec.py);
     # the file is bundled for that generator and for any future wordmark text.
+    # Plus Jakarta Sans, variable (wght 200-800): Porcelain's one family (docs/design/porcelain). OFL.
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-VF.ttf
     - family: KaushanScript
       fonts:
         - asset: assets/fonts/KaushanScript-Regular.ttf

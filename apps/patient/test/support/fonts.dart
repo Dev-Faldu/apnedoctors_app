@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/core/porcelain/porcelain.dart';
 import 'package:apnedoctors/core/theme/tokens.dart';
 
 bool _loaded = false;
@@ -13,6 +14,7 @@ Future<void> loadAppFonts() async {
     (AdFonts.anek, 'assets/fonts/AnekLatin-Variable.ttf'),
     (AdFonts.anekExt, 'assets/fonts/AnekLatinExt-Variable.ttf'),
     (AdFonts.kaushan, 'assets/fonts/KaushanScript-Regular.ttf'),
+    (PorcelainFonts.sans, 'assets/fonts/PlusJakartaSans-VF.ttf'),
   ]) {
     await (FontLoader(family)..addFont(rootBundle.load(file))).load();
   }
