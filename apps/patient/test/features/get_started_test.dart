@@ -9,8 +9,8 @@ import 'package:apnedoctors/features/get_started/get_started_a.dart';
 import 'package:apnedoctors/features/get_started/get_started_screen.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
-import 'package:apnedoctors/features/welcome/doorway_hand_off.dart';
-import 'package:apnedoctors/features/welcome/welcome_host.dart';
+import 'package:apnedoctors/core/porcelain/porcelain.dart';
+import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
 import 'package:apnedoctors/shared/widgets/google_button.dart';
 import 'package:apnedoctors/shared/widgets/primary_button.dart';
@@ -206,20 +206,20 @@ void main() {
     });
   });
 
-  group('the walk through the doorway', () {
-    testWidgets('Get started carries the a from Welcome\'s doorway; Back brings it home', (tester) async {
+  group('from Welcome', () {
+    testWidgets('Get started opens the number; Back brings Welcome back', (tester) async {
       setPhone(tester, const Size(390, 844));
-      AFlightStart? carried;
       final router = GoRouter(
         routes: [
           GoRoute(
             path: '/',
-            builder: (context, state) => WelcomeHost(
-              doctorsOnline: boardDoctorsOnline,
-              onGetStarted: () {
-                carried = DoorwayHandOff.take();
-                context.push(Routes.getStarted, extra: carried);
-              },
+            builder: (context, state) => PorcelainScope(
+              mode: PorcelainMode.day,
+              child: PzWelcome(
+                start: PzWelcomeStart.settled,
+                doctorsOnline: boardDoctorsOnline,
+                onGetStarted: () => context.push(Routes.getStarted),
+              ),
             ),
           ),
           GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
@@ -234,21 +234,18 @@ void main() {
           ],
         ),
       );
-      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Get started'));
       await tester.pump();
-      await tester.pump();
-      expect(carried, isNotNull);
-      expect(carried!.bowl.dy, greaterThan(200)); // from the doorway, below the top bar
-      expect(tester.widget<GetStartedScreen>(find.byType(GetStartedScreen)).flightFrom, same(carried));
       await tester.pump(const Duration(milliseconds: 450));
-      expect(tester.takeException(), isNull); // mid-walk
+      expect(tester.takeException(), isNull); // mid-way
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(GetStartedScreen), findsOneWidget);
+      expect(tester.widget<GetStartedScreen>(find.byType(GetStartedScreen)).flightFrom, isNull);
       await tester.tap(find.bySemanticsLabel('Back to Welcome'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(tester.takeException(), isNull); // mid-way home
+      expect(tester.takeException(), isNull);
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(GetStartedScreen), findsNothing);
       expect(find.text('Get started'), findsOneWidget);

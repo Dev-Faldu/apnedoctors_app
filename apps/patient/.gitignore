@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Golden test failures (written by flutter test when a golden differs)
+**/failures/

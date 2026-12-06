@@ -179,8 +179,8 @@ void main() {
   group('getting there', () {
     testWidgets('PR-01 For doctors on Welcome opens the partner welcome; Back to ApneDoctors returns', (tester) async {
       final f = await pumpFlow(tester);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.bySemanticsLabel('For doctors'));
+      await tester.pump(const Duration(seconds: 6)); // Welcome has arrived
+      await tester.tap(find.bySemanticsLabel('Join as a doctor or partner'));
       await play(tester, 2);
       expect(where(f), Routes.partners);
       expect(find.bySemanticsLabel('care for patients, your way.'), findsOneWidget);

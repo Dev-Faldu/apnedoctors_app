@@ -10,7 +10,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 
 ## Opening and getting in (19 screens)
 - [x] **G1 Splash**: Tap the icon; the a wakes, the alpana blooms, the name writes itself
-- [x] **G2 Welcome**: "doctors who feel like family.", Get started, I already have an account, For doctors
+- [x] **G2 Welcome**: "Health that feels like home.", Get started, I already have an account, Doctor or partner? Join here *(Porcelain, board WelcomeD, 2026-12-06)*
 - [~] **G3 Sign up**: Phone number or Google *(phone works; Google waits for keys)*
 - [x] **G4 Enter code**: 6-digit code, autofill, resend timer, "Having trouble? Go to the reception desk"
 - [x] **G5 Welcome back**: Signed out before: "welcome back, Priya", continue in one tap

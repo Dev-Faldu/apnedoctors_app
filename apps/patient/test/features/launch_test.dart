@@ -4,9 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
-import 'package:apnedoctors/features/opening/opening_screen.dart';
+import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
-import 'package:apnedoctors/features/welcome/welcome_host.dart';
 
 import '../support/fonts.dart';
 import '../support/harness.dart';
@@ -62,21 +61,24 @@ void main() {
   testWidgets('GI-01: the first open plays the full opening', (tester) async {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(gate(LaunchKind.firstOpen));
-    expect(find.byType(OpeningScreen), findsOneWidget);
+    expect(tester.widget<PzWelcome>(find.byType(PzWelcome)).start, PzWelcomeStart.full);
+    // the a's disc, then the a glides into the lockup and Welcome builds around it
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.text(PzWelcomeCopy.getStarted), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('GI-03: opened before goes to Welcome, never the full opening again', (tester) async {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(gate(LaunchKind.returning));
-    expect(find.byType(OpeningScreen), findsNothing);
-    expect(find.byType(WelcomeHost), findsOneWidget);
+    expect(tester.widget<PzWelcome>(find.byType(PzWelcome)).start, PzWelcomeStart.returning);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('GI-62: reduced motion skips the opening and nothing keeps moving', (tester) async {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(gate(LaunchKind.firstOpen, reduced: true));
-    expect(find.byType(OpeningScreen), findsNothing);
-    expect(find.byType(WelcomeHost), findsOneWidget);
+    expect(tester.widget<PzWelcome>(find.byType(PzWelcome)).start, PzWelcomeStart.settled);
     await tester.pumpAndSettle(); // settles only if no ticker runs
     expect(tester.binding.hasScheduledFrame, isFalse);
   });

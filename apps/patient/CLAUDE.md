@@ -42,7 +42,7 @@ lib/
   core/
     theme/             tokens.dart (every colour, type style, size); css_paragraph.dart (CSS line boxes)
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock
-    brand/             the living "a" painter, the lockup, path helpers, generated lockup glyphs
+    brand/             the living "a" painter
     config/            public env
     porcelain/         Porcelain, the look of every app (docs/design/porcelain/system): `porcelain_tokens.g.dart`
                        (generated from tokens.json by tool/gen_porcelain_tokens.py: colours by day and night, shadows,
@@ -55,9 +55,10 @@ lib/
   features/
     launch/            decide_launch.dart: the pure launch router (GI-01..19, G17), launch_state.dart: its inputs;
                        launch_gate.dart: which opening plays (first open, returning, reduced motion)
-    opening/           native splash → splash → hand-off (N00Splash); opening_spec.g.dart is generated
-    welcome/           Welcome (N01Welcome): doorway painter, timings, doctors-online chip; doorway_hand_off.dart:
-                       where the a stood when a door was tapped (the next screen carries it on)
+    welcome/           OP1 → OP2 Welcome in Porcelain (`pz_welcome.dart`, board WelcomeD): the first open's white disc
+                       and the a's glide into the lockup, the floating porcelain objects, the rolling last words, the
+                       glass sheet; `doctors_online.dart`: the live count (hidden at zero: never a made-up number);
+                       `doorway_hand_off.dart`: `AFlightStart`, still taken by the old number screen until it is rebuilt
     get_started/       GS1 (phone) and GS2 (code), and their Sign in versions (SI1, SI2) by `Door`: the screens, their a
                        (moods), the toran, marigold petals, the real code sender and checker (Supabase phone OTP; Sign in
                        never creates an account and treats `otp_disabled` as sent, GI-34), CodeArrival
@@ -171,9 +172,7 @@ lib/
 test/                  unit, widget and golden tests (edge-case IDs in names)
 tool/
   gen_porcelain_tokens.py  writes lib/core/porcelain/porcelain_tokens.g.dart from Porcelain's tokens.json
-  gen_opening_spec.py  writes opening_spec.g.dart and lockup_glyphs.g.dart from the board's own maths
-  frames/              renders the app frame by frame (capture_test: the opening; walk_through_test: Welcome →
-                       Get started and back; code_flow_test: phone → code → verified; about_you_flow_test: code →
+  frames/              renders the app frame by frame (code_flow_test: phone → code → verified; about_you_flow_test: code →
                        About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
                        parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
                        space, then his and yours; her_home_flow_test: ready → her space → a start → safe circle;
@@ -182,7 +181,7 @@ tool/
                        assistant answers; returning_flow_test: Welcome back → code → Today → sign out; card_words_flow_test: your card from your
                        words; you_flow_test: Today → You → back; pro_flow_test: For doctors → join → number → the
                        practice card filled, stamped, sent, approved; for videos)
-  design_compare/      renders the board frame by frame and diffs the two
+  design_compare/      splash_png.js: renders the native splash's a
 ```
 
 ## The look: Porcelain (founder, 2026-12-01; replaces everything below that names an older look)
@@ -216,10 +215,10 @@ diya, petals or stickers.
 
 ## Moving between screens
 
-Each door on Welcome opens its own path, and the move is part of the design. Welcome → Get started is the walk
-through the doorway: Get started's route animation brings its paper, toran and page in and flies the a from where
-Welcome left it (`DoorwayHandOff`); Welcome reads its own route's secondary animation to grow the doorway past you
-and step everything else aside. Back reverses both. With reduced motion it is a cross-fade.
+Each door on Welcome opens its own path, and the move is part of the design. Welcome (Porcelain) pushes the number
+screen, Sign in and the partner page; their own entrances play (the old walk through the Kalighat doorway went with the
+old Welcome, and the number screens start without the a's flight). With reduced motion it is a cross-fade. The number
+and the rest of getting in are rebuilt in Porcelain next, each with the Flow step's moves (`5-flutter.md`).
 
 Get started → Code keeps the toran, the back button and the a perfectly still (the code screen draws them in the same
 places, on the same clock via `CodeArrival.clockFrom`, while the phone screen hides its own); the phone page steps
@@ -255,13 +254,11 @@ call and back for its colour.
 Your card → notifications (GS8): the page turns around the still toran and the lock screen rises; taps drop in on
 a loop. Saved, a welcome lands on top of them.
 
-Welcome → Sign in is the same walk through the doorway as Get started; the two doors swap places with the number
-kept (GI-117). Welcome back → code: the number flies from the pass into the code screen's pill. After any code the
+Sign in and Get started swap places with the number kept (GI-117). Welcome back → code: the number flies from the pass into the code screen's pill. After any code the
 account decides where to go (`landAfterSignIn`); signing out goes back to Welcome back, or Welcome, never the full
 opening again (`WelcomeArrival`).
 
-Welcome → For doctors: Welcome walks you through its doorway while the partner page settles in (soft white, the indigo
-partner palette), where the a waits in its seat wearing its stethoscope. "join as a partner." slides in from the right; their number is the account's own
+Welcome → Join here (doctor or partner): the partner page settles in (soft white, the indigo partner palette), where the a waits in its seat wearing its stethoscope. "join as a partner." slides in from the right; their number is the account's own
 phone screen (`Door.partner`); after the code, the application fades in. Inside it the steps fade through each other
 (the old one leaves before the new one arrives), and the practice card stays pinned at the top, shrinking as the page
 scrolls.
@@ -276,18 +273,15 @@ Every screen is checked at 200% text. The body scrolls; buttons grow taller. Fie
 one line (the phone number, the code digits) grow as far as their width allows and no further
 (`fitScaler`, `digitScaler`). Labels and messages around them keep the person's full size.
 
-## How the opening matches the board
+## How Welcome matches the board
 
-- `tool/gen_opening_spec.py` repeats `docs/design/kalighat-pop/gen/splash.py` (same constants, same
-  rounding, same Kaushan Script outlines) and writes Dart. Never hand-edit `*.g.dart`; change the generator.
-- One clock (seconds) drives the splash and Welcome. Each moving part is a `CssAnim` + `Keyframes`
-  with the board's exact delays, durations and cubic-béziers, including per-keyframe easing and fill modes.
-- The opening is laid out in the board's 390×844 space centred on the screen; the hand-off target is
-  measured from Welcome's real layout, so other screen sizes land exactly too.
-- Things the browser does differently, handled on purpose: Skia dashing restarts per contour
-  (`MeasuredPath.head`); CSS keeps 1/64 px line heights where Flutter rounds (`CssParagraph`);
-  `box-shadow` blur is a Gaussian with sigma = blur / 2 (painted directly).
-- Verify after any motion change: see `tool/design_compare/README.md`.
+- `_T` in `pz_welcome.dart` is board WelcomeD's timeline: each moving part a `CssAnim` + `Keyframes` with the board's own
+  delays, durations and cubic-béziers (the disc, the rings, the glide, the word wipe, the pops, the lines, the push-up,
+  the sheet, the rolling word every 2.6 s). One clock, seconds from the first frame.
+- First open plays from 0; opened before starts at 2.9 s with the a already in the lockup; reduced motion is the
+  settled frame (GI-62). The objects shrink to fit and hide below 90 px, so 360×640 keeps the headline and the sheet.
+- Checked by rendering the board in Chromium at 1.5 s, 4 s and 9 s beside the app's own frames; the goldens keep the
+  settled page and three moments of the first open (`test/goldens/welcome_golden_test.dart`).
 
 ## Phone permissions
 
@@ -303,5 +297,5 @@ iOS sets the notification centre's delegate in `AppDelegate.swift`.
 
 Generated by `dart run flutter_native_splash:create` and `dart run flutter_launcher_icons` from the
 config at the end of `pubspec.yaml`. The splash "a" (`assets/brand/splash_a*.png`, from
-`tool/design_compare/splash_png.js`) is at scale 1 with its bounds centred: the app's first frame
-starts from exactly that pose.
+`tool/design_compare/splash_png.js`) is at scale 1 with its bounds centred. It is still the Kalighat splash: OP0 (white,
+the a where Welcome's disc puts it, so the first frame carries on from it) is rebuilt next.

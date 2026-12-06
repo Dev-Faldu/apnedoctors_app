@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-06 (Porcelain's foundations built).
+Last updated: 2026-12-06 (Welcome rebuilt in Porcelain).
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
@@ -41,7 +41,19 @@ Last updated: 2026-12-06 (Porcelain's foundations built).
   night, at 360×640 and 390×844, text 100% and 200%; tests PZ-01–PZ-09. No screen uses the kit yet.
 - **The Android build (2026-12-06):** `.github/workflows/android.yml` checks and builds an APK on every push to
   `flutter-v1` (GitHub → Actions → Android → the run → Artifacts). Signed with the debug key: for the founder and
-  testers to install, never for the Play Store (that needs an upload key, the founder's).
+  testers to install, never for the Play Store (that needs an upload key, the founder's). Release lint is off for the
+  plugins' own modules only (lint crashed inside image_picker's Java, lint's bug); our app module keeps it.
+- **Getting in, rebuilt in Porcelain, started (2026-12-06):** OP1 → OP2 Welcome from board WelcomeD
+  (`features/welcome/pz_welcome.dart`): first open, the a on a white disc among soft rings glides up into the lockup and
+  Welcome builds round it (5.8 s); opened before, it starts with the a in place (about 2.9 s); reduced motion, the
+  settled frame. Porcelain objects float on white, "Health that feels like home." with the last words rolling (home., a
+  deep breath., your people., Ba's chai., you.), the doctors-online capsule only with a real count, and the one glass
+  sheet in the app (Get started, I already have an account). "Doctor or partner? Join here" top right; nothing is a
+  door before it can be seen. **Terms is plain text** until there are Terms of use (a lawyer's); Privacy Policy opens
+  the notice. The Kalighat opening, its Welcome, the doorway walk and their tools are gone; the number screen opens
+  without the a's flight until it is rebuilt. Day only for now (the board is day). Next in this order: OP0 (the native
+  splash, white, so the first frame carries on from it), the number, the code, name, born, gender, under 13, a parent's
+  yes, the rules, then space, card, notifications and entering Today.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,

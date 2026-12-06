@@ -23,7 +23,7 @@ import 'package:apnedoctors/features/space/space.dart';
 import 'package:apnedoctors/features/space/space_screen.dart';
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
-import 'package:apnedoctors/features/welcome/welcome_host.dart';
+import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:apnedoctors/features/you/you.dart';
 
 import '../support/card_driver.dart' show fullCard;
@@ -390,7 +390,7 @@ void main() {
       await pumpFlow(tester);
       await play(tester, 2);
       expect(find.byType(WelcomeBackScreen), findsNothing);
-      expect(find.byType(WelcomeHost), findsOneWidget);
+      expect(find.byType(PzWelcome), findsOneWidget);
     });
 
     testWidgets('GI-24 Continue sends one code, never making an account, and opens Sign in\'s code', (tester) async {
@@ -439,7 +439,7 @@ void main() {
       await play(tester, 2);
       expect(f.memory.value, isNull);
       expect(find.byType(WelcomeBackScreen), findsNothing);
-      expect(find.byType(WelcomeHost), findsOneWidget);
+      expect(find.byType(PzWelcome), findsOneWidget);
     });
 
     testWidgets('Use another account opens Sign in', (tester) async {
@@ -500,7 +500,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(YouCopy.signOutForget));
       await play(tester, 3);
       expect(f.memory.value, isNull);
-      expect(find.byType(WelcomeHost), findsOneWidget);
+      expect(find.byType(PzWelcome), findsOneWidget);
     });
   });
 

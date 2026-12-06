@@ -16,7 +16,7 @@ import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
 import 'package:apnedoctors/features/you/you.dart';
 import 'package:apnedoctors/features/you/you_screen.dart';
-import 'package:apnedoctors/features/welcome/welcome_host.dart';
+import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../support/card_driver.dart' show fullCard, pumpCard, FakeCardReader, FakeCardService;
@@ -392,7 +392,7 @@ void main() {
       expect(f.account.signedOut, 1);
       expect(f.memory.value, isNull);
       expect(f.store.onboardingStep, isNull);
-      expect(find.byType(WelcomeHost), findsOneWidget);
+      expect(find.byType(PzWelcome), findsOneWidget);
     });
 
     testWidgets('YOU-25 taking back the yes to care: the same, said as what it is', (tester) async {
