@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "app.apnedoctors"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications, permission_handler and androidx.core 1.19 compile against API 37 (targetSdk and
+    // minSdk stay Flutter's own).
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
