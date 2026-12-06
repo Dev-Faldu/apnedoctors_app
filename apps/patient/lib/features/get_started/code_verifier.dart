@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -31,6 +30,11 @@ class VerifyRejected extends VerifyResult {
 class VerifyWait extends VerifyResult {
   const VerifyWait(this.wait);
   final Duration? wait;
+}
+
+/// This number can't sign in right now: the account is held by ApneDoctors (G4-05). No new code will help.
+class VerifyBlocked extends VerifyResult {
+  const VerifyBlocked();
 }
 
 /// It didn't work for another reason; [message] says what to do next (GI-66, GI-67).
@@ -70,6 +74,7 @@ VerifyResult verifyResultFor(AuthException e) {
   if (e is AuthRetryableFetchException || e.statusCode == null) return const VerifyFailed(SendCopy.unreachable);
   final code = e.code ?? '';
   final message = e.message.toLowerCase();
+  if (code == 'user_banned' || message.contains('banned')) return const VerifyBlocked();
   if (e.statusCode == '429' || code.startsWith('over_')) {
     final s = RegExp(r'after (\d+) second').firstMatch(message);
     return VerifyWait(s == null ? null : Duration(seconds: int.parse(s.group(1)!)));
@@ -103,17 +108,10 @@ abstract final class CodeRules {
   static const pendingLife = Duration(minutes: 10);
 }
 
-/// Everything the code screen needs from the phone screen: the number, when the code went, how many have gone, and
-/// (for the move between the two) where the number stood and the shared clock of the toran and the a.
+/// Everything the code screen needs from the number screen: the number, when the code went, how many have gone, and
+/// which door asked.
 class CodeArrival {
-  const CodeArrival({
-    required this.phone,
-    required this.sentAt,
-    this.sends = 1,
-    this.numberFrom,
-    this.clockFrom = 0,
-    this.door = Door.getStarted,
-  });
+  const CodeArrival({required this.phone, required this.sentAt, this.sends = 1, this.door = Door.getStarted});
 
   /// Which door asked for the code: its words, and whether a new code may create an account.
   final Door door;
@@ -121,10 +119,4 @@ class CodeArrival {
   final PhoneOk phone;
   final DateTime sentAt;
   final int sends;
-
-  /// The phone number's digits on the phone screen, in screen coordinates: they fly up into the code screen.
-  final Rect? numberFrom;
-
-  /// The phone screen's clock, so the toran and the a keep their rhythm across the move.
-  final double clockFrom;
 }

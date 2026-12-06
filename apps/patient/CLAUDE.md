@@ -60,10 +60,13 @@ lib/
                        glass sheet; `doctors_online.dart`: the live count (hidden at zero: never a made-up number)
     get_started/       G3 the number in Porcelain (`pz_number.dart`, board SignNumber) for Get started, Sign in (SI1)
                        and partners (PR2) by `Door`; `phone_hint.dart`: "Use a number from this phone" (Google's Phone
-                       Number Hint through `smart_auth`, Android only); GS2 the code (old look, rebuilt next) with its a
-                       (moods), the toran and petals; the real code sender and checker (Supabase phone OTP; Sign in never
-                       creates an account and treats `otp_disabled` as sent, GI-34), CodeArrival. What's wrong with a
-                       number is named by `numberIssue` in `shared/indian_phone.dart` (G3-01, G3-02, GI-21, GI-23)
+                       Number Hint through `smart_auth`, Android only); G4 the code in Porcelain (`pz_code.dart`, board
+                       SignCode: six tiles, the live line, resend, "Call me instead" → switches on soon, the fill note);
+                       `sms_code.dart`: the code from the text (Android's SMS User Consent through `smart_auth`, one tap
+                       on Allow; iOS: the keyboard's own suggestion); the real code sender and checker (Supabase phone
+                       OTP; Sign in never creates an account and treats `otp_disabled` as sent, GI-34; `user_banned` is
+                       VerifyBlocked, G4-05), CodeArrival. What's wrong with a number is named by `numberIssue` in
+                       `shared/indian_phone.dart` (G3-01, G3-02, GI-21, GI-23)
     account/           the account as the server knows it (`account.dart`: `AccountService` reading `my_launch_state`,
                        the own profile row, `my_space`, `my_emergency_card`; `landingFor`; `applyAccount` /
                        `clearPhone`; the remembered account in secure storage), Welcome back (WB1, the pass), and the
@@ -165,7 +168,7 @@ lib/
     safety_screen.dart the crisis screen on the phone, pattern for pattern the server's (`_shared/safety.ts`; a test
                        compares the two), for words that never leave the phone (the journal)
     headline_fit.dart  headline sizes that never break a word (narrow phones, large text)
-    widgets/           the Getting-in kit: PhoneField (painted dot slots), CodeTiles (six painted tiles), PrimaryButton,
+    widgets/           the Getting-in kit: PhoneField (painted dot slots), PrimaryButton,
                        GoogleButton, LivingA (moods), KpScaffold, FillColumn, HoldScroll, kp_icons, page_moves
                        (HideWhile, StepLeft, SlideIn: the moves between screens), DockedAction (the one main action,
                        docked), SeatFlight (the a painted on top, hopping onto a sheet; follows its slot as the page
@@ -222,11 +225,12 @@ partner page. The number screen fades in (0.55 s) while its parts rise in readin
 moves in `5-flutter.md`); Back fades it out (0.25 s). With reduced motion everything is in place at once. The rest of
 getting in is rebuilt in Porcelain next, in the plan's order.
 
-Number → Code: a beat of "Code sent" (0.42 s), then the code screen (still the old look) opens on its own; the number
-no longer flies into its pill (`CodeArrival.numberFrom` is null), until the code screen is rebuilt.
+Number → Code: a beat of "Code sent" (0.42 s), then the code screen glides in (`PorcelainTimes.glide`, a fade) and the
+keyboard comes up once it has arrived; Back fades it out (`quick`). Both are Porcelain, so nothing flies between them.
 
-Code → About you: once the celebration has played, the code screen hands over its clock (`onVerified`) and the router
-replaces the stack (`go`); the code page steps aside while About you draws the toran and the a in the same places. Inside
+Code → About you: once "Verified. Signing you in" has played (1.3 s; 0.9 s with reduced motion), the code screen calls
+`onVerified` and the account decides where to go (`landAfterSignIn`). About you is still the old look until it is
+rebuilt, so it opens on its own, without the toran and the a handed over. Inside
 About you, steps slide past each other beside the still a (`_StepScope`, `_Part`), and the a is painted on top of
 everything by `_SeatFlight`, which reads its seat each frame, so it can follow the page into the top bar and hop down onto
 the confirm sheet.
@@ -255,7 +259,7 @@ call and back for its colour.
 Your card → notifications (GS8): the page turns around the still toran and the lock screen rises; taps drop in on
 a loop. Saved, a welcome lands on top of them.
 
-Sign in and Get started swap places with the number kept (GI-117). Welcome back → code: the number flies from the pass into the code screen's pill. After any code the
+Sign in and Get started swap places with the number kept (GI-117). Welcome back → code: the code screen opens on its own (Porcelain, no flight). After any code the
 account decides where to go (`landAfterSignIn`); signing out goes back to Welcome back, or Welcome, never the full
 opening again (`WelcomeArrival`).
 

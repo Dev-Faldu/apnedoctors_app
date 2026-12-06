@@ -5,7 +5,10 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/features/get_started/code_screen.dart';
+import 'package:apnedoctors/core/backend/online.dart';
+import 'package:apnedoctors/core/porcelain/porcelain.dart';
+import 'package:apnedoctors/features/get_started/pz_code.dart';
+import 'package:apnedoctors/features/get_started/sms_code.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -37,12 +40,37 @@ class FakeVerifier implements CodeVerifier {
 
 final testPhone = parseIndianPhone('98765 43210') as PhoneOk;
 
+/// Stands in for Android's SMS User Consent: [fill] says how this phone fills a code; the test completes [arrive]
+/// with the code a text brought (or null when the person said no).
+class FakeSmsReader implements SmsCodeReader {
+  FakeSmsReader({this.fill = CodeFill.none});
+
+  @override
+  final CodeFill fill;
+  var listens = 0;
+  var stops = 0;
+  Completer<String?>? arrive;
+
+  @override
+  Future<String?> listen() {
+    listens++;
+    arrive = Completer<String?>();
+    return arrive!.future;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+}
+
 /// Opens the code screen on its own, as if a code was just sent.
 Future<MemoryLaunchStore> pumpCodeScreen(
   WidgetTester tester, {
   Size size = const Size(390, 844),
   FakeVerifier? verifier,
   PhoneCodeSender? sender,
+  SmsCodeReader? reader,
+  bool online = true,
+  Stream<bool>? onlineStream,
   bool reduced = true,
   double textScale = 1,
   DateTime? sentAt,
@@ -50,6 +78,7 @@ Future<MemoryLaunchStore> pumpCodeScreen(
   Key? key,
   VoidCallback? onBack,
   VoidCallback? onChange,
+  VoidCallback? onVerified,
   VoidCallback? onCreateAccount,
   Door door = Door.getStarted,
 }) async {
@@ -59,16 +88,22 @@ Future<MemoryLaunchStore> pumpCodeScreen(
     RepaintBoundary(
       key: key,
       child: phone(
-        CodeScreen(
-          arrival: CodeArrival(phone: testPhone, sentAt: sentAt ?? clock.now(), sends: sends, door: door),
-          onBack: onBack,
-          onChange: onChange,
-          onCreateAccount: onCreateAccount,
+        PorcelainScope(
+          mode: PorcelainMode.day,
+          child: PzCodeScreen(
+            arrival: CodeArrival(phone: testPhone, sentAt: sentAt ?? clock.now(), sends: sends, door: door),
+            onBack: onBack,
+            onChange: onChange,
+            onVerified: onVerified,
+            onCreateAccount: onCreateAccount,
+          ),
         ),
         overrides: [
           codeVerifierProvider.overrideWithValue(verifier ?? FakeVerifier()),
           phoneCodeSenderProvider.overrideWithValue(sender ?? FakeSender(next: const CodeSent())),
           launchStoreProvider.overrideWithValue(store),
+          smsCodeReaderProvider.overrideWithValue(reader ?? FakeSmsReader()),
+          onlineProvider.overrideWith((ref) => onlineStream ?? Stream.value(online)),
         ],
         reducedMotion: reduced,
         textScale: textScale,
@@ -79,4 +114,5 @@ Future<MemoryLaunchStore> pumpCodeScreen(
   return store;
 }
 
-Finder get codeInput => find.descendant(of: find.byType(CodeScreen), matching: find.byType(EditableText));
+/// The one real (invisible) field under the six tiles.
+Finder get codeInput => find.descendant(of: find.byType(CodeTiles), matching: find.byType(EditableText));

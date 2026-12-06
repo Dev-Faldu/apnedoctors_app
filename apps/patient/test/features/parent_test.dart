@@ -11,7 +11,7 @@ import 'package:apnedoctors/features/about_you/about_you_screen.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/consent/consent_screen.dart';
-import 'package:apnedoctors/features/get_started/code_screen.dart';
+import 'package:apnedoctors/features/get_started/pz_code.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/get_started_a.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
@@ -347,7 +347,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 900));
       expect(find.byType(ParentAnswerScreen), findsOneWidget);
-      expect(find.byType(CodeScreen), findsNothing);
+      expect(find.byType(PzCodeScreen), findsNothing);
       await tester.tap(find.text(AnswerCopy.yes));
       await settle(tester);
       await tester.tap(find.text(AnswerCopy.setUp));

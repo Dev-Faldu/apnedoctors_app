@@ -59,7 +59,7 @@ import '../features/pro/practice_screen.dart';
 import '../features/pro/pro.dart';
 import '../features/review/review.dart' show QueueItem;
 import '../features/review/review_screens.dart';
-import '../features/get_started/code_screen.dart';
+import '../features/get_started/pz_code.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/pz_number.dart';
 import '../features/launch/launch_gate.dart';
@@ -296,8 +296,8 @@ Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => Cu
   ),
 );
 
-/// The code screen (GS2). From the phone screen the page changes around a still toran and a, and the number flies up
-/// (0.7 s; Back 0.56 s). Restored after the app was closed (GI-29), it simply opens.
+/// The code screen (G4, Porcelain): it fades in while its parts rise in reading order (0.55 s; Back 0.25 s). Restored
+/// after the app was closed (GI-29), it simply opens.
 Page<void> codePage(BuildContext context, GoRouterState state) {
   final extra = state.extra;
   final arrival = extra is CodeArrival ? extra : _pendingArrival(context);
@@ -310,21 +310,27 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
   };
   return CustomTransitionPage(
     key: state.pageKey,
-    transitionDuration: const Duration(milliseconds: 700),
-    reverseTransitionDuration: const Duration(milliseconds: 560),
-    child: Builder(
-      builder: (context) => CodeScreen(
-        arrival: arrival,
-        onBack: () => context.canPop() ? context.pop() : context.go(doorRoute, extra: number),
-        onChange: () => context.canPop() ? context.pop('change') : context.go(doorRoute, extra: number),
-        // Sign in's "New here? Create an account": Get started with this number (GI-34)
-        onCreateAccount: () =>
-            context.canPop() ? context.pop('create') : context.go(Routes.getStarted, extra: arrival.phone.national),
-        // signed in: the account decides where to go (GI-05, GI-33, GI-114)
-        onVerified: (clockAt) => landAfterSignIn(context, door: arrival.door, clockAt: clockAt),
+    transitionDuration: PorcelainTimes.glide,
+    reverseTransitionDuration: PorcelainTimes.quick,
+    child: PorcelainScope(
+      mode: PorcelainMode.day,
+      child: Builder(
+        builder: (context) => PzCodeScreen(
+          arrival: arrival,
+          onBack: () => context.canPop() ? context.pop() : context.go(doorRoute, extra: number),
+          onChange: () => context.canPop() ? context.pop('change') : context.go(doorRoute, extra: number),
+          // Sign in's "New here? Create an account": Get started with this number (GI-34)
+          onCreateAccount: () =>
+              context.canPop() ? context.pop('create') : context.go(Routes.getStarted, extra: arrival.phone.national),
+          // signed in: the account decides where to go (GI-05, GI-33, GI-114)
+          onVerified: () => landAfterSignIn(context, door: arrival.door),
+        ),
       ),
     ),
-    transitionsBuilder: (context, animation, secondary, child) => child,
+    transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
+    ),
   );
 }
 

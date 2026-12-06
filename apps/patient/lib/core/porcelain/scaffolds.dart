@@ -420,8 +420,9 @@ class FlowStepScaffold extends StatelessWidget {
     super.key,
     required this.question,
     this.line,
+    this.lineChild,
     required this.body,
-    required this.action,
+    this.action,
     this.onBack,
     this.step,
     this.total,
@@ -430,8 +431,13 @@ class FlowStepScaffold extends StatelessWidget {
 
   final String question;
   final String? line;
+
+  /// The line under the question when it holds more than words (a link, a number in tabular digits); wins over [line].
+  final Widget? lineChild;
   final Widget body;
-  final Widget action;
+
+  /// The one docked action; none when the step moves on by itself (the code checks on its sixth digit).
+  final Widget? action;
   final VoidCallback? onBack;
   final int? step;
   final int? total;
@@ -442,7 +448,9 @@ class FlowStepScaffold extends StatelessWidget {
     final c = Porcelain.of(context).colors;
     final mq = MediaQuery.of(context);
     final l = line;
+    final lc = lineChild;
     final f = footer;
+    final a = action;
     return PorcelainPage(
       body: Column(
         children: [
@@ -468,11 +476,11 @@ class FlowStepScaffold extends StatelessWidget {
                     child: Text(question, style: PorcelainText.greeting.copyWith(color: c.ink)),
                   ),
                 ),
-                if (l != null) ...[
+                if (lc != null || l != null) ...[
                   const SizedBox(height: 10),
                   Entrance(
                     index: 2,
-                    child: Text(l, style: PorcelainText.body.copyWith(color: c.muted)),
+                    child: lc ?? Text(l!, style: PorcelainText.body.copyWith(color: c.muted)),
                   ),
                 ],
                 const SizedBox(height: 28),
@@ -490,8 +498,8 @@ class FlowStepScaffold extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                action,
-                if (f != null) ...[const SizedBox(height: 12), f],
+                ?a,
+                if (f != null) ...[if (a != null) const SizedBox(height: 12), f],
               ],
             ),
           ),

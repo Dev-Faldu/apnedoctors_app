@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show TextField;
 
 import 'package:apnedoctors/core/theme/tokens.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
@@ -8,7 +7,6 @@ import 'package:apnedoctors/shared/widgets/google_button.dart';
 import 'package:apnedoctors/shared/widgets/kp_icons.dart';
 import 'package:apnedoctors/shared/widgets/kp_scaffold.dart';
 import 'package:apnedoctors/shared/widgets/living_a.dart';
-import 'package:apnedoctors/shared/widgets/code_tiles.dart';
 import 'package:apnedoctors/shared/widgets/phone_field.dart';
 import 'package:apnedoctors/shared/widgets/primary_button.dart';
 
@@ -124,92 +122,6 @@ void main() {
       await field(tester);
       expect(find.bySemanticsLabel(RegExp('Mobile number, plus 91')), findsOneWidget);
       handle.dispose();
-    });
-  });
-
-  group('CodeTiles', () {
-    Future<(TextEditingController, List<String>)> tiles(WidgetTester tester, {CodeLook look = CodeLook.typing}) async {
-      setPhone(tester, const Size(390, 844));
-      final c = TextEditingController();
-      final codes = <String>[];
-      await tester.pumpWidget(
-        phone(pad(CodeTiles(controller: c, onCompleted: codes.add, look: look)), reducedMotion: true),
-      );
-      return (c, codes);
-    }
-
-    testWidgets('checks once when the sixth digit lands, again only for a different code', (tester) async {
-      final (c, codes) = await tiles(tester);
-      await tester.enterText(find.byType(EditableText), '48291');
-      expect(codes, isEmpty);
-      await tester.enterText(find.byType(EditableText), '482913');
-      await tester.pump();
-      c.text = '482913'; // the same code again (autofill firing twice) is ignored
-      await tester.pump();
-      expect(codes, ['482913']);
-      await tester.enterText(find.byType(EditableText), '48291');
-      await tester.enterText(find.byType(EditableText), '482914');
-      expect(codes, ['482913', '482914']);
-    });
-
-    testWidgets('a pasted code fills every tile; letters never get in', (tester) async {
-      final (c, _) = await tiles(tester);
-      await tester.enterText(find.byType(EditableText), '48a29b1394');
-      await tester.pump();
-      expect(c.text, '482913');
-    });
-
-    testWidgets('GI-25: a wrong code shakes, then clears so the next can be typed', (tester) async {
-      setPhone(tester, const Size(390, 844));
-      final c = TextEditingController(text: '111111');
-      Widget build(int wrong) => phone(
-        pad(
-          CodeTiles(
-            controller: c,
-            onCompleted: (_) {},
-            look: wrong > 0 ? CodeLook.wrong : CodeLook.typing,
-            wrongCount: wrong,
-          ),
-        ),
-      );
-      await tester.pumpWidget(build(0));
-      await tester.pumpWidget(build(1));
-      await tester.pump(const Duration(milliseconds: 60));
-      final shifted = tester.widget<Transform>(
-        find.descendant(of: find.byType(CodeTiles), matching: find.byType(Transform)).first,
-      );
-      expect(shifted.transform.getTranslation().x, isNot(0));
-      await tester.pump(const Duration(milliseconds: 800));
-      expect(c.text, '');
-    });
-
-    testWidgets('locked and verified tiles can\'t be typed into', (tester) async {
-      await tiles(tester, look: CodeLook.locked);
-      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
-    });
-
-    testWidgets('GI-61: the six tiles read as one field', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tiles(tester);
-      expect(find.bySemanticsLabel('6-digit code'), findsOneWidget);
-      handle.dispose();
-    });
-
-    testWidgets('GI-60: at 200% text the digits grow as far as a tile allows', (tester) async {
-      setPhone(tester, const Size(360, 640));
-      await tester.pumpWidget(
-        phone(
-          pad(
-            CodeTiles(
-              controller: TextEditingController(text: '888888'),
-              onCompleted: (_) {},
-            ),
-          ),
-          textScale: 2,
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(tester.getSize(find.byType(CodeTiles)).height, greaterThanOrEqualTo(64));
     });
   });
 

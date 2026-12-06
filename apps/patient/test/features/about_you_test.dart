@@ -12,7 +12,7 @@ import 'package:apnedoctors/features/about_you/about_you_parts.dart';
 import 'package:apnedoctors/features/about_you/about_you_screen.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/about_you/birth_wheel.dart';
-import 'package:apnedoctors/features/get_started/code_screen.dart';
+import 'package:apnedoctors/features/get_started/pz_code.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/get_started_a.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
@@ -488,7 +488,7 @@ void main() {
           ..basicsDraft = const BasicsDraft().toJson()
           ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now()),
       );
-      expect(find.byType(CodeScreen), findsOneWidget);
+      expect(find.byType(PzCodeScreen), findsOneWidget);
 
       await launch(
         MemoryLaunchStore()
@@ -541,7 +541,7 @@ void main() {
       expect(find.byType(AboutYouScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(milliseconds: 800));
-      expect(find.byType(CodeScreen), findsNothing);
+      expect(find.byType(PzCodeScreen), findsNothing);
       expect(store.basicsDraft, isNotNull); // closing the app now comes back here
       expect(store.pendingCode, isNull);
       expect(r.canPop(), isFalse);

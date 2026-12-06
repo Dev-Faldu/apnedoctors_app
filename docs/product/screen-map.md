@@ -12,7 +12,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **G1 Splash**: Tap the icon; the a wakes, the alpana blooms, the name writes itself
 - [x] **G2 Welcome**: "Health that feels like home.", Get started, I already have an account, Doctor or partner? Join here *(Porcelain, board WelcomeD, 2026-12-06)*
 - [~] **G3 Sign up**: Phone number or Google *(Porcelain, board SignNumber, 2026-12-06: the number named exactly, this phone's number on Android, offline waits and sends; Google waits for keys)*
-- [x] **G4 Enter code**: 6-digit code, autofill, resend timer, "Having trouble? Go to the reception desk"
+- [~] **G4 Enter code**: 6-digit code, autofill, resend timer, "Having trouble? Go to the reception desk" *(Porcelain, board SignCode, 2026-12-06: fills from the text on Android with one tap, the keyboard on iOS; wrong, expired, the wait and on hold said in words; offline checks when back; WhatsApp and a call wait for providers)*
 - [x] **G5 Welcome back**: Signed out before: "welcome back, Priya", continue in one tap
 - [x] **G6 Sign in**: Existing account only, never creates one *(the number screen in Porcelain, its own words)*
 - [x] **G7 Basics**: Name, date of birth or just your age, gender

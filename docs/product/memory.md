@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-06 (Welcome and the number rebuilt in Porcelain).
+Last updated: 2026-12-06 (Welcome, the number and the code rebuilt in Porcelain).
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
@@ -63,9 +63,21 @@ Last updated: 2026-12-06 (Welcome and the number rebuilt in Porcelain).
   can't show it masked beforehand; iOS has the keyboard's own autofill); Google stays "switches on soon" until the
   keys arrive; Privacy Policy opens the notice, Terms stays plain. **Can't be told:** an 0-79 STD landline from a
   mobile starting 79 (only 0 + 1–5 is a sure landline). **Waits:** device integrity checks (Play Integrity, App
-  Attest) and the SMS hook (a provider). The code screen opens after a short "Code sent" beat, still in the old look
-  until it's rebuilt. Next in this order: the code, name, born, gender, under 13, a parent's yes, the rules, then
-  space, card, notifications and entering Today.
+  Attest) and the SMS hook (a provider). **G4, the code, done too** (`features/get_started/pz_code.dart`, board
+  SignCode, Get started, Sign in and Welcome back): "Enter the code", "Sent to +91 … Change" (Sign in: "If +91 … has an
+  account, we've sent it a code."), six tiles with the current one ringed, checked once at the sixth digit; a live line
+  says checking, wrong with the tries left (when more than one code was sent: "Use the newest one we sent.", since
+  Supabase can't tell an older code from a wrong one, G4-01), out of tries, expired (a rejected code older than 60 s),
+  the wait between codes, and on hold (`user_banned` → "This number can't sign in right now" and the grievance officer,
+  G4-05); offline, a full code waits and is checked when the phone is back. **The code from the text:** Android's SMS
+  User Consent (`smart_auth`: one tap on Allow, no permission, no app hash needed); iOS: the keyboard's suggestion; a
+  text that arrives after Change is ignored (G4-03). "Call me instead" after 30 s opens "Calls and WhatsApp switch on
+  soon" (providers). Verified: the tiles turn mint, a check draws itself, "Verified. Signing you in", then the account
+  decides. The old code screen, its tiles and its flights are gone; About you opens on its own (old look) until it's
+  rebuilt. **Waits:** the SMS Retriever (no tap at all; needs the app hash in the message, so the Send SMS hook and a
+  provider), WhatsApp and voice codes (providers), guess limits per number and device (server), the 5-minute code life
+  (the founder's yes; an auth setting). Next in this order: name, born, gender, under 13, a parent's yes, the rules,
+  then space, card, notifications and entering Today.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,

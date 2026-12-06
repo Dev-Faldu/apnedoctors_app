@@ -1,303 +1,346 @@
+// G4 · Enter the code, in Porcelain (board SignCode). Case IDs: G4-01..05 (plan deep 01), GI-25..31, GI-34, GI-60..62,
+// GI-66, GI-67.
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthApiException;
 
-import 'package:apnedoctors/app/app.dart';
-import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/get_started/code_screen.dart';
+import 'package:apnedoctors/core/porcelain/widgets.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
-import 'package:apnedoctors/features/get_started/get_started_a.dart';
-import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
-import 'package:apnedoctors/features/launch/launch_store.dart';
-import 'package:apnedoctors/shared/widgets/code_tiles.dart';
-import 'package:apnedoctors/shared/widgets/primary_button.dart';
+import 'package:apnedoctors/features/get_started/pz_code.dart';
+import 'package:apnedoctors/features/get_started/sms_code.dart';
 
 import '../support/code_driver.dart';
-import '../support/fonts.dart';
 import '../support/get_started_driver.dart';
-import '../support/harness.dart';
 
-CodeLook look(WidgetTester tester) => tester.widget<CodeTiles>(find.byType(CodeTiles)).look;
-GsMood mood(WidgetTester tester) => tester.widget<GetStartedA>(find.byType(GetStartedA)).mood;
+Future<void> typeCode(WidgetTester tester, String code) async {
+  final field = find.descendant(
+    of: find.byType(CodeTiles, skipOffstage: false),
+    matching: find.byType(EditableText, skipOffstage: false),
+  );
+  await tester.ensureVisible(field);
+  await tester.pump();
+  await tester.enterText(codeInput, code);
+  await tester.pump();
+}
+
+String? lineText(WidgetTester tester) {
+  final f = find.byKey(const ValueKey('code-line'));
+  return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+}
 
 void main() {
-  setUpAll(loadAppFonts);
-
-  group('arriving', () {
-    testWidgets('says where the code went, and the tiles are ready', (tester) async {
-      await pumpCodeScreen(tester);
-      expect(findParagraph(CodeCopy.headline), findsOneWidget);
-      expect(find.text(CodeCopy.sentTo), findsOneWidget);
-      expect(find.bySemanticsLabel('Change number, plus 91 98765 43210'), findsOneWidget);
-      expect(look(tester), CodeLook.typing);
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(mood(tester), GsMood.listening);
-      expect(find.text(CodeCopy.resendIn(const Duration(seconds: 60))), findsOneWidget);
-    });
-  });
-
-  group('checking', () {
-    testWidgets('checks by itself when the sixth digit lands, once, and the a looks up', (tester) async {
-      final v = FakeVerifier(hold: true);
-      await pumpCodeScreen(tester, verifier: v);
-      await tester.enterText(codeInput, '48291');
-      expect(v.codes, isEmpty);
-      await tester.enterText(codeInput, '482913');
-      await tester.pump();
-      expect(v.codes, ['482913']);
-      expect(look(tester), CodeLook.checking);
-      expect(findParagraph(CodeCopy.checking), findsOneWidget);
-      expect(mood(tester), GsMood.thinking);
-      v.pending!.complete(const Verified());
-      await tester.pump();
-    });
-
-    testWidgets('verified: green tiles, the a celebrates, signed in, the waiting code is forgotten', (tester) async {
-      final store = await pumpCodeScreen(tester);
-      store.pendingCode = PendingCode(e164: testPhone.e164, sentAt: clock.now());
-      await tester.enterText(codeInput, '482913');
-      await tester.pump();
-      expect(look(tester), CodeLook.verified);
-      expect(findParagraph(CodeCopy.verified), findsOneWidget);
-      expect(mood(tester), GsMood.celebrating);
-      expect(store.pendingCode, isNull);
-    });
-
-    testWidgets('GI-25: a wrong code shakes, says how many tries are left, and clears', (tester) async {
-      await pumpCodeScreen(tester);
-      await tester.enterText(codeInput, '111111');
-      await tester.pump();
-      expect(look(tester), CodeLook.wrong);
-      expect(findParagraph(CodeCopy.wrong(2)), findsOneWidget);
-      expect(mood(tester), GsMood.worried);
-      await tester.pump(const Duration(seconds: 1));
-      expect(look(tester), CodeLook.typing);
-      expect(tester.widget<EditableText>(codeInput).controller.text, '');
-      await tester.enterText(codeInput, '222222');
-      await tester.pump();
-      expect(findParagraph(CodeCopy.wrong(1)), findsOneWidget);
-    });
-
-    testWidgets('GI-25: after three wrong codes, a new code is needed', (tester) async {
-      final sender = FakeSender(next: const CodeSent());
-      await pumpCodeScreen(tester, sender: sender);
-      for (final c in ['111111', '222222', '333333']) {
-        await tester.enterText(codeInput, c);
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-      }
-      expect(look(tester), CodeLook.locked);
-      expect(findParagraph(CodeCopy.outOfTries), findsOneWidget);
-      await tester.tap(find.widgetWithText(PrimaryButton, CodeCopy.resend));
-      await tester.pump();
-      expect(sender.calls, hasLength(1));
-      expect(look(tester), CodeLook.typing);
-      expect(findParagraph(CodeCopy.newCode), findsOneWidget);
-    });
-
-    testWidgets('GI-27: an old code is called expired, with one tap for a new one', (tester) async {
-      final sender = FakeSender(next: const CodeSent());
-      await pumpCodeScreen(tester, sender: sender, sentAt: clock.now().subtract(const Duration(minutes: 3)));
-      await tester.enterText(codeInput, '482913'.replaceAll('3', '4'));
-      await tester.pump();
-      expect(findParagraph(CodeCopy.expired), findsOneWidget);
-      expect(look(tester), CodeLook.locked);
-      await tester.tap(find.widgetWithText(PrimaryButton, CodeCopy.resend));
-      await tester.pump();
-      expect(sender.calls, hasLength(1));
-      expect(look(tester), CodeLook.typing);
-    });
-
-    testWidgets('GI-26: too many tries shows the server\'s real wait', (tester) async {
-      await pumpCodeScreen(tester, verifier: FakeVerifier(next: const VerifyWait(Duration(minutes: 12))));
-      await tester.enterText(codeInput, '482913');
-      await tester.pump();
-      expect(findParagraph('Too many tries. Try again in 12 minutes.'), findsOneWidget);
-      expect(look(tester), CodeLook.locked);
-    });
-
-    testWidgets('GI-67: no answer says so and lets you type again', (tester) async {
-      await pumpCodeScreen(tester, verifier: FakeVerifier(next: const VerifyFailed(SendCopy.unreachable)));
-      await tester.enterText(codeInput, '482913');
-      await tester.pump();
-      expect(findParagraph(SendCopy.unreachable), findsOneWidget);
-      expect(look(tester), CodeLook.typing);
-    });
-  });
-
-  group('a new code', () {
-    testWidgets('waits for the server\'s minute, then sends again', (tester) async {
-      final sender = FakeSender(next: const CodeSent());
-      await pumpCodeScreen(tester, sender: sender);
-      expect(find.text(CodeCopy.resend), findsNothing);
-      await tester.pump(const Duration(seconds: 61));
-      await tester.pump(const Duration(milliseconds: 16)); // the card has grown into place
-      await tester.tap(find.text(CodeCopy.again)); // the help card has it by now
-      await tester.pump();
-      await tester.pump();
-      expect(sender.calls, hasLength(1));
-    });
-
-    testWidgets('GI-28: after 30 s, "Didn\'t get it?" offers to send again, check the number, or use Google', (
+  group('G4 the screen', () {
+    testWidgets('board SignCode: the question, the number it went to, Change, six empty tiles, step 2 of 5', (
       tester,
     ) async {
-      var changed = 0;
-      await pumpCodeScreen(tester, onChange: () => changed++);
-      await tester.pump(const Duration(seconds: 31));
-      await tester.pump(const Duration(milliseconds: 16)); // the card has grown into place
-      expect(find.text(CodeCopy.helpTitle), findsOneWidget);
-      expect(find.text(CodeCopy.again), findsOneWidget);
-      expect(find.textContaining('In 0:'), findsOneWidget); // not yet: the server's minute
-      await tester.tap(find.text(CodeCopy.google));
-      await tester.pump();
-      expect(findParagraph(CodeCopy.googleNote), findsOneWidget);
-      await tester.tap(find.text(CodeCopy.check));
-      expect(changed, 1);
-    });
-  });
-
-  group('the screen', () {
-    testWidgets('GI-30: back goes to the number; GI-31: Change forgets this code', (tester) async {
-      var back = 0, change = 0;
-      final store = await pumpCodeScreen(tester, onBack: () => back++, onChange: () => change++);
-      store.pendingCode = PendingCode(e164: testPhone.e164, sentAt: clock.now());
-      await tester.tap(find.bySemanticsLabel('Back to your number'));
-      expect(back, 1);
-      await tester.tap(find.bySemanticsLabel('Change number, plus 91 98765 43210'));
-      expect(change, 1);
-      expect(store.pendingCode, isNull);
-    });
-
-    testWidgets('GI-63: a short phone with the keyboard open keeps the tiles and the line above it', (tester) async {
-      const size = Size(360, 640);
-      await pumpCodeScreen(tester, size: size);
-      await tester.enterText(codeInput, '48');
-      await setKeyboard(tester, 298);
-      expect(findParagraph(CodeCopy.headlineCompact), findsOneWidget);
-      expect(tester.getRect(find.byType(CodeTiles)).bottom, lessThanOrEqualTo(640 - 298));
-    });
-
-    testWidgets('GI-60: at 200% text on a small phone nothing clips', (tester) async {
-      await pumpCodeScreen(tester, size: const Size(360, 640), textScale: 2);
+      await pumpCodeScreen(tester);
+      expect(find.text(PzCodeCopy.question), findsOneWidget);
+      expect(find.text(PzCodeCopy.sentTo(testPhone)), findsOneWidget);
+      expect(find.text(PzCodeCopy.change), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 2 of 5'), findsOneWidget);
+      expect(find.text(PzCodeCopy.resendIn(const Duration(seconds: 60))), findsOneWidget);
+      expect(find.text(PzCodeCopy.callMe), findsNothing, reason: 'help waits 30 s (GI-28)');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('GI-61: the tiles are one field; the number and back are labelled', (tester) async {
+    testWidgets('GI-34 Sign in: no step dots, and the line never says whether the number has an account', (
+      tester,
+    ) async {
+      await pumpCodeScreen(tester, door: Door.signIn, onCreateAccount: () {});
+      expect(find.bySemanticsLabel(RegExp('Step')), findsNothing);
+      expect(find.text(PzCodeCopy.signInSentTo(testPhone)), findsOneWidget);
+    });
+
+    testWidgets('GI-61 a screen reader hears one field, "6-digit code", and Change with the number', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpCodeScreen(tester);
-      expect(find.bySemanticsLabel('6-digit code'), findsOneWidget);
-      expect(find.bySemanticsLabel('Back to your number'), findsOneWidget);
-      expect(find.bySemanticsLabel('Change number, plus 91 98765 43210'), findsOneWidget);
+      expect(find.bySemanticsLabel(PzCodeCopy.tiles), findsOneWidget);
+      expect(find.bySemanticsLabel(PzCodeCopy.changeLabel(testPhone)), findsOneWidget);
+      expect(find.bySemanticsLabel('Back'), findsOneWidget);
       handle.dispose();
     });
+
+    for (final (size, scale) in [
+      (const Size(360, 640), 2.0),
+      (const Size(390, 844), 2.0),
+      (const Size(320, 568), 1.0),
+    ]) {
+      testWidgets('GI-60 ${size.width.toInt()}x${size.height.toInt()} at ${(scale * 100).toInt()}%: nothing clips', (
+        tester,
+      ) async {
+        await pumpCodeScreen(
+          tester,
+          size: size,
+          textScale: scale,
+          sentAt: clock.now().subtract(const Duration(seconds: 40)),
+        );
+        await typeCode(tester, '482');
+        expect(tester.takeException(), isNull);
+        final row = tester.getRect(find.byType(CodeTiles));
+        expect(row.right, lessThanOrEqualTo(size.width - 19));
+      });
+    }
   });
 
-  group('from the phone screen and back', () {
-    GoRouter router({String initial = Routes.getStarted}) => GoRouter(
-      initialLocation: initial,
-      routes: [
-        GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-        GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
-        GoRoute(path: Routes.code, pageBuilder: codePage),
-      ],
-    );
-
-    testWidgets('Send code opens the code screen with the number; Back keeps it (GI-30)', (tester) async {
-      setPhone(tester, const Size(390, 844));
-      final store = MemoryLaunchStore();
-      await tester.pumpWidget(
-        phone(
-          ApneDoctorsApp(routerConfig: router()),
-          overrides: [
-            onlineProvider.overrideWith((ref) => Stream.value(true)),
-            phoneCodeSenderProvider.overrideWithValue(FakeSender(next: const CodeSent())),
-            codeVerifierProvider.overrideWithValue(FakeVerifier()),
-            launchStoreProvider.overrideWithValue(store),
-          ],
-        ),
-      );
+  group('G4 checking', () {
+    testWidgets('it checks by itself on the sixth digit, once; verified, it says so and the account takes over', (
+      tester,
+    ) async {
+      final v = FakeVerifier();
+      var went = 0;
+      final store = await pumpCodeScreen(tester, verifier: v, onVerified: () => went++);
+      await typeCode(tester, '48291');
+      expect(v.codes, isEmpty);
+      await typeCode(tester, '482913');
+      expect(v.codes, ['482913']);
       await tester.pump();
-      await tester.enterText(phoneInput, '9876543210');
-      await tester.pump();
-      await tester.tap(find.text('Send code'));
-      await tester.pump();
-      expect(store.pendingCode?.e164, '+919876543210'); // kept if the app is closed now (GI-29)
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.pump();
-      final arrival = tester.widget<CodeScreen>(find.byType(CodeScreen)).arrival;
-      expect(arrival.phone.e164, '+919876543210');
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(tester.takeException(), isNull); // mid-move
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.tap(find.bySemanticsLabel('Back to your number'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(find.byType(CodeScreen), findsNothing);
-      expect(find.byType(PzNumberScreen), findsOneWidget);
-      expect(tester.widget<EditableText>(phoneInput).controller.text, '98765 43210');
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.bySemanticsLabel(PzCodeCopy.verified), findsOneWidget);
+      expect(store.pendingCode, isNull);
+      expect(went, 0, reason: '"Verified" is seen first');
+      await tester.pump(const Duration(milliseconds: 950));
+      expect(went, 1);
+      expect(v.codes, ['482913']);
     });
 
-    testWidgets('GI-29: a code sent minutes ago brings the app back to the code screen', (tester) async {
-      setPhone(tester, const Size(390, 844));
-      final store = MemoryLaunchStore()
-        ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now().subtract(const Duration(minutes: 2)));
-      final r = GoRouter(
-        redirect: (context, state) => state.matchedLocation == '/' ? Routes.code : null,
-        routes: [
-          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-          GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
-          GoRoute(path: Routes.code, pageBuilder: codePage),
-        ],
-      );
-      await tester.pumpWidget(
-        phone(
-          ApneDoctorsApp(routerConfig: r),
-          overrides: [
-            onlineProvider.overrideWith((ref) => Stream.value(true)),
-            launchStoreProvider.overrideWithValue(store),
-            codeVerifierProvider.overrideWithValue(FakeVerifier()),
-          ],
-        ),
-      );
+    testWidgets('while checking, the line says so and the tiles can\'t change', (tester) async {
+      final v = FakeVerifier(hold: true);
+      await pumpCodeScreen(tester, verifier: v);
+      await typeCode(tester, '482913');
+      expect(lineText(tester), PzCodeCopy.checking);
+      expect(find.text(PzCodeCopy.change), findsNothing, reason: 'the number can\'t change mid-check');
+      v.pending!.complete(const Verified());
       await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('GI-25 wrong: "2 tries left", the tiles clear, the next code is checked', (tester) async {
+      final v = FakeVerifier();
+      await pumpCodeScreen(tester, verifier: v);
+      await typeCode(tester, '111111');
+      await tester.pump();
+      expect(lineText(tester), PzCodeCopy.wrong(2));
       await tester.pump(const Duration(milliseconds: 800));
-      expect(find.byType(CodeScreen), findsOneWidget);
-      expect(tester.widget<CodeScreen>(find.byType(CodeScreen)).arrival.phone.e164, '+919876543210');
+      expect(tester.widget<EditableText>(codeInput).controller.text, isEmpty);
+      await typeCode(tester, '222222');
+      await tester.pump();
+      expect(lineText(tester), PzCodeCopy.wrong(1));
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(v.codes, ['111111', '222222']);
     });
-  });
 
-  group('Supabase\'s answers, in plain words', () {
-    test('a wrong or expired code is rejected', () {
+    testWidgets('GI-25 three wrong: out of tries, locked, a new code once the wait between codes is over', (
+      tester,
+    ) async {
+      final sender = FakeSender(next: const CodeSent());
+      final v = FakeVerifier();
+      await pumpCodeScreen(tester, verifier: v, sender: sender);
+      for (final code in ['111111', '222222', '333333']) {
+        await typeCode(tester, code);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 800));
+      }
+      expect(lineText(tester), PzCodeCopy.outOfTries);
+      await typeCode(tester, '444444');
+      expect(v.codes.length, 3, reason: 'locked tiles take nothing');
+      final send = find.widgetWithText(CapsuleButton, PzCodeCopy.resend);
+      expect(send, findsOneWidget);
+      expect(tester.widget<CapsuleButton>(send).onPressed, isNull, reason: 'the minute between codes still runs');
+    });
+
+    testWidgets('G4-01 with two codes sent, a wrong one says to use the newest', (tester) async {
+      await pumpCodeScreen(tester, sends: 2);
+      await typeCode(tester, '111111');
+      await tester.pump();
+      expect(lineText(tester), PzCodeCopy.wrong(2, newest: true));
+      await tester.pump(const Duration(milliseconds: 800));
+    });
+
+    testWidgets('GI-27 a rejected code older than its life is called expired, with Send a new code', (tester) async {
+      final sender = FakeSender(next: const CodeSent());
+      await pumpCodeScreen(tester, sender: sender, sentAt: clock.now().subtract(const Duration(minutes: 2)));
+      await typeCode(tester, '111111');
+      await tester.pump();
+      expect(lineText(tester), PzCodeCopy.expired);
+      await tester.tap(find.widgetWithText(CapsuleButton, PzCodeCopy.resend));
+      await tester.pump();
+      expect(sender.calls.length, 1);
+      expect(lineText(tester), PzCodeCopy.newCode);
+    });
+
+    testWidgets('GI-26 too many tries: the server\'s real wait', (tester) async {
+      await pumpCodeScreen(tester, verifier: FakeVerifier(next: const VerifyWait(Duration(minutes: 12))));
+      await typeCode(tester, '482913');
+      await tester.pump();
+      expect(lineText(tester), 'Too many tries. Try again in 12 minutes.');
+    });
+
+    testWidgets('GI-66 GI-67 can\'t reach us: says what to do, clears, and the same code can be tried again', (
+      tester,
+    ) async {
+      final v = FakeVerifier(next: const VerifyFailed(SendCopy.unreachable));
+      await pumpCodeScreen(tester, verifier: v);
+      await typeCode(tester, '482913');
+      await tester.pump();
+      expect(lineText(tester), SendCopy.unreachable);
+      expect(tester.widget<EditableText>(codeInput).controller.text, isEmpty);
+      v.next = null;
+      await typeCode(tester, '482913');
+      await tester.pump();
+      expect(v.codes, ['482913', '482913']);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('G4-05 a held number: it says so and how to ask; no new code, no other ways', (tester) async {
+      final store = await pumpCodeScreen(
+        tester,
+        verifier: FakeVerifier(next: const VerifyBlocked()),
+        sentAt: clock.now().subtract(const Duration(minutes: 2)),
+      );
+      await typeCode(tester, '482913');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(lineText(tester), PzCodeCopy.blocked);
+      expect(find.widgetWithText(CapsuleButton, PzCodeCopy.resend), findsNothing);
+      expect(find.text(PzCodeCopy.callMe), findsNothing);
+      expect(store.pendingCode, isNull);
+    });
+
+    test('G4-05 Supabase\'s "banned" answer is a held number, never "didn\'t match"', () {
       expect(
-        verifyResultFor(
-          const AuthApiException('Token has expired or is invalid', statusCode: '403', code: 'otp_expired'),
-        ),
+        verifyResultFor(const AuthApiException('User is banned', statusCode: '403', code: 'user_banned')),
+        isA<VerifyBlocked>(),
+      );
+      expect(
+        verifyResultFor(const AuthApiException('Token has expired or is invalid', statusCode: '403')),
         isA<VerifyRejected>(),
       );
     });
+  });
 
-    test('GI-26: too many tries carries the wait when the server gives one', () {
-      final r = verifyResultFor(
-        const AuthApiException(
-          'For security purposes, you can only request this after 20 seconds.',
-          statusCode: '429',
-          code: 'over_request_rate_limit',
-        ),
+  group('G4 offline', () {
+    testWidgets('six digits while offline wait, and are checked the moment the phone is back', (tester) async {
+      final online = StreamController<bool>();
+      final v = FakeVerifier();
+      await pumpCodeScreen(tester, verifier: v, onlineStream: online.stream);
+      online.add(false);
+      await tester.pump();
+      await typeCode(tester, '482913');
+      expect(v.codes, isEmpty);
+      expect(lineText(tester), PzCodeCopy.offline);
+      online.add(true);
+      await tester.pump();
+      await tester.pump();
+      expect(v.codes, ['482913']);
+      await tester.pump(const Duration(seconds: 1));
+      await online.close();
+    });
+  });
+
+  group('G4 the code from the text', () {
+    testWidgets('Android: says to tap Allow; the code a text brings fills the tiles and is checked', (tester) async {
+      final reader = FakeSmsReader(fill: CodeFill.consent);
+      final v = FakeVerifier();
+      await pumpCodeScreen(tester, reader: reader, verifier: v);
+      expect(find.text(PzCodeCopy.fillConsent), findsOneWidget);
+      expect(reader.listens, 1);
+      reader.arrive!.complete('482913');
+      await tester.pump();
+      await tester.pump();
+      expect(v.codes, ['482913']);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('iOS: says to tap the code above the keyboard; nothing listens', (tester) async {
+      final reader = FakeSmsReader(fill: CodeFill.keyboard);
+      await pumpCodeScreen(tester, reader: reader);
+      expect(find.text(PzCodeCopy.fillKeyboard), findsOneWidget);
+      expect(reader.listens, 0);
+      final field = tester.widget<EditableText>(codeInput);
+      expect(field.autofillHints, contains('oneTimeCode'));
+    });
+
+    testWidgets('G4-03 Change: the number comes back to edit, this code is forgotten, a late text is ignored', (
+      tester,
+    ) async {
+      final reader = FakeSmsReader(fill: CodeFill.consent);
+      final v = FakeVerifier();
+      var changed = 0;
+      final store = await pumpCodeScreen(tester, reader: reader, verifier: v, onChange: () => changed++);
+      store.pendingCode = null;
+      await tester.tap(find.text(PzCodeCopy.change));
+      expect(changed, 1);
+      expect(store.pendingCode, isNull);
+      reader.arrive!.complete('482913');
+      await tester.pump();
+      expect(v.codes, isEmpty);
+    });
+
+    testWidgets('the reader stops when the screen goes', (tester) async {
+      final reader = FakeSmsReader(fill: CodeFill.consent);
+      await pumpCodeScreen(tester, reader: reader);
+      await tester.pumpWidget(const SizedBox());
+      expect(reader.stops, 1);
+    });
+
+    test('the matcher takes six digits on their own, never part of a phone number', () {
+      final re = RegExp(SmartAuthSmsReader.matcher);
+      expect(re.firstMatch('Your ApneDoctors code is 482913')?.group(0), '482913');
+      expect(re.firstMatch('Call 9876543210. Code 482913')?.group(0), '482913');
+      expect(re.hasMatch('Call 9876543210'), isFalse);
+    });
+  });
+
+  group('G4 a new code, and other ways', () {
+    testWidgets('"Resend in" counts down; then Send a new code: 2 sent, remembered, listened for again', (
+      tester,
+    ) async {
+      final sender = FakeSender(next: const CodeSent());
+      final reader = FakeSmsReader(fill: CodeFill.consent);
+      final store = await pumpCodeScreen(
+        tester,
+        sender: sender,
+        reader: reader,
+        sentAt: clock.now().subtract(const Duration(seconds: 61)),
       );
-      expect((r as VerifyWait).wait, const Duration(seconds: 20));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.bySemanticsLabel(PzCodeCopy.resend));
+      await tester.pump();
+      expect(sender.calls.length, 1);
+      expect(sender.creates, [true]);
+      expect(lineText(tester), PzCodeCopy.newCode);
+      expect(store.pendingCode?.sends, 2);
+      expect(reader.listens, 2);
+      expect(find.text(PzCodeCopy.resendIn(const Duration(minutes: 2))), findsOneWidget, reason: 'then 2 minutes');
     });
 
-    test('GI-67: no answer at all', () {
-      expect((verifyResultFor(AuthRetryableFetchException()) as VerifyFailed).message, SendCopy.unreachable);
+    testWidgets('GI-28 after 30 s, "Call me instead": it says calls and WhatsApp switch on soon', (tester) async {
+      await pumpCodeScreen(tester, sentAt: clock.now().subtract(const Duration(seconds: 31)));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.bySemanticsLabel(PzCodeCopy.callMe));
+      await tester.pump();
+      expect(find.text(PzCodeCopy.callSoon), findsOneWidget);
     });
 
-    test('the waits between codes grow: 1, 2, then 3 minutes', () {
-      expect(CodeRules.resendAfter(1), const Duration(minutes: 1));
-      expect(CodeRules.resendAfter(2), const Duration(minutes: 2));
-      expect(CodeRules.resendAfter(5), const Duration(minutes: 3));
+    testWidgets('GI-30 Back keeps the number (the number screen gets nothing back)', (tester) async {
+      var back = 0;
+      await pumpCodeScreen(tester, onBack: () => back++);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      expect(back, 1);
+    });
+  });
+
+  group('GI-62 reduced motion', () {
+    testWidgets('verified settles at once; nothing keeps ticking', (tester) async {
+      await pumpCodeScreen(tester, reduced: true);
+      await typeCode(tester, '482913');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.binding.hasScheduledFrame, isFalse);
     });
   });
 }

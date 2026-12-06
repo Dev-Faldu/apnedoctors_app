@@ -132,9 +132,7 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> with Tick
             .setPendingCode(PendingCode(e164: phone.e164, sentAt: sentAt, door: 'sign_in'));
         final open = widget.openCode;
         if (open != null) {
-          await open(
-            CodeArrival(phone: phone, sentAt: sentAt, numberFrom: _numberRect(), clockFrom: 0, door: Door.signIn),
-          );
+          await open(CodeArrival(phone: phone, sentAt: sentAt, door: Door.signIn));
         }
         if (mounted) setState(() => _sending = false);
       case SendWait(:final wait):
@@ -157,12 +155,6 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> with Tick
           _error = message;
         });
     }
-  }
-
-  Rect? _numberRect() {
-    final box = _numberKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
   }
 
   Future<void> _remove() async {

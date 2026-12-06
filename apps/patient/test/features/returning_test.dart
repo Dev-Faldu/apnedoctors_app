@@ -13,7 +13,7 @@ import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/account/account_screens.dart';
 import 'package:apnedoctors/features/account/welcome_back_screen.dart';
 import 'package:apnedoctors/features/card/card.dart';
-import 'package:apnedoctors/features/get_started/code_screen.dart';
+import 'package:apnedoctors/features/get_started/pz_code.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
@@ -223,8 +223,9 @@ void main() {
     testWidgets('GI-34 it never says whether the number has an account; Create an account is there', (tester) async {
       var create = 0;
       await pumpCodeScreen(tester, door: Door.signIn, onCreateAccount: () => create++);
-      expect(css(CodeCopy.signInHeadline), findsOneWidget);
-      expect(find.text(CodeCopy.signInSentTo), findsOneWidget);
+      expect(find.text(PzCodeCopy.question), findsOneWidget);
+      expect(find.text(PzCodeCopy.signInSentTo(testPhone)), findsOneWidget);
+      expect(find.textContaining('Sent to'), findsNothing);
       await tester.tap(find.bySemanticsLabel('New here? Create an account'));
       expect(create, 1);
     });
@@ -238,8 +239,8 @@ void main() {
         sentAt: clock.now().subtract(const Duration(minutes: 5)),
       );
       await tester.pump(const Duration(seconds: 1));
-      // after 30 s, Didn't get it? offers Send it again
-      await tester.tap(find.text(CodeCopy.again));
+      // the wait between codes is over: Send a new code
+      await tester.tap(find.bySemanticsLabel(PzCodeCopy.resend));
       await tester.pump();
       expect(sender.creates, [false]);
       expect(store.pendingCode?.signIn, isTrue);
@@ -248,7 +249,7 @@ void main() {
     testWidgets('Get started\'s code has no "Create an account"', (tester) async {
       await pumpCodeScreen(tester);
       expect(find.bySemanticsLabel('New here? Create an account'), findsNothing);
-      expect(find.text(CodeCopy.sentTo), findsOneWidget);
+      expect(find.text(PzCodeCopy.sentTo(testPhone)), findsOneWidget);
     });
   });
 
@@ -406,7 +407,7 @@ void main() {
       sender.pending!.complete(const CodeSent());
       await play(tester, 2);
       expect(where(f), Routes.code);
-      expect(css(CodeCopy.signInHeadline), findsOneWidget);
+      expect(find.text(PzCodeCopy.signInSentTo(priya.phone)), findsOneWidget);
       expect(f.store.pendingCode?.signIn, isTrue);
     });
 

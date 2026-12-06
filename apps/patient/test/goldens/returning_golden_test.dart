@@ -42,7 +42,8 @@ final Map<String, _Setup> _states = {
     );
     await play(tester, 2);
   },
-  // Sign in itself is in Porcelain now: test/goldens/get_started (signIn_*)
+  // Sign in itself is in Porcelain now: test/goldens/get_started (signIn_*); its code reopened from a waiting code
+  // (G4-02), through the router, in Porcelain too (every state: test/goldens/code)
   'sign_in_code': (tester, size, scale, key) async {
     final store = MemoryLaunchStore()
       ..openedBefore = true
@@ -111,6 +112,9 @@ final Map<String, _Setup> _states = {
   },
 };
 
+/// The pages here already rebuilt in Porcelain.
+const _porcelain = {'sign_in_code'};
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -118,9 +122,13 @@ void main() {
     for (final size in _sizes) {
       for (final scale in _scales) {
         testWidgets('returning ${entry.key} ${_name(size, scale)}', (tester) async {
+          // Porcelain's pages float on soft shadows, so they're drawn as they really are
+          final porcelain = _porcelain.contains(entry.key);
+          if (porcelain) debugDisableShadows = false;
           final key = GlobalKey();
           await entry.value(tester, size, scale, key);
           await expectLater(find.byKey(key), matchesGoldenFile('returning/${entry.key}_${_name(size, scale)}.png'));
+          debugDisableShadows = true;
         });
       }
     }

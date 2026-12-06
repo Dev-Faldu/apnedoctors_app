@@ -7,7 +7,6 @@ import 'package:apnedoctors/core/theme/tokens.dart';
 import 'package:apnedoctors/shared/widgets/google_button.dart';
 import 'package:apnedoctors/shared/widgets/kp_scaffold.dart';
 import 'package:apnedoctors/shared/widgets/living_a.dart';
-import 'package:apnedoctors/shared/widgets/code_tiles.dart';
 import 'package:apnedoctors/shared/widgets/phone_field.dart';
 import 'package:apnedoctors/shared/widgets/primary_button.dart';
 
@@ -24,7 +23,7 @@ Widget _label(String text) => Padding(
   child: Text(text, style: AdType.hint),
 );
 
-/// Fields: the phone number as it is typed, and refused; the code boxes part-filled, and wrong.
+/// Fields: the phone number as it is typed, and refused. (The code's tiles are Porcelain's now: test/goldens/code.)
 Widget galleryFields() => KpScaffold(
   onBack: () {},
   top: const LivingA(mood: AMood.listening, size: 40),
@@ -36,17 +35,6 @@ Widget galleryFields() => KpScaffold(
       PhoneField(controller: TextEditingController(text: '98765 43210')),
       _label('Not a mobile number (GI-21)'),
       PhoneField(controller: TextEditingController(text: '58765 43210')),
-      _label('Code, three digits in'),
-      CodeTiles(
-        controller: TextEditingController(text: '482'),
-        onCompleted: (_) {},
-      ),
-      _label('Wrong code (GI-25)'),
-      CodeTiles(
-        controller: TextEditingController(text: '482915'),
-        onCompleted: (_) {},
-        look: CodeLook.wrong,
-      ),
     ],
   ),
   bottom: PrimaryButton(label: 'Send code', onPressed: () {}),
