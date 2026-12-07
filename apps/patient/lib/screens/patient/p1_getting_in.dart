@@ -13,6 +13,7 @@ import '../../shared/indian_phone.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
 import 'p1_home_ask.dart';
 
@@ -69,7 +70,9 @@ final List<ScreenEntry> gettingInScreens = [
     ),
   ),
   _e('G12', 'Under 13', (c) => const PzSeeYouAt13()),
-  _e('G11', 'A parent says yes (the teen)', (c) => const _ParentAsk()),
+  _e('G11', 'A parent says yes (the teen)', (c) => const ParentYes()),
+  _e('G11-wait', 'A parent says yes: waiting', (c) => const ParentYes(stage: OkayStage.sent)),
+  _e('G11-yes', 'A parent says yes: okayed', (c) => const ParentYes(stage: OkayStage.okayed)),
   _e('PP', "The parent's phone", (c) => const _ParentPhone()),
   _e('G10', 'Your rules', (c) => const _Rules()),
   _e('G8', 'Your health', (c) => const _Health()),
@@ -118,30 +121,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------------------ talk instead
 
 // ------------------------------------------------------------------------------------------------ a parent's yes
-
-class _ParentAsk extends StatelessWidget {
-  const _ParentAsk();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    step: 5,
-    total: 5,
-    question: 'A grown-up says yes',
-    line: 'You’re 16, so a parent or guardian says yes before chats with doctors, medicines or posts.',
-    action: dock2('Send on WhatsApp', () => to(context, 'PP'), 'Send as a text', () => to(context, 'PP')),
-    body: Stacked([
-      const PzInput(hint: 'Their mobile number', initial: '98250 ••• 41', icon: RisoGlyph.phone),
-      const StatusLine(steps: [('Asked', 'Just now'), ('Sent', null), ('Their yes', null)], current: 1),
-      InfoCard(
-        title: 'While you wait, you can already',
-        lines: const ['Book visits with them', 'Keep your records', 'Fill your emergency card'],
-        leading: const IconCircle(glyph: RisoGlyph.check, kind: PorcelainKind.report),
-      ),
-      const Txt.caption('They see what they approve and what’s done for you. Your private space stays yours.'),
-    ]),
-  );
-}
 
 class _ParentPhone extends StatelessWidget {
   const _ParentPhone();

@@ -22,7 +22,15 @@ Last updated: 2026-12-07 (one screen at a time, made with heart for Gen Z; TI fi
   each with its small tilt, opening its own space so nothing jumps); "Still to say: Who should we call?" waits dashed;
   "Nothing's saved till you check each one." A medicine is written as said; a dose is never filled in. On a small
   phone the page follows what arrives, like a chat. The living a gained an optional eye colour (`eyes`) so it can see
-  at night (`brandEyes`). Next in order: G11, PP, G10, G8, G9, MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
+  at night (`brandEyes`).
+- **G11, a parent's okay, done this way** (`lib/screens/patient/p1_parent_yes.dart`; atlas G11, G11-wait, G11-yes):
+  the permission slip every Indian teen knows, remade. "Get a parent’s okay": one okay slip (a fine wavy print across
+  its top, a tear line with a notch at each end) with what a yes opens, a "To a parent" line for their number, and a
+  dashed circle turning slowly where their okay will land; under it, in mint, "Never shown to them: your private space,
+  anonymous questions, what you tell a doctor." Sent: a live dot, "Sent at 10:12", the circle waits in lilac, Send
+  again after 2 minutes. Okayed: a mint OKAY stamp comes down with a thump and a ring; "Mumma said okay". The message
+  goes from the teen's own phone (WhatsApp or a text). Next in order: PP, G10, G8, G9, MD17, G13, G14, HT, G15, AP,
+  G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole
