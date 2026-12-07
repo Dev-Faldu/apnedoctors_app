@@ -9,6 +9,10 @@ import 'patient/p1_getting_in.dart';
 import 'patient/p1_home_ask.dart';
 import 'patient/p2_find_book.dart';
 import 'patient/p2_visit_care.dart';
+import 'patient/p3_medicines.dart';
+import 'patient/p3_records.dart';
+import 'patient/p3_fam.dart';
+import 'patient/p3_her.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -28,7 +32,16 @@ class ScreenEntry {
 }
 
 /// Every screen built so far, in the plan's order.
-final List<ScreenEntry> allScreens = [...gettingInScreens, ...homeAskScreens, ...findBookScreens, ...visitCareScreens];
+final List<ScreenEntry> allScreens = [
+  ...gettingInScreens,
+  ...homeAskScreens,
+  ...findBookScreens,
+  ...visitCareScreens,
+  ...medicinesScreens,
+  ...recordsScreens,
+  ...famScreens,
+  ...herScreens,
+];
 
 ScreenEntry? screenById(String id) {
   for (final s in allScreens) {

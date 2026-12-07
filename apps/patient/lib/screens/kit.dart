@@ -17,6 +17,7 @@ export '../core/porcelain/riso_icon.dart';
 export '../core/porcelain/scaffolds.dart';
 export '../core/porcelain/wheel.dart';
 export '../core/porcelain/widgets.dart';
+export 'kit_health.dart';
 
 // ----------------------------------------------------------------------------------------------------------- moving
 
@@ -369,11 +370,14 @@ class ToggleRow extends StatelessWidget {
 
 /// A pastel chip that can be chosen (allergies peach, kinds sky).
 class PzChip extends StatefulWidget {
-  const PzChip(this.label, {super.key, this.on = false, this.kind = PorcelainKind.later, this.onTap});
+  const PzChip(this.label, {super.key, this.on = false, this.kind = PorcelainKind.later, this.palette, this.onTap});
 
   final String label;
   final bool on;
   final PorcelainKind kind;
+
+  /// A role's own palette instead of a kind's (her space's rose).
+  final RolePalette? palette;
   final VoidCallback? onTap;
 
   @override
@@ -387,7 +391,7 @@ class _PzChipState extends State<PzChip> {
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final c = p.colors;
-    final pal = widget.kind.palette(c);
+    final pal = widget.palette ?? widget.kind.palette(c);
     return Semantics(
       selected: _on,
       button: true,
@@ -921,6 +925,7 @@ ListRow kindRow(
   Widget? trailing,
   VoidCallback? onTap,
   bool live = false,
+  Widget? below,
 }) => ListRow(
   title: title,
   subtitle: sub,
@@ -928,6 +933,7 @@ ListRow kindRow(
   trailing: trailing,
   onTap: onTap,
   live: live,
+  below: below,
 );
 
 /// A list row with a person's initial.
@@ -1909,13 +1915,33 @@ class _ArcPainter extends CustomPainter {
 
 /// A ring of beads (her rhythm, a course's doses, forty weeks).
 class BeadRing extends StatelessWidget {
-  const BeadRing({super.key, required this.count, this.filled = 0, this.today, this.size = 220, this.fill, this.child});
+  const BeadRing({
+    super.key,
+    required this.count,
+    this.filled = 0,
+    this.today,
+    this.size = 220,
+    this.fill,
+    this.strong = 0,
+    this.strongFill,
+    this.marks = const {},
+    this.child,
+  });
 
   final int count;
+
+  /// Beads filled from the start (days since, doses taken).
   final int filled;
   final int? today;
   final double size;
   final Color? fill;
+
+  /// The first beads in a deeper colour (her period days).
+  final int strong;
+  final Color? strongFill;
+
+  /// Beads drawn in a colour of their own (likely fertile days in lilac, only when she turns them on).
+  final Map<int, Color> marks;
   final Widget? child;
 
   @override
@@ -1928,7 +1954,11 @@ class BeadRing extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Positioned.fill(
-            child: ExcludeSemantics(child: CustomPaint(painter: _RingPainter(count, filled, today, fill ?? c.her, c))),
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                painter: _RingPainter(count, filled, today, fill ?? c.her, strong, strongFill ?? c.herDeep, marks, c),
+              ),
+            ),
           ),
           ?child,
         ],
@@ -1938,37 +1968,48 @@ class BeadRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.count, this.filled, this.today, this.fill, this.c);
+  _RingPainter(this.count, this.filled, this.today, this.fill, this.strong, this.strongFill, this.marks, this.c);
   final int count;
   final int filled;
   final int? today;
   final Color fill;
+  final int strong;
+  final Color strongFill;
+  final Map<int, Color> marks;
   final PorcelainColors c;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = size.width / 2 - 12;
+    final r = size.width / 2 - 14;
     final ctr = size.center(Offset.zero);
     for (var i = 0; i < count; i++) {
       final a = -math.pi / 2 + 2 * math.pi * i / count;
       final o = ctr + Offset(math.cos(a), math.sin(a)) * r;
-      final on = i < filled;
-      canvas.drawCircle(o, on ? 6 : 4.5, Paint()..color = on ? fill : c.dotIdle);
+      final mark = marks[i];
+      final on = i < filled || i < strong || mark != null;
+      final colour = mark ?? (i < strong ? strongFill : fill);
       if (i == today) {
+        canvas.drawCircle(o, 12, Paint()..color = colour.withValues(alpha: .3));
+        canvas.drawCircle(o, 8, Paint()..color = i < strong ? strongFill : c.herDeep);
+        continue;
+      }
+      if (on) {
+        canvas.drawCircle(o, 5.5, Paint()..color = colour);
+      } else {
         canvas.drawCircle(
           o,
-          10,
+          4.5,
           Paint()
-            ..color = c.ink
+            ..color = c.hairlineStrong
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
+            ..strokeWidth = 1.5,
         );
       }
     }
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.filled != filled || old.today != today;
+  bool shouldRepaint(_RingPainter old) => old.filled != filled || old.today != today || old.strong != strong;
 }
 
 /// Simple bars for a chart (readings over time, earnings by day): heights 0..1, labels under.

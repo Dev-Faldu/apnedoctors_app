@@ -331,12 +331,16 @@ class ListRow extends StatelessWidget {
     this.onTap,
     this.chevron = true,
     this.live = false,
+    this.below,
   });
 
   final String title;
   final String? subtitle;
   final Widget? leading;
   final Widget? trailing;
+
+  /// Something under the words (a state pill), so it never squeezes them at large text.
+  final Widget? below;
   final VoidCallback? onTap;
   final bool chevron;
 
@@ -370,6 +374,7 @@ class ListRow extends StatelessWidget {
                     ],
                   ),
                 ],
+                if (below case final b?) ...[const SizedBox(height: 8), b],
               ],
             ),
           ),

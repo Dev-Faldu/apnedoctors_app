@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Parts 1 and 2 drawn).
+Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Parts 1, 2 and 3 drawn).
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07, newest; wins over the one-screen-at-a-time slices below)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole
@@ -30,8 +30,18 @@ Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Pa
   token, F9, F11, F12 cancel with the refund, F13, F14, F15 the card and its policy), the visit day (V1 leave by, V2,
   V3 and arrived, X7, V5 sharing for today, PVQ, DESK, SUM, V6, X4–X6, V10, LQ the lock screen, V11 in the room,
   SCRIBE, V12 the plan arriving, V13 your plan, EXPLAIN, V14, V15, M4, PICKUP, W9, V16, V18a/b, V19–V21) and Care (CARE,
-  MSG, READY, THREAD, VWAIT, VCALL, MOVE). Readings are dots with the values as typed, never bars or verdicts. Next:
-  Part 3 (medicines, tests and records, Fam, her space), then Part 4, Pro, Partners, ApneOS and Trust.
+  MSG, READY, THREAD, VWAIT, VCALL, MOVE). Readings are dots with the values as typed, never bars or verdicts.
+- **Patient Part 3 drawn (95 screens, `patient/p3_medicines.dart`, `p3_records.dart`, `p3_fam.dart`, `p3_her.dart`;
+  health pieces in `kit_health.dart`: the day's arc, beads, the katori, lab values as printed, range dots, the dose grid,
+  the QR, the countdown ring, the body map):** medicines (MD1 your day on the arc, MD2–MD16, RIGHT the strip check and
+  its answers, M2), tests and records (M6 book a test, M7, DOOR, JOURNEY, REPORT with the release rule, R1–R17, ASKREC,
+  SEND, R7 the timed QR, OPINION, M9, X9), Fam (FAMHOME by urgency, MEMBER, ADDFAM and its code, INVITE with nothing
+  pre-ticked, FAMREC and FAMREP under a "Shared by" band, FAMSCAN, WEEKLY, MISSED, Y7, Y8a/b, HOME, Y6, Y5a–c) and her
+  space in rose (H2 turn on with its own lock and backup, H1 the rhythm ring, H3–H15: log today, first period, tell
+  someone, worth a doctor's look, ask anonymously with the stripped parts shown, where you are, fertile days only when
+  turned on, after birth, quiet mode after a loss, your changes and a one-page summary, yours only yours, safe circle,
+  the plain-box kit). H2 is drawn as the plan says (anyone, its own lock, on her phone); the built app keeps the
+  Aadhaar rule until the founder decides GN. Next: Part 4, then Pro, Partners, ApneOS and Trust.
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**

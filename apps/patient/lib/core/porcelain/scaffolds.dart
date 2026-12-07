@@ -584,9 +584,10 @@ class DetailScaffold extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    if (onBack != null) BackCircle(onPressed: onBack),
-                    const Spacer(),
-                    ?tr,
+                    if (onBack != null) ...[BackCircle(onPressed: onBack), const SizedBox(width: 12)],
+                    Expanded(
+                      child: Align(alignment: Alignment.centerRight, child: tr ?? const SizedBox.shrink()),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 22),

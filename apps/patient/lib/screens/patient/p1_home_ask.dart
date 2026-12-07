@@ -173,7 +173,7 @@ class _TodayHomeState extends State<TodayHome> {
                   sub: 'Fam, 8 minutes ago',
                   glyph: RisoGlyph.fam,
                   kind: PorcelainKind.fam,
-                  onTap: () => to(context, 'FAM'),
+                  onTap: () => to(context, 'FAMHOME'),
                 ),
               ],
             ),
@@ -237,7 +237,7 @@ class _TodayHomeState extends State<TodayHome> {
       bar: PorcelainBar(
         current: 0,
         waiting: widget.waiting,
-        onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAM', 'CARE'][i]),
+        onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAMHOME', 'CARE'][i]),
         onAsk: () => to(context, 'AI2'),
       ),
     );
@@ -301,7 +301,7 @@ class _TodayHomeState extends State<TodayHome> {
       index: 3,
       total: 4,
       why: 'Ba shares her medicines today with you.',
-      actions: CapsuleButton(label: 'Ba’s day', tone: CapsuleTone.white, onPressed: () => to(context, 'FAM')),
+      actions: CapsuleButton(label: 'Ba’s day', tone: CapsuleTone.white, onPressed: () => to(context, 'MEMBER')),
     ),
   ];
 
@@ -315,7 +315,7 @@ class _TodayHomeState extends State<TodayHome> {
       index: 0,
       total: 3,
       why: 'You picked Mumma as who to call.',
-      actions: CapsuleButton(label: 'Add her', onPressed: () => to(context, 'FAM')),
+      actions: CapsuleButton(label: 'Add her', onPressed: () => to(context, 'ADDFAM')),
     ),
     _BriefCard(
       kind: PorcelainKind.now,
@@ -337,7 +337,7 @@ class _TodayHomeState extends State<TodayHome> {
       index: 2,
       total: 3,
       why: 'You said “my doctor asked for a blood test”. We never pick a test for you.',
-      actions: CapsuleButton(label: 'Find a lab', onPressed: () => to(context, 'L1')),
+      actions: CapsuleButton(label: 'Find a lab', onPressed: () => to(context, 'M6')),
     ),
   ];
 

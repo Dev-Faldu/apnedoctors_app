@@ -1096,7 +1096,7 @@ class _CareHome extends StatelessWidget {
       ],
       bar: PorcelainBar(
         current: 3,
-        onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAM', 'CARE'][i]),
+        onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAMHOME', 'CARE'][i]),
         onAsk: () => to(context, 'AI2'),
       ),
     );
