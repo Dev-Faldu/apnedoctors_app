@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'kit.dart';
 import 'patient/p1_getting_in.dart';
 import 'patient/p1_home_ask.dart';
+import 'patient/p2_find_book.dart';
+import 'patient/p2_visit_care.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -26,7 +28,7 @@ class ScreenEntry {
 }
 
 /// Every screen built so far, in the plan's order.
-final List<ScreenEntry> allScreens = [...gettingInScreens, ...homeAskScreens];
+final List<ScreenEntry> allScreens = [...gettingInScreens, ...homeAskScreens, ...findBookScreens, ...visitCareScreens];
 
 ScreenEntry? screenById(String id) {
   for (final s in allScreens) {

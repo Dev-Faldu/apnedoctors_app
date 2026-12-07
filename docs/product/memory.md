@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Part 1 drawn).
+Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Parts 1 and 2 drawn).
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07, newest; wins over the one-screen-at-a-time slices below)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole
@@ -24,7 +24,14 @@ Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Pa
   G8, G9 with its read-back and who to call, MD17, G13, G14, HT, G15, AP, G16, EN, G17, G5, G6 and its no-account
   answer, G18, G19, V4, LP, CP and refused) and home and Ask (TODAY as the ranked brief with why on every card, BAR,
   NIGHT, W6, DID, APPROVE, T3, T4, T14, T15, T16, W4, AI2, AI3, AI4, VOICE, CAMERA, TASK, CALL and the live call, AI5,
-  AI6). Next: Part 2 (find and book, visit day, Care), then Parts 3 and 4, Pro, Partners, ApneOS and Trust.
+  AI6).
+- **Patient Part 2 drawn (56 screens, `patient/p2_find_book.dart`, `patient/p2_visit_care.dart`):** find and book (F1
+  the map with waits on the pins, F1-list, F3 search and its emergency answer, F2, F10, F5, F6 who, F7, X8, F8 the
+  token, F9, F11, F12 cancel with the refund, F13, F14, F15 the card and its policy), the visit day (V1 leave by, V2,
+  V3 and arrived, X7, V5 sharing for today, PVQ, DESK, SUM, V6, X4–X6, V10, LQ the lock screen, V11 in the room,
+  SCRIBE, V12 the plan arriving, V13 your plan, EXPLAIN, V14, V15, M4, PICKUP, W9, V16, V18a/b, V19–V21) and Care (CARE,
+  MSG, READY, THREAD, VWAIT, VCALL, MOVE). Readings are dots with the values as typed, never bars or verdicts. Next:
+  Part 3 (medicines, tests and records, Fam, her space), then Part 4, Pro, Partners, ApneOS and Trust.
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**

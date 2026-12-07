@@ -1984,6 +1984,8 @@ class Bars extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     final pal = kind.palette(c);
+    // Values are 0–1; anything larger is drawn against the largest, so a bar never outgrows its box.
+    final top = values.fold<double>(1, math.max);
     return SizedBox(
       height: height + 22,
       child: Row(
@@ -1997,7 +1999,7 @@ class Bars extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Container(
-                      height: math.max(4, values[i] * height),
+                      height: math.max(4, values[i] / top * height),
                       decoration: BoxDecoration(
                         color: i == values.length - 1 ? pal.print : pal.fill,
                         borderRadius: BorderRadius.circular(6),
