@@ -7,7 +7,14 @@ Flutter 3.50 stable, Dart 3.14. iOS and Android from one codebase, identical des
 ```bash
 flutter pub get
 flutter run                 # a connected phone, simulator or emulator
+flutter run --dart-define=ATLAS=true   # opens on "Every screen": every drawn screen of the plan, by its ID
 ```
+
+**The frontend layer** (founder, 2026-12-07): every screen of the five apps is drawn first in `lib/screens/`
+(`kit.dart` the pieces, `sample.dart` the sample people, `atlas.dart` the list and `/s/<ID>` routes, one file per part
+of the plan exporting a `List<ScreenEntry>`). Build a screen from its deep-layer section (behaviour, states) and its
+Porcelain 6a–6f section (look); buttons call `to(context, '<next ID>')`. Add each part's list to `allScreens`.
+`test/screens/every_screen_test.dart` opens all of them at both sizes, 100% and 200% text, day and night: keep it green.
 
 Supabase config is public and has defaults in `lib/core/config/env.dart`; override with
 `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...`. Never put a secret in the app.
@@ -37,6 +44,7 @@ flutter test --dart-define=LIVE=true test/live
 
 ```
 lib/
+  screens/             the frontend layer: kit, sample world, atlas, one file per part (patient/p1_…)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10)
   core/

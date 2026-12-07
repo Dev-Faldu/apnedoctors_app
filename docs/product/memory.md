@@ -3,7 +3,28 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-07 (About you rebuilt in Porcelain: name, born, gender, under 13).
+Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Part 1 drawn).
+
+## THE WHOLE FRONTEND FIRST (founder, 2026-12-07, newest; wins over the one-screen-at-a-time slices below)
+- Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole
+  automation or whole ai". **Decided: build the frontend of all five apps first, every screen of the plan in
+  Porcelain, filled with sample people; then the backend, database, automation and AI as their own layers.** Per-screen
+  migrations, goldens and docs wait for their layer.
+- **How:** `apps/patient/lib/screens/`: `kit.dart` (the pieces every screen is built from, on Porcelain, plus the
+  Chat, Camera, Map and Board patterns drawn), `sample.dart` (Priya, Ba, Rohan, Mumma, five doctors, four places, labs,
+  pharmacies; no condition named, every dose as a doctor wrote it), `atlas.dart` (every screen by its plan ID:
+  `/atlas` lists them by app and part, `/s/<ID>` opens one, Day / Night), one file per part
+  (`patient/p1_getting_in.dart`, `patient/p1_home_ask.dart`, …). Buttons open the next screen by its ID; a screen not
+  drawn yet says "<ID> comes next". Screens already built for real (Welcome, the number, the code, About you, under 13)
+  are used as they are.
+- **The test APK opens on "Every screen"** (`--dart-define=ATLAS=true` in CI); "Open the app as people will" goes to
+  the real start. **Checked:** `test/screens/every_screen_test.dart` opens every screen at 360×640 and 390×844, text
+  100% and 200%, by day and night, with and without motion, with the real fonts: no error, no overflow.
+- **Patient Part 1 drawn (56 screens):** opening and getting in (OP1, OP2, G3, G4, TI, G7, BM, GN, G12, G11, PP, G10,
+  G8, G9 with its read-back and who to call, MD17, G13, G14, HT, G15, AP, G16, EN, G17, G5, G6 and its no-account
+  answer, G18, G19, V4, LP, CP and refused) and home and Ask (TODAY as the ranked brief with why on every card, BAR,
+  NIGHT, W6, DID, APPROVE, T3, T4, T14, T15, T16, W4, AI2, AI3, AI4, VOICE, CAMERA, TASK, CALL and the live call, AI5,
+  AI6). Next: Part 2 (find and book, visit day, Care), then Parts 3 and 4, Pro, Partners, ApneOS and Trust.
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**

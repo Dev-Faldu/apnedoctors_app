@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/backend/backend.dart';
 import '../core/porcelain/porcelain.dart';
+import '../screens/atlas.dart';
 import '../features/account/account.dart';
 import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
@@ -158,8 +159,10 @@ abstract final class Routes {
 }
 
 final router = GoRouter(
+  initialLocation: atlasOn ? '/atlas' : '/',
   redirect: restoreOnLaunch,
   routes: [
+    ...atlasRoutes(),
     GoRoute(
       path: '/',
       builder: (context, state) =>

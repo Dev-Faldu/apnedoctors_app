@@ -69,7 +69,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=ATLAS=true
       - name: Name it
         run: |
           short=$(git rev-parse --short HEAD)

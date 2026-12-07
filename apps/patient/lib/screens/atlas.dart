@@ -1,0 +1,138 @@
+// Every screen of the five apps, by its plan ID (docs/product/plan/every-screen.md and plan/deep), in one list you can
+// open: the test build starts here (--dart-define=ATLAS=true) so the founder can see every screen. Each screen fills
+// with sample people until its backend is wired.
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import 'kit.dart';
+import 'patient/p1_getting_in.dart';
+import 'patient/p1_home_ask.dart';
+
+/// The test build opens on the atlas.
+const atlasOn = bool.fromEnvironment('ATLAS');
+
+/// One screen of the plan.
+class ScreenEntry {
+  const ScreenEntry(this.id, this.name, this.build, {required this.part, this.app = 'Patient app'});
+
+  /// The plan's ID: "G7", "TODAY", "P12", "OS4".
+  final String id;
+  final String name;
+  final WidgetBuilder build;
+  final String app;
+
+  /// The part of the plan it belongs to ("Getting in").
+  final String part;
+}
+
+/// Every screen built so far, in the plan's order.
+final List<ScreenEntry> allScreens = [...gettingInScreens, ...homeAskScreens];
+
+ScreenEntry? screenById(String id) {
+  for (final s in allScreens) {
+    if (s.id == id) return s;
+  }
+  return null;
+}
+
+/// The atlas's day / night.
+final atlasNight = ValueNotifier(false);
+
+/// The routes: the atlas and each screen.
+List<RouteBase> atlasRoutes() => [
+  GoRoute(path: '/atlas', builder: (context, state) => const AtlasHome()),
+  GoRoute(
+    path: '/s/:id',
+    pageBuilder: (context, state) {
+      final id = state.pathParameters['id']!;
+      final entry = screenById(id);
+      return CustomTransitionPage(
+        key: state.pageKey,
+        transitionDuration: PorcelainTimes.glide,
+        reverseTransitionDuration: PorcelainTimes.quick,
+        transitionsBuilder: (context, a, _, child) => FadeTransition(opacity: a, child: child),
+        child: ValueListenableBuilder(
+          valueListenable: atlasNight,
+          builder: (context, night, _) => PorcelainScope(
+            mode: night ? PorcelainMode.night : PorcelainMode.day,
+            child: entry == null ? _Missing(id) : Builder(builder: entry.build),
+          ),
+        ),
+      );
+    },
+  ),
+];
+
+class _Missing extends StatelessWidget {
+  const _Missing(this.id);
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => FullMoment(
+    hero: const ACircle(),
+    title: '$id comes next',
+    line: 'This screen is in the plan and is being built.',
+    onClose: () => back(context),
+  );
+}
+
+/// The list of every screen: by app, then by part. Tap one to open it; Day / Night at the top.
+class AtlasHome extends StatelessWidget {
+  const AtlasHome({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: atlasNight,
+    builder: (context, night, _) => PorcelainScope(
+      mode: night ? PorcelainMode.night : PorcelainMode.day,
+      child: _AtlasPage(night: night),
+    ),
+  );
+}
+
+class _AtlasPage extends StatelessWidget {
+  const _AtlasPage({required this.night});
+  final bool night;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = <String, List<ScreenEntry>>{};
+    for (final s in allScreens) {
+      parts.putIfAbsent('${s.app} · ${s.part}', () => []).add(s);
+    }
+    return DetailScaffold(
+      title: 'Every screen',
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Txt.row('${allScreens.length} of 412 screens built'),
+          const Txt.sub('Each fills with sample people until its backend is wired. Tap one to open it.', muted: true),
+          const SizedBox(height: 6),
+          CapsuleButton(
+            label: 'Open the app as people will',
+            onPressed: () => context.go('/'),
+            tone: CapsuleTone.white,
+          ),
+          CapsuleButton(
+            label: night ? 'Day' : 'Night',
+            onPressed: () => atlasNight.value = !night,
+            tone: CapsuleTone.white,
+          ),
+        ],
+      ),
+      sections: [
+        for (final MapEntry(key: name, value: list) in parts.entries)
+          Section(
+            name,
+            child: ListCard(
+              indent: 16,
+              children: [
+                for (final s in list) ListRow(title: s.name, subtitle: s.id, onTap: () => context.push('/s/${s.id}')),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

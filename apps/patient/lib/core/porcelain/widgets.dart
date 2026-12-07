@@ -507,9 +507,11 @@ class KindPill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (now) ...[const NowDot(), const SizedBox(width: 7)],
-        Text(
-          label,
-          style: PorcelainText.caption.copyWith(color: palette.deep, fontWeight: FontWeight.w600),
+        Flexible(
+          child: Text(
+            label,
+            style: PorcelainText.caption.copyWith(color: palette.deep, fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     ),
