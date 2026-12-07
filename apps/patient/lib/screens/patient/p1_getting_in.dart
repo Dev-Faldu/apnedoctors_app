@@ -13,6 +13,7 @@ import '../../shared/indian_phone.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p1_talk_instead.dart';
 import 'p1_home_ask.dart';
 
 const _part = 'Opening and getting in';
@@ -51,7 +52,7 @@ final List<ScreenEntry> gettingInScreens = [
       onVerified: () => to(c, 'G7'),
     ),
   ),
-  _e('TI', 'Talk instead', (c) => const _TalkInstead()),
+  _e('TI', 'Talk instead', (c) => const TalkInstead()),
   _e('G7', 'Your name', (c) => const PzAboutScreen()),
   _e(
     'BM',
@@ -115,41 +116,6 @@ class _Splash extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------------ talk instead
-
-class _TalkInstead extends StatelessWidget {
-  const _TalkInstead();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    title: 'Tell me about you',
-    action: dock2('Check each one', () => to(context, 'G7'), 'Type instead', () => back(context)),
-    children: [
-      const Center(child: ACircle(size: 120, child: AMark(size: 64))),
-      const SizedBox(height: 18),
-      const Txt.sub('Listening. Say it the way you would to a friend.', muted: true, center: true),
-      const SizedBox(height: 16),
-      PorcelainCard(
-        child: Txt(
-          '“I’m Priya Sharma, born March 2004. I’m allergic to penicillin. '
-          'I take a vitamin D every Sunday. Call my mumma if anything happens.”',
-        ),
-      ),
-      const SizedBox(height: 18),
-      const Section(
-        'What I heard',
-        child: Stacked([
-          ReadField('First name', 'Priya', source: 'you said “I’m Priya Sharma”'),
-          ReadField('Born', 'March 2004', source: 'you said “born March 2004”'),
-          ReadField('Allergies', 'Penicillin', source: 'you said “allergic to penicillin”'),
-          ReadField('Medicines', 'Vitamin D, Sundays', unsure: true, source: 'you said “a vitamin D every Sunday”'),
-          ReadField('Who to call', 'Mumma', source: 'you said “call my mumma”'),
-        ], gap: 10),
-      ),
-      const SizedBox(height: 12),
-      const Txt.caption('Nothing is saved until you check each one, one screen at a time.'),
-    ],
-  );
-}
 
 // ------------------------------------------------------------------------------------------------ a parent's yes
 

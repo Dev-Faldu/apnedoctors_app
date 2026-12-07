@@ -3,9 +3,28 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-07 (the whole frontend first: the screen atlas; patient Parts 1, 2 and 3 drawn).
+Last updated: 2026-12-07 (one screen at a time, made with heart for Gen Z; TI first).
 
-## THE WHOLE FRONTEND FIRST (founder, 2026-12-07, newest; wins over the one-screen-at-a-time slices below)
+## ONE SCREEN AT A TIME, MADE WITH HEART (founder, 2026-12-07, newest; wins over the speed rule below)
+- Founder, after seeing Parts 1–3 drawn in batches: the frontend is "very bad" next to the design artifact; "when i give
+  you at once every screen you always fucked up then do one by one … make and check is that perfectly best … mnc level
+  screen or not"; "dont compare but make with your heart whats best in visualize … i am targeting genz girls and boys".
+- **Why the batches failed (said honestly):** they were judged by count and by a test that only checks nothing breaks;
+  screens without a board got a generic kit of rows and pills; nobody looked at them as a person would.
+- **The rule now:** one screen at a time, in the plan's order. Each gets one big visual idea a Gen Z girl or boy would
+  screenshot, few words, motion that tells what's happening, Porcelain's tokens and rules. Rendered at 2x at several
+  moments with motion on, at 360×640 and 390×844, text 100% and 200%, day and night; judged honestly; fixed until it's
+  the best it can be; a short video shown to the founder; then the next. The boards inspire; they aren't traced.
+- **TI, Talk instead, done this way** (`lib/screens/patient/p1_talk_instead.dart`): like sending a voice note to a
+  friend. The a listens in its white disc inside a halo of soft pastel bars that move with your voice (lilac, blush,
+  peach, sky drifting round); a voice-note pill counts the seconds; your words appear big as you say them, the newest in
+  ink; each bit that gets picked up is marked in mint and lands below as a sticker (Name, Born, Allergy, Medicine,
+  each with its small tilt, opening its own space so nothing jumps); "Still to say: Who should we call?" waits dashed;
+  "Nothing's saved till you check each one." A medicine is written as said; a dose is never filled in. On a small
+  phone the page follows what arrives, like a chat. The living a gained an optional eye colour (`eyes`) so it can see
+  at night (`brandEyes`). Next in order: G11, PP, G10, G8, G9, MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
+
+## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole
   automation or whole ai". **Decided: build the frontend of all five apps first, every screen of the plan in
   Porcelain, filled with sample people; then the backend, database, automation and AI as their own layers.** Per-screen
