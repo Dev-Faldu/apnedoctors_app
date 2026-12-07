@@ -13,7 +13,7 @@ import '../core/porcelain/porcelain.dart';
 import '../features/account/account.dart';
 import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
-import '../features/about_you/about_you_screen.dart';
+import '../features/about_you/pz_about.dart';
 import '../features/about_you/basics.dart';
 import '../features/book/book.dart' show Department, DoctorProfile, Place, TokenTime, Visit, VisitDoctor;
 import '../features/book/care_screen.dart';
@@ -334,41 +334,45 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
   );
 }
 
-/// About you (GS3). From the code screen the page changes around the still toran and a (0.76 s): the code page steps
-/// aside, the a greets you. Signed in, the code screen and the doors before it are gone: there is no going back to them.
+/// About you (G7 name, BM born, GN gender; Porcelain): it fades in while its parts rise in reading order. Signed in,
+/// the code screen and the doors before it are gone: there is no going back to them.
 Page<void> aboutYouPage(BuildContext context, GoRouterState state) {
   final store = ProviderScope.containerOf(context, listen: false).read(launchStoreProvider);
   return CustomTransitionPage(
     key: state.pageKey,
-    transitionDuration: const Duration(milliseconds: 760),
-    reverseTransitionDuration: const Duration(milliseconds: 500),
-    child: AboutYouScreen(
-      clockFrom: state.extra is double ? state.extra! as double : 0,
-      draft: BasicsDraft.fromJson(store.basicsDraft),
-      onDone: (saved, handOff) {
-        // Welcome back will greet them by this name
-        final c = ProviderScope.containerOf(context, listen: false);
-        final r = c.read(rememberedProvider);
-        if (r != null && handOff.firstName.trim().isNotEmpty) {
-          c
-              .read(rememberedProvider.notifier)
-              .remember(Remembered(first: handOff.firstName.trim(), national: r.national));
-        }
-        // a teen's parent says yes first (GS4); an adult goes on to their rules (GS5)
-        if (saved.teen) {
-          context.go(
-            Routes.parent,
-            extra: ParentArrival(clockFrom: handOff.clock, firstName: handOff.firstName, age: handOff.age),
-          );
-          return;
-        }
-        context.go(
-          Routes.consent,
-          extra: ConsentArrival(clockFrom: handOff.clock, cardFrom: handOff.card),
-        );
-      },
+    transitionDuration: PorcelainTimes.glide,
+    reverseTransitionDuration: PorcelainTimes.quick,
+    child: PorcelainScope(
+      mode: PorcelainMode.day,
+      child: Builder(
+        builder: (context) => PzAboutScreen(
+          draft: BasicsDraft.fromJson(store.basicsDraft),
+          onDone: (saved, handOff) {
+            // Welcome back will greet them by this name
+            final c = ProviderScope.containerOf(context, listen: false);
+            final r = c.read(rememberedProvider);
+            if (r != null && handOff.firstName.trim().isNotEmpty) {
+              c
+                  .read(rememberedProvider.notifier)
+                  .remember(Remembered(first: handOff.firstName.trim(), national: r.national));
+            }
+            // a teen's parent says yes first (GS4); an adult goes on to their rules (GS5)
+            if (saved.teen) {
+              context.go(
+                Routes.parent,
+                extra: ParentArrival(firstName: handOff.firstName, age: handOff.age),
+              );
+              return;
+            }
+            context.go(Routes.consent, extra: const ConsentArrival());
+          },
+        ),
+      ),
     ),
-    transitionsBuilder: (context, animation, secondary, child) => child,
+    transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
+    ),
   );
 }
 

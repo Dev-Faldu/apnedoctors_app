@@ -6,7 +6,7 @@ import '../../app/app.dart' show Routes, WelcomeArrival;
 
 import 'package:clock/clock.dart';
 
-import '../about_you/about_you_screen.dart';
+import '../about_you/pz_about.dart';
 import '../account/account.dart';
 import '../account/welcome_back_screen.dart';
 import '../welcome/doctors_online.dart';
@@ -38,7 +38,9 @@ class LaunchGate extends ConsumerWidget {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final store = ref.read(launchStoreProvider);
     final lock = store.under13Until;
-    if (lock != null && lock.isAfter(clock.now())) return const AboutYouScreen(start: AboutStep.tooYoung);
+    if (lock != null && lock.isAfter(clock.now())) {
+      return const PorcelainScope(mode: PorcelainMode.day, child: PzSeeYouAt13());
+    }
     void getStarted() => context.push(Routes.getStarted);
     void signIn() => context.push(Routes.signIn);
     void forDoctors() => context.push(Routes.partners);

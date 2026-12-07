@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,45 +7,41 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'package:apnedoctors/app/app.dart';
-import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/about_you/about_you_parts.dart';
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
+import 'package:apnedoctors/core/porcelain/scaffolds.dart';
+import 'package:apnedoctors/core/porcelain/widgets.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
-import 'package:apnedoctors/features/about_you/birth_wheel.dart';
-import 'package:apnedoctors/features/get_started/pz_code.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart';
+import 'package:apnedoctors/features/about_you/short_name.dart';
+import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
-import 'package:apnedoctors/features/get_started/get_started_a.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
+import 'package:apnedoctors/features/get_started/pz_code.dart';
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
+import 'package:apnedoctors/features/space/space.dart' show SpaceCopy;
 import 'package:apnedoctors/features/welcome/doctors_online.dart';
-import 'package:apnedoctors/shared/widgets/primary_button.dart';
+import 'package:apnedoctors/shared/safety_screen.dart';
 
-import '../support/account_driver.dart';
 import '../support/about_driver.dart';
+import '../support/account_driver.dart';
 import '../support/code_driver.dart';
 import '../support/fonts.dart';
 import '../support/get_started_driver.dart';
 import '../support/harness.dart';
 
-SpeechBubble bubble(WidgetTester tester) => tester.widget<SpeechBubble>(find.byType(SpeechBubble));
-String said(WidgetTester tester) {
-  final b = bubble(tester);
-  return '${b.prefix}${b.highlight}${b.suffix}';
-}
-
-GsMood mood(WidgetTester tester) => tester.widget<GetStartedA>(find.byType(GetStartedA)).mood;
-bool continueOn(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(find.widgetWithText(PrimaryButton, AboutCopy.next)).onPressed != null;
-
 DateTime get today => istToday(clock.now());
 
-Future<void> typeName(WidgetTester tester, String first, [String last = '']) async {
-  await tester.enterText(firstNameInput, first);
-  if (last.isNotEmpty) await tester.enterText(lastNameInput, last);
+bool nextOn(WidgetTester tester) =>
+    tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, PzAboutCopy.next)).onPressed != null;
+
+String greeting(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('greeting'))).data!;
+
+Future<void> typeName(WidgetTester tester, String name) async {
+  await tester.enterText(nameInput, name);
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {
@@ -52,102 +50,137 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.pump(const Duration(milliseconds: 700));
 }
 
+/// From a draft on the born step: Next, Yes, a gender, Next.
+Future<void> saveFrom(WidgetTester tester, {Gender gender = Gender.woman}) async {
+  await confirmBirth(tester);
+  await tapText(tester, gender.label);
+  await tester.tap(find.text(PzAboutCopy.next));
+  await tester.pump();
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
-  group('your name', () {
-    testWidgets('the a greets you, then says your name back as you type it', (tester) async {
+  group('your name (G7)', () {
+    testWidgets('Today’s greeting follows the name as it is typed; one word is used as it is', (tester) async {
       await pumpAboutYou(tester);
-      await tester.pump(const Duration(seconds: 1));
-      expect(findParagraph(AboutCopy.nameHeadline), findsOneWidget);
-      expect(said(tester), AboutCopy.hello);
-      expect(continueOn(tester), isFalse);
-      expect(find.bySemanticsLabel('Step 1 of 3'), findsOneWidget);
+      expect(find.text(PzAboutCopy.nameQuestion), findsOneWidget);
+      expect(find.bySemanticsLabel('Back'), findsNothing, reason: 'signed in: no way back to the code');
+      expect(greeting(tester), PzAboutCopy.goodMorning);
+      expect(nextOn(tester), isFalse);
       await typeName(tester, 'priya');
-      expect(said(tester), 'namaste, Priya!');
-      expect(bubble(tester).highlight, 'Priya'); // the name in vermilion
-      expect(mood(tester), GsMood.happy); // a hop for your name
+      expect(greeting(tester), 'Good morning, Priya');
+      expect(find.text(PzAboutCopy.change), findsNothing, reason: 'nothing was shortened');
+      expect(nextOn(tester), isTrue);
+    });
+
+    testWidgets('“Priya Sharma” is called Priya, and Change offers the whole name', (tester) async {
+      final r = await pumpAboutYou(tester, draft: const BasicsDraft(month: 3, year: 1996));
+      await typeName(tester, 'Dr. Priya Sharma');
+      expect(greeting(tester), 'Good morning, Priya');
+      expect(find.text(PzAboutCopy.callYou('Priya')), findsOneWidget);
+      await tapText(tester, PzAboutCopy.change);
+      expect(find.widgetWithText(ChoiceCapsule, 'Priya'), findsOneWidget);
+      await tapText(tester, 'Priya Sharma');
+      expect(greeting(tester), 'Good morning, Priya Sharma');
+      await tapNext(tester);
+      await saveFrom(tester);
+      final b = r.saver.saved.single;
+      expect([b.firstName, b.lastName], ['Priya Sharma', '']);
       await tester.pump(const Duration(seconds: 1));
-      expect(mood(tester), GsMood.listening);
-      expect(continueOn(tester), isTrue);
     });
 
-    testWidgets('a name has letters only: numbers and symbols are caught', (tester) async {
+    testWidgets('“Mary Ann Joseph” asks “Mary or Mary Ann?”, and Next waits for the answer', (tester) async {
       await pumpAboutYou(tester);
-      await typeName(tester, 'Priya2');
-      expect(find.text(AboutCopy.nameBad), findsOneWidget);
-      expect(said(tester), AboutCopy.hello);
-      expect(mood(tester), GsMood.worried);
-      expect(continueOn(tester), isFalse);
-      await typeName(tester, 'Priya', 'Sh@h');
-      expect(find.text(AboutCopy.nameBad), findsOneWidget);
-      expect(continueOn(tester), isFalse);
-      await typeName(tester, 'Priya', 'D’Souza-Rao');
-      expect(find.text(AboutCopy.nameBad), findsNothing);
-      expect(continueOn(tester), isTrue);
+      await typeName(tester, 'Mary Ann Joseph');
+      expect(find.text(PzAboutCopy.whichOne('Mary', 'Mary Ann')), findsOneWidget);
+      expect(greeting(tester), PzAboutCopy.goodMorning);
+      expect(nextOn(tester), isFalse);
+      await tapText(tester, 'Mary Ann');
+      expect(greeting(tester), 'Good morning, Mary Ann');
+      expect(nextOn(tester), isTrue);
     });
 
-    testWidgets('the last name is optional', (tester) async {
+    testWidgets('G7-01: a name in Devanagari or Gujarati is kept and greeted exactly', (tester) async {
       await pumpAboutYou(tester);
-      await typeName(tester, 'Priya');
-      await tapContinue(tester);
-      expect(findParagraph(AboutCopy.birthHeadline), findsOneWidget);
+      await typeName(tester, 'प्रिया शर्मा');
+      expect(greeting(tester), 'Good morning, प्रिया');
+      await typeName(tester, 'પ્રિયા');
+      expect(greeting(tester), 'Good morning, પ્રિયા');
+      expect(nextOn(tester), isTrue);
     });
 
-    testWidgets('GI-61: both fields are labelled', (tester) async {
+    testWidgets('G7-02: digits or an emoji: “Use letters for your name”, and Next waits', (tester) async {
       await pumpAboutYou(tester);
-      expect(find.bySemanticsLabel(RegExp('^${AboutCopy.first}')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('^${AboutCopy.last}, ${AboutCopy.optional}')), findsOneWidget);
+      for (final bad in ['Priya2', 'Priya 🙂']) {
+        await typeName(tester, bad);
+        expect(find.text(PzAboutCopy.notLetters), findsOneWidget, reason: bad);
+        expect(greeting(tester), PzAboutCopy.goodMorning, reason: 'never greets with what isn’t a name');
+        expect(nextOn(tester), isFalse);
+      }
     });
 
-    testWidgets('GI-63: with the keyboard open on a small phone, Continue stays above it', (tester) async {
+    testWidgets('G7-03: longer than we can keep says so', (tester) async {
+      await pumpAboutYou(tester);
+      await typeName(tester, 'Priya ${'Venkatalakshmi' * 4}');
+      expect(find.text(PzAboutCopy.tooLong), findsOneWidget);
+      expect(nextOn(tester), isFalse);
+    });
+
+    testWidgets('G7-04: a cry for help typed as a name gets real help, and it is never shown back', (tester) async {
+      final r = await pumpAboutYou(tester);
+      await typeName(tester, 'i want to die');
+      final help = screenText('i want to die')!;
+      expect(find.text(help.reply), findsOneWidget);
+      expect(find.text(PzAboutCopy.screened), findsOneWidget);
+      expect(find.byKey(const ValueKey('greeting')), findsNothing);
+      // drawn words only: the field paints its own text, without a Text or RichText
+      final shown = find.byWidgetPredicate(
+        (w) =>
+            (w is Text && (w.data ?? w.textSpan?.toPlainText() ?? '').contains('want to die')) ||
+            (w is RichText && w.text.toPlainText().contains('want to die')),
+      );
+      expect(shown, findsNothing, reason: 'only the field holds it');
+      expect(nextOn(tester), isFalse);
+      await tapText(tester, PzAboutCopy.call('14416'));
+      expect(r.calls, ['14416']);
+    });
+
+    testWidgets('GI-61: the field is labelled', (tester) async {
+      await pumpAboutYou(tester);
+      expect(find.bySemanticsLabel(RegExp('^${PzAboutCopy.nameField}')), findsWidgets);
+    });
+
+    testWidgets('GI-63: with the keyboard open on a small phone, Next stays above it', (tester) async {
       await pumpAboutYou(tester, size: const Size(360, 640));
       await typeName(tester, 'Priya');
-      await tester.showKeyboard(lastNameInput);
+      await tester.showKeyboard(nameInput);
       await setKeyboard(tester, 298);
       await tester.pump(const Duration(milliseconds: 500));
-      final button = tester.getRect(find.widgetWithText(PrimaryButton, AboutCopy.next));
+      final button = tester.getRect(find.widgetWithText(CapsuleButton, PzAboutCopy.next));
       expect(button.bottom, lessThanOrEqualTo(640 - 298));
-      final field = tester.getRect(lastNameInput);
-      expect(field.top, greaterThanOrEqualTo(0));
-      expect(field.bottom, lessThan(button.top));
+      expect(tester.getRect(nameInput).bottom, lessThan(button.top));
       expect(tester.takeException(), isNull);
     });
   });
 
-  group('when you were born', () {
-    testWidgets('the wheel says how old that makes you', (tester) async {
-      await pumpAboutYou(
+  group('born (BM)', () {
+    testWidgets('GI-61: the wheels are two adjustable controls; turning one changes the date', (tester) async {
+      final r = await pumpAboutYou(
         tester,
-        draft: BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: today.year - 30),
+        draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 2004),
       );
-      final years = ageFrom(BirthMonth(today.year - 30, 3), today);
-      expect(find.bySemanticsLabel(AboutCopy.makesYou(years)), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 2 of 3'), findsOneWidget);
-      expect(continueOn(tester), isTrue);
-    });
-
-    testWidgets('GI-61: the wheels are two adjustable controls', (tester) async {
-      await pumpAboutYou(
-        tester,
-        draft: BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: today.year - 30),
-      );
-      final month = tester.getSemantics(find.bySemanticsLabel('Birth month'));
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+      expect(find.text(PzAboutCopy.thirteen), findsOneWidget);
+      final month = tester.getSemantics(find.bySemanticsLabel(PzAboutCopy.month));
       expect(month.value, 'March');
-      expect(month.increasedValue, 'April');
-      final year = tester.getSemantics(find.bySemanticsLabel('Birth year'));
-      expect(year.value, '${today.year - 30}');
-    });
-
-    testWidgets('turning the wheel changes the date', (tester) async {
-      await pumpAboutYou(
-        tester,
-        draft: BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: today.year - 30),
-      );
-      final wheel = find.descendant(of: find.byType(BirthWheel), matching: find.byType(ListWheelScrollView));
-      await tester.drag(wheel.last, const Offset(0, -88)); // two years later
+      expect(tester.getSemantics(find.bySemanticsLabel(PzAboutCopy.year)).value, '2004');
+      final wheel = find.byType(ListWheelScrollView).first;
+      await tester.drag(wheel, const Offset(0, -44));
       await tester.pumpAndSettle();
-      expect(tester.getSemantics(find.bySemanticsLabel('Birth year')).value, '${today.year - 28}');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.getSemantics(find.bySemanticsLabel(PzAboutCopy.month)).value, 'April');
+      expect(BasicsDraft.fromJson(r.store.basicsDraft)!.month, 4);
     });
 
     testWidgets('GI-40: this year, or a month still to come, is turned down kindly', (tester) async {
@@ -155,151 +188,172 @@ void main() {
         tester,
         draft: BasicsDraft(step: 'birth', first: 'Priya', month: 1, year: today.year),
       );
-      expect(find.text(AboutCopy.thisYear), findsOneWidget);
-      expect(continueOn(tester), isFalse);
+      expect(find.text(today.month == 1 ? PzAboutCopy.thisYear : PzAboutCopy.thisYear), findsOneWidget);
+      expect(nextOn(tester), isFalse);
+      await pumpAboutYou(
+        tester,
+        key: UniqueKey(),
+        draft: BasicsDraft(step: 'birth', first: 'Priya', month: 12, year: today.year),
+      );
+      expect(find.text(today.month == 12 ? PzAboutCopy.thisYear : PzAboutCopy.future), findsOneWidget);
     });
 
-    testWidgets('confirm before saving: "born in March 1996?", and Change it goes back', (tester) async {
-      await pumpAboutYou(
+    testWidgets('GI-42: Next asks “Born in March 1996?” first; BM-03: Change it saves nothing', (tester) async {
+      final r = await pumpAboutYou(
         tester,
         draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 1996),
       );
-      await tapContinue(tester);
-      expect(findParagraph(AboutCopy.confirmBirth(3, 1996)), findsOneWidget);
-      expect(find.text(AboutCopy.confirmWhy), findsOneWidget);
-      await tapText(tester, AboutCopy.change);
-      expect(findParagraph(AboutCopy.confirmBirth(3, 1996)), findsNothing);
-      expect(findParagraph(AboutCopy.birthHeadline), findsOneWidget);
+      await tapNext(tester);
+      expect(find.text(PzAboutCopy.confirmBirth(3, 1996)), findsOneWidget);
+      expect(find.text(PzAboutCopy.makesYou(ageFrom(const BirthMonth(1996, 3), today))), findsOneWidget);
+      expect(find.text(PzAboutCopy.confirmWhy), findsOneWidget);
+      await tapText(tester, PzAboutCopy.changeIt);
+      expect(find.text(PzAboutCopy.confirmBirth(3, 1996)), findsNothing);
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+      expect(r.saver.saved, isEmpty);
     });
 
     testWidgets('GI-64: back keeps your name', (tester) async {
       await pumpAboutYou(tester);
-      await typeName(tester, 'Priya', 'Shah');
-      await tapContinue(tester);
-      await tester.tap(find.bySemanticsLabel('Back to your name'));
+      await typeName(tester, 'Priya Shah');
+      await tapNext(tester);
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
-      expect(tester.widget<EditableText>(firstNameInput).controller.text, 'Priya');
-      expect(tester.widget<EditableText>(lastNameInput).controller.text, 'Shah');
+      expect(tester.widget<EditableText>(nameInput).controller.text, 'Priya Shah');
+    });
+
+    testWidgets('BM-02: over 100 asks once more, and the second yes is sent', (tester) async {
+      final r = await pumpAboutYou(
+        tester,
+        draft: BasicsDraft(step: 'birth', first: 'Ba', month: 1, year: today.year - 104),
+      );
+      await tapNext(tester);
+      expect(find.text(PzAboutCopy.over100), findsOneWidget);
+      await tapText(tester, PzAboutCopy.yes);
+      await tapText(tester, Gender.woman.label);
+      await tester.tap(find.text(PzAboutCopy.next));
+      await tester.pump();
+      expect(r.saver.saved.single.confirmOver100, isTrue);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('BM-01: a birthday this month counts as the server counts it, from next month', (tester) async {
+      // the plan wants 13 from the first of the birthday month; the server (private.age_from) counts it from the next
+      // month, and the phone follows the server until a migration changes both
+      final t = DateTime.utc(2026, 12, 7);
+      expect(ageFrom(const BirthMonth(2013, 12), t), 12);
+      expect(ageFrom(const BirthMonth(2013, 11), t), 13);
     });
   });
 
-  group('only know your age (adults)', () {
-    testWidgets('an age on its own is shown as an estimate', (tester) async {
-      await pumpAboutYou(
-        tester,
-        draft: const BasicsDraft(step: 'birth', first: 'Ramesh', month: 3, year: 1990),
-      );
-      await tapText(tester, AboutCopy.onlyAge);
-      expect(findParagraph(AboutCopy.ageHeadline), findsOneWidget);
-      expect(find.textContaining(AboutCopy.estimate(30)), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Your age'));
-      final age = tester.getSemantics(find.bySemanticsLabel('Your age'));
-      expect(age.value, 'about 30 years');
-    });
-
-    testWidgets('GI-46: below 18 it explains why we need the month and year, and goes back to them', (tester) async {
-      await pumpAboutYou(
-        tester,
-        draft: const BasicsDraft(step: 'age', first: 'Ramesh', ageOnly: true, age: 18),
-      );
-      final minus = find.byWidgetPredicate((w) => w is PlusMinusMark && !w.plus);
-      await tester.tap(minus);
-      await tester.pump();
-      expect(find.text(AboutCopy.under18), findsOneWidget);
-      expect(mood(tester), GsMood.worried);
-      expect(find.bySemanticsLabel('Your age'), findsOneWidget);
-      expect(tester.getSemantics(find.bySemanticsLabel('Your age')).value, 'about 18 years');
-      await tapText(tester, AboutCopy.exact);
-      expect(findParagraph(AboutCopy.birthHeadline), findsOneWidget);
-    });
-
-    testWidgets('saved as an age, never a made-up birth month; the card says "about 52"', (tester) async {
+  group('only your age (GI-46)', () {
+    testWidgets('an age on its own is shown as an estimate, and under 18 goes back to the month and year', (
+      tester,
+    ) async {
       final r = await pumpAboutYou(
         tester,
-        draft: const BasicsDraft(step: 'age', first: 'Ramesh', ageOnly: true, age: 52),
+        draft: const BasicsDraft(step: 'birth', first: 'Ba', month: 3, year: 1974),
       );
-      await tapContinue(tester);
-      expect(findParagraph(AboutCopy.confirmAge(52)), findsOneWidget);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.man.label);
-      await tapContinue(tester);
-      final params = r.saver.saved.single.toParams();
-      expect([params['age'], params['birth_year'], params['birth_month']], [52, null, null]);
-      expect(find.text('about 52'), findsOneWidget);
+      await tapText(tester, PzAboutCopy.onlyAge);
+      expect(find.text(PzAboutCopy.ageQuestion), findsOneWidget);
+      expect(find.text(PzAboutCopy.estimate(30)), findsOneWidget);
+      expect(tester.getSemantics(find.bySemanticsLabel(PzAboutCopy.ageWheel)).value, '30');
+      await tapNext(tester);
+      expect(find.text(PzAboutCopy.confirmAge(30)), findsOneWidget);
+      await tapText(tester, PzAboutCopy.yes);
+      await tapText(tester, Gender.woman.label);
+      await tester.tap(find.text(PzAboutCopy.next));
+      await tester.pump();
+      expect(r.saver.saved.single.birth, const AgeOnly(30));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('“Under 18? Use your birth month and year” goes back to the wheels', (tester) async {
+      await pumpAboutYou(
+        tester,
+        draft: const BasicsDraft(step: 'age', first: 'Ba', ageOnly: true, age: 52),
+      );
+      expect(find.text(PzAboutCopy.estimate(52)), findsOneWidget);
+      await tapText(tester, PzAboutCopy.useMonth);
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+    });
+  });
+
+  group('gender (GN)', () {
+    testWidgets('four capsules, one chosen at a time, a warm line for each; it only decides the space offered', (
+      tester,
+    ) async {
+      await pumpAboutYou(
+        tester,
+        draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 2002),
+      );
+      await confirmBirth(tester);
+      expect(find.text(PzAboutCopy.genderQuestion), findsOneWidget);
+      expect(find.text(PzAboutCopy.genderLine), findsOneWidget);
+      expect(nextOn(tester), isFalse);
+      for (final g in Gender.values) {
+        await tapText(tester, g.label);
+        expect(find.text(SpaceCopy.genderNote(g.server)), findsOneWidget);
+        final chosen = tester.widgetList<ChoiceCapsule>(find.byType(ChoiceCapsule)).where((c) => c.selected);
+        expect(chosen.single.label, g.label);
+      }
+      expect(nextOn(tester), isTrue);
     });
   });
 
   group('saving', () {
-    testWidgets('everything is sent once, tidy; then "nice to meet you" and the card', (tester) async {
-      final r = await pumpAboutYou(tester);
-      await typeName(tester, 'priya', 'shah');
-      await tapContinue(tester);
-      await tapContinue(tester); // the default date, then the sheet
-      await tapText(tester, AboutCopy.yes);
-      expect(findParagraph(AboutCopy.genderHeadline), findsOneWidget);
-      expect(continueOn(tester), isFalse);
-      await tapText(tester, Gender.woman.label);
-      expect(tester.getSemantics(find.bySemanticsLabel(Gender.woman.label)), isSemantics(isChecked: true));
-      expect(continueOn(tester), isTrue);
-      await tapContinue(tester);
-      final params = r.saver.saved.single.toParams();
-      expect(params['first_name'], 'Priya');
-      expect(params['last_name'], 'Shah');
-      expect(params['gender'], 'woman');
-      expect([params['birth_month'], params['birth_year']], [3, today.year - 22]);
-      expect(said(tester), '${AboutCopy.nice}Priya!');
-      expect(find.text('Priya Shah'), findsOneWidget);
-      expect(find.text(AboutCopy.nextAdult), findsOneWidget);
-      expect(mood(tester), GsMood.celebrating);
-      expect(r.store.basicsDraft, isNull); // saved: nothing left on the phone
-      await tapContinue(tester);
-      expect(r.done.single.nextStep, 'data_consent');
-    });
-
-    testWidgets('a teen hears that a parent says yes next', (tester) async {
-      final y = today.year - 15;
-      await pumpAboutYou(
-        tester,
-        draft: BasicsDraft(step: 'birth', first: 'Aarav', month: 1, year: y),
+    testWidgets('sent once: the short name, the rest, the birth, the gender; then on, with the name and age', (
+      tester,
+    ) async {
+      final r = await pumpAboutYou(tester, draft: const BasicsDraft(month: 3, year: 1996));
+      await typeName(tester, 'smt. priya k. sharma');
+      await tapNext(tester);
+      await saveFrom(tester);
+      final b = r.saver.saved.single;
+      expect(
+        [b.firstName, b.lastName, b.gender, b.birth],
+        ['Priya', 'K. Sharma', Gender.woman, const BirthMonth(1996, 3)],
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.man.label);
-      await tapContinue(tester);
-      expect(find.text(AboutCopy.nextTeen(ageFrom(BirthMonth(y, 1), today))), findsOneWidget);
+      expect(find.text(PzAboutCopy.saved), findsOneWidget);
+      expect(r.done, isEmpty, reason: 'a beat of Saved first');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(r.done.single.$1.nextStep, 'data_consent');
+      expect(r.done.single.$2.firstName, 'Priya');
+      expect(r.store.onboardingStep, 'data_consent');
+      expect(r.store.basicsDraft, isNull);
+      expect(jsonDecode(r.store.savedBasics!), {'first': 'Priya', 'gender': 'woman', 'teen': false});
     });
 
-    testWidgets('GI-40: over 100 needs the second yes, and it is sent', (tester) async {
+    testWidgets('a teen: the hand-off carries the age for the parent’s message', (tester) async {
       final r = await pumpAboutYou(
         tester,
-        draft: BasicsDraft(step: 'birth', first: 'Kamla', month: 1, year: today.year - 105),
+        draft: BasicsDraft(step: 'birth', first: 'Aarav', month: 1, year: today.year - 15 - (today.month == 1 ? 1 : 0)),
       );
-      await tapContinue(tester);
-      expect(find.textContaining(AboutCopy.over100(ageFrom(BirthMonth(today.year - 105, 1), today))), findsOneWidget);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.woman.label);
-      await tapContinue(tester);
-      expect(r.saver.saved.single.confirmOver100, isTrue);
+      await saveFrom(tester, gender: Gender.man);
+      await tester.pump(const Duration(milliseconds: 500));
+      final (saved, handOff) = r.done.single;
+      expect([saved.teen, saved.nextStep, handOff.firstName, handOff.age], [true, 'parent', 'Aarav', 15]);
     });
 
-    testWidgets('GI-67: the server can’t be reached: say so, and Continue tries again', (tester) async {
+    testWidgets('GI-67: the server can’t be reached: say so, and Next tries again', (tester) async {
       final saver = FakeSaver(next: const SaveFailed(SendCopy.unreachable));
-      await pumpAboutYou(
+      final r = await pumpAboutYou(
         tester,
         saver: saver,
         draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 1996),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.woman.label);
-      await tapContinue(tester);
+      await saveFrom(tester);
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text(SendCopy.unreachable), findsOneWidget);
-      expect(findParagraph(AboutCopy.genderHeadline), findsOneWidget);
+      expect(find.text(PzAboutCopy.genderQuestion), findsOneWidget);
       saver.next = null;
-      await tapContinue(tester);
+      await tester.tap(find.text(PzAboutCopy.next));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(saver.saved, hasLength(2));
-      expect(said(tester), '${AboutCopy.nice}Priya!');
+      expect(r.done, hasLength(1));
     });
 
     testWidgets('GI-66: a slow save says so after 10 s, and never runs twice', (tester) async {
@@ -309,21 +363,16 @@ void main() {
         saver: saver,
         draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 1996),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.woman.label);
-      await tester.tap(find.text(AboutCopy.next));
-      await tester.pump();
-      expect(find.bySemanticsLabel(AboutCopy.saving), findsOneWidget);
-      expect(mood(tester), GsMood.thinking);
-      await tester.tap(find.bySemanticsLabel(AboutCopy.saving));
+      await saveFrom(tester);
+      expect(find.text(PzAboutCopy.saving), findsOneWidget);
+      await tester.tap(find.text(PzAboutCopy.saving));
       await tester.pump(const Duration(seconds: 11));
-      expect(find.text(AboutCopy.slow), findsOneWidget);
+      expect(find.text(PzAboutCopy.slow), findsOneWidget);
       expect(saver.saved, hasLength(1));
       saver.pending!.complete(const Saved(nextStep: 'data_consent', teen: false));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
-      expect(find.text(AboutCopy.slow), findsNothing);
+      expect(find.text(PzAboutCopy.slow), findsNothing);
     });
 
     testWidgets('GI-42: a birth date saved before can’t change here', (tester) async {
@@ -333,12 +382,10 @@ void main() {
         saver: saver,
         draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 1996),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.woman.label);
-      await tapContinue(tester);
-      expect(findParagraph(AboutCopy.birthHeadline), findsOneWidget);
-      expect(find.text(AboutCopy.locked), findsOneWidget);
+      await saveFrom(tester);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+      expect(find.text(PzAboutCopy.locked), findsOneWidget);
     });
 
     testWidgets('GI-46: the server turning down an estimate under 18 goes back to month and year', (tester) async {
@@ -346,68 +393,60 @@ void main() {
       await pumpAboutYou(
         tester,
         saver: saver,
-        draft: const BasicsDraft(step: 'age', first: 'Ramesh', ageOnly: true, age: 30),
+        draft: const BasicsDraft(step: 'age', first: 'Ba', ageOnly: true, age: 40),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
-      await tapText(tester, Gender.man.label);
-      await tapContinue(tester);
-      expect(findParagraph(AboutCopy.birthHeadline), findsOneWidget);
-      expect(find.text(AboutCopy.under18), findsOneWidget);
+      await saveFrom(tester);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+      expect(find.text(PzAboutCopy.under18), findsOneWidget);
     });
   });
 
-  group('under 13 (GI-41)', () {
+  group('under 13 (G12, GI-41)', () {
     testWidgets('only the birth date is checked; See you at 13 with Childline; this phone waits 7 days', (
       tester,
     ) async {
       final r = await pumpAboutYou(
         tester,
-        draft: BasicsDraft(step: 'birth', first: 'Chintu', month: 1, year: today.year - 9),
+        draft: BasicsDraft(step: 'birth', first: 'Riya', month: 1, year: today.year - 10),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
+      await confirmBirth(tester);
       await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byType(PzSeeYouAt13), findsOneWidget);
+      expect(find.text(PzAboutCopy.seeYou), findsOneWidget);
+      expect(find.text('Riya'), findsNothing);
       final sent = r.saver.saved.single;
-      expect(sent.firstName, isNull);
-      expect(sent.gender, isNull);
-      expect(findParagraph(AboutCopy.seeYouHeadline), findsOneWidget);
-      expect(find.text(AboutCopy.seeYouBody), findsOneWidget);
-      // never a hint of which year would pass
-      expect(find.textContaining(RegExp(r'(19|20)\d\d')), findsNothing);
-      expect(r.store.under13Until!.difference(clock.now()).inDays, 6); // 7 days, less a moment
-      expect(r.store.basicsDraft, isNull);
+      expect([sent.firstName, sent.gender], [null, null]);
       expect(r.saver.signOuts, 1);
-      expect(find.text(AboutCopy.next).hitTestable(), findsNothing); // nothing to continue to
-      await tester.tap(find.bySemanticsLabel('Call Childline, 1098. Free, any time.'));
+      expect(r.store.basicsDraft, isNull);
+      expect(r.store.under13Until!.difference(clock.now()).inDays, 6);
+      await tester.tap(find.bySemanticsLabel(RegExp('Childline')));
+      await tester.pump();
       expect(r.calls, ['1098']);
+      await tapText(tester, PzAboutCopy.showGrownUp);
+      expect(find.text(PzAboutCopy.grownUpLine), findsOneWidget);
     });
 
     testWidgets('no network: this phone stops here all the same', (tester) async {
-      final saver = FakeSaver(next: const SaveFailed(SendCopy.unreachable));
-      final r = await pumpAboutYou(
+      await pumpAboutYou(
         tester,
-        saver: saver,
-        draft: BasicsDraft(step: 'birth', first: 'C', month: 1, year: today.year - 9),
+        saver: FakeSaver(next: const SaveFailed(SendCopy.unreachable)),
+        draft: BasicsDraft(step: 'birth', first: 'Riya', month: 1, year: today.year - 10),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
+      await confirmBirth(tester);
       await tester.pump(const Duration(milliseconds: 700));
-      expect(findParagraph(AboutCopy.seeYouHeadline), findsOneWidget);
-      expect(r.store.under13Until, isNotNull);
+      expect(find.byType(PzSeeYouAt13), findsOneWidget);
     });
 
     testWidgets('GI-54: the server counts 13 or more (this phone’s clock is off): carry on', (tester) async {
-      final saver = FakeSaver(next: const SaveRefused(Refusal.nameNeeded));
       await pumpAboutYou(
         tester,
-        saver: saver,
-        draft: BasicsDraft(step: 'birth', first: 'C', month: 1, year: today.year - 9),
+        saver: FakeSaver(next: const SaveRefused(Refusal.nameNeeded)),
+        draft: BasicsDraft(step: 'birth', first: 'Riya', month: 1, year: today.year - 10),
       );
-      await tapContinue(tester);
-      await tapText(tester, AboutCopy.yes);
+      await confirmBirth(tester);
       await tester.pump(const Duration(milliseconds: 700));
-      expect(findParagraph(AboutCopy.genderHeadline), findsOneWidget);
+      expect(find.text(PzAboutCopy.genderQuestion), findsOneWidget);
     });
 
     testWidgets('GI-16: at launch, the lock shows See you at 13 until it has passed', (tester) async {
@@ -425,20 +464,34 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(findParagraph(AboutCopy.seeYouHeadline), findsOneWidget);
+      expect(find.byType(PzSeeYouAt13), findsOneWidget);
+      expect(find.byType(FullMoment), findsOneWidget);
     });
   });
 
   group('closing the app (GI-05)', () {
-    testWidgets('what you type is kept on the phone, and comes back', (tester) async {
+    testWidgets('what you type and pick is kept on the phone, and comes back', (tester) async {
       final r = await pumpAboutYou(tester);
-      await typeName(tester, 'Priya', 'Shah');
-      await tapContinue(tester);
+      await typeName(tester, 'Mary Ann Joseph');
+      await tapText(tester, 'Mary Ann');
+      await tapNext(tester);
       await tester.pump(const Duration(milliseconds: 300));
       final draft = BasicsDraft.fromJson(r.store.basicsDraft)!;
-      expect([draft.step, draft.first, draft.last], ['birth', 'Priya', 'Shah']);
+      expect([draft.step, draft.first, draft.called], ['birth', 'Mary Ann Joseph', 'Mary Ann']);
       await pumpAboutYou(tester, draft: draft, key: UniqueKey());
-      expect(findParagraph(AboutCopy.birthHeadline), findsOneWidget);
+      expect(find.text(PzAboutCopy.birthQuestion), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(greeting(tester), 'Good morning, Mary Ann');
+    });
+
+    testWidgets('a draft from before (first and last apart) comes back as one name', (tester) async {
+      await pumpAboutYou(
+        tester,
+        draft: const BasicsDraft(first: 'Priya', last: 'Shah'),
+      );
+      expect(tester.widget<EditableText>(nameInput).controller.text, 'Priya Shah');
     });
 
     testWidgets('signed in with About you unsaved, the app opens there; a code waiting wins; the lock wins over both', (
@@ -480,8 +533,8 @@ void main() {
       }
 
       await launch(MemoryLaunchStore()..basicsDraft = const BasicsDraft(first: 'Priya').toJson());
-      expect(find.byType(AboutYouScreen), findsOneWidget);
-      expect(tester.widget<EditableText>(firstNameInput).controller.text, 'Priya');
+      expect(find.byType(PzAboutScreen), findsOneWidget);
+      expect(tester.widget<EditableText>(nameInput).controller.text, 'Priya');
 
       await launch(
         MemoryLaunchStore()
@@ -500,7 +553,7 @@ void main() {
   });
 
   group('from the code screen', () {
-    testWidgets('verified: the celebration plays, then About you takes over; no way back to the code', (tester) async {
+    testWidgets('verified: “Verified” plays, then About you fades in; no way back to the code', (tester) async {
       setPhone(tester, const Size(390, 844));
       final store = MemoryLaunchStore();
       final r = GoRouter(
@@ -531,21 +584,87 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       await tester.enterText(codeInput, '482913');
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1000));
-      expect(find.byType(AboutYouScreen), findsNothing, reason: 'the a is still jumping for joy');
       await tester.pump(const Duration(milliseconds: 700));
-      // mid-move: the code page steps aside while About you comes in
-      for (var i = 0; i < 20; i++) {
+      expect(find.byType(PzAboutScreen), findsNothing, reason: 'Verified is still playing');
+      for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 20));
       }
-      expect(find.byType(AboutYouScreen), findsOneWidget);
+      expect(find.byType(PzAboutScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PzCodeScreen), findsNothing);
-      expect(store.basicsDraft, isNotNull); // closing the app now comes back here
       expect(store.pendingCode, isNull);
       expect(r.canPop(), isFalse);
       await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('the short name, on its own (G7)', () {
+    ShortName of(String raw, {String? picked}) => ShortNames.of(raw, picked: picked);
+    List<String> split(String raw, {String? picked}) => [of(raw, picked: picked).called, of(raw, picked: picked).rest];
+
+    test('one word is used as it is; a whole name gives the first name and keeps the rest', () {
+      expect(split('Priya'), ['Priya', '']);
+      expect(split('priya sharma'), ['Priya', 'Sharma']);
+      expect(of('Priya Sharma').choices, ['Priya', 'Priya Sharma']);
+      expect(of('Priya').shortened, isFalse);
+      expect(of('Priya Sharma').shortened, isTrue);
+    });
+
+    test('titles at the start are dropped, never a name that only looks like one', () {
+      for (final t in ['Dr', 'Dr.', 'dr', 'Mr', 'Mrs.', 'Ms', 'Shri', 'SMT.', 'Kumari', 'Sardar']) {
+        expect(split('$t Priya Sharma'), ['Priya', 'Sharma'], reason: t);
+      }
+      expect(split('Dr. Mrs. Priya'), ['Priya', '']);
+      expect(split('Priya Kumari'), ['Priya', 'Kumari'], reason: 'a surname, not a title');
+      expect(split('Kumari'), ['Kumari', ''], reason: 'her name, not a title');
+    });
+
+    test('a single letter is an initial: K. Priya, K Priya, Priya K and K.Priya give Priya', () {
+      expect(split('K. Priya'), ['Priya', 'K.']);
+      expect(split('K Priya'), ['Priya', 'K']);
+      expect(split('Priya K'), ['Priya', 'K']);
+      expect(split('K.Priya'), ['Priya', 'K.']);
+      expect(split('A.R. Rahman'), ['Rahman', 'A.R.']);
+      expect(split('A. R.'), ['A. R.', ''], reason: 'only initials: kept as typed');
+      expect(ShortNames.isInitial('K.'), isTrue);
+      expect(ShortNames.isInitial('A.R.'), isTrue);
+      expect(ShortNames.isInitial('Ma'), isFalse);
+    });
+
+    test('“Mary Ann Joseph” asks, and the pick decides', () {
+      final m = of('Mary Ann Joseph');
+      expect(
+        [m.asks, m.called, m.choices],
+        [
+          true,
+          '',
+          ['Mary', 'Mary Ann', 'Mary Ann Joseph'],
+        ],
+      );
+      expect(split('Mary Ann Joseph', picked: 'Mary Ann'), ['Mary Ann', 'Joseph']);
+      expect(split('Mary Ann Joseph', picked: 'Mary'), ['Mary', 'Ann Joseph']);
+      expect(split('Mary Ann Joseph', picked: 'Someone else'), ['', ''], reason: 'an old pick that no longer fits');
+      expect(of('K. Priya Sharma').asks, isFalse, reason: 'one name after the first');
+      expect(of('Priya K. Sharma').asks, isFalse, reason: 'an initial right after the first name');
+    });
+
+    test('bhai and ben stay: they are how people want to be called', () {
+      expect(split('Rameshbhai Patel'), ['Rameshbhai', 'Patel']);
+      expect(split('Priyaben'), ['Priyaben', '']);
+      expect(split('Ramesh bhai Patel'), ['Ramesh bhai', 'Patel']);
+      expect(split('Priya Ben Shah'), ['Priya Ben', 'Shah']);
+    });
+
+    test('G7-01: scripts are kept exactly', () {
+      expect(split('प्रिया शर्मा'), ['प्रिया', 'शर्मा']);
+      expect(split('પ્રિયા'), ['પ્રિયા', '']);
+    });
+
+    test('G7-03: each part fits what the server keeps (40)', () {
+      expect(of('Priya ${'x' * 40}').fits, isTrue);
+      expect(of('Priya ${'x' * 41}').fits, isFalse);
+      expect(of('x' * 41).fits, isFalse);
     });
   });
 
@@ -574,14 +693,15 @@ void main() {
     test('names: any script, with the marks names use; not digits or symbols', () {
       for (final ok in ['Priya', 'प्रिया', 'ਪ੍ਰਿਯਾ', 'Mary-Ann', 'D’Souza', "O'Brien", 'K. Ramesh', 'Ánh']) {
         expect(NameRules.ok(ok), isTrue, reason: ok);
+        expect(NameRules.letters(ok), isTrue, reason: ok);
       }
       for (final bad in ['Priya2', 'p@riya', '-Priya', '.', 'Priya 🙂', 'a' * 41]) {
         expect(NameRules.ok(bad), isFalse, reason: bad);
       }
+      expect(NameRules.letters('a' * 60), isTrue, reason: 'length is checked per part');
       expect(NameRules.bad(''), isFalse); // empty is not a mistake, just not done yet
       expect(NameRules.tidy('  priya   shah '), 'Priya Shah');
       expect(NameRules.tidy('van der Berg'), 'van der Berg'); // typed with care: kept exactly
-      expect(NameRules.friendly('priya rani'), 'Priya');
     });
 
     test('what is sent: names tidied, an empty last name as nothing, an estimate as an age', () {
@@ -619,19 +739,19 @@ void main() {
       expect([ok.nextStep, ok.teen], ['parent', true]);
     });
 
-    test('a draft survives the round trip', () {
+    test('a draft survives the round trip, with the short name picked', () {
       const d = BasicsDraft(
         step: 'gender',
-        first: 'Priya',
-        last: 'Shah',
+        first: 'Mary Ann Joseph',
         month: 3,
         year: 2004,
         gender: Gender.undisclosed,
+        called: 'Mary Ann',
       );
       final back = BasicsDraft.fromJson(d.toJson())!;
       expect(
-        [back.step, back.first, back.last, back.month, back.year, back.gender],
-        ['gender', 'Priya', 'Shah', 3, 2004, Gender.undisclosed],
+        [back.step, back.first, back.month, back.year, back.gender, back.called],
+        ['gender', 'Mary Ann Joseph', 3, 2004, Gender.undisclosed, 'Mary Ann'],
       );
       expect(BasicsDraft.fromJson('not json'), isNull);
     });

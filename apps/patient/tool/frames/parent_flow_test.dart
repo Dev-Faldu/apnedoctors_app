@@ -11,7 +11,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -90,16 +90,14 @@ void main() {
     }
 
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.tap(find.text(AboutCopy.next));
+    await tester.tap(find.text(PzAboutCopy.next));
     await play(1.0);
-    await tester.tap(find.text(AboutCopy.yes));
+    await tester.tap(find.text(PzAboutCopy.yes));
     await play(1.0);
     await tester.tap(find.text(Gender.man.label));
     await play(.6);
-    await tester.tap(find.text(AboutCopy.next));
-    await play(2.0); // saved
-    await tester.tap(find.text(AboutCopy.next));
-    await play(1.6); // one quick yes from a parent
+    await tester.tap(find.text(PzAboutCopy.next));
+    await play(2.0); // saved, then one quick yes from a parent
     await tester.tap(phoneInput);
     await play(.5);
     await type('9876543210');

@@ -15,12 +15,13 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **G4 Enter code**: 6-digit code, autofill, resend timer, "Having trouble? Go to the reception desk" *(Porcelain, board SignCode, 2026-12-06: fills from the text on Android with one tap, the keyboard on iOS; wrong, expired, the wait and on hold said in words; offline checks when back; WhatsApp and a call wait for providers)*
 - [x] **G5 Welcome back**: Signed out before: "welcome back, Priya", continue in one tap
 - [x] **G6 Sign in**: Existing account only, never creates one *(the number screen in Porcelain, its own words)*
-- [x] **G7 Basics**: Name, date of birth or just your age, gender
+- [x] **G7 Basics**: Name, date of birth or just your age, gender *(Porcelain, boards SignName and SignBorn, 2026-12-07: the short name by the plan's rule with Change, "Mary or Mary Ann?", Today's greeting live; month and year wheels or just your age, the sheet that asks; four capsules for gender. BM-01 and GN wait for the founder; the device flag waits for DeviceCheck and Play Integrity)*
+- [ ] **TI Talk instead**: Say your name, birth month, allergies and who to call; each field confirmed *(next; waits for speech to text and the private AI endpoint)*
 - [x] **G8 Health**: Blood group, allergies, conditions you already know, all optional *(in your emergency card)*
 - [x] **G9 Medicines and contact**: What you take now, an emergency contact *(who to call, on your card; what you take now, in your doctor's words, in your medicines)*
 - [x] **G10 Your data, your rules**: What we keep, who sees it, consent per purpose (DPDP)
 - [x] **G11 Parent consent**: Ages 13–17: a parent says yes before consults or medicines
-- [x] **G12 Under 13**: Can't join alone; a parent adds them as family
+- [x] **G12 Under 13**: Can't join alone; a parent adds them as family *(Porcelain full moment, 2026-12-07: the a asleep, Childline 1098, Show a grown-up)*
 - [ ] **G13 Link ABHA**: Link your national health ID, or skip for now
 - [ ] **G14 Create ABHA**: Make one with Aadhaar inside the app
 - [ ] **G15 Connect your apps**: Health Connect or Apple Health, read only

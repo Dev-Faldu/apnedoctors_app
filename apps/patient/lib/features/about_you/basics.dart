@@ -130,6 +130,13 @@ abstract final class NameRules {
   /// True when [raw] has something in it that can't be part of a name (a digit, @, emoji…).
   static bool bad(String raw) => clean(raw).isNotEmpty && !ok(raw);
 
+  /// True when [raw] (trimmed) is letters in any script with spaces, dots, apostrophes and hyphens, whatever its
+  /// length: the one name field takes a whole name, and each part is held to [maxLength] (G7-02, G7-03).
+  static bool letters(String raw) {
+    final n = clean(raw);
+    return n.isNotEmpty && _ok.hasMatch(n);
+  }
+
   /// As it is kept: cleaned, and if it was typed all in small letters, each word starts with a capital
   /// ("priya shah" → "Priya Shah"). Anything typed with capitals is kept exactly ("van der Berg", "DSouza").
   static String tidy(String raw) {
@@ -200,6 +207,7 @@ class BasicsDraft {
     this.ageOnly = false,
     this.age,
     this.gender,
+    this.called,
   });
 
   /// 'name', 'birth', 'age' or 'gender'.
@@ -212,6 +220,9 @@ class BasicsDraft {
   final int? age;
   final Gender? gender;
 
+  /// The short name picked when the rule asked ("Mary Ann" from "Mary Ann Joseph", G7).
+  final String? called;
+
   String toJson() => jsonEncode({
     'step': step,
     'first': first,
@@ -221,6 +232,7 @@ class BasicsDraft {
     'ageOnly': ageOnly,
     'age': ?age,
     'gender': ?gender?.server,
+    'called': ?called,
   });
 
   static BasicsDraft? fromJson(String? raw) {
@@ -237,6 +249,7 @@ class BasicsDraft {
         ageOnly: (m['ageOnly'] as bool?) ?? false,
         age: m['age'] as int?,
         gender: g == null ? null : Gender.values.where((x) => x.server == g).firstOrNull,
+        called: m['called'] as String?,
       );
     } catch (_) {
       return null;

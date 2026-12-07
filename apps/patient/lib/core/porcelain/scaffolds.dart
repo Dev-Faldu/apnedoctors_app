@@ -427,6 +427,7 @@ class FlowStepScaffold extends StatelessWidget {
     this.step,
     this.total,
     this.footer,
+    this.page,
   });
 
   final String question;
@@ -443,10 +444,15 @@ class FlowStepScaffold extends StatelessWidget {
   final int? total;
   final Widget? footer;
 
+  /// Several steps on one screen (name, born, gender): when this changes, the question, its line and the body fade
+  /// out and the new ones rise in reading order, while the back circle, the dots and the docked action stay.
+  final Object? page;
+
   @override
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     final mq = MediaQuery.of(context);
+    final motion = porcelainMotion(context);
     final l = line;
     final lc = lineChild;
     final f = footer;
@@ -469,22 +475,42 @@ class FlowStepScaffold extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 36),
-                Entrance(
-                  index: 1,
-                  child: Semantics(
-                    header: true,
-                    child: Text(question, style: PorcelainText.greeting.copyWith(color: c.ink)),
+                AnimatedSwitcher(
+                  duration: motion ? PorcelainTimes.quick : const Duration(microseconds: 1),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      for (final p in previous) Positioned(left: 0, right: 0, top: 0, child: p),
+                      ?current,
+                    ],
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey(page),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Entrance(
+                          index: 1,
+                          child: Semantics(
+                            header: true,
+                            child: Text(question, style: PorcelainText.greeting.copyWith(color: c.ink)),
+                          ),
+                        ),
+                        if (lc != null || l != null) ...[
+                          const SizedBox(height: 10),
+                          Entrance(
+                            index: 2,
+                            child: lc ?? Text(l!, style: PorcelainText.body.copyWith(color: c.muted)),
+                          ),
+                        ],
+                        const SizedBox(height: 28),
+                        Entrance(index: 3, child: body),
+                      ],
+                    ),
                   ),
                 ),
-                if (lc != null || l != null) ...[
-                  const SizedBox(height: 10),
-                  Entrance(
-                    index: 2,
-                    child: lc ?? Text(l!, style: PorcelainText.body.copyWith(color: c.muted)),
-                  ),
-                ],
-                const SizedBox(height: 28),
-                Entrance(index: 3, child: body),
               ],
             ),
           ),

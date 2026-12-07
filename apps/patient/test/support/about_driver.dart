@@ -4,7 +4,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
+import 'package:apnedoctors/core/porcelain/porcelain.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -42,29 +43,37 @@ class FakeSaver implements BasicsSaver {
 }
 
 /// Opens About you on its own, as if the code was just verified.
-Future<({MemoryLaunchStore store, FakeSaver saver, List<String> calls, List<Saved> done})> pumpAboutYou(
+Future<({MemoryLaunchStore store, FakeSaver saver, List<String> calls, List<(Saved, AboutHandOff)> done})> pumpAboutYou(
   WidgetTester tester, {
   Size size = const Size(390, 844),
   FakeSaver? saver,
   bool reduced = true,
   double textScale = 1,
   BasicsDraft? draft,
-  AboutStep? start,
   Key? key,
+  MemoryLaunchStore? store,
 }) async {
   setPhone(tester, size);
-  final store = MemoryLaunchStore();
+  final st = store ?? MemoryLaunchStore();
   final s = saver ?? FakeSaver();
   final calls = <String>[];
-  final done = <Saved>[];
+  final done = <(Saved, AboutHandOff)>[];
   await tester.pumpWidget(
     RepaintBoundary(
       key: key,
       child: phone(
-        AboutYouScreen(draft: draft, start: start, onDone: (saved, _) => done.add(saved)),
+        // the app's routes give About you a Navigator, for the sheet that asks and Show a grown-up
+        Navigator(
+          onGenerateRoute: (_) => PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => PorcelainScope(
+              mode: PorcelainMode.day,
+              child: PzAboutScreen(draft: draft, onDone: (saved, handOff) => done.add((saved, handOff))),
+            ),
+          ),
+        ),
         overrides: [
           basicsSaverProvider.overrideWithValue(s),
-          launchStoreProvider.overrideWithValue(store),
+          launchStoreProvider.overrideWithValue(st),
           diallerProvider.overrideWithValue((n) async => calls.add(n)),
         ],
         reducedMotion: reduced,
@@ -73,17 +82,22 @@ Future<({MemoryLaunchStore store, FakeSaver saver, List<String> calls, List<Save
     ),
   );
   await tester.pump();
-  return (store: store, saver: s, calls: calls, done: done);
+  return (store: st, saver: s, calls: calls, done: done);
 }
 
-Finder get firstNameInput =>
-    find.descendant(of: find.byType(AboutYouScreen), matching: find.byType(EditableText)).first;
-Finder get lastNameInput => find.descendant(of: find.byType(AboutYouScreen), matching: find.byType(EditableText)).last;
-Finder get continueButton => find.bySemanticsLabel(AboutCopy.next);
+Finder get nameInput => find.descendant(of: find.byType(PzAboutScreen), matching: find.byType(EditableText)).first;
 
-/// Taps Continue and lets the step change settle.
-Future<void> tapContinue(WidgetTester tester) async {
-  await tester.tap(find.text(AboutCopy.next));
+/// Taps Next and lets the step change settle.
+Future<void> tapNext(WidgetTester tester) async {
+  await tester.tap(find.text(PzAboutCopy.next));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 700));
+}
+
+/// Taps Next on the born step and Yes on the sheet that asks.
+Future<void> confirmBirth(WidgetTester tester) async {
+  await tapNext(tester);
+  await tester.tap(find.text(PzAboutCopy.yes));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 700));
 }

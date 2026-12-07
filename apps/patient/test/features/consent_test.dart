@@ -7,7 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/consent/consent_parts.dart';
@@ -197,7 +197,7 @@ void main() {
   });
 
   group('getting here', () {
-    testWidgets('from About you: Continue turns the saved card into the card of promises', (tester) async {
+    testWidgets('from About you: saved, your rules come next', (tester) async {
       setPhone(tester, const Size(390, 844));
       final store = MemoryLaunchStore()
         ..basicsDraft = const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 2002).toJson();
@@ -228,21 +228,20 @@ void main() {
         await tester.pump(const Duration(milliseconds: 900));
       }
 
-      await tapText(AboutCopy.next);
-      await tapText(AboutCopy.yes);
+      await tapText(PzAboutCopy.next);
+      await tapText(PzAboutCopy.yes);
       await tapText(Gender.woman.label);
-      await tapText(AboutCopy.next);
-      expect(store.onboardingStep, 'data_consent');
-      await tester.tap(find.text(AboutCopy.next));
+      await tester.tap(find.text(PzAboutCopy.next));
       await tester.pump();
+      expect(store.onboardingStep, 'data_consent');
+      await tester.pump(const Duration(milliseconds: 400));
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 20)); // mid-move
       }
       expect(tester.takeException(), isNull);
       expect(find.byType(ConsentScreen), findsOneWidget);
-      expect(tester.widget<ConsentScreen>(find.byType(ConsentScreen)).arrival.cardFrom, isNotNull);
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(AboutYouScreen), findsNothing);
+      expect(find.byType(PzAboutScreen), findsNothing);
       await tapText(ConsentCopy.readNotice);
       expect(find.byType(NoticeScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Back to your rules'));

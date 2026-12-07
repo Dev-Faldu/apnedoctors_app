@@ -71,9 +71,12 @@ lib/
                        the own profile row, `my_space`, `my_emergency_card`; `landingFor`; `applyAccount` /
                        `clearPhone`; the remembered account in secure storage), Welcome back (WB1, the pass), and the
                        account screens (opening your account, on hold, set to be deleted)
-    about_you/         GS3 About you and G12 See you at 13: the steps (name, birth wheel, age dial, confirm sheet,
-                       gender, saved card), the speech bubble, the rules (ages in IST, names) and the real saver
-                       (`public.set_basics`), the draft kept until saved
+    about_you/         About you in Porcelain (`pz_about.dart`, boards SignName and SignBorn): G7 your name with the
+                       short name (`short_name.dart`: the plan's rule, titles, initials, "Mary or Mary Ann?"), Today's
+                       greeting live, BM born (month and year wheels, or just your age), the sheet that asks, GN gender
+                       (four capsules), G12 See you at 13 (a Full moment, Childline 1098); the rules (`basics.dart`:
+                       ages in IST, names), the real saver (`public.set_basics`), the draft kept until saved;
+                       `helpline.dart`: the dialler
     consent/           GS5 Your health, your rules: promises, living icons, the seal (mohar), switches, Not now,
                        the versioned privacy notice, the real saver (`public.agree_to_care`)
     parent/            GS4 a parent's yes: the teen's steps (ask, send on WhatsApp or as a text, waiting, the yes, not
@@ -177,9 +180,8 @@ lib/
 test/                  unit, widget and golden tests (edge-case IDs in names)
 tool/
   gen_porcelain_tokens.py  writes lib/core/porcelain/porcelain_tokens.g.dart from Porcelain's tokens.json
-  frames/              renders the app frame by frame (code_flow_test: phone → code → verified; about_you_flow_test: code →
-                       About you → saved; about_you_shots_test: each step as a still; consent_flow_test: → sealed;
-                       parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
+  frames/              renders the app frame by frame (code_flow_test: phone → code → verified; consent_flow_test: About
+                       you → sealed; parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
                        space, then his and yours; her_home_flow_test: ready → her space → a start → safe circle;
                        card_flow_test: the card built, made yours and saved; notify_flow_test: the lock screen,
                        taps dropping in, you're in; today_flow_test: the rings of dots open onto Today, the
@@ -229,19 +231,15 @@ Number → Code: a beat of "Code sent" (0.42 s), then the code screen glides in 
 keyboard comes up once it has arrived; Back fades it out (`quick`). Both are Porcelain, so nothing flies between them.
 
 Code → About you: once "Verified. Signing you in" has played (1.3 s; 0.9 s with reduced motion), the code screen calls
-`onVerified` and the account decides where to go (`landAfterSignIn`). About you is still the old look until it is
-rebuilt, so it opens on its own, without the toran and the a handed over. Inside
-About you, steps slide past each other beside the still a (`_StepScope`, `_Part`), and the a is painted on top of
-everything by `_SeatFlight`, which reads its seat each frame, so it can follow the page into the top bar and hop down onto
-the confirm sheet.
+`onVerified` and the account decides where to go (`landAfterSignIn`). About you fades in (`glide`) and the keyboard
+comes up once it has arrived. Inside, one Flow step page changes its words: the question, its line and the body cross
+over (`FlowStepScaffold.page`, `quick`) while the back circle, the step dots and Next stay still. Born → the sheet that
+asks rises from the bottom (`showPorcelainSheet`). Under 13 → See you at 13 replaces the page.
 
-About you → Your health, your rules: About you hands over its clock and its card's place (`AboutHandOff`); its card
-stays put and fades while the consent screen paints a card frame moving from there to its own card (`_CardMorph`),
-whose words fade in; everything else on About you steps aside.
-
-About you → a parent's yes (teens): the same still toran and a, the page steps aside and the request slides in
-(`ParentArrival`). Inside, the steps cross over beside the still a, and the docked action fades out before the next
-one arrives, so two buttons never overlap. The code screen sends a parent with requests waiting to their answer first
+About you → Your health, your rules, or a parent's yes (teens): a beat of "Saved" on the capsule (0.45 s), then the
+next screen opens on its own (`ConsentArrival`, `ParentArrival` with the first name and age); both are still the old
+look until they are rebuilt, so nothing flies between them. Inside a parent's yes, the steps cross over beside the
+still a, and the docked action fades out before the next one arrives, so two buttons never overlap. The code screen sends a parent with requests waiting to their answer first
 (`ParentAnswerArrival`), then to their own About you.
 
 Your rules → your space: the page turns around the still toran; the space's ring of dots arrives and the a comes down

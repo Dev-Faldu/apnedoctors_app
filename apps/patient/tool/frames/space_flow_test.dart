@@ -12,7 +12,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -79,18 +79,16 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 900));
-    await tester.tap(find.text(AboutCopy.next));
+    await tester.tap(find.text(PzAboutCopy.next));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(microseconds: 33333));
     }
-    await tester.tap(find.text(AboutCopy.yes));
+    await tester.tap(find.text(PzAboutCopy.yes));
     await play(1.0);
     await tester.tap(find.text(Gender.woman.label));
-    await play(1.8); // the lotus opens on her choice; a space just for you is waiting
-    await tester.tap(find.text(AboutCopy.next));
-    await play(1.8); // saved
-    await tester.tap(find.text(AboutCopy.next));
-    await play(1.6); // your rules
+    await play(1.8); // a space just for you is waiting
+    await tester.tap(find.text(PzAboutCopy.next));
+    await play(2.2); // saved, then your rules
     await tester.tap(find.text(ConsentCopy.agree));
     await play(2.0); // sealed
     await tester.tap(find.text(ConsentCopy.next));

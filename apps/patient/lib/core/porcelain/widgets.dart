@@ -135,6 +135,71 @@ class CapsuleButton extends StatelessWidget {
   }
 }
 
+/// One answer among a few (components/ChipSelect): a white capsule that fills with a pastel when chosen, the word in
+/// its `-deep` pair and a check drawn in. Read as a radio button ("Woman, selected").
+class ChoiceCapsule extends StatelessWidget {
+  const ChoiceCapsule({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.expand = true,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  /// Full width, the word at the left (a column of answers); otherwise as wide as its word.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final quick = porcelainMotion(context) ? PorcelainTimes.quick : const Duration(microseconds: 1);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: Pressable(
+        onTap: onTap,
+        semanticLabel: label,
+        child: AnimatedContainer(
+          duration: quick,
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: PorcelainSize.buttonH),
+          padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+          decoration: ShapeDecoration(
+            shape: StadiumBorder(side: BorderSide(color: selected ? c.lilacPrint : c.hairline)),
+            color: selected ? c.lilac : c.card,
+            shadows: selected ? const [] : p.shadows.floatChrome,
+          ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              Flexible(
+                fit: expand ? FlexFit.tight : FlexFit.loose,
+                child: Text(label, style: PorcelainText.row.copyWith(color: selected ? c.lilacDeep : c.ink)),
+              ),
+              AnimatedScale(
+                duration: porcelainMotion(context)
+                    ? const Duration(milliseconds: 320)
+                    : const Duration(microseconds: 1),
+                curve: selected ? Curves.easeOutBack : Curves.easeIn,
+                scale: selected ? 1 : 0,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: RisoIcon(RisoGlyph.check, size: 20, color: c.lilacDeep, printed: false),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A muted, underlined text link ("Why am I seeing this?", "Not Priya?").
 class TextLink extends StatelessWidget {
   const TextLink({super.key, required this.label, required this.onPressed});

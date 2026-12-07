@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart' show SendCopy;
@@ -244,27 +243,19 @@ void main() {
       (Gender.another, 'You’ll choose what your space is about.'),
       (Gender.undisclosed, 'That’s okay. Your space is still yours.'),
     ]) {
-      testWidgets(
-        '${g.name}: a warm word for every choice${g == Gender.woman ? ', and the lotus opens on hers' : ''}',
-        (tester) async {
-          await pumpAboutYou(
-            tester,
-            draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 2002),
-          );
-          await tapContinue(tester);
-          await tester.tap(find.text(AboutCopy.yes));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 900));
-          expect(find.text(note), findsNothing);
-          await tester.tap(find.text(g.label));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 600));
-          expect(find.text(note), findsOneWidget);
-          expect(SpaceCopy.genderNote(g.server), note);
-          final lotus = tester.widgetList<LotusBloom>(find.byType(LotusBloom));
-          expect(lotus.single.on, g == Gender.woman);
-        },
-      );
+      testWidgets('${g.name}: a warm word for every choice', (tester) async {
+        await pumpAboutYou(
+          tester,
+          draft: const BasicsDraft(step: 'birth', first: 'Priya', month: 3, year: 2002),
+        );
+        await confirmBirth(tester);
+        expect(find.text(note), findsNothing);
+        await tester.tap(find.text(g.label));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text(note), findsOneWidget);
+        expect(SpaceCopy.genderNote(g.server), note);
+      });
     }
   });
 

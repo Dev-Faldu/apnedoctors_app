@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-06 (Welcome, the number and the code rebuilt in Porcelain).
+Last updated: 2026-12-07 (About you rebuilt in Porcelain: name, born, gender, under 13).
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
@@ -76,8 +76,28 @@ Last updated: 2026-12-06 (Welcome, the number and the code rebuilt in Porcelain)
   decides. The old code screen, its tiles and its flights are gone; About you opens on its own (old look) until it's
   rebuilt. **Waits:** the SMS Retriever (no tap at all; needs the app hash in the message, so the Send SMS hook and a
   provider), WhatsApp and voice codes (providers), guess limits per number and device (server), the 5-minute code life
-  (the founder's yes; an auth setting). Next in this order: name, born, gender, under 13, a parent's yes, the rules,
-  then space, card, notifications and entering Today.
+  (the founder's yes; an auth setting). **About you, done too (2026-12-07)** (`features/about_you/pz_about.dart`,
+  boards SignName and SignBorn, one Flow step page that changes its words step by step, steps 2–4 of 5): **G7 your
+  name**: one field for the whole name, and the short name worked out by the plan's rule (`short_name.dart`: titles
+  dropped, single letters are initials, "Priya Sharma" → Priya with Change, "Mary Ann Joseph" asks "Mary or Mary Ann?",
+  bhai and ben kept, one word as it is, scripts kept exactly); saved as `first_name` = the short name and `last_name` =
+  the rest, so no migration and a doctor's paper still has the whole name. "How Today will greet you" shows Tomorrow
+  morning's greeting live. Digits or an emoji: "Use letters for your name." (G7-02); over 40 a part says so (G7-03); a
+  crisis phrase typed as a name is screened on the phone (`shared/safety_screen.dart`), never shown back, with one-tap
+  calls (G7-04). **BM born**: month and year on two Porcelain wheels (`core/porcelain/wheel.dart`: rows roll with a
+  tick, a tap rolls to a row, one adjustable control for screen readers), this year refused in words, "Only know your
+  age?" for adults (an age wheel, "Doctors will see about 52"), the sheet that asks ("Born in March 2005? That makes
+  you 21." with why it can't change; over 100 asks once more, BM-02; Change it keeps nothing, BM-03). **GN gender**:
+  four capsules, the chosen one lilac with a check and its warm line; "This only decides which private space we offer
+  you. Only you and your doctors see it." **G12 under 13**: a Full moment, the a asleep in a white circle, "See you at
+  13", Childline 1098 one tap, Show a grown-up; only the birth month is sent, nothing kept, this phone waits 7 days, the
+  account 24 hours. Saved: a beat of "Saved" on the capsule, then on to a parent's yes (13–17) or your rules (the old
+  look until they're rebuilt). The old About you, its speech bubble, wheels, dial and "nice to meet you" card are gone.
+  **Differs from the plan, said honestly:** BM-01 (13 from the 1st of the birthday month) needs a new migration: the
+  server counts a birthday this month as not yet, and the app follows the server so the two never disagree; the
+  founder decides. GN's "anyone can turn her space on" waits for the founder (the Aadhaar rule stands). **Waits:** the
+  device flag (DeviceCheck, Play Integrity) for BM and G12; TI, Talk instead (speech to text and the private AI
+  endpoint). Next in this order: TI, a parent's yes, the rules, then space, card, notifications and entering Today.
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,
@@ -1095,6 +1115,9 @@ Last updated: 2026-12-06 (Welcome, the number and the code rebuilt in Porcelain)
 - A gynaecologist (name and registration) to approve her space's medical lists: every `gynaeReview` line in
   `her_deep.dart` (first period, what to use, worth a doctor's look, the fertile-day guess, PMSMA).
 - A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
+- About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
+  new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
+- Gender (GN): may anyone turn her space on with its own lock (the plan), replacing the Aadhaar-only rule?
 - The yes to deploy `20261206090000_records` and `20261207090000_fam` (your records and fam), and the updated
   `erase-accounts` function after them.
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key

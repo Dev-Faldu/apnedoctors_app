@@ -7,7 +7,7 @@ import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
-import 'package:apnedoctors/features/about_you/about_you_screen.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/consent/consent_screen.dart';
@@ -295,12 +295,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 900));
       }
 
-      await tapText(AboutCopy.next);
-      await tapText(AboutCopy.yes);
+      await tapText(PzAboutCopy.next);
+      await tapText(PzAboutCopy.yes);
       await tapText(Gender.man.label);
-      await tapText(AboutCopy.next);
+      await tapText(PzAboutCopy.next);
       expect(store.onboardingStep, 'parent');
-      await tapText(AboutCopy.next);
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(ParentScreen), findsOneWidget);
       expect(tester.widget<ParentScreen>(find.byType(ParentScreen)).arrival.firstName, 'Aarav');
@@ -354,7 +353,7 @@ void main() {
       // then the account decides: a new account sets up from About you
       await settle(tester, const Duration(milliseconds: 900));
       await settle(tester, const Duration(milliseconds: 900));
-      expect(find.byType(AboutYouScreen), findsOneWidget);
+      expect(find.byType(PzAboutScreen), findsOneWidget);
       await tester.pump(const Duration(seconds: 2));
     });
 
