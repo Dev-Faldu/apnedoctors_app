@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-14 (real people and real doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8 done).
+Last updated: 2026-12-14 (real people and real doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9 done).
 
 ## REAL PEOPLE, REAL DOCTORS (founder, 2026-12-14, newest)
 - Founder, after PP: "if someone is saying its name age or genger or anything which is fake dummy or problematic you are
@@ -94,7 +94,19 @@ Last updated: 2026-12-14 (real people and real doctors, proved by the government
   until NRCeS SNOMED CT and a doctor's review replace it; a slip of the keys asks "Did you mean penicillin?" (Yes,
   Penicillin / Keep "penicilin"), never changing it without a yes; nothing fits: Add "Mango skin" keeps it exactly.
   "No known allergies" is kept as said and clears the rest. Conditions only in their words, never a list. Tests:
-  `test/screens/p1_your_health_test.dart` (G8-01, G8-02). Next in order: G9, MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
+  `test/screens/p1_your_health_test.dart` (G8-01, G8-02).
+- **G9, medicines and who to call, done this way** (`lib/screens/patient/p1_your_medicines.dart`; atlas G9, G9-read,
+  G9-cut, G9-call and its none, landline and self states): you watch your medicines collect. In the camera each strip
+  is drawn as it is (`StripArt`: the name on the foil, its pills in their blisters in the medicine's pastel, batch and
+  expiry on the edge); it slides in, a band of light reads it and each word found is ringed, it locks mint, "Got it:
+  Amoxicillin 500 mg", and drops into a tray that counts "3 strips". Read back: one card per strip with the strip as a
+  tilted sticker, what was read and where from, `warning` "Check this" when unsure, "2 strips" merged (G9-03), a torn
+  strip asks for its name typed as printed (G9-01), "This strip expired in March 2026." with no advice, a
+  prescription-only medicine "on your list, not your day" until the doctor adds it, how you take it as the doctor told
+  you or "Not sure: ask your doctor" (it stays off your day). Never a dose from us. Who to call: picked from the phone's
+  own list (no contacts permission), big in blush with two rings spreading like a phone ringing, CALL FIRST, who they
+  are to you; a landline (G9-04) or your own number (G9-05) asks again. Tests: `test/screens/p1_your_medicines_test.dart`.
+  Next in order: MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

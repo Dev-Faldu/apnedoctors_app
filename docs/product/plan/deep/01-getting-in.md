@@ -358,6 +358,16 @@ contacts permission and gives us only the one contact picked.
 flow, with the label. G9-03 the same medicine twice: merged, with "2 strips". G9-04 a contact without a mobile number:
 "Pick a mobile number". G9-05 the person picks themselves as the contact: "Pick someone else".
 
+**Drawn (2026-12-14, `p1_your_medicines.dart`):** the camera collects your strips: each strip (drawn as it is, its pills
+in their blisters, batch and expiry on the edge) slides in, the words it reads light up as a band of light passes,
+it locks mint ("Got it: Amoxicillin 500 mg") and drops into a tray that counts them ("3 strips"); "Hold it flat. It
+snaps by itself." Read back: one card per strip with the strip as a small sticker, batch and expiry as read (tap for
+where from; unsure in `warning`, "Check this"), "2 strips" when merged, "This strip expired in March 2026." plainly, a
+prescription-only one "on your list, not your day" until the doctor adds it, and how you take it as your doctor told
+you, or "Not sure: ask your doctor". Who to call: the person picked from the phone's own list big in blush with rings
+that ring, CALL FIRST, who they are to you; a landline or your own number asks again. G9-02 (a bottle or tube) waits
+for its own drawing. Tests: `test/screens/p1_your_medicines_test.dart` (G9-01, G9-03, G9-04, G9-05).
+
 **Needs:** the private AI endpoint.
 
 ---
@@ -586,7 +596,7 @@ manual way, and how to turn it on in Settings.
 | PP The parent's phone | built, different | a web page with a code and the relationship; a lawyer |
 | G10 Your rules | built | what does this mean? |
 | G8 Your health | drawn | the allergen list (a sample now); needs NRCeS and a doctor |
-| G9 Medicines and who to call | partly | snap strips; needs the private AI endpoint |
+| G9 Medicines and who to call | drawn | reading the strips needs the private AI endpoint |
 | MD17 Tell us your day | built elsewhere | into setup; sleep data |
 | G13–14 ABHA | new | needs a company and ABDM |
 | HT Your health, put together | new | needs ABHA or Snap |

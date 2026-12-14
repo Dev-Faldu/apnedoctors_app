@@ -17,6 +17,7 @@ import 'p1_parent_page.dart';
 import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
 import 'p1_your_health.dart';
+import 'p1_your_medicines.dart';
 import 'p1_your_rules.dart';
 import 'p1_home_ask.dart';
 
@@ -102,9 +103,13 @@ final List<ScreenEntry> gettingInScreens = [
     ),
   ),
   _e('G8-none', 'Your health, nothing to add', (c) => const YourHealth(allergies: [noKnownAllergies])),
-  _e('G9', 'Snap all your strips', (c) => const _SnapStrips()),
-  _e('G9-read', 'Your strips, read back', (c) => const _StripsRead()),
-  _e('G9-call', 'Who to call', (c) => const _WhoToCall()),
+  _e('G9', 'Snap all your strips', (c) => const SnapStrips()),
+  _e('G9-read', 'Your strips, read back', (c) => const StripsRead()),
+  _e('G9-cut', 'A strip torn across', (c) => const StripsRead(strips: [sampleCut])),
+  _e('G9-call', 'Who to call', (c) => const WhoToCall()),
+  _e('G9-call-none', 'Who to call, nobody yet', (c) => const WhoToCall(pick: CallPick.none)),
+  _e('G9-call-landline', 'Who to call, only a landline', (c) => const WhoToCall(pick: CallPick.noMobile)),
+  _e('G9-call-self', 'Who to call, your own number', (c) => const WhoToCall(pick: CallPick.self)),
   _e('MD17', 'Tell us your day', (c) => const _YourDay()),
   _e('G13', 'ABHA: find or make', (c) => const _Abha()),
   _e('G14', 'ABHA address and your records', (c) => const _AbhaAddress()),
@@ -147,81 +152,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------------------ talk instead
 
 // ------------------------------------------------------------------------------------------- medicines and who to call
-
-class _SnapStrips extends StatelessWidget {
-  const _SnapStrips();
-
-  @override
-  Widget build(BuildContext context) => CameraScaffold(
-    hint: 'Hold each strip flat, the name facing you',
-    found: 'This is a strip. Next one?',
-    counter: '2 strips',
-    locked: true,
-    bottom: dock2('Done, read them', () => to(context, 'G9-read'), 'I don’t take any', () => to(context, 'G9-call')),
-  );
-}
-
-class _StripsRead extends StatelessWidget {
-  const _StripsRead();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    title: 'Your strips',
-    action: dock('These are right', () => to(context, 'G9-call')),
-    children: [
-      const Txt.sub('Check what we read. Nothing is saved until you say so.', muted: true),
-      const SizedBox(height: 14),
-      PorcelainCard(
-        child: Stacked([
-          const Txt.row('Strip 1'),
-          const ReadField('Name', 'Amoxicillin 500', source: 'the front of the strip'),
-          const ReadField('Batch', 'AMX2311', source: 'the back, bottom left'),
-          const ReadField('Expiry', 'Sep 2027', unsure: true, source: 'the back, faint print'),
-          const Txt.label('How you take it, as your doctor told you'),
-          const Wrapped([PzChip('Morning', on: true), PzChip('Night', on: true), PzChip('Not sure: ask your doctor')]),
-        ], gap: 10),
-      ),
-      const SizedBox(height: 12),
-      PorcelainCard(
-        child: Stacked([
-          const Txt.row('Strip 2'),
-          const ReadField('Name', 'Paracetamol 650', source: 'the front of the strip'),
-          const ReadField('Expiry', 'Jan 2028', source: 'the back'),
-          const Txt.label('How you take it, as your doctor told you'),
-          const Wrapped([PzChip('When needed', on: true), PzChip('Not sure: ask your doctor')]),
-        ], gap: 10),
-      ),
-      const SizedBox(height: 12),
-      const Txt.caption('Not sure how you take one? It stays off your day until your doctor says.'),
-    ],
-  );
-}
-
-class _WhoToCall extends StatelessWidget {
-  const _WhoToCall();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Who should we call?',
-    line: 'If something happens, your card shows them first.',
-    action: dock('Continue', () => to(context, 'MD17')),
-    body: Stacked([
-      FieldCapsule(label: 'Choose from your contacts', icon: RisoGlyph.fam, onTap: () {}),
-      ListCard(
-        children: [
-          personRow(
-            Sample.mumma,
-            sub: '+91 98250 ••• 41 · chosen',
-            trailing: const StatePill('First', tone: Tone.done),
-          ),
-          personRow('Papa', sub: '+91 98790 ••• 07'),
-        ],
-      ),
-      const Txt.caption('Only their name and number go on your card. We never message them without you.'),
-    ]),
-  );
-}
 
 // ---------------------------------------------------------------------------------------------------------- your day
 
