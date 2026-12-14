@@ -16,6 +16,7 @@ import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
+import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
 import 'p1_your_rules.dart';
@@ -110,7 +111,22 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G9-call-none', 'Who to call, nobody yet', (c) => const WhoToCall(pick: CallPick.none)),
   _e('G9-call-landline', 'Who to call, only a landline', (c) => const WhoToCall(pick: CallPick.noMobile)),
   _e('G9-call-self', 'Who to call, your own number', (c) => const WhoToCall(pick: CallPick.self)),
-  _e('MD17', 'Tell us your day', (c) => const _YourDay()),
+  _e('MD17', 'Tell us your day', (c) => const YourDay()),
+  _e('MD17-lunch', 'Your day: lunch', (c) => const YourDay(step: DayStep.lunch)),
+  _e('MD17-sleep', 'Your day: sleep', (c) => const YourDay(step: DayStep.sleep)),
+  _e('MD17-done', 'Your day, drawn', (c) => const YourDay(step: DayStep.done)),
+  _e(
+    'MD17-phone',
+    'Your day from your phone',
+    (c) => const YourDay(step: DayStep.lunch, day: DaySky(wake: 465, sleep: 45), fromPhone: true),
+  ),
+  _e('MD17-none', 'No sleep on the phone', (c) => const YourDay(phone: PhoneSleep.none())),
+  _e('MD17-unlikely', 'A night to check', (c) => const YourDay(phone: PhoneSleep(wake: 360, sleep: 180, hours: 3))),
+  _e(
+    'MD17-night',
+    'A night shift',
+    (c) => const YourDay(step: DayStep.done, day: DaySky(wake: 960, lunch: 30, sleep: 480)),
+  ),
   _e('G13', 'ABHA: find or make', (c) => const _Abha()),
   _e('G14', 'ABHA address and your records', (c) => const _AbhaAddress()),
   _e('HT', 'Your health, put together', (c) => const _PutTogether()),
@@ -154,40 +170,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-class _YourDay extends StatelessWidget {
-  const _YourDay();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Tell us your day',
-    line: 'Three times, so medicines and quiet hours fit your life.',
-    action: dock('Continue', () => to(context, 'G13')),
-    body: Stacked([
-      ListCard(
-        indent: 16,
-        children: [
-          for (final (q, a) in const [
-            ('When do you wake?', '7:00 am'),
-            ('Breakfast', '8:00 am'),
-            ('When’s lunch?', '1:30 pm'),
-            ('Dinner', '8:30 pm'),
-            ('When do you sleep?', '11:00 pm'),
-          ])
-            ListRow(title: q, subtitle: a, onTap: () {}),
-        ],
-      ),
-      CapsuleButton(
-        label: 'Use my phone’s sleep times',
-        icon: RisoGlyph.moon,
-        tone: CapsuleTone.white,
-        onPressed: () {},
-      ),
-      const Txt.caption('Read once, only with your yes. Night shift? Your day can cross midnight.'),
-    ]),
-  );
-}
 
 // -------------------------------------------------------------------------------------------------------------- ABHA
 

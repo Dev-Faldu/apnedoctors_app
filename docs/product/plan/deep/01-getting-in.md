@@ -392,6 +392,30 @@ your real meal times from when you tick doses off.
 **Edge cases:** MD17-01 night shifts (sleep at 8 am): the arc runs across midnight. MD17-02 no sleep data: the
 questions. MD17-03 the sleep data is unrealistic (asleep 3 hours a night): asks to confirm rather than using it.
 
+**Drawn (2026-12-14):** `lib/screens/patient/p1_your_day.dart`; atlas MD17, MD17-lunch, MD17-sleep, MD17-done,
+MD17-phone, MD17-none, MD17-unlikely, MD17-night. Your day drawn as a sky: one arc on a white card from when you wake
+(the left horizon) to when you sleep (the right), an ink line printed over a dawn-peach, noon-sky, dusk-lilac band. The
+sun rises at your wake time, climbs to lunch and turns into the moon at sleep, gliding as each wheel rolls, with the
+time big under the dome. Breakfast and dinner drop in as dashed beads, marked "Guessed" until changed: an hour after
+waking, and three hours before sleep. Breakfast can be "Usually skipped", and then morning medicines sit at waking. A moon
+pill marks the quiet hours, never a count of hours. On "Your day, drawn" the day plays once, sunrise to moon. The phone's sleep is read once with a yes
+(the last 14 nights, nothing else), and then lunch is the only question. The same for women and men: no default, word or
+guess depends on gender, and sleep is never counted or judged. Tests: `test/screens/p1_your_day_test.dart`.
+
+**Research, 2026 only (founder, 2026-12-14: "take survey of 2026 … dont use previuous"):**
+- India's average weekday dinner is 8:14 pm (IKEA Cooking and Eating Report 2026). Hence dinner guessed three hours
+  before sleep, not earlier.
+- Nearly 60% go to bed after 11 pm and 12% before 10 pm (Wakefit Great Indian Sleep Scorecard 2026, 2,500+ urban,
+  self-selected responses, January 2025 to March 2026). Hence "After midnight is fine too." and a sleep wheel to 6 am.
+- 46% get under 6 hours of unbroken sleep (LocalCircles 2026, 89,000+ responses in 393 districts, 37% women). Hence a
+  short night is asked about only when under 4 hours, and never judged.
+- Women report more trouble sleeping than men: 38% struggle to fall asleep against 29% (Resmed Global Sleep Survey 2026,
+  India, as reported; to check against the report); short sleep 36.3% of women against 28.3% of men (Loop Health WHI
+  2026, metros). Hence no sleep count anywhere and nothing that assumes a woman's day.
+- Skipping breakfast is common among Gen Z (FMCG Gurus, global; an India figure of 42% attributed to ICMR 2026 could
+  not be checked). Hence "I usually skip it".
+- No 2026 survey splits Indian Gen Z meal times by gender; none was used.
+
 ---
 
 ## G13–14. ABHA
@@ -605,7 +629,7 @@ manual way, and how to turn it on in Settings.
 | G10 Your rules | built | what does this mean? |
 | G8 Your health | drawn | the allergen list (a sample now); needs NRCeS and a doctor |
 | G9 Medicines and who to call | drawn | reading the strips needs the private AI endpoint |
-| MD17 Tell us your day | built elsewhere | into setup; sleep data |
+| MD17 Tell us your day | drawn | sleep data waits for Health Connect / HealthKit |
 | G13–14 ABHA | new | needs a company and ABDM |
 | HT Your health, put together | new | needs ABHA or Snap |
 | G15 Connect your apps | new | Health Connect and HealthKit |

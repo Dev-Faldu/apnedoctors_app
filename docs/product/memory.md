@@ -4,7 +4,7 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-14 (women and men first; real people and real doctors, proved by the government; one screen at a
-time; TI, G11, PP, G10, G8, G9 done).
+time; TI, G11, PP, G10, G8, G9, MD17 done).
 
 ## WOMEN AND MEN FIRST (founder, 2026-12-14, newest)
 - Founder: "majorly i only love female and male so do research on them before making anything", then "lets start but
@@ -21,6 +21,10 @@ time; TI, G11, PP, G10, G8, G9 done).
   the App Store remove hateful apps. A lawyer confirms the gender step before launch.
 - **Her space and his space get equal depth:** his space is rebuilt to match her space, after research, when its turn
   comes.
+- **Research is 2026 only** (founder: "take survey of 2026 pleaseee dont use previuous otherwise they will keill the
+  app especialy all the women"). Use this year's surveys and name them; where 2026 has no answer, say so and don't fall
+  back on older data. Never build on an assumption about women (she wakes first, she cooks); sleep is never counted or
+  judged.
 
 ## REAL PEOPLE, REAL DOCTORS (founder, 2026-12-14)
 - Founder, after PP: "if someone is saying its name age or genger or anything which is fake dummy or problematic you are
@@ -123,7 +127,17 @@ time; TI, G11, PP, G10, G8, G9 done).
   you or "Not sure: ask your doctor" (it stays off your day). Never a dose from us. Who to call: picked from the phone's
   own list (no contacts permission), big in blush with two rings spreading like a phone ringing, CALL FIRST, who they
   are to you; a landline (G9-04) or your own number (G9-05) asks again. Tests: `test/screens/p1_your_medicines_test.dart`.
-  Next in order: MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
+- **MD17, your day, done this way** (`lib/screens/patient/p1_your_day.dart`; atlas MD17, -lunch, -sleep, -done,
+  -phone, -none, -unlikely, -night): your day drawn as a sky. One arc from when you wake to when you sleep, an ink line
+  printed over a dawn-peach, noon-sky, dusk-lilac band; the sun rises at your wake time, climbs to lunch and turns into
+  the moon at sleep as each wheel rolls, the time big under the dome. Breakfast and dinner drop in as dashed beads,
+  "Guessed" until changed (an hour after waking; three hours before sleep, as India's weekday dinner averages 8:14 pm,
+  IKEA 2026); breakfast can be "Usually skipped" (morning medicines then sit at waking). A moon pill for quiet hours,
+  never a count of hours. Drawn, the day plays once, sunrise to moon. The phone's sleep is read once with a yes, then
+  lunch is the only question; nothing saved, the wheel (MD17-02); an unlikely night is asked about and used only on a
+  yes (MD17-03); a night shift crosses midnight (MD17-01). The same for women and men, tested. 2026 sources in deep 01.
+  Tests: `test/screens/p1_your_day_test.dart`.
+  Next in order: G13, G14, HT, G15, AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

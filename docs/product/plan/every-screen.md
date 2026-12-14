@@ -56,6 +56,8 @@ signed out, signed in, deep link, notification). Then it picks the right opening
   them back for you to confirm. Pick an emergency contact from your contacts.
 - **Tell us your day (MD17).** Meal and sleep times come from three quick questions or your phone's sleep data. They set
   the moments on your sun arc.
+  **Research from 2026 only (NEW, founder 2026-12-14).** "take survey of 2026 pleaseee dont use previuous otherwise they
+  will keill the app especialy all the women". Sources: deep layer 01, MD17.
 - **ABHA (G13–14).** It finds your ABHA by mobile number, or makes one with an Aadhaar code. It suggests an address and
   brings in your records with your consent.
 - **Your health, put together (NEW).** It reads the imported records and builds one timeline: visits, tests, medicines,
