@@ -387,13 +387,20 @@ signed out, signed in, deep link, notification). Then it picks the right opening
 
 Patient app: 241 screens.
 
-## Part 5: Care in India, from abroad (NEW, founder, 2026-12-14)
+## Part 5: Care in India, from abroad: the second home in the same app (NEW, founder, 2026-12-14)
 
 **Founder, 2026-12-14:** "Just for foreigners only who wants to take medical care from india are you getting this …
 multi bullian dollar idea for our app to make it global and target foreigners to india". People abroad find a verified
 Indian doctor, a written all-in price and the whole trip, then the same doctor follows them home. A human case manager
 runs every case; the app is the dashboard. First wedge, city and how we're paid wait for the founder (deep layer 18).
 
+**Founder, 2026-12-14:** "make like that when its india then this apnedoctors which we are building when they are
+travellig or someone donwlaod outside or anything happens then it will switch to this abord one like mnc does using
+location". One app, two homes: where you live picks the home; where you are now changes only the emergency numbers, the
+time zone and what's near. Travelling never swaps your home.
+
+- **Where do you live? (AB0).** It reads signals that need no permission (region, time zone, SIM, store, connection) and
+  asks only when one points outside India. Your answer wins.
 - **Care in India, from abroad (AB1).** It reads your quote from home into its numbers, as printed.
 - **The real sums (AB2).** Your home quote against the hospital's package, flights, stay, an attendant and our fee. Never
   a savings claim.
@@ -415,7 +422,7 @@ runs every case; the app is the dashboard. First wedge, city and how we're paid 
 - **Records for home (AB15).** One pack in English for your doctor at home.
 - **Home, your doctor came too (AB16).** The follow-up path in your time zone; the local emergency number first.
 
-Care from abroad: 16 screens, not yet in the totals below.
+Care from abroad: 17 screens, not yet in the totals below.
 
 ---
 

@@ -10,7 +10,13 @@ doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
   bullian dollar idea for our app to make it global and target foreigners to india". Asked for "most amazing 3 screens",
   then sent a deep dive on the America → India corridor.
-- **Decided:** it's in the plan as patient Part 5, AB1–AB16, deep layer
+- **One app, two homes (founder: "when its india then this apnedoctors … when they are travellig or someone donwlaod
+  outside … it will switch to this abord one like mnc does using location"):** where you live picks the home (India, or
+  the abroad home), asked once (AB0) only when a no-permission signal (region, time zone, SIM, store, connection) points
+  outside India; the answer wins. Where you are now changes only the emergency numbers, the time zone and what's near:
+  travelling never swaps a home (an Indian on holiday keeps everything; an American in India for surgery stays on the
+  trip). GPS stays only when used. Edge cases AB0-01–AB0-08.
+- **Decided:** it's in the plan as patient Part 5, AB0–AB16, deep layer
   [`plan/deep/18-care-from-abroad.md`](plan/deep/18-care-from-abroad.md). A human case manager on every case, the app
   as the dashboard; it reuses the verified doctor, the visit day, records and follow-up. In our order it comes after the
   patient app's core. Not built yet.

@@ -20,6 +20,52 @@ take a hidden cut. What we already build answers that: doctors checked at their 
 by who pays, prices shown up front, records that travel with you, the visit day, the plan, medicines and follow-up. The
 abroad path reuses all of it and adds the trip around it.
 
+## One app, two homes (founder, 2026-12-14)
+
+**The founder, word for word:** "make like that when its india then this apnedoctors which we are building when they are
+travellig or someone donwlaod outside or anything happens then it will switch to this abord one like mnc does using
+location"
+
+**Decided:** one ApneDoctors app with two homes, the way Uber or Airbnb work: one account, and what's local follows you.
+
+- **Home is where you live.** India gets the ApneDoctors we're building (Today, Fam, her space, ABHA, rupees). Another
+  country gets the abroad home (AB1–AB16: care in India, the trip, the case manager, dollars). It's chosen once, at the
+  first open, and changed any time in your profile.
+- **Where you are now changes only what's local:** the emergency numbers, the time zone, and what's near you. Travelling
+  never swaps someone's home: an Indian on holiday keeps their medicines, records and her space, and an American who has
+  landed in India for surgery stays on their trip (AB12–AB14), not the Indian home.
+
+### How the app knows, without asking for location
+
+At the first open it reads signals that need no permission:
+- the phone's region setting;
+- its time zone;
+- the SIM's country (Android gives it without a permission; iOS stopped giving carrier details in iOS 16);
+- the app store's country (StoreKit's storefront on iOS; Play Billing's country on Android);
+- the country of the connection, read by our server and never kept with the address.
+
+GPS stays "only when used" (the nearest emergency room), as everywhere in the app.
+
+- **Every signal says India:** the Indian home opens with no question, so sign-up stays under a minute.
+- **Any signal says somewhere else:** one question, **"Where do you live?"** (AB0): India, or the country we guessed
+  ("United States"), or another. The person's answer wins over every signal.
+
+### Edge cases
+
+| ID | Case | What happens |
+|---|---|---|
+| AB0-01 | An Indian on holiday abroad | Home stays India. A calm line: "You're in London. In an emergency, call 999." The crisis screen uses the local numbers. |
+| AB0-02 | An Indian living abroad (NRI) | They choose their home. Abroad, Fam can still look after parents in India (deep 07). |
+| AB0-03 | Someone from abroad downloads while in India | The signals disagree (a US store, a US SIM, but in India), so AB0 asks. Their answer wins. |
+| AB0-04 | A VPN, a borrowed phone, or signals that disagree | Never decided by one signal; AB0 asks. |
+| AB0-05 | Location refused | Nothing changes: the home never needed GPS. |
+| AB0-06 | An emergency anywhere | Help is by where you are now, never by home: 112 and 14416 in India, 911 and 988 in the US, the local number elsewhere, from a country table kept current. |
+| AB0-07 | Changing home later | Profile → Where you live. Nothing is deleted. What changes: the home screen, how you prove it's you (Aadhaar or passport), and how you pay. |
+| AB0-08 | The time zone changes with medicines due | The app asks once which clock to keep for reminders and never moves a dose by itself; for medicines with set hours, "ask your doctor or pharmacist before you change the times". |
+
+**The website stays the front door abroad:** people find us by search and word of mouth, then download the same app,
+which opens on the abroad home.
+
 ## What the research says (2025–2026 only)
 
 - **The flow today isn't American.** India counted 5,07,244 foreign arrivals for medical purposes in 2025, about 5.5% of
@@ -65,12 +111,13 @@ abroad path reuses all of it and adds the trip around it.
 
 ---
 
-## The screens (patient app, Part 5: from abroad)
+## The screens (the abroad home, in the same app)
 
 The IDs are new (AB). Each reuses what's built where it can.
 
 | ID | Screen | What you see | What the intelligence does |
 |---|---|---|---|
+| AB0 | Where do you live? | Asked only when a signal points outside India: India, the country we guessed, or another | Reads the no-permission signals; the answer wins |
 | AB1 | Care in India, from abroad | Where you live, what you're coming for in your words, your quote from home | Reads a quote photo into its numbers, as printed |
 | AB2 | The real sums | Your home quote vs the hospital's package plus flights, stay, an attendant and our fee; your own sums | Fills flights and stay from your dates; never a savings claim |
 | AB3 | Can you travel? | Passport valid 6+ months, 2–4 weeks free, someone to come with you | The hospital's own medical questions are read by a clinician, never judged by the app; a kind no when it doesn't fit |
