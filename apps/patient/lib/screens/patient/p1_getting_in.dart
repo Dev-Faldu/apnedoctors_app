@@ -16,6 +16,7 @@ import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
+import 'p1_your_rules.dart';
 import 'p1_home_ask.dart';
 
 const _part = 'Opening and getting in';
@@ -86,7 +87,9 @@ final List<ScreenEntry> gettingInScreens = [
     (c) => const ParentPage(step: ParentStep.okayed, relation: Relation.mother),
   ),
   _e('PP-no', "The parent's phone: not this time", (c) => const ParentPage(step: ParentStep.notNow)),
-  _e('G10', 'Your rules', (c) => const _Rules()),
+  _e('G10', 'Your rules', (c) => const YourRules()),
+  _e('G10-yes', 'Your rules, signed', (c) => const YourRules(signed: true)),
+  _e('G10-ask', 'Ask about the notice', (c) => const RulesAsk()),
   _e('G8', 'Your health', (c) => const _Health()),
   _e('G9', 'Snap all your strips', (c) => const _SnapStrips()),
   _e('G9-read', 'Your strips, read back', (c) => const _StripsRead()),
@@ -131,85 +134,6 @@ class _Splash extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------------ talk instead
-
-// ----------------------------------------------------------------------------------------------------- your rules
-
-class _Rules extends StatelessWidget {
-  const _Rules();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    step: 5,
-    total: 5,
-    question: 'Your health, your rules',
-    line: 'Four promises. Read them, then say yes.',
-    action: dock('I agree', () => to(context, 'G8')),
-    body: Stacked([
-      for (final (glyph, kind, title, why, means) in const [
-        (
-          RisoGlyph.lock,
-          PorcelainKind.fam,
-          'Your records are yours',
-          'Only you, and the doctors you choose, can open them.',
-          'Even our team can’t read them. A doctor sees them only during a visit you booked, and only what you shared.',
-        ),
-        (
-          RisoGlyph.records,
-          PorcelainKind.report,
-          'We ask before anyone sees',
-          'A doctor sees your card only when you share it, for that visit.',
-          'Each share has a doctor, a reason and an end. Your list of who looked is in You.',
-        ),
-        (
-          RisoGlyph.check,
-          PorcelainKind.visit,
-          'Nothing is sold',
-          'We never sell or rent what you tell us. Not now, not later.',
-          'No advertiser, insurer or employer gets your health data from us.',
-        ),
-        (
-          RisoGlyph.close,
-          PorcelainKind.later,
-          'Leave any time',
-          'Download everything, or delete it. Erased 30 days after you ask.',
-          'For 30 days you can change your mind and keep your account. Then it’s erased.',
-        ),
-      ])
-        PorcelainCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconCircle(glyph: glyph, kind: kind),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Txt.row(title),
-                    const SizedBox(height: 4),
-                    Txt.sub(why, muted: true),
-                    WhyLink(means, label: 'What does this mean?'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      const Section(
-        'Only if you want',
-        child: ListCard(
-          indent: 16,
-          children: [
-            ToggleRow('Help us make ApneDoctors better', subtitle: 'How the app is used, never your health'),
-            ToggleRow('Help research', subtitle: 'Only with names removed, only for approved studies'),
-          ],
-        ),
-      ),
-      TextLink(label: 'Read the privacy notice (version 3)', onPressed: () {}),
-    ]),
-  );
-}
 
 // ----------------------------------------------------------------------------------------------------- your health
 

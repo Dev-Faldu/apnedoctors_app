@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-14 (real people and real doctors, proved by the government; one screen at a time; TI, G11, PP done).
+Last updated: 2026-12-14 (real people and real doctors, proved by the government; one screen at a time; TI, G11, PP, G10 done).
 
 ## REAL PEOPLE, REAL DOCTORS (founder, 2026-12-14, newest)
 - Founder, after PP: "if someone is saying its name age or genger or anything which is fake dummy or problematic you are
@@ -72,8 +72,19 @@ Last updated: 2026-12-14 (real people and real doctors, proved by the government
   number, that you're his mother, the time). Not this time: "Okay, not this time", the circle simply left unstamped,
   "He can ask again tomorrow", and "I tapped this by mistake" takes it back. Tests:
   `test/screens/p1_parent_page_test.dart` (PP-01 the stamp needs the code sent to this number, PP-02 not this time).
-  **Still to decide (deep layer):** how the parent is checked as an adult (DPDP Rules; a lawyer), and the domain the
-  link opens on. Next in order: G10, G8, G9, MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
+  **Still to decide (deep layer):** how the parent is checked as an adult (DPDP Rules; a lawyer; now deep layer 17),
+  and the domain the link opens on.
+- **G10, your rules, done this way** (`lib/screens/patient/p1_your_rules.dart`; atlas G10, G10-yes, G10-ask): the four
+  rules written in her own voice on one card, "PRIYA'S RULES": My records are mine. Ask me before anyone looks. My
+  data is never sold. I can leave any time. Each number printed riso style (ink over a lilac print); "What does this
+  mean?" opens the notice's own words in place with the part they come from ("From the notice: Who sees it"). At the
+  foot, two signature lines: ApneDoctors already signed with the a ("WE KEEP THESE"), hers waiting ("YOUR YES"). I agree
+  glides the page down to the lines, her name writes itself on hers, and each number turns into a mint tick, one after
+  another, because the yes covers all four; "SIGNED 10:12", then Continue. The two optional uses stay off unless turned
+  on. "Ask about the notice" answers only from the notice, names the part, and says "The notice doesn't say" when it
+  doesn't. The version line docks under the button, and moves into the page at large text. Tests:
+  `test/screens/p1_your_rules_test.dart` (G10-01 meanings only from the notice's parts, G10-02 the yes signs the card,
+  G10-03 asking answers only from the notice). Next in order: G8, G9, MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

@@ -297,6 +297,13 @@ longer needed and the parent is told nothing (built: welcome to 18).
 not generated. **Ask about this** (later, with the model) answers a question only from the notice's own text and says
 "The notice doesn't say" when it doesn't. The version and time are stored (built).
 
+**Drawn (2026-12-14, `p1_your_rules.dart`):** the four rules in the person's own voice on one card, signed by
+ApneDoctors already; their yes writes their name on the other line and ticks each rule.
+
+**Edge cases:** G10-01 every "What does this mean?" answer comes from a named part of the notice. G10-02 the yes signs
+once: a second tap while signing does nothing; with reduced motion it is signed at once. G10-03 a question the notice
+doesn't answer gets "The notice doesn't say", never a guess.
+
 ---
 
 ## G8. Your health
