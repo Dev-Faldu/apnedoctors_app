@@ -137,6 +137,90 @@ abstract final class NameRules {
     return n.isNotEmpty && _ok.hasMatch(n);
   }
 
+  /// G7-05: true when [raw] is plainly not someone's name: only stand-in words ("Test User", "Dummy", "asdf", "My
+  /// Name"), one letter held down ("Aaaa"), or an abuse word. Only sure cases: a real name is never turned away for
+  /// looking unusual, and the government check (deep layer 17) settles the rest.
+  static bool notReal(String raw) {
+    final words = clean(raw).toLowerCase().split(RegExp(r"[ .'’\-]+")).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return false;
+    if (words.any(_abuse.contains)) return true;
+    if (words.any((w) => w.length >= 3 && RegExp(r'^(.)\1+$').hasMatch(w))) return true;
+    return words.every(_standIn.contains);
+  }
+
+  /// Words that stand in for a name in forms and tests. A name made only of these is not a name.
+  static const _standIn = {
+    'test',
+    'tester',
+    'testing',
+    'dummy',
+    'fake',
+    'user',
+    'username',
+    'admin',
+    'guest',
+    'demo',
+    'sample',
+    'anonymous',
+    'anon',
+    'unknown',
+    'nobody',
+    'someone',
+    'somebody',
+    'noname',
+    'null',
+    'none',
+    'nil',
+    'undefined',
+    'name',
+    'my',
+    'your',
+    'first',
+    'last',
+    'full',
+    'asdf',
+    'asdfg',
+    'asdfgh',
+    'qwerty',
+    'qwert',
+    'zxcv',
+    'zxcvb',
+    'hjkl',
+    'abc',
+    'abcd',
+    'abcde',
+    'xyz',
+    'xxx',
+    'hello',
+    'hi',
+    'ok',
+    'okay',
+  };
+
+  /// Abuse that is never anyone's name (English and Hinglish). Words that are also real names somewhere are left out.
+  static const _abuse = {
+    'fuck',
+    'fucker',
+    'fucking',
+    'shit',
+    'bitch',
+    'bastard',
+    'asshole',
+    'cunt',
+    'slut',
+    'whore',
+    'chutiya',
+    'chutia',
+    'madarchod',
+    'maderchod',
+    'behenchod',
+    'bhenchod',
+    'bhosdike',
+    'bhosadike',
+    'gandu',
+    'harami',
+  };
+
   /// As it is kept: cleaned, and if it was typed all in small letters, each word starts with a capital
   /// ("priya shah" → "Priya Shah"). Anything typed with capitals is kept exactly ("van der Berg", "DSouza").
   static String tidy(String raw) {

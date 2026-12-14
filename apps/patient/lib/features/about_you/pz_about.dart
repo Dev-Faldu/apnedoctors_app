@@ -35,6 +35,7 @@ abstract final class PzAboutCopy {
   static const change = 'Change';
   static String whichOne(String a, String b) => '$a or $b?';
   static const notLetters = 'Use letters for your name.';
+  static const notReal = 'Use your real name. It goes on your doctor’s papers.';
   static const tooLong = 'That’s longer than we can keep. Use a shorter form of your name.';
   static const screened = 'When you’re ready, type the name you’d like us to use.';
   static String call(String n) => 'Call $n';
@@ -111,7 +112,7 @@ enum AboutStep { name, birth, age, gender }
 /// - The name: one field for the whole name; the short-name rule shows how Today will greet you, says "We'll call you
 ///   Priya" with Change when it shortened something, and asks "Mary or Mary Ann?" when it can't tell (G7). Letters in
 ///   any script (G7-01, G7-02); 40 each for the short name and the rest (G7-03); a crisis or abuse phrase gets real help
-///   and is never shown back (G7-04).
+///   and is never shown back (G7-04); a stand-in name ("Test User") or an abuse word asks for your real name (G7-05).
 /// - Born: a month wheel and a year wheel, the 13+ note; "Only know your age?" for adults (GI-46). Next asks "Born in
 ///   March 2005?" on a sheet, because it can't change later (GI-42); over 100 asks once more (BM-02); closing the sheet
 ///   saves nothing (BM-03). Ages are counted in India's time; 13 from the first of the birthday month (BM-01).
@@ -237,11 +238,17 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
   String? get _nameProblem {
     if (_name.text.trim().isEmpty || _screened != null) return null;
     if (!NameRules.letters(_name.text)) return PzAboutCopy.notLetters;
+    if (NameRules.notReal(_name.text)) return PzAboutCopy.notReal;
     if (!_short.fits) return PzAboutCopy.tooLong;
     return null;
   }
 
-  bool get _nameReady => NameRules.letters(_name.text) && _screened == null && _short.fits && _short.called.isNotEmpty;
+  bool get _nameReady =>
+      NameRules.letters(_name.text) &&
+      !NameRules.notReal(_name.text) &&
+      _screened == null &&
+      _short.fits &&
+      _short.called.isNotEmpty;
 
   void _typed() {
     if (mounted) setState(() {});

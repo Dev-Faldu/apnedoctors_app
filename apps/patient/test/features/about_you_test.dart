@@ -127,6 +127,21 @@ void main() {
       expect(nextOn(tester), isFalse);
     });
 
+    testWidgets('G7-05: a stand-in name or an abuse word asks for your real name, and is never greeted', (
+      tester,
+    ) async {
+      await pumpAboutYou(tester);
+      for (final bad in ['Test User', 'dummy', 'asdf', 'My Name', 'Aaaa', 'Chutiya Kumar']) {
+        await typeName(tester, bad);
+        expect(find.text(PzAboutCopy.notReal), findsOneWidget, reason: bad);
+        expect(greeting(tester), PzAboutCopy.goodMorning, reason: 'never greets with what isn’t a name');
+        expect(nextOn(tester), isFalse, reason: bad);
+      }
+      await typeName(tester, 'Priya Sharma');
+      expect(find.text(PzAboutCopy.notReal), findsNothing);
+      expect(nextOn(tester), isTrue);
+    });
+
     testWidgets('G7-04: a cry for help typed as a name gets real help, and it is never shown back', (tester) async {
       final r = await pumpAboutYou(tester);
       await typeName(tester, 'i want to die');
@@ -659,6 +674,41 @@ void main() {
     test('G7-01: scripts are kept exactly', () {
       expect(split('प्रिया शर्मा'), ['प्रिया', 'शर्मा']);
       expect(split('પ્રિયા'), ['પ્રિયા', '']);
+    });
+
+    test('G7-05: only sure cases are turned away; real names that look unusual are kept', () {
+      for (final bad in [
+        'test',
+        'Test User',
+        'DUMMY',
+        'fake name',
+        'qwerty',
+        'abc xyz',
+        'Xxx',
+        'Kkkk Patel',
+        'Bitch',
+      ]) {
+        expect(NameRules.notReal(bad), isTrue, reason: bad);
+      }
+      for (final ok in [
+        'Priya',
+        'Mary Ann Joseph',
+        'K. Priya',
+        'Rameshbhai Patel',
+        'Bar',
+        'Dick Fernandes',
+        'Randi',
+        'Niki Lauda',
+        'Aa',
+        'Ali',
+        'Bo',
+        'Testa',
+        'प्रिया शर्मा',
+        'O’Brien',
+        'Jean-Luc',
+      ]) {
+        expect(NameRules.notReal(ok), isFalse, reason: ok);
+      }
     });
 
     test('G7-03: each part fits what the server keeps (40)', () {

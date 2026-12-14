@@ -211,7 +211,9 @@ capitals is kept.
 
 **Edge cases:** G7-01 a name in Devanagari or Gujarati script: kept exactly, greeted exactly. G7-02 emoji or digits:
 "Use letters for your name". G7-03 longer than 40 characters. G7-04 a name that is a crisis phrase or abuse: screened,
-never shown back.
+never shown back. G7-05 (built 2026-12-14) a stand-in name ("Test User", "Dummy", "asdf", "My Name"), one letter held
+down ("Aaaa") or an abuse word: "Use your real name. It goes on your doctor's papers." Only sure cases; the government
+record settles the rest (deep layer 17, Prove it's you).
 
 ---
 
@@ -237,6 +239,9 @@ an Aadhaar check (founder, 2026-11-29).
 
 **Plan:** gender only decides whether her space is **offered** later. It's never forced, and **anyone can turn her space
 on**, with its own lock (H2).
+
+**Founder, 2026-12-14:** gender is to be verified from a government source (deep layer 17), so her space stays behind
+the check; to confirm in one line.
 
 **Waits for the founder:** this replaces the Aadhaar-only rule. Once confirmed, her space's women-only parts that meet
 other women (circles, women's live sessions) keep a check of their own; her own private space does not.

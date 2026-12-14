@@ -3,9 +3,40 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-14 (one screen at a time, made with heart for Gen Z; TI, G11, PP done).
+Last updated: 2026-12-14 (real people and real doctors, proved by the government; one screen at a time; TI, G11, PP done).
 
-## ONE SCREEN AT A TIME, MADE WITH HEART (founder, 2026-12-07, newest; wins over the speed rule below)
+## REAL PEOPLE, REAL DOCTORS (founder, 2026-12-14, newest)
+- Founder, after PP: "if someone is saying its name age or genger or anything which is fake dummy or problematic you are
+  the one find a way from govt to verify it please and also doctors portal same thing very real and also every
+  specitily of doctor portal should be diffent okay please". Researched the government routes; written as deep layer
+  [`plan/deep/17-real-people-real-doctors.md`](plan/deep/17-real-people-real-doctors.md), with sources, and added to
+  the plan in the founder's words.
+- **Decided:** a person's name, birth month and year and gender come once from a government record, read with consent;
+  the record wins over what was typed for anything a doctor, a parent or the law relies on (the record's name on
+  doctors' papers, the short name for greetings; a changed age band starts its rules at once; one Aadhaar, one account).
+  We keep the yes, the method, the time, the name as printed, the month and year and the gender letter; never the
+  Aadhaar number, file, address or photo.
+- **The routes:** the **Aadhaar Secure QR** (scan the QR on the letter, e-Aadhaar or mAadhaar; signed by UIDAI; UIDAI
+  says offline verification needs no licence; free; works now) and the paperless offline file (built for her space);
+  **DigiLocker** (private companies can be requesters through API Setu, approved by a committee) and **ABHA** once we're
+  a registered company onboarded. **DPDP Rules 2025** (notified 14 Nov 2025): Rule 10 asks that the parent be checked as
+  an identifiable adult (reliable details or a DigiLocker token); PP gains "Prove you're an adult". Exact wording and
+  date in force to confirm against the Gazette; a lawyer confirms the methods.
+- **Doctors:** the register (HPR through ABDM once onboarded; NMC's National Medical Register, which has no public API,
+  checked by a person until then, or a paid lookup if the founder agrees), the register's name matched with their own
+  Aadhaar proof and their certificates, a live selfie against the **photo signed by UIDAI in the QR**, a person
+  approves, the register checked again monthly (suspended → off patients' screens that day). **Every specialty its own
+  Pro:** the specialty read from the register's qualifications, never chosen; each opens on its own home with its own
+  Today, brief, pad shortcuts and mark (the 39 sets of deep 12), in Pro's indigo so it's one product.
+- **Built now:** G7-05 on the real name step: a stand-in name ("Test User", "Dummy", "asdf", "My Name"), one letter held
+  down ("Aaaa") or an abuse word: "Use your real name. It goes on your doctor's papers.", never greeted; only sure cases
+  (Bar, Randi, Lauda, Dick are real names and pass). Tests in `test/features/about_you_test.dart`. The server's same
+  check waits for the database layer.
+- **Read from this message (to confirm in one line):** her space stays behind the check (GN). **The founder decides:**
+  prove it's you (a) before anything reaches a doctor or another person (recommended: first booking, doctor chat,
+  medicines, posting, her space, fam, a parent's okay; sign-up stays under a minute) or (b) at sign-up for everyone.
+
+## ONE SCREEN AT A TIME, MADE WITH HEART (founder, 2026-12-07; wins over the speed rule below)
 - Founder, after seeing Parts 1–3 drawn in batches: the frontend is "very bad" next to the design artifact; "when i give
   you at once every screen you always fucked up then do one by one … make and check is that perfectly best … mnc level
   screen or not"; "dont compare but make with your heart whats best in visualize … i am targeting genz girls and boys".
@@ -1194,7 +1225,9 @@ Last updated: 2026-12-14 (one screen at a time, made with heart for Gen Z; TI, G
 - A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
 - About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
   new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
-- Gender (GN): may anyone turn her space on with its own lock (the plan), replacing the Aadhaar-only rule?
+- Gender (GN): read from the 2026-12-14 message as "her space stays behind the check"; confirm in one line.
+- Prove it's you: at the moments that matter (recommended) or at sign-up for everyone? And a registered company for
+  DigiLocker and ABDM (ABHA, HPR, HFR); a paid NMC lookup before HPR, or a person checking by hand.
 - The yes to deploy `20261206090000_records` and `20261207090000_fam` (your records and fam), and the updated
   `erase-accounts` function after them.
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key

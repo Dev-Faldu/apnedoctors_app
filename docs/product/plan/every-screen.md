@@ -38,6 +38,10 @@ signed out, signed in, deep link, notification). Then it picks the right opening
   flags a device that tried an under-13 sign-up in the last 7 days.
 - **Gender.** This only decides whether her space is offered later. It's never forced, and anyone can turn her space on.
 - **Under 13 (G12).** A kind "see you at 13". The account is blocked for 24 h and the device for 7 days.
+- **Prove it's you (NEW, founder 2026-12-14).** "if someone is saying its name age or genger or anything which is fake
+  dummy or problematic you are the one find a way from govt to verify it please". Name, birth month and year and gender
+  come once from a government record (the Aadhaar QR, DigiLocker or ABHA); the record wins over what was typed. Clear
+  fakes ("Test User", abuse words) are refused as they're typed. How and when: deep layer 17.
 - **A parent says yes (G11): the teen's side.** The teen enters a parent's number.
 - **The parent's phone.** The parent gets a link, verifies with a code, and states the relationship. Consent is logged as
   DPDP-verifiable. The teen's private areas (her space, anonymous questions, consults) are never visible to the parent.
@@ -394,6 +398,9 @@ Patient app: 241 screens.
 - **We read it from your registration (S1).** Specialty comes from the degree.
 - **How do you practise? (S2).** OPD, procedures, OT, rounds, video.
 - **Your Pro, built for you (S3).** The tools for that specialty and style switch on.
+- **Founder, 2026-12-14:** "also doctors portal same thing very real and also every specitily of doctor portal should be
+  diffent okay please". The register, the documents, a selfie against the government photo and a person all agree
+  before a doctor reaches a patient; each specialty opens on its own home (deep layer 17).
 
 ### The day
 - **Today (P5).** The glass Assistant orb, the queue, and one tap to call the next patient in.
