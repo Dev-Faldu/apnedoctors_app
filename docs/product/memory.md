@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-07 (one screen at a time, made with heart for Gen Z; TI first).
+Last updated: 2026-12-14 (one screen at a time, made with heart for Gen Z; TI, G11, PP done).
 
 ## ONE SCREEN AT A TIME, MADE WITH HEART (founder, 2026-12-07, newest; wins over the speed rule below)
 - Founder, after seeing Parts 1–3 drawn in batches: the frontend is "very bad" next to the design artifact; "when i give
@@ -29,8 +29,20 @@ Last updated: 2026-12-07 (one screen at a time, made with heart for Gen Z; TI fi
   dashed circle turning slowly where their okay will land; under it, in mint, "Never shown to them: your private space,
   anonymous questions, what you tell a doctor." Sent: a live dot, "Sent at 10:12", the circle waits in lilac, Send
   again after 2 minutes. Okayed: a mint OKAY stamp comes down with a thump and a ring; "Mumma said okay". The message
-  goes from the teen's own phone (WhatsApp or a text). Next in order: PP, G10, G8, G9, MD17, G13, G14, HT, G15, AP,
-  G16, EN, G17, …
+  goes from the teen's own phone (WhatsApp or a text). Okayed, the print across the slip's top turns mint.
+- **PP, the parent's phone, done this way** (`lib/screens/patient/p1_parent_page.dart`; atlas PP, PP-code, PP-yes,
+  PP-no; the slip itself is shared with G11 in `p1_okay_slip.dart`, so both phones draw the same object): a web page in
+  Porcelain, the lockup and "Opened from a text", "A slip from Rohan". The parent holds the very slip the teen sent:
+  what a yes opens, "I AM HIS ___" on its stub and a dashed circle for their okay; Mother, Father or Guardian below,
+  and their word rises onto the slip's line; the button says it back ("I’m his mother. I agree"). Pressed before
+  choosing, it never just sits there: the line says "tap below" and the choices give a small shake. Then the list folds
+  away and the code is typed straight onto the slip ("Sign with the code", the circle waiting in lilac); at the sixth
+  digit the tiles go mint, the OKAY stamp comes down and "Thank you. Rohan can start." with what is kept as proof (this
+  number, that you're his mother, the time). Not this time: "Okay, not this time", the circle simply left unstamped,
+  "He can ask again tomorrow", and "I tapped this by mistake" takes it back. Tests:
+  `test/screens/p1_parent_page_test.dart` (PP-01 the stamp needs the code sent to this number, PP-02 not this time).
+  **Still to decide (deep layer):** how the parent is checked as an adult (DPDP Rules; a lawyer), and the domain the
+  link opens on. Next in order: G10, G8, G9, MD17, G13, G14, HT, G15, AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

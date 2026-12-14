@@ -13,6 +13,7 @@ import '../../shared/indian_phone.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p1_parent_page.dart';
 import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
 import 'p1_home_ask.dart';
@@ -73,7 +74,18 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G11', 'A parent says yes (the teen)', (c) => const ParentYes()),
   _e('G11-wait', 'A parent says yes: waiting', (c) => const ParentYes(stage: OkayStage.sent)),
   _e('G11-yes', 'A parent says yes: okayed', (c) => const ParentYes(stage: OkayStage.okayed)),
-  _e('PP', "The parent's phone", (c) => const _ParentPhone()),
+  _e('PP', "The parent's phone", (c) => const ParentPage()),
+  _e(
+    'PP-code',
+    "The parent's phone: signing with the code",
+    (c) => const ParentPage(step: ParentStep.code, relation: Relation.mother),
+  ),
+  _e(
+    'PP-yes',
+    "The parent's phone: okayed",
+    (c) => const ParentPage(step: ParentStep.okayed, relation: Relation.mother),
+  ),
+  _e('PP-no', "The parent's phone: not this time", (c) => const ParentPage(step: ParentStep.notNow)),
   _e('G10', 'Your rules', (c) => const _Rules()),
   _e('G8', 'Your health', (c) => const _Health()),
   _e('G9', 'Snap all your strips', (c) => const _SnapStrips()),
@@ -119,51 +131,6 @@ class _Splash extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------------ talk instead
-
-// ------------------------------------------------------------------------------------------------ a parent's yes
-
-class _ParentPhone extends StatelessWidget {
-  const _ParentPhone();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    back: false,
-    title: 'Rohan, 16, is asking for your yes',
-    action: dock2('Yes, I agree', () => to(context, 'G10'), 'Not this time', () => back(context)),
-    children: [
-      const Txt.sub('ApneDoctors · opened from the link Rohan sent', muted: true),
-      const SizedBox(height: 16),
-      Section(
-        'A yes lets him',
-        child: ListCard(
-          children: [
-            kindRow('Chat with verified doctors', glyph: RisoGlyph.chat, kind: PorcelainKind.visit),
-            kindRow('Get medicines a doctor writes', glyph: RisoGlyph.capsule, kind: PorcelainKind.report),
-            kindRow('Post in Discover', glyph: RisoGlyph.discover, kind: PorcelainKind.later),
-          ],
-        ),
-      ),
-      Section(
-        'It never shows you',
-        child: ListCard(
-          children: [
-            kindRow('His private space', glyph: RisoGlyph.lock, kind: PorcelainKind.fam),
-            kindRow('Questions he asks anonymously', glyph: RisoGlyph.lock, kind: PorcelainKind.fam),
-            kindRow('What he says in a consult', glyph: RisoGlyph.lock, kind: PorcelainKind.fam),
-          ],
-        ),
-      ),
-      const Section(
-        'Check it’s you',
-        child: PzInput(hint: 'The code sent to +91 98250 ••• 41', icon: RisoGlyph.lock),
-      ),
-      const Section('I am his', child: Pick<int>(options: [(0, 'Mother'), (1, 'Father'), (2, 'Guardian')], initial: 0)),
-      const Txt.caption(
-        'Your yes, the time and this notice’s version are kept so it can be shown later. It ends on his 18th birthday.',
-      ),
-    ],
-  );
-}
 
 // ----------------------------------------------------------------------------------------------------- your rules
 
