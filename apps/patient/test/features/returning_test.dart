@@ -333,7 +333,7 @@ void main() {
     });
 
     testWidgets('GI-13 set to be deleted: the date in India; Keep my account keeps it and goes on', (tester) async {
-      final on = DateTime.utc(2026, 12, 12, 6);
+      final on = DateTime.utc(2036, 12, 12, 6);
       final svc = FakeAccountService(
         answers: [
           AccountLoaded(account(status: AccountStatus.deletionScheduled, deletionOn: on, step: OnboardingStep.done)),
@@ -343,7 +343,7 @@ void main() {
       final f = await signIn(tester, account: svc);
       expect(where(f), Routes.deletion);
       expect(find.text(AccountCopy.deletionOn(on)), findsOneWidget);
-      expect(AccountCopy.deletionOn(on), contains('12 December 2026'));
+      expect(AccountCopy.deletionOn(on), contains('12 December 2036'));
       await tester.tap(find.text(AccountCopy.keep));
       await play(tester);
       expect(f.account.kept, 1);
@@ -355,7 +355,7 @@ void main() {
         tester,
         account: FakeAccountService(
           answer: AccountLoaded(
-            account(status: AccountStatus.deletionScheduled, deletionOn: DateTime.utc(2026, 12, 12)),
+            account(status: AccountStatus.deletionScheduled, deletionOn: DateTime.utc(2036, 12, 12)),
           ),
         ),
       );
