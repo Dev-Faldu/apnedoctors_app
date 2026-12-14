@@ -321,6 +321,13 @@ doesn't answer gets "The notice doesn't say", never a guess.
 **Edge cases:** G8-01 "no known allergies" is saved as said, never as "none". G8-02 an allergy not on the list is kept as
 typed. G8-03 a teen: the same, and visible to the parent only if the teen shares the card.
 
+**Drawn (2026-12-14, `p1_your_health.dart`):** the medical ID builds as you answer: the blood group stamps on big
+beside its drop, each allergy pops on as a peach chip (tap it on the card to take it off), and what a doctor told you
+appears in quotes, "IN MY WORDS". Allergies autocomplete from a sample list of 17 (medicine, food, around you) until
+NRCeS and a doctor's review replace it; a slip of the keys two letters off asks "Did you mean penicillin?" with Yes and
+Keep "penicilin"; nothing on the list fits: Add "…" keeps it exactly. "No known allergies" clears the others and is
+kept as said. Tests: `test/screens/p1_your_health_test.dart` (G8-01, G8-02, the question, autocomplete, the card).
+
 **Needs:** the NRCeS SNOMED CT release (free for use in India, registration needed); a doctor to review the allergen
 list.
 
@@ -578,7 +585,7 @@ manual way, and how to turn it on in Settings.
 | G11 A parent says yes | built | the link |
 | PP The parent's phone | built, different | a web page with a code and the relationship; a lawyer |
 | G10 Your rules | built | what does this mean? |
-| G8 Your health | partly | the allergen list and spelling; needs NRCeS and a doctor |
+| G8 Your health | drawn | the allergen list (a sample now); needs NRCeS and a doctor |
 | G9 Medicines and who to call | partly | snap strips; needs the private AI endpoint |
 | MD17 Tell us your day | built elsewhere | into setup; sleep data |
 | G13–14 ABHA | new | needs a company and ABDM |

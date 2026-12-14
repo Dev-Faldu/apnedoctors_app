@@ -16,6 +16,7 @@ import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
+import 'p1_your_health.dart';
 import 'p1_your_rules.dart';
 import 'p1_home_ask.dart';
 
@@ -90,7 +91,17 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G10', 'Your rules', (c) => const YourRules()),
   _e('G10-yes', 'Your rules, signed', (c) => const YourRules(signed: true)),
   _e('G10-ask', 'Ask about the notice', (c) => const RulesAsk()),
-  _e('G8', 'Your health', (c) => const _Health()),
+  _e('G8', 'Your health', (c) => const YourHealth(blood: 'B+', allergies: ['Peanuts', 'Dust'], typing: 'penicilin')),
+  _e(
+    'G8-done',
+    'Your health, filled',
+    (c) => const YourHealth(
+      blood: 'B+',
+      allergies: ['Penicillin', 'Peanuts', 'Dust'],
+      words: 'I get breathless when it’s dusty.',
+    ),
+  ),
+  _e('G8-none', 'Your health, nothing to add', (c) => const YourHealth(allergies: [noKnownAllergies])),
   _e('G9', 'Snap all your strips', (c) => const _SnapStrips()),
   _e('G9-read', 'Your strips, read back', (c) => const _StripsRead()),
   _e('G9-call', 'Who to call', (c) => const _WhoToCall()),
@@ -134,50 +145,6 @@ class _Splash extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------------ talk instead
-
-// ----------------------------------------------------------------------------------------------------- your health
-
-class _Health extends StatelessWidget {
-  const _Health();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Your health',
-    line: 'For your emergency card. Skip anything you don’t know.',
-    action: dock('Continue', () => to(context, 'G9')),
-    footer: TextLink(label: 'Skip for now', onPressed: () => to(context, 'G9')),
-    body: Stacked([
-      Section(
-        'Blood group',
-        child: Wrapped([
-          for (final g in const ['A+', 'A−', 'B+', 'B−', 'O+', 'O−', 'AB+', 'AB−', 'Not sure'])
-            PzChip(g, on: g == 'B+', kind: PorcelainKind.now),
-        ]),
-      ),
-      Section(
-        'Allergies',
-        child: Stacked([
-          const PzInput(hint: 'Type one, like penicillin', initial: 'penicilin', icon: RisoGlyph.search),
-          PorcelainCard(
-            color: Porcelain.of(context).colors.lilac,
-            child: Row(
-              children: [
-                const Expanded(child: Txt.sub('Did you mean penicillin?')),
-                CapsuleButton(label: 'Yes', onPressed: () {}, tone: CapsuleTone.white),
-              ],
-            ),
-          ),
-          const Wrapped([
-            PzChip('Peanuts', on: true, kind: PorcelainKind.now),
-            PzChip('Dust', on: true, kind: PorcelainKind.now),
-          ]),
-        ], gap: 10),
-      ),
-      const Section('What a doctor told you', child: PzInput(hint: 'In your own words', lines: 3)),
-    ]),
-  );
-}
 
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
