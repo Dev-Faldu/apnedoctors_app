@@ -10,11 +10,13 @@ import '../get_started/phone_code_sender.dart' show SendCopy;
 
 /// About you (GS3 · G7): what we ask, how ages are counted, and how it is saved (`public.set_basics`).
 
-/// The four answers to "which fits you best?", with the values the server keeps.
+/// The answers to "which fits you best?", with the values the server keeps. Woman and Man are the two main choices;
+/// Transgender (kept as `another`, as Aadhaar's T) and "I'd rather not say" sit under "Other options", so nobody is
+/// turned away (founder, 2026-12-14).
 enum Gender {
   woman('woman', 'Woman'),
   man('man', 'Man'),
-  another('another', 'Something else'),
+  another('another', 'Transgender'),
   undisclosed('undisclosed', 'I’d rather not say');
 
   const Gender(this.server, this.label);

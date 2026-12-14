@@ -297,7 +297,7 @@ void main() {
   });
 
   group('gender (GN)', () {
-    testWidgets('four capsules, one chosen at a time, a warm line for each; it only decides the space offered', (
+    testWidgets('Woman and Man first, the others under “Other options”; one chosen at a time, a warm line for each', (
       tester,
     ) async {
       await pumpAboutYou(
@@ -308,7 +308,11 @@ void main() {
       expect(find.text(PzAboutCopy.genderQuestion), findsOneWidget);
       expect(find.text(PzAboutCopy.genderLine), findsOneWidget);
       expect(nextOn(tester), isFalse);
+      // founder, 2026-12-14: two main choices; nobody is turned away
+      expect(find.text(Gender.another.label), findsNothing);
+      expect(find.text(Gender.undisclosed.label), findsNothing);
       for (final g in Gender.values) {
+        if (g == Gender.another) await tapText(tester, PzAboutCopy.otherGenders);
         await tapText(tester, g.label);
         expect(find.text(SpaceCopy.genderNote(g.server)), findsOneWidget);
         final chosen = tester.widgetList<ChoiceCapsule>(find.byType(ChoiceCapsule)).where((c) => c.selected);

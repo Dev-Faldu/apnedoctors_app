@@ -82,8 +82,9 @@ lib/
     about_you/         About you in Porcelain (`pz_about.dart`, boards SignName and SignBorn): G7 your name with the
                        short name (`short_name.dart`: the plan's rule, titles, initials, "Mary or Mary Ann?"), Today's
                        greeting live, BM born (month and year wheels, or just your age), the sheet that asks, GN gender
-                       (four capsules), G12 See you at 13 (a Full moment, Childline 1098); the rules (`basics.dart`:
-                       ages in IST, names), the real saver (`public.set_basics`), the draft kept until saved;
+                       (Woman and Man; Transgender and "I'd rather not say" under Other options), G12 See you at 13 (a
+                       Full moment, Childline 1098); the rules (`basics.dart`: ages in IST, names), the real saver
+                       (`public.set_basics`), the draft kept until saved;
                        `helpline.dart`: the dialler
     consent/           GS5 Your health, your rules: promises, living icons, the seal (mohar), switches, Not now,
                        the versioned privacy notice, the real saver (`public.agree_to_care`)

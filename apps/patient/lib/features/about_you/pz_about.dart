@@ -72,6 +72,7 @@ abstract final class PzAboutCopy {
 
   // GN · gender
   static const genderQuestion = 'Which fits you best?';
+  static const otherGenders = 'Other options';
   static const genderLine = 'This only decides which private space we offer you. Only you and your doctors see it.';
 
   static const next = 'Next';
@@ -118,7 +119,8 @@ enum AboutStep { name, birth, age, gender }
 ///   saves nothing (BM-03). Ages are counted in India's time; 13 from the first of the birthday month (BM-01).
 /// - Under 13: only the birth date goes to the server, which keeps nothing; the account waits 24 h and this phone 7
 ///   days; See you at 13 (G12, GI-41).
-/// - Gender: four white capsules that fill lilac when chosen, a warm line for each; it only decides which private space
+/// - Gender: Woman and Man, with Transgender and "I'd rather not say" under "Other options"; white capsules that fill
+///   lilac when chosen, a warm line for each; it only decides which private space
 ///   is offered (GN).
 /// - Everything is saved at once by `public.set_basics`, which checks every rule again. What's typed is kept on the
 ///   phone until then (GI-05, GI-64).
@@ -151,6 +153,9 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
   bool _ageOnly = false;
   int _age = 30;
   Gender? _gender;
+
+  /// "Other options" opened on the gender step.
+  var _otherGenders = false;
   bool _over100 = false;
 
   bool _checking = false;
@@ -658,26 +663,46 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
     );
   }
 
+  /// Woman and Man first; "Other options" opens Transgender and "I'd rather not say" (founder, 2026-12-14).
   Widget _genderBody() {
     final c = Porcelain.of(context).colors;
     final g = _gender;
+    final open = _otherGenders || g == Gender.another || g == Gender.undisclosed;
+    Widget choice(Gender x) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ChoiceCapsule(
+        label: x.label,
+        selected: g == x,
+        onTap: _busy
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                setState(() => _gender = x);
+                _keepDraft();
+              },
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final x in Gender.values) ...[
-          ChoiceCapsule(
-            label: x.label,
-            selected: g == x,
-            onTap: _busy
-                ? null
-                : () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _gender = x);
-                    _keepDraft();
-                  },
-          ),
-          const SizedBox(height: 10),
-        ],
+        choice(Gender.woman),
+        choice(Gender.man),
+        _Switch(
+          child: open
+              ? Column(
+                  key: const ValueKey('more'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [choice(Gender.another), choice(Gender.undisclosed)],
+                )
+              : Align(
+                  key: const ValueKey('link'),
+                  alignment: Alignment.centerLeft,
+                  child: TextLink(
+                    label: PzAboutCopy.otherGenders,
+                    onPressed: _busy ? null : () => setState(() => _otherGenders = true),
+                  ),
+                ),
+        ),
         const SizedBox(height: 4),
         _Switch(
           child: g == null

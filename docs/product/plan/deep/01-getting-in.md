@@ -234,8 +234,16 @@ year that makes them over 100: "Is that right?" once. BM-03 the confirm sheet di
 
 ## GN. Gender
 
-**Now:** built (Woman, Man, Something else, I'd rather not say; each choice gets a warm line). Her space opens only after
-an Aadhaar check (founder, 2026-11-29).
+**Now:** built: Woman and Man; a quiet "Other options" opens Transgender and "I'd rather not say" (founder,
+2026-12-14). Each choice gets a warm line. Her space opens only after an Aadhaar check (founder, 2026-11-29).
+
+**Founder, 2026-12-14, women and men first:** "majorly i only love female and male so do research on them before making
+anything". Woman and Man are the two main paths; every screen is researched for Indian Gen Z women and men before it is
+made. Transgender is saved as `another` (Aadhaar's T), so the server needs no change; "I'd rather not say" stays.
+Transgender and "I'd rather not say" open your space (pick topics), as before. No LGBTQ+ sections or themes; the app
+never asks about sexuality. Nobody is turned away: the Transgender Persons Act 2019 forbids worse treatment in
+healthcare, the Mental Healthcare Act 2017 forbids discrimination by sexual orientation in mental care, and the stores
+remove hateful apps. A lawyer confirms before launch.
 
 **Plan:** gender only decides whether her space is **offered** later. It's never forced, and **anyone can turn her space
 on**, with its own lock (H2).
@@ -590,7 +598,7 @@ manual way, and how to turn it on in Settings.
 | TI Talk instead | new | needs the private AI endpoint |
 | G7 Your name | built | the short name |
 | BM Birth month and year | built | server device flag |
-| GN Gender | built, different | her space for anyone (founder to confirm) |
+| GN Gender | built, different | Woman and Man first, others under Other options (founder 2026-12-14); her space behind the check |
 | G12 Under 13 | built | server device flag |
 | G11 A parent says yes | built | the link |
 | PP The parent's phone | built, different | a web page with a code and the relationship; a lawyer |

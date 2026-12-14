@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
+import 'package:apnedoctors/features/about_you/pz_about.dart' show PzAboutCopy;
 import 'package:apnedoctors/features/consent/consent.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart' show SendCopy;
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -250,6 +251,13 @@ void main() {
         );
         await confirmBirth(tester);
         expect(find.text(note), findsNothing);
+        if (g == Gender.another || g == Gender.undisclosed) {
+          // under "Other options" (founder, 2026-12-14)
+          expect(find.text(g.label), findsNothing);
+          await tester.tap(find.text(PzAboutCopy.otherGenders));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+        }
         await tester.tap(find.text(g.label));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));

@@ -37,6 +37,9 @@ signed out, signed in, deep link, notification). Then it picks the right opening
 - **Birth month and year.** It works out your age band (under 13, 13–17, adult), then you confirm and it locks. It also
   flags a device that tried an under-13 sign-up in the last 7 days.
 - **Gender.** This only decides whether her space is offered later. It's never forced, and anyone can turn her space on.
+- **Women and men first (NEW, founder 2026-12-14).** "majorly i only love female and male so do research on them before
+  making anything". The step shows Woman and Man; Transgender and "I'd rather not say" sit under "Other options".
+  Research how women and men live each moment before making a screen. Nobody is turned away. How: deep layer 01, GN.
 - **Under 13 (G12).** A kind "see you at 13". The account is blocked for 24 h and the device for 7 days.
 - **Prove it's you (NEW, founder 2026-12-14).** "if someone is saying its name age or genger or anything which is fake
   dummy or problematic you are the one find a way from govt to verify it please". Name, birth month and year and gender

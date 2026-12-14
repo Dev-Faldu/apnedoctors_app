@@ -3,9 +3,26 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-14 (real people and real doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9 done).
+Last updated: 2026-12-14 (women and men first; real people and real doctors, proved by the government; one screen at a
+time; TI, G11, PP, G10, G8, G9 done).
 
-## REAL PEOPLE, REAL DOCTORS (founder, 2026-12-14, newest)
+## WOMEN AND MEN FIRST (founder, 2026-12-14, newest)
+- Founder: "majorly i only love female and male so do research on them before making anything", then "lets start but
+  do keep this in mind build the app".
+- **Decided:** Woman and Man are the app's two main paths. Before each screen, research how Indian Gen Z women and men
+  really live that moment (their day, their words, their worries) and design for both; where a screen is the same for
+  everyone (your day, medicines, booking), it stays the same.
+- **The gender step (GN):** Woman and Man; a quiet "Other options" opens Transgender (saved as `another`, like Aadhaar's
+  T) and "I'd rather not say". The server's values are unchanged, so no migration. Each still gets its warm line.
+- **No LGBTQ+ sections, themes or flags; the app never asks about sexuality.**
+- **Nobody is turned away and nothing is hostile:** everyone gets the same care, safety rules and helplines. Why: the
+  Transgender Persons (Protection of Rights) Act 2019 forbids denying or treating someone worse in healthcare; the
+  Mental Healthcare Act 2017 forbids discrimination by sexual orientation in mental care (Apne Mind); Google Play and
+  the App Store remove hateful apps. A lawyer confirms the gender step before launch.
+- **Her space and his space get equal depth:** his space is rebuilt to match her space, after research, when its turn
+  comes.
+
+## REAL PEOPLE, REAL DOCTORS (founder, 2026-12-14)
 - Founder, after PP: "if someone is saying its name age or genger or anything which is fake dummy or problematic you are
   the one find a way from govt to verify it please and also doctors portal same thing very real and also every
   specitily of doctor portal should be diffent okay please". Researched the government routes; written as deep layer
@@ -1259,6 +1276,8 @@ Last updated: 2026-12-14 (real people and real doctors, proved by the government
 - About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
   new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
 - Gender (GN): read from the 2026-12-14 message as "her space stays behind the check"; confirm in one line.
+- A lawyer: the gender step (Woman and Man first, Transgender and "I'd rather not say" under Other options) against
+  the Transgender Persons Act 2019, the Mental Healthcare Act 2017 and the stores' policies.
 - Prove it's you (before care starts, decided): a registered company for DigiLocker and ABDM (ABHA, HPR, HFR); a paid
   NMC lookup before HPR, or a person checking by hand.
 - The yes to deploy `20261206090000_records` and `20261207090000_fam` (your records and fam), and the updated
