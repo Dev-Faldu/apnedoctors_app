@@ -31,6 +31,7 @@ intelligence in each. These files are the layer under it. For every screen they 
 | [`15-apneos.md`](15-apneos.md) | ApneOS, the hospital system (20) |
 | [`16-trust-and-safety.md`](16-trust-and-safety.md) | The trust and safety console (15) |
 | [`17-real-people-real-doctors.md`](17-real-people-real-doctors.md) | Real people, real doctors: names, ages and genders proved from a government source, doctors checked at their register, every specialty its own Pro (founder, 2026-12-14) |
+| [`18-care-from-abroad.md`](18-care-from-abroad.md) | Care in India, from abroad: people from other countries find a verified doctor, an all-in written price and the whole trip, and the same doctor follows them home (AB1–AB16; founder, 2026-12-14) |
 
 ---
 

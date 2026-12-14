@@ -387,6 +387,36 @@ signed out, signed in, deep link, notification). Then it picks the right opening
 
 Patient app: 241 screens.
 
+## Part 5: Care in India, from abroad (NEW, founder, 2026-12-14)
+
+**Founder, 2026-12-14:** "Just for foreigners only who wants to take medical care from india are you getting this …
+multi bullian dollar idea for our app to make it global and target foreigners to india". People abroad find a verified
+Indian doctor, a written all-in price and the whole trip, then the same doctor follows them home. A human case manager
+runs every case; the app is the dashboard. First wedge, city and how we're paid wait for the founder (deep layer 18).
+
+- **Care in India, from abroad (AB1).** It reads your quote from home into its numbers, as printed.
+- **The real sums (AB2).** Your home quote against the hospital's package, flights, stay, an attendant and our fee. Never
+  a savings claim.
+- **Can you travel? (AB3).** Passport, time free, someone to come with you. A clinician reads the hospital's medical
+  questions; the app never judges.
+- **Your case file (AB4).** It sorts and names each file and asks for what's missing. Every share needs your yes.
+- **Your case manager (AB5).** A named person. It drafts their replies; red-flag words go to a clinician at once.
+- **Meet your doctor before you fly (AB6).** An opinion on video, in both time zones. The treating decision comes after
+  the exam in India.
+- **Quotes side by side (AB7).** Named doctors, accreditation, inclusions and exclusions, the whole trip and every fee.
+  Never ranked by who pays.
+- **Your plan, in writing (AB8).** What could change after the in-person check, and nothing changes without your yes.
+- **Pay in steps (AB9).** Milestones, receipts and refund rules.
+- **Visa and papers (AB10).** The invitation letter and the e-Medical visa, checked against the official portal.
+- **Your care pass (AB11).** The trip, the doctor, the hospital and the price on one pass, with a QR for the desk.
+- **Landing (AB12).** Pickup, the stay and a daily check-in.
+- **In India (AB13).** The same visit day, plan and medicines as everyone.
+- **Fit to fly (AB14).** The flight home waits for the treating team's note.
+- **Records for home (AB15).** One pack in English for your doctor at home.
+- **Home, your doctor came too (AB16).** The follow-up path in your time zone; the local emergency number first.
+
+Care from abroad: 16 screens, not yet in the totals below.
+
 ---
 
 # Pro app (doctors only): 100 screens

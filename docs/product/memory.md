@@ -3,10 +3,31 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-14 (women and men first; real people and real doctors, proved by the government; one screen at a
-time; TI, G11, PP, G10, G8, G9, MD17, G13–14 done).
+Last updated: 2026-12-14 (care in India from abroad added to the plan; women and men first; real people and real
+doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9, MD17, G13–14 done).
 
-## WOMEN AND MEN FIRST (founder, 2026-12-14, newest)
+## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
+- Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
+  bullian dollar idea for our app to make it global and target foreigners to india". Asked for "most amazing 3 screens",
+  then sent a deep dive on the America → India corridor.
+- **Decided:** it's in the plan as patient Part 5, AB1–AB16, deep layer
+  [`plan/deep/18-care-from-abroad.md`](plan/deep/18-care-from-abroad.md). A human case manager on every case, the app
+  as the dashboard; it reuses the verified doctor, the visit day, records and follow-up. In our order it comes after the
+  patient app's core. Not built yet.
+- **Rules:** never diagnose or say who needs surgery; never ranked by who pays, every fee written on each quote; the
+  price written and all-in (the hospital's package and the whole trip apart), changed only with the patient's yes; a
+  video call before the trip is an opinion, not treatment; emergencies go local (911 and 988 in the US, 112 and 14416 in
+  India); no savings or outcome claims; consent for every share; recovery time (CDC's 10–14 days after major surgery)
+  in the dates.
+- **Kept out of this public repo:** the deep dive's commission rates, unit economics, acquisition channels and kill
+  criteria. The founder keeps the full document.
+- **Drawn:** three concept images (AB6 two skies, AB11 the care pass, AB16 home with the follow-up path), sample people
+  only, not in the app. Before building: the pass shows the package and the whole trip apart with "changes only with
+  your yes" (not a PROMISED stamp), AB6 says "opinion", AB16 shows 911 first.
+- **The founder decides:** the first wedge (the deep dive picks full-mouth dental for Indian-Americans, then hip and
+  knee), the first Indian city, how we're paid, adults only at launch, and paying for case managers.
+
+## WOMEN AND MEN FIRST (founder, 2026-12-14)
 - Founder: "majorly i only love female and male so do research on them before making anything", then "lets start but
   do keep this in mind build the app".
 - **Decided:** Woman and Man are the app's two main paths. Before each screen, research how Indian Gen Z women and men
@@ -1295,6 +1316,8 @@ time; TI, G11, PP, G10, G8, G9, MD17, G13–14 done).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
+- Care from abroad (deep 18): the first wedge, the first city, how we're paid (every fee on each quote, never changing the
+  order), adults only at launch, case managers; and a lawyer in India and the US before the first patient.
 - The NVIDIA key in Supabase → Edge Functions → Secrets as `AI_API_KEY` (build.nvidia.com → Get API Key); the `ask`
   function and its log are deployed. Before launch: a private paid model endpoint.
 - UIDAI's offline e-KYC certificate (`UIDAI_OFFLINE_CERT`): fetched from UIDAI once its server answers.
