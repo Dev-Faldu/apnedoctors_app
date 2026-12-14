@@ -32,9 +32,10 @@ Last updated: 2026-12-14 (real people and real doctors, proved by the government
   down ("Aaaa") or an abuse word: "Use your real name. It goes on your doctor's papers.", never greeted; only sure cases
   (Bar, Randi, Lauda, Dick are real names and pass). Tests in `test/features/about_you_test.dart`. The server's same
   check waits for the database layer.
-- **Read from this message (to confirm in one line):** her space stays behind the check (GN). **The founder decides:**
-  prove it's you (a) before anything reaches a doctor or another person (recommended: first booking, doctor chat,
-  medicines, posting, her space, fam, a parent's okay; sign-up stays under a minute) or (b) at sign-up for everyone.
+- **When (founder, 2026-12-14: "Before care starts"):** prove it's you comes before anything reaches a doctor or
+  another person: the first booking, a message or video with a doctor, medicines, posting, her space, fam, a parent's
+  okay. Sign-up stays under a minute; Today shows "Prove it's you" until it's done; looking around, the emergency card
+  and SOS never wait. **Read from the message (to confirm in one line):** her space stays behind the check (GN).
 
 ## ONE SCREEN AT A TIME, MADE WITH HEART (founder, 2026-12-07; wins over the speed rule below)
 - Founder, after seeing Parts 1–3 drawn in batches: the frontend is "very bad" next to the design artifact; "when i give
@@ -1237,8 +1238,8 @@ Last updated: 2026-12-14 (real people and real doctors, proved by the government
 - About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
   new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
 - Gender (GN): read from the 2026-12-14 message as "her space stays behind the check"; confirm in one line.
-- Prove it's you: at the moments that matter (recommended) or at sign-up for everyone? And a registered company for
-  DigiLocker and ABDM (ABHA, HPR, HFR); a paid NMC lookup before HPR, or a person checking by hand.
+- Prove it's you (before care starts, decided): a registered company for DigiLocker and ABDM (ABHA, HPR, HFR); a paid
+  NMC lookup before HPR, or a person checking by hand.
 - The yes to deploy `20261206090000_records` and `20261207090000_fam` (your records and fam), and the updated
   `erase-accounts` function after them.
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key

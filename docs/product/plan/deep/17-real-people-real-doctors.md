@@ -88,12 +88,12 @@ Sharma, born March 2005".
 | **Gender** | The record's F, M or T. It decides her space (GN; see below). |
 | **One person, one account** | A second account with the same Aadhaar is refused: "This Aadhaar already proves another account. Sign in to that one." The grievance officer handles a mistake. |
 
-**When it is asked (the founder decides; recommended first):**
-- **(a) Recommended:** before anything reaches a doctor or another person. That means the first booking, a message or
+**When it is asked (founder, 2026-12-14: "Before care starts"):**
+- **Decided:** before anything reaches a doctor or another person. That means the first booking, a message or
   video with a doctor, medicines, posting in Discover, her space, joining a fam, and a parent's okay. Sign-up stays
   under a minute, and Today shows "Prove it's you" as a card until it's done. Looking around, the emergency card and
   SOS never wait.
-- **(b)** At sign-up, for everyone, right after the code.
+- Not chosen: at sign-up for everyone, right after the code.
 
 **Edge cases:**
 - **ID-01:** a QR that isn't UIDAI's, or whose signature fails: "That QR isn't from UIDAI. Try the one on your Aadhaar
@@ -185,7 +185,6 @@ The owner proves it's them the same way as a person, and a person approves.
 - **A registered company** (for DigiLocker requester onboarding, and for ABDM: ABHA, HPR and HFR).
 - **A lawyer** to confirm three things: our use of Aadhaar offline verification as an OVSE (consent wording, what we
   keep), the Rule 10 method for a parent, and how long each record is kept.
-- **The timing choice:** (a) at the moments that matter (recommended) or (b) at sign-up.
 - **A paid NMC lookup** before HPR, or a person checking by hand (today).
 - **One line on her space:** behind the check (this file's reading of the 2026-12-14 message).
 
