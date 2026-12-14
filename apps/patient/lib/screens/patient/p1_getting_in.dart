@@ -14,6 +14,7 @@ import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
 import 'p1_parent_page.dart';
+import 'p1_abha.dart';
 import 'p1_parent_yes.dart';
 import 'p1_talk_instead.dart';
 import 'p1_your_day.dart';
@@ -127,8 +128,38 @@ final List<ScreenEntry> gettingInScreens = [
     'A night shift',
     (c) => const YourDay(step: DayStep.done, day: DaySky(wake: 960, lunch: 30, sleep: 480)),
   ),
-  _e('G13', 'ABHA: find or make', (c) => const _Abha()),
-  _e('G14', 'ABHA address and your records', (c) => const _AbhaAddress()),
+  _e('G13', 'ABHA: bring your records home', (c) => const AbhaFlow()),
+  _e('G13-code', 'ABHA: the code from ABDM', (c) => const AbhaFlow(step: AbhaStep.findCode)),
+  _e('G13-pick', 'ABHA: two on one number (G13-01)', (c) => const AbhaFlow(step: AbhaStep.pick)),
+  _e('G13-aadhaar', 'ABHA: make one with Aadhaar', (c) => const AbhaFlow(step: AbhaStep.aadhaar)),
+  _e(
+    'G13-aadhaar-code',
+    'ABHA: a code to the Aadhaar number (G13-02)',
+    (c) => const AbhaFlow(step: AbhaStep.aadhaarCode),
+  ),
+  _e('G13-teen', 'ABHA: a parent’s okay first (G13-03)', (c) => const AbhaFlow(step: AbhaStep.teen)),
+  _e('G13-down', 'ABHA isn’t answering (G13-04)', (c) => const AbhaFlow(step: AbhaStep.down)),
+  _e(
+    'G14',
+    'ABHA address: claim it',
+    (c) => const AbhaFlow(step: AbhaStep.handle, pass: abhaNew, handle: 'priya.sharma04'),
+  ),
+  _e(
+    'G14-taken',
+    'ABHA address: taken',
+    (c) => const AbhaFlow(step: AbhaStep.handle, pass: abhaNew, handle: 'priya.sharma'),
+  ),
+  _e('G14-yours', 'ABHA address: already yours', (c) => const AbhaFlow(step: AbhaStep.handle, pass: abhaPriya)),
+  _e('G14-records', 'Bring in your records', (c) => const AbhaFlow(step: AbhaStep.records, pass: abhaPriya)),
+  _e('G14-home', 'Your records are home', (c) => const AbhaFlow(step: AbhaStep.home, pass: abhaPriya)),
+  _e(
+    'G14-none',
+    'A new ABHA, nothing yet',
+    (c) => const AbhaFlow(
+      step: AbhaStep.none,
+      pass: AbhaPass(name: 'Priya Sharma', born: 2004, number: '91-5310-2297-8864', handle: 'priya.sharma04'),
+    ),
+  ),
   _e('HT', 'Your health, put together', (c) => const _PutTogether()),
   _e('G15', 'Connect your apps', (c) => const _ConnectApps()),
   _e('AP', 'What your assistant may do', (c) => const _AssistantMay()),
@@ -170,85 +201,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-// -------------------------------------------------------------------------------------------------------------- ABHA
-
-class _Abha extends StatelessWidget {
-  const _Abha();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Your ABHA',
-    line: 'India’s health ID. It brings your records from hospitals into one place.',
-    action: dock('Find my ABHA', () => to(context, 'G14')),
-    footer: TextLink(label: 'Later', onPressed: () => to(context, 'HT')),
-    body: Stacked([
-      PorcelainCard(
-        onTap: () => to(context, 'G14'),
-        child: Row(
-          children: [
-            const IconCircle(glyph: RisoGlyph.phone, kind: PorcelainKind.visit),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Stacked([Txt.row('Find it by mobile'), Txt.sub('A code to +91 98••• ••210', muted: true)], gap: 4),
-            ),
-          ],
-        ),
-      ),
-      PorcelainCard(
-        onTap: () => to(context, 'G14'),
-        child: Row(
-          children: [
-            const IconCircle(glyph: RisoGlyph.plus, kind: PorcelainKind.report),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Stacked([
-                Txt.row('Make one with Aadhaar'),
-                Txt.sub('A code to the number on your Aadhaar', muted: true),
-              ], gap: 4),
-            ),
-          ],
-        ),
-      ),
-      const Txt.caption('We never keep your Aadhaar number.'),
-    ]),
-  );
-}
-
-class _AbhaAddress extends StatelessWidget {
-  const _AbhaAddress();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    title: 'Your ABHA address',
-    action: dock('Bring in my records', () => to(context, 'HT')),
-    children: [
-      const PzInput(hint: 'Pick an address', initial: 'priya.sharma04@abdm', big: true),
-      const SizedBox(height: 10),
-      const Wrapped([
-        PzChip('priya.sharma04@abdm', on: true, kind: PorcelainKind.report),
-        PzChip('priyasharma.amd@abdm', kind: PorcelainKind.report),
-        PzChip('sharmapriya@abdm', kind: PorcelainKind.report),
-      ]),
-      const SizedBox(height: 6),
-      const Txt.caption('All three are free.'),
-      Section(
-        'Bring in my records',
-        child: InfoCard(
-          title: 'You’re asking for',
-          lines: const [
-            'From: Shalby Hospital, Neuberg Supratech',
-            'Kinds: visit notes, prescriptions, lab reports',
-            'From the last 2 years, for this account',
-            'You can take this back any time',
-          ],
-          leading: const IconCircle(glyph: RisoGlyph.records, kind: PorcelainKind.report),
-        ),
-      ),
-    ],
-  );
-}
 
 class _PutTogether extends StatelessWidget {
   const _PutTogether();

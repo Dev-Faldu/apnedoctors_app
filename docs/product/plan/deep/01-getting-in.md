@@ -436,6 +436,40 @@ mobile is different from the sign-up number. G13-03 a teen: ABHA only with the p
 
 **Needs:** a registered company, ABDM sandbox access and certification (M1 for ABHA, M2/M3 to bring in records).
 
+**Drawn (2026-12-14):** `lib/screens/patient/p1_abha.dart`, one idea: **your records come home**. Your papers drift as
+small sheets round a dashed, empty place for your ABHA; the pass lands in that place with a mint riso print, its
+address is written on it live as it's typed, and with your yes the papers fly in one by one and settle behind it,
+counted ("11 papers home").
+- **Find by mobile:** six code tiles (G4's), "ABDM sent it to …", then **Which one is you?**: name, year of birth and
+  the number masked 91-••••-••••-3456, nothing picked for you (G13-01); "Neither is me" makes one instead.
+- **Make with Aadhaar:** the number typed in groups of four and checked on the phone: 12 digits, never 0 or 1 first,
+  UIDAI's Verhoeff check digit (catches one wrong digit or two swapped), each fault named in words. ABDM's yes ("I agree
+  to share my Aadhaar with ABDM to make my ABHA") is ticked before Send the code. Sent once, then forgotten on the phone
+  at once (back shows an empty field). The code goes to the number on Aadhaar: "Not the number you signed up with?
+  That's fine" (G13-02).
+- **The address (G14):** "Like a username for your health." Rules said as you type: 4 to 32 letters or numbers, one dot
+  and one underscore at most, never first or last (the 4–32 range is the API's own validation message on ABDM's
+  developer forum; an older 8–18 rule also circulates, so the sandbox decides). Free ideas from the name and year
+  (priya.sharma04, priyasharma2004, sharma.priya04, priya_sharma04); taken → "Taken. Try one below."; "Make it mine"
+  brings a YOURS stamp down on the pass. A found ABHA's address is "Already yours."
+- **Bring them in:** the places that linked papers (ticked; untick to leave one out), kinds as capsules, how far back (1,
+  2, 5 years, everything), "Only you see them here. A doctor sees one only when you share it.", "This yes lasts a year."
+  Then "Your records are home", place by place, and "Nothing joins your records till you tick it" (HT checks each).
+  A new ABHA: "No papers yet: it's new."
+- **G13-03** a teen: "First, a parent's okay", Ask a parent (G11) or Later. **G13-04**: "ABHA isn't answering. Try
+  later. Setup goes on without it."
+- The same for women and men: no word or step depends on gender (tested).
+
+**2026 figures (only 2026):**
+- About 93.95 crore ABHA numbers by July 2026; over 100 crore health records linked (PIB, Ministry of Health, 2026).
+- Scan and Register (formerly Scan and Share) passed 25 crore OPD registrations on 7 August 2026, about 4 lakh a day
+  (NHA via News On Air, August 2026); a PIB backgrounder (June 2026) counted 23.21 crore tokens and cites an IIHMR study
+  of waits falling from about an hour to 2–5 minutes.
+- A July 2026 study (International Journal of Community Medicine and Public Health) names data-privacy worry and
+  digital literacy as barriers and asks for plain-language privacy words aimed at women and older people: hence the
+  short lines on who sees what and the yes that ends.
+- No 2026 survey of young Indian women or men on ABHA was found; none was used.
+
 ---
 
 ## HT. Your health, put together (NEW)
@@ -630,7 +664,7 @@ manual way, and how to turn it on in Settings.
 | G8 Your health | drawn | the allergen list (a sample now); needs NRCeS and a doctor |
 | G9 Medicines and who to call | drawn | reading the strips needs the private AI endpoint |
 | MD17 Tell us your day | drawn | sleep data waits for Health Connect / HealthKit |
-| G13–14 ABHA | new | needs a company and ABDM |
+| G13–14 ABHA | drawn | needs a company and ABDM |
 | HT Your health, put together | new | needs ABHA or Snap |
 | G15 Connect your apps | new | Health Connect and HealthKit |
 | AP What your assistant may do | partly | five three-way permissions, enforced on the server |

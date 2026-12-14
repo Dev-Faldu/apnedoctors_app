@@ -4,7 +4,7 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-14 (women and men first; real people and real doctors, proved by the government; one screen at a
-time; TI, G11, PP, G10, G8, G9, MD17 done).
+time; TI, G11, PP, G10, G8, G9, MD17, G13–14 done).
 
 ## WOMEN AND MEN FIRST (founder, 2026-12-14, newest)
 - Founder: "majorly i only love female and male so do research on them before making anything", then "lets start but
@@ -137,7 +137,21 @@ time; TI, G11, PP, G10, G8, G9, MD17 done).
   lunch is the only question; nothing saved, the wheel (MD17-02); an unlikely night is asked about and used only on a
   yes (MD17-03); a night shift crosses midnight (MD17-01). The same for women and men, tested. 2026 sources in deep 01.
   Tests: `test/screens/p1_your_day_test.dart`.
-  Next in order: G13, G14, HT, G15, AP, G16, EN, G17, …
+- **G13–14, ABHA, done this way** (`lib/screens/patient/p1_abha.dart`; atlas G13, -code, -pick, -aadhaar,
+  -aadhaar-code, -teen, -down, G14, -taken, -yours, -records, -home, -none): your records come home. Your papers drift
+  as small sheets round a dashed, empty place for your ABHA ("Bring your records home"); two big white cards, Find my
+  ABHA (a code from ABDM) and Make my ABHA (with Aadhaar). Found: several ABHAs on one number are told apart by name and
+  year of birth only, the number masked 91-••••-••••-3456 (G13-01). Made: the Aadhaar number is checked on the phone (12
+  digits, never 0 or 1 first, UIDAI's Verhoeff check digit), needs ABDM's yes ticked, goes once for the code and is
+  forgotten at once; the code goes to the number on Aadhaar, which may differ from the sign-up number (G13-02). The pass
+  lands in the empty place with a mint riso print; its address is written on it live as you type, like a username
+  (4–32 letters or numbers, one dot and one underscore at most, the API's own rule; free ideas from the name and year;
+  "Taken. Try one below."), and "Make it mine" brings down a YOURS stamp. Bring them in: tick the places, kinds and how
+  far back ("This yes lasts a year"); the papers fly in one by one, settle behind the pass and count up, "11 papers
+  home"; a place not ticked sends nothing. A teen waits for a parent's okay (G13-03); ABDM not answering never stops
+  setup (G13-04). The same for women and men, tested. 2026 figures (PIB, NHA) in deep 01. Tests:
+  `test/screens/p1_abha_test.dart`. **Waits:** a registered company and ABDM certification (M1, M2/M3).
+  Next in order: HT, G15, AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole
