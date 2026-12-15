@@ -4,7 +4,7 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-15 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT done).
+doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15 done).
 
 ## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
@@ -189,7 +189,20 @@ doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G
   (HT-08). Done: the history as one line from its first month to today, beads popping, the a at Today. Nothing came in:
   the timeline starts from G8 and G9 (HT-05). New riso marks: allergy, vaccine. The same for women and men, tested.
   2026 sources in deep 01. Tests: `test/screens/p1_put_together_test.dart`.
-  Next in order: G15, AP, G16, EN, G17, …
+- **G15, connect your apps, done this way** (`lib/screens/patient/p1_connect_apps.dart`; atlas G15, -on, -some, -get,
+  -empty, -iphone): what your phone already knows comes in as five tiles that wake up. A bento (Steps across the top;
+  Heart rate, Blood pressure; Glucose, Sleep times), nothing picked to start, each a dashed place that becomes a card
+  with its riso print and an ink tick; "Bring in 3" sends the person to Health Connect (Apple Health on an iPhone) for
+  the yes, kind by kind. Back, the tiles wake one after another: 7,830 steps counting up, the heart's readings as dots,
+  the rest rising, each with where it's from and when. Under the steps a thread joins the sources: "Your watch 7,412",
+  "This phone 418, while your watch was off", "Counted once, not 14,392." (G15-01: the person's order wins per hour). A
+  no stays a no with a way to settings, never a loop (G15-02); no Health Connect: get it first (G15-03); nothing yet
+  in words, never 0 (G15-04); the last 30 days, older on its own yes (G15-05); sleep only as usual times (G15-06); read
+  only, never written, never in the background (G15-07); no ranges or verdicts (G15-08). Off keeps what came in, with
+  Undo. The same for women and men, tested. 2026: IDC India Q2 2026 (most people have no watch). Tests:
+  `test/screens/p1_connect_apps_test.dart`. **Waits:** a real phone with Health Connect, and an Apple developer account
+  for HealthKit.
+  Next in order: AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

@@ -543,9 +543,59 @@ that have it.
 
 **Intelligence:** no double counting. Health Connect and HealthKit already merge sources by the priority the person
 sets, and we read their merged totals, never two sources added together. Readings come in with their source ("from your
-watch") and the device's range; no verdicts.
+watch") and when, as the device recorded them; a device record carries no range, so none is shown, and no verdicts.
 
 **Technology:** Health Connect (Android) and HealthKit (iOS), read-only, only the types switched on.
+
+**Edge cases:**
+- **G15-01** Two sources counted the same hour (a watch and the phone): only the one higher in the person's order
+  counts; the next fills only the hours the first missed. The same rule as Health Connect's and HealthKit's own totals.
+- **G15-02** Health Connect said no to a kind: the tile says so with "Turn it on there", and the app never asks again
+  in a loop (Health Connect stops showing its ask after repeated no's, so we send people to its settings). An iPhone
+  never tells an app it was told no: there it reads as "Nothing yet", with "If you said no, turn it on in Settings,
+  then Health."
+- **G15-03** No Health Connect on the phone (built into Android 14 and later; older Android gets it from Play): get it
+  first; the kinds wait, dimmed.
+- **G15-04** Nothing yet: said in words, never as a 0. No watch is normal: this phone alone is a whole source.
+- **G15-05** Health Connect gives the last 30 days; older readings need their own yes (`READ_HEALTH_DATA_HISTORY`),
+  asked only when the person taps "Bring in older too". HealthKit has no such limit.
+- **G15-06** Sleep comes in only as usual times (the middle of the last nights, to the quarter hour; three nights at
+  least), for your day (MD17) and quiet hours (G16). Never how long, never a score.
+- **G15-07** Read only: every permission is a read, never a write; read only while the app is open, never in the
+  background (`READ_HEALTH_DATA_IN_BACKGROUND` is never asked for).
+- **G15-08** No ranges, verdicts, goals or colours that judge.
+
+**Drawn (2026-12-15):** `lib/screens/patient/p1_connect_apps.dart`; atlas G15, G15-on, G15-some, G15-get, G15-empty,
+G15-iphone. One idea: **what your phone already knows comes in as five tiles that wake up.**
+- A bento: Steps across the top, then Heart rate and Blood pressure, then Glucose and Sleep times, each with its riso
+  mark and where it usually comes from ("Your watch, this phone", "A BP monitor's app"). Nothing is picked to start:
+  each is a dashed place with an empty tick. A tap turns it into a card: the dashes give way, the mark gets its
+  pastel print, an ink tick, a small lift. "Pick what to bring in" waits until one is picked; then "Bring in 3".
+  "Read only while ApneDoctors is open. Never written back." under them; Later goes on to AP.
+- **Bring in:** the picked ticks turn into slowly turning lilac circles, "Waiting for Health Connect" (the yes is
+  given in Health Connect's own screen, kind by kind). Back, the line changes to "Here's what came in. Each number
+  says where it's from.", the pill to "Connected to Health Connect" with a live dot, and the tiles wake one after
+  another: the steps count up to **7,830 steps today**, the heart's readings pop in as dots across the day, the blood
+  pressure, the glucose and the sleep times rise into place, each with where it's from and when on its own line.
+- **Counted once (G15-01):** under the steps, a thread from the total branches to each source: "Your watch 7,412" and
+  "This phone 418, while your watch was off", then **"Counted once, not 14,392."** With one source it just says
+  "From this phone, today".
+- **Values as recorded (G15-08):** 68 bpm, 118/76 mmHg, 104 mg/dL "Before breakfast" (the meal the meter kept);
+  sleep as "Asleep about 11:30 pm", "Up about 7:00 am", "Your usual, from your watch".
+- A tap on a woken tile turns it off: "Heart rate off. What came in stays in your records." with Undo. A no shows "Health
+  Connect said no" and "Turn it on there" (G15-02). "The last 30 days" with "Bring in older too", then "Everything
+  Health Connect kept" (G15-05).
+- On a phone under 340 px or at large text the tiles stand in one column. The same for women and men: no word or step
+  depends on gender (tested).
+- New riso marks: steps, heart, pressure (a gauge), drop, watch, mobile.
+
+**2026 (only 2026):**
+- India's wearables fell again in Q2 2026: 24.7 million units, down 7.4%; smartwatches about 6.4 million, a tenth
+  quarter of decline, with prices up (IDC India, as reported by TelecomLead, Communications Today and IT Brief). Most
+  people have no watch, so the phone alone is a whole source and nothing asks for a watch.
+- Health Connect 1.1.0 is stable (August 2026); the 30-day default and the history permission are from its 2026
+  developer documentation.
+- No 2026 survey comparing how women and men in India use health apps or wearables was found; none was used.
 
 ---
 
@@ -710,7 +760,7 @@ manual way, and how to turn it on in Settings.
 | MD17 Tell us your day | drawn | sleep data waits for Health Connect / HealthKit |
 | G13–14 ABHA | drawn | needs a company and ABDM |
 | HT Your health, put together | drawn | needs ABHA or Snap; reading PDFs and photos needs the private AI endpoint |
-| G15 Connect your apps | new | Health Connect and HealthKit |
+| G15 Connect your apps | drawn | Health Connect and HealthKit on a real phone; an Apple developer account for HealthKit |
 | AP What your assistant may do | partly | five three-way permissions, enforced on the server |
 | G16 Notifications | built | quiet hours from sleep |
 | EN Entering the app | built | the first brief |

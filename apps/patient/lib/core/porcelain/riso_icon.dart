@@ -56,6 +56,24 @@ enum RisoGlyph {
   /// A vaccine: a syringe at an angle, half filled (print: sky).
   vaccine,
 
+  /// Steps: two footprints, one a step ahead (print: mint).
+  steps,
+
+  /// Heart rate: a heart with a pulse through it (print: blush).
+  heart,
+
+  /// Blood pressure: a gauge with its needle (print: sky).
+  pressure,
+
+  /// Glucose: a drop with a shine (print: peach).
+  drop,
+
+  /// A watch on its strap (print: lilac face).
+  watch,
+
+  /// This phone (print: sky screen).
+  mobile,
+
   /// A day or a list: a card with lines (print: sky).
   calendar,
 
@@ -226,6 +244,57 @@ const _glyphs = <RisoGlyph, _GlyphData>{
     print: 'M5.6 15.6l3.8-3.8 2.8 2.8-3.8 3.8z',
     stroke: 1.6,
     printOffset: 1.2,
+    printKind: PorcelainKind.visit,
+  ),
+  RisoGlyph.steps: _GlyphData(
+    lines: [
+      'M7.6 4.5c1.8 0 2.8 1.8 2.8 4.2 0 2-.7 3.5-1.1 4.9H6.2C5.7 12.2 4.8 10.7 4.8 8.7c0-2.4 1-4.2 2.8-4.2z',
+      'M6.3 15.4h2.9v1.2a1.45 1.45 0 0 1-2.9 0z',
+      'M16.4 7.5c1.8 0 2.8 1.8 2.8 4.2 0 2-.9 3.5-1.4 4.9h-2.9c-.4-1.4-1.1-2.9-1.1-4.9 0-2.4 1-4.2 2.6-4.2z',
+      'M14.9 18.4h2.9v1.2a1.45 1.45 0 0 1-2.9 0z',
+    ],
+    print: 'M7.6 4.5c1.8 0 2.8 1.8 2.8 4.2 0 2-.7 3.5-1.1 4.9H6.2C5.7 12.2 4.8 10.7 4.8 8.7c0-2.4 1-4.2 2.8-4.2z',
+    printKind: PorcelainKind.report,
+  ),
+  RisoGlyph.heart: _GlyphData(
+    lines: [
+      'M12 19.6s-7.3-4.4-7.3-9.9A4 4 0 0 1 12 7.4a4 4 0 0 1 7.3 2.3c0 5.5-7.3 9.9-7.3 9.9z',
+      'M7.4 12.4h2.3l1.3-2.2 1.9 4.3 1.3-2.1h2.4',
+    ],
+    print: 'M12 19.6s-7.3-4.4-7.3-9.9A4 4 0 0 1 12 7.4a4 4 0 0 1 7.3 2.3c0 5.5-7.3 9.9-7.3 9.9z',
+    printKind: PorcelainKind.fam,
+  ),
+  RisoGlyph.pressure: _GlyphData(
+    lines: ['M12 12.5l3.4-3.3', 'M7.3 12.5h1.5M15.2 12.5h1.5M12 7.8v1.5M8.7 9.2l1 1', 'M9.2 17.6h5.6'],
+    rings: [(12, 12.5, 7.6)],
+    dots: [(12, 12.5, 1.1)],
+    printCircles: [(12, 12.5, 7.6)],
+    printKind: PorcelainKind.visit,
+  ),
+  RisoGlyph.drop: _GlyphData(
+    lines: [
+      'M12 3.6c3 3.7 5.7 6.9 5.7 10.2a5.7 5.7 0 0 1-11.4 0c0-3.3 2.7-6.5 5.7-10.2z',
+      'M9.4 14.4a2.7 2.7 0 0 0 2.3 2.5',
+    ],
+    print: 'M12 3.6c3 3.7 5.7 6.9 5.7 10.2a5.7 5.7 0 0 1-11.4 0c0-3.3 2.7-6.5 5.7-10.2z',
+    printKind: PorcelainKind.now,
+  ),
+  RisoGlyph.watch: _GlyphData(
+    lines: [
+      'M8.6 6.8h6.8a2.1 2.1 0 0 1 2.1 2.1v6.2a2.1 2.1 0 0 1-2.1 2.1H8.6a2.1 2.1 0 0 1-2.1-2.1V8.9a2.1 2.1 0 0 1 2.1-2.1z',
+      'M9.2 6.8l.6-3.3h4.4l.6 3.3M9.2 17.2l.6 3.3h4.4l.6-3.3',
+      'M17.5 11h1',
+      'M12 9.6V12l1.5 1',
+    ],
+    print: 'M8.6 6.8h6.8a2.1 2.1 0 0 1 2.1 2.1v6.2a2.1 2.1 0 0 1-2.1 2.1H8.6a2.1 2.1 0 0 1-2.1-2.1V8.9a2.1 2.1 0 0 1 2.1-2.1z',
+    printKind: PorcelainKind.later,
+  ),
+  RisoGlyph.mobile: _GlyphData(
+    lines: [
+      'M8.6 3.4h6.8a1.6 1.6 0 0 1 1.6 1.6v14a1.6 1.6 0 0 1-1.6 1.6H8.6A1.6 1.6 0 0 1 7 19V5a1.6 1.6 0 0 1 1.6-1.6z',
+      'M10.8 17.8h2.4',
+    ],
+    print: 'M8.6 5.4h6.8v10.6H8.6z',
     printKind: PorcelainKind.visit,
   ),
   RisoGlyph.calendar: _GlyphData(

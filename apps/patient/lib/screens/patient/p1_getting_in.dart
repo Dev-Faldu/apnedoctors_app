@@ -15,6 +15,7 @@ import '../kit.dart';
 import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_abha.dart';
+import 'p1_connect_apps.dart';
 import 'p1_parent_yes.dart';
 import 'p1_put_together.dart';
 import 'p1_talk_instead.dart';
@@ -167,7 +168,12 @@ final List<ScreenEntry> gettingInScreens = [
   _e('HT-name', 'Another name on the paper (HT-03)', (c) => const PutTogetherFlow(at: HtAt.name)),
   _e('HT-done', 'All in one place', (c) => const PutTogetherFlow(at: HtAt.done)),
   _e('HT-none', 'Nothing came in yet (HT-05)', (c) => const PutTogetherFlow(at: HtAt.none)),
-  _e('G15', 'Connect your apps', (c) => const _ConnectApps()),
+  _e('G15', 'Connect your apps', (c) => const ConnectAppsFlow()),
+  _e('G15-on', 'All five in, counted once (G15-01)', (c) => const ConnectAppsFlow(at: CaAt.on)),
+  _e('G15-some', 'Health Connect said no (G15-02)', (c) => const ConnectAppsFlow(at: CaAt.some)),
+  _e('G15-get', 'No Health Connect yet (G15-03)', (c) => const ConnectAppsFlow(at: CaAt.get)),
+  _e('G15-empty', 'No watch, nothing else yet (G15-04)', (c) => const ConnectAppsFlow(at: CaAt.empty)),
+  _e('G15-iphone', 'On an iPhone', (c) => const ConnectAppsFlow(at: CaAt.iphone)),
   _e('AP', 'What your assistant may do', (c) => const _AssistantMay()),
   _e('G16', 'Notifications', (c) => const _Notifications()),
   _e('EN', 'Entering the app', (c) => const _Entering()),
@@ -207,29 +213,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-class _ConnectApps extends StatelessWidget {
-  const _ConnectApps();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Connect your apps',
-    line: 'Each kind on its own switch. Off unless you turn it on.',
-    action: dock('Continue', () => to(context, 'AP')),
-    footer: TextLink(label: 'Not now', onPressed: () => to(context, 'AP')),
-    body: const ListCard(
-      indent: 16,
-      children: [
-        ToggleRow('Steps', subtitle: 'Health Connect, Google Fit'),
-        ToggleRow('Sleep', subtitle: 'Health Connect, your watch'),
-        ToggleRow('Heart rate', subtitle: 'Your watch'),
-        ToggleRow('Blood pressure', subtitle: 'Omron Connect'),
-        ToggleRow('Glucose', subtitle: 'Accu-Chek, OneTouch Reveal'),
-      ],
-    ),
-  );
-}
 
 class _AssistantMay extends StatelessWidget {
   const _AssistantMay();
