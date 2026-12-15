@@ -3,8 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-14 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9, MD17, G13–14 done).
+Last updated: 2026-12-15 (care in India from abroad added to the plan; women and men first; real people and real
+doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT done).
 
 ## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
@@ -178,7 +178,18 @@ doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G
   home"; a place not ticked sends nothing. A teen waits for a parent's okay (G13-03); ABDM not answering never stops
   setup (G13-04). The same for women and men, tested. 2026 figures (PIB, NHA) in deep 01. Tests:
   `test/screens/p1_abha_test.dart`. **Waits:** a registered company and ABDM certification (M1, M2/M3).
-  Next in order: HT, G15, AP, G16, EN, G17, …
+- **HT, your health put together, done this way** (`lib/screens/patient/p1_put_together.dart`; atlas HT, -merge,
+  -fix, -name, -done, -none): the pile becomes one line. What came in through ABHA sits as a fanned pile of papers,
+  read one at a time: letterhead (who made it, the date), what it is with its riso mark, what it says as printed, "Came
+  in through your ABHA". It's right drops it onto your timeline (months, newest first, a mint tick); Fix makes it match
+  the paper ("Changed by you", the paper's first words kept for the doctor, HT-04); Remove sets it aside, never deleted,
+  with Undo and Bring it back (HT-07). Exact copies slide into one, "2 copies, merged", with every place; anything
+  different stays two (HT-01, HT-02). Another name asks first; surname first or titles don't (HT-03). Values as printed
+  with the lab's range and mark, no verdicts; a medicine goes to records, never your day (HT-06); nothing joins unchecked
+  (HT-08). Done: the history as one line from its first month to today, beads popping, the a at Today. Nothing came in:
+  the timeline starts from G8 and G9 (HT-05). New riso marks: allergy, vaccine. The same for women and men, tested.
+  2026 sources in deep 01. Tests: `test/screens/p1_put_together_test.dart`.
+  Next in order: G15, AP, G16, EN, G17, …
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

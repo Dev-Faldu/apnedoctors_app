@@ -50,6 +50,12 @@ enum RisoGlyph {
   /// Records: a sheet with a folded corner (print: mint).
   records,
 
+  /// An allergy: a medical tag with a hole and an exclamation mark (print: blush).
+  allergy,
+
+  /// A vaccine: a syringe at an angle, half filled (print: sky).
+  vaccine,
+
   /// A day or a list: a card with lines (print: sky).
   calendar,
 
@@ -132,6 +138,7 @@ const _chat =
     'M4.5 6.5a2.5 2.5 0 0 1 2.5-2.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 3.5V16h0a1.5 1.5 0 0 1-1.5-1.5z';
 const _sheet = 'M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z';
 const _card = 'M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V6A1.5 1.5 0 0 1 6 4.5z';
+const _tag = 'M9 3.5h6l3 3v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-12z';
 const _moon = 'M15.5 4.5a7.5 7.5 0 1 0 4 12.5 6.5 6.5 0 0 1-4-12.5z';
 const _sparkle = 'M11 4c.7 3.8 2.4 5.5 6.2 6.2-3.8.7-5.5 2.4-6.2 6.2-.7-3.8-2.4-5.5-6.2-6.2C8.6 9.5 10.3 7.8 11 4z';
 const _glyphs = <RisoGlyph, _GlyphData>{
@@ -206,6 +213,20 @@ const _glyphs = <RisoGlyph, _GlyphData>{
     lines: [_sheet, 'M14 3.5V8h4.5M8.5 13h7M8.5 16.5h5'],
     print: _sheet,
     printKind: PorcelainKind.report,
+  ),
+  RisoGlyph.allergy: _GlyphData(
+    lines: [_tag, 'M12 10.5v4.2'],
+    print: _tag,
+    rings: [(12, 6.9, 1.1)],
+    dots: [(12, 17.4, 1)],
+    printKind: PorcelainKind.fam,
+  ),
+  RisoGlyph.vaccine: _GlyphData(
+    lines: ['M5.6 15.6l7.5-7.5 2.8 2.8-7.5 7.5z', 'M7 17l-3 3M14.5 9.5l3-3M15.8 4.8l3.4 3.4M12.3 7.3l5.4 5.4'],
+    print: 'M5.6 15.6l3.8-3.8 2.8 2.8-3.8 3.8z',
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.visit,
   ),
   RisoGlyph.calendar: _GlyphData(
     lines: [_card, 'M8.5 9h7M8.5 12.5h7M8.5 16h4'],

@@ -16,6 +16,7 @@ import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_abha.dart';
 import 'p1_parent_yes.dart';
+import 'p1_put_together.dart';
 import 'p1_talk_instead.dart';
 import 'p1_your_day.dart';
 import 'p1_your_health.dart';
@@ -160,7 +161,12 @@ final List<ScreenEntry> gettingInScreens = [
       pass: AbhaPass(name: 'Priya Sharma', born: 2004, number: '91-5310-2297-8864', handle: 'priya.sharma04'),
     ),
   ),
-  _e('HT', 'Your health, put together', (c) => const _PutTogether()),
+  _e('HT', 'Your health, put together', (c) => const PutTogetherFlow()),
+  _e('HT-merge', 'Two copies, merged (HT-01)', (c) => const PutTogetherFlow(at: HtAt.merge)),
+  _e('HT-fix', 'Fix it to match the paper (HT-04)', (c) => const PutTogetherFlow(at: HtAt.fix)),
+  _e('HT-name', 'Another name on the paper (HT-03)', (c) => const PutTogetherFlow(at: HtAt.name)),
+  _e('HT-done', 'All in one place', (c) => const PutTogetherFlow(at: HtAt.done)),
+  _e('HT-none', 'Nothing came in yet (HT-05)', (c) => const PutTogetherFlow(at: HtAt.none)),
   _e('G15', 'Connect your apps', (c) => const _ConnectApps()),
   _e('AP', 'What your assistant may do', (c) => const _AssistantMay()),
   _e('G16', 'Notifications', (c) => const _Notifications()),
@@ -201,51 +207,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-class _PutTogether extends StatelessWidget {
-  const _PutTogether();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    title: 'Your health, put together',
-    action: dock('Done', () => to(context, 'G15')),
-    children: [
-      const Txt.sub('Tick what’s right. Nothing joins your records until you do.', muted: true),
-      const SizedBox(height: 14),
-      for (final (title, from, kind, glyph, extra) in const [
-        ('Visit with Dr Anjali Mehta', 'Shalby Hospital · 12 Mar 2026', PorcelainKind.visit, RisoGlyph.ticket, null),
-        (
-          'Blood test, 6 values',
-          'Neuberg Supratech · 14 Mar 2026',
-          PorcelainKind.report,
-          RisoGlyph.tube,
-          '2 copies, merged',
-        ),
-        ('Amoxicillin 500', 'Prescription · Dr Anjali Mehta', PorcelainKind.now, RisoGlyph.capsule, null),
-        ('Allergy: penicillin', 'Your own words · today', PorcelainKind.fam, RisoGlyph.records, null),
-      ]) ...[
-        PorcelainCard(
-          child: Stacked([
-            Row(
-              children: [
-                IconCircle(glyph: glyph, kind: kind),
-                const SizedBox(width: 14),
-                Expanded(child: Stacked([Txt.row(title), Txt.sub(from, muted: true)], gap: 4)),
-              ],
-            ),
-            if (extra != null) StatePill(extra, tone: Tone.info),
-            Wrapped([
-              CapsuleButton(label: 'Tick', icon: RisoGlyph.check, onPressed: () {}),
-              CapsuleButton(label: 'Fix', tone: CapsuleTone.white, onPressed: () {}),
-              CapsuleButton(label: 'Remove', tone: CapsuleTone.white, onPressed: () {}),
-            ]),
-          ], gap: 12),
-        ),
-        const SizedBox(height: 12),
-      ],
-    ],
-  );
-}
 
 class _ConnectApps extends StatelessWidget {
   const _ConnectApps();

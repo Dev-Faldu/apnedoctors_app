@@ -488,6 +488,50 @@ Nothing joins your records until it's ticked.
 
 **Needs:** ABHA, or Send reports in and Snap.
 
+**Drawn (2026-12-15):** `lib/screens/patient/p1_put_together.dart`; atlas HT, HT-merge, HT-fix, HT-name, HT-done,
+HT-none. One idea: **the pile becomes one line**. What came in sits as a pile of papers, fanned a little, read one at a
+time the way you'd go through a folder: the top paper has its letterhead (who made it, the date), what it is (Visit,
+Allergy, Medicine, Lab report, Vaccine, X-ray, each with its riso mark in its pastel), what it says as printed, and
+"Came in through your ABHA". "1 of 7" and Later at the top; It's right, Fix and Remove docked under the thumb.
+- **It's right** drops the paper down out of the pile, the next one rising through as it goes, and its row lands on **your timeline**, a thread of months
+  (newest first) with a mint tick; "Visit with Dr Anjali Mehta is on your timeline." with Undo.
+- **Copies (HT-01, HT-02):** exact copies (the same kind and test, maker, day, name and every value) arrive as one:
+  the second copy slides in under the first and "2 copies, merged" pops on, with "From Neuberg Supratech and Shalby
+  Hospital". Anything different (one value, another day) stays two, for the person to see both. Nothing is deleted.
+- **Another name (HT-03):** "This paper says Priya Shah. You're Priya Sharma. Is it yours? A desk may have typed it
+  differently." It's mine keeps it with "Name on the paper: Priya Shah"; Not mine sets it aside ("It stays at Neuberg
+  Supratech and won't join your records"). The same words in another order are yours, so surname first, capitals and
+  titles (Ms, Kumari, Shri) never ask; another surname or only initials always do.
+- **Values as printed (HT-04):** the number big, then "Lab's range 12.0–15.5" and the lab's own mark ("Lab marked
+  Low"); never a word of ours. Labs print different ranges for women and men; we copy theirs, never choose one.
+  **Fix** opens each field beside "Make it match the paper. Your doctor sees what you changed."; an empty field can't be
+  saved; saved, the paper shows "Changed by you" and the first thing the paper said is kept for the doctor, however
+  often it's changed.
+- **A medicine (HT-06):** written as the doctor wrote it, with "It goes in your records, not on your day. Only a doctor
+  adds it there."
+- **Remove (HT-07):** sets it aside, never deleted: "It stays at Shalby Hospital." with Undo, and Bring it back from
+  the Set aside list, even after the end.
+- **Nothing joins until it's right (HT-08):** Later leaves the rest waiting; they never reach the timeline unchecked.
+- **Done:** "It's all in one place", "A doctor sees it only when you share it." and the history drawn as **one line**
+  from its first month to today: the line draws itself, each mint bead pops as it passes, things from the same weeks
+  stack up, and the a stands at Today. "6 on your timeline · June 2025 to today · 1 set aside". Continue → G15.
+- **Nothing came in (HT-05):** "Your timeline starts today": your medical ID, your medicines and who to call (G8, G9)
+  are already on it, and a dashed place where papers land, with Snap a paper (R4) and Send one in (SEND).
+- At 200% text the actions move under the paper and the white ones stack, so no word breaks; the pile's tilt shrinks
+  with the paper's height. The same for women and men: no word or step depends on gender (tested).
+- New riso marks: an allergy tag and a vaccine syringe (`RisoGlyph.allergy`, `RisoGlyph.vaccine`).
+
+**2026 (only 2026):**
+- Over 100 crore health records linked to ABHA by May 2026 (News On Air, May 2026); about 105 crore records and 93.95
+  crore ABHA numbers by July 2026 (Organiser, 13 July 2026; PIB backgrounder, 2026). Records arrive in volume, from
+  many places, so copies and other spellings of a name will be common: hence merging and asking.
+- Aarogya Setu 2.0 was reported as launching on 29 June 2026 as the government's personal health records app (from
+  search results; to confirm).
+- DHN Bureau's 2026 patient listening (100+ patients, not a random sample): trust is the main theme, and blood reports
+  reach people on WhatsApp: hence "Came in through your ABHA" on every paper, nothing joining without a yes, and "a
+  report you forward" (SEND takes a lab's email or a WhatsApp PDF).
+- No 2026 survey on how people in India keep their papers, and none comparing women and men, was found; none was used.
+
 ---
 
 ## G15. Connect your apps
@@ -665,7 +709,7 @@ manual way, and how to turn it on in Settings.
 | G9 Medicines and who to call | drawn | reading the strips needs the private AI endpoint |
 | MD17 Tell us your day | drawn | sleep data waits for Health Connect / HealthKit |
 | G13–14 ABHA | drawn | needs a company and ABDM |
-| HT Your health, put together | new | needs ABHA or Snap |
+| HT Your health, put together | drawn | needs ABHA or Snap; reading PDFs and photos needs the private AI endpoint |
 | G15 Connect your apps | new | Health Connect and HealthKit |
 | AP What your assistant may do | partly | five three-way permissions, enforced on the server |
 | G16 Notifications | built | quiet hours from sleep |
