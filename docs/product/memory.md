@@ -4,7 +4,7 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-15 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15 done).
+doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP done).
 
 ## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
@@ -202,7 +202,22 @@ doctors, proved by the government; one screen at a time; TI, G11, PP, G10, G8, G
   Undo. The same for women and men, tested. 2026: IDC India Q2 2026 (most people have no watch). Tests:
   `test/screens/p1_connect_apps_test.dart`. **Waits:** a real phone with Health Connect, and an Apple developer account
   for HealthKit.
-  Next in order: AP, G16, EN, G17, …
+- **AP, what your assistant may do, done this way** (`lib/screens/patient/p1_assistant_may.dart`; atlas AP, -teen,
+  -stop): try before you pick. The a in its disc says, in a bubble, what each job would do at the level just tapped
+  (Off tells, Ask first asks with Yes / Not now, Allowed did it with Undo; asleep, listening, happy); five rows, each an
+  ink thumb gliding Off / Ask first / Allowed, all starting at Ask first. Messaging a doctor is never Allowed; payments
+  only drafted; records copied as printed. A teen books at Ask first at most (AP-01); changing booking mid-task stops it
+  before its next step (AP-02). Details in deep 01. **Waits:** the server's table, checked before each assistant step.
+  Next in order: G16, EN, G17, G5, G6, …
+- **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
+  only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
+  tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep
+  layer); 2026 research only where people's lives change the screen; tiny screens may share a commit.
+- **Kept in mind for Pro (founder, 2026-12-15: "keep in mind while making doctors portal"):** a doctor taxonomy was
+  shared. Use its shape (degree, specialty, focus areas, kind of professional as separate things), India's recognised
+  degrees, about 40 specialties with sub-specialties as focus tags, the 9 dental branches, allied professions as their
+  own types, AYUSH plus Sowa-Rigpa; leave out veterinary, research degrees and unproven fields. The real lists come from
+  the councils (NMC, NBEMS, DCI, NCISM, NCH, RCI, PCI, NCAHP) when the database layer starts.
 
 ## THE WHOLE FRONTEND FIRST (founder, 2026-12-07; the sample world and atlas stay, its speed rule is replaced above)
 - Founder: "we are going very slow … focus on frontend of whole app or whole backend or whole database or whole

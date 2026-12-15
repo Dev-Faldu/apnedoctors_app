@@ -15,6 +15,7 @@ import '../kit.dart';
 import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_abha.dart';
+import 'p1_assistant_may.dart';
 import 'p1_connect_apps.dart';
 import 'p1_parent_yes.dart';
 import 'p1_put_together.dart';
@@ -174,7 +175,9 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G15-get', 'No Health Connect yet (G15-03)', (c) => const ConnectAppsFlow(at: CaAt.get)),
   _e('G15-empty', 'No watch, nothing else yet (G15-04)', (c) => const ConnectAppsFlow(at: CaAt.empty)),
   _e('G15-iphone', 'On an iPhone', (c) => const ConnectAppsFlow(at: CaAt.iphone)),
-  _e('AP', 'What your assistant may do', (c) => const _AssistantMay()),
+  _e('AP', 'What your assistant may do', (c) => const AssistantMayFlow()),
+  _e('AP-teen', 'A teen: booking at Ask first (AP-01)', (c) => const AssistantMayFlow(at: ApAt.teen)),
+  _e('AP-stop', 'Changed in the middle of a task (AP-02)', (c) => const AssistantMayFlow(at: ApAt.stop)),
   _e('G16', 'Notifications', (c) => const _Notifications()),
   _e('EN', 'Entering the app', (c) => const _Entering()),
   _e('G17', 'Today, first time', (c) => const TodayHome(mode: TodayMode.firstTime)),
@@ -213,36 +216,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-class _AssistantMay extends StatelessWidget {
-  const _AssistantMay();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'What your assistant may do',
-    line: 'Change any of these later in You.',
-    action: dock('Continue', () => to(context, 'G16')),
-    body: Stacked([
-      for (final (what, start) in const [
-        ('Read your records', 1),
-        ('Book visits', 1),
-        ('Draft payments', 1),
-        ('Message doctors for you', 0),
-        ('Call your fam', 0),
-      ])
-        PorcelainCard(
-          child: Stacked([
-            Txt.row(what),
-            Pick<int>(options: const [(0, 'Off'), (1, 'Ask first'), (2, 'Allowed')], initial: start),
-          ], gap: 10),
-        ),
-      const Txt.caption('Paying always asks you, whatever this says.'),
-    ]),
-  );
-}
-
-// ------------------------------------------------------------------------------------------------- notifications
 
 class _Notifications extends StatelessWidget {
   const _Notifications();

@@ -616,6 +616,16 @@ for you, call fam.
 **Edge cases:** AP-01 a teen: book visits is at most Ask first, and the parent's rules apply. AP-02 changed in the
 middle of a task: the task stops before its next step.
 
+**Drawn (2026-12-15)** (`p1_assistant_may.dart`; atlas AP, AP-teen, AP-stop): you try each one before you pick it. The
+a sits in its white disc with a speech bubble above the five rows, and the bubble shows what the job would do at the
+level you just tapped: Off tells ("I won't book. I'll show you who has time."), Ask first asks ("Book Dr Anjali Mehta,
+Tue 10:30?" with Yes and Not now), Allowed did it ("Booked … Token 4." with Undo). The a is asleep for Off, listening
+for Ask first, happy for Allowed. Each row is one ink thumb gliding along Off, Ask first and Allowed; a level that can't
+be chosen is faint with a lock, says why and gives a firm buzz. Everything starts at Ask first. Records are copied as
+printed, never judged; payments are only drafted. The bubble's space is always the tallest line's, so nothing below it
+moves. A running booking stops before its next step when booking changes ("Stopped before step 3. Nothing was
+booked."). The same for women and men. Tests: `test/screens/p1_assistant_may_test.dart`.
+
 ---
 
 ## G16. Notifications
@@ -761,7 +771,7 @@ manual way, and how to turn it on in Settings.
 | G13–14 ABHA | drawn | needs a company and ABDM |
 | HT Your health, put together | drawn | needs ABHA or Snap; reading PDFs and photos needs the private AI endpoint |
 | G15 Connect your apps | drawn | Health Connect and HealthKit on a real phone; an Apple developer account for HealthKit |
-| AP What your assistant may do | partly | five three-way permissions, enforced on the server |
+| AP What your assistant may do | drawn | the server's table, checked before each assistant step |
 | G16 Notifications | built | quiet hours from sleep |
 | EN Entering the app | built | the first brief |
 | G17 Today, first time | new | three suggestions |

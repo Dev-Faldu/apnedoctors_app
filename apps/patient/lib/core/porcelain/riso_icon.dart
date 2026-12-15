@@ -73,6 +73,7 @@ enum RisoGlyph {
 
   /// This phone (print: sky screen).
   mobile,
+  rupee,
 
   /// A day or a list: a card with lines (print: sky).
   calendar,
@@ -296,6 +297,12 @@ const _glyphs = <RisoGlyph, _GlyphData>{
     ],
     print: 'M8.6 5.4h6.8v10.6H8.6z',
     printKind: PorcelainKind.visit,
+  ),
+  RisoGlyph.rupee: _GlyphData(
+    lines: ['M9.2 7.4h5.6', 'M9.2 10.2h5.6', 'M10.6 7.4c2.4 0 3.4 1.2 3.4 2.8s-1.2 2.8-3.4 2.8H9.4l5 4.8'],
+    rings: [(12, 12, 8.6)],
+    printCircles: [(12, 12, 8.6)],
+    printKind: PorcelainKind.now,
   ),
   RisoGlyph.calendar: _GlyphData(
     lines: [_card, 'M8.5 9h7M8.5 12.5h7M8.5 16h4'],
