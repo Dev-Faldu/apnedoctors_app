@@ -17,6 +17,9 @@ abstract final class SampleAgent {
   /// test, the agent found her refill, and Ba marked her own dose.
   static final morning = DateTime(2026, 12, 8, 9, 10);
 
+  /// When Priya last had the app open, the night before (G5 counts what changed since).
+  static final lastSeen = DateTime(2026, 12, 7, 22);
+
   /// 9:50 that night: tonight's dose and an early token tomorrow.
   static final night = DateTime(2026, 12, 8, 21, 50);
 

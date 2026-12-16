@@ -83,6 +83,13 @@ final class AgentWorld {
         if (_news(s) case final words?) News(s.at, s.whose, words),
   ];
 
+  /// What was done for you or by your people after `since`, up to now, newest first (G5's count, across days).
+  List<News> newsSince(DateTime since, DateTime now) => [
+    for (final s in signals.reversed)
+      if (s.at.isAfter(since) && !s.at.isAfter(now))
+        if (_news(s) case final words?) News(s.at, s.whose, words),
+  ];
+
   static String? _news(Signal s) => switch (s) {
     DoseMarked(:final whose, :final due) when !whose.me => '${whose.possessive} ${AgentWords.hm(due)} dose: taken.',
     _ => null,

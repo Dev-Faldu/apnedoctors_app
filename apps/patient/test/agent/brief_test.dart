@@ -82,4 +82,19 @@ void main() {
     expect(teen.now.first.ranked.score, lessThan(adult.now.first.ranked.score));
     expect(teen.now.first.ranked.score, Brief.day(w, t(8, 9)).now.first.ranked.score);
   });
+
+  test('G5 what changed while you were away: a count of new things since you last looked, never the day’s doses', () {
+    // Since Monday 10 pm: the refill (the strip ran low at 6:30), the blood test (released 8:40) and Ba’s dose (9:08).
+    // The token was booked before then, and the two dose moments are the day itself, not news.
+    expect(Brief.away(SampleAgent.day, since: SampleAgent.lastSeen, at: SampleAgent.morning), 3);
+    expect(BriefWords.away(3), '3 new things while you were away');
+    expect(BriefWords.away(1), '1 new thing while you were away');
+    // Looked at 8:45: only Ba’s dose is new since.
+    expect(Brief.away(SampleAgent.day, since: t(8, 8, 45), at: SampleAgent.morning), 1);
+    // Nothing after now counts, and nothing at all once you've just looked.
+    expect(Brief.away(SampleAgent.day, since: SampleAgent.morning, at: SampleAgent.morning), 0);
+    // News from the night before counts too, across midnight.
+    final w = AgentWorld([DoseMarked(t(7, 23), const Whose('ba', 'Ba'), due: t(7, 22))]);
+    expect(Brief.away(w, since: SampleAgent.lastSeen, at: SampleAgent.morning), 1);
+  });
 }

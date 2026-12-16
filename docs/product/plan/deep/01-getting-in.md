@@ -772,6 +772,21 @@ you? Remove; a calm banner when the system signed you out.
 **Edge cases:** G5-01 biometrics changed on the phone (a new fingerprint added): the code instead, once. G5-02 no
 biometrics set up: the code. G5-03 an account on hold: the hold screen after the unlock.
 
+**Drawn (2026-12-16, `lib/screens/patient/p1_welcome_back.dart`; atlas G5, G5-unlock, G5-ended, G5-changed, G5-none,
+G5-hold, and TODAY-back):** your face or fingerprint is the key. The a waits in its white disc inside a ring of sixty
+fine ticks, like a lock's dial, a faint light travelling round it while its shadow breathes; "Welcome back, Priya", a
+small capsule with the initial and the masked number, and "Nothing about your health shows until you sign in." Continue
+with fingerprint (Face ID on an iPhone): the ticks light in ink one after another as the phone reads you, the a looks at
+you; it's you, they turn mint from the top with their pastel print, a ring spreads, a check lands, the a smiles, "It's
+you. Opening your day", and Today opens. Use my phone number sends a code; Not Priya? removes this account from the
+phone (the account stays safe) or uses another. Signed out by the system: a calm white banner, "You were signed out to
+keep things safe", and Send me a code. G5-01 and G5-02 say why in one line and send a code; G5-03 plays the unlock, then
+the ticks turn lilac and the page says the account is on hold, with the grievance officer and 112, so nobody learns it
+from a locked phone. On Today (TODAY-back), "3 new things while you were away" fades in under the greeting with the new
+dot: the agent's core counts loops opened since you last looked (not the day's own doses) and what your fam did
+(`Brief.away`); a count, never what, never on this page. Tests: `test/screens/p1_welcome_back_test.dart`,
+`test/agent/brief_test.dart`. **Waits:** `local_auth` and the session in the Keychain or Keystore (the backend layer).
+
 ---
 
 ## G6. Sign in
@@ -874,7 +889,7 @@ manual way, and how to turn it on in Settings.
 | G16 Notifications | drawn | the phone's real ask (permission_handler) and the planner's quiet hours from your day |
 | EN Entering the app | drawn | the first brief |
 | G17 Today, first time | new | three suggestions |
-| G5 Welcome back | built | Face ID, what changed |
+| G5 Welcome back | drawn in Porcelain (2026-12-16) | Face ID or fingerprint, what changed (a count on Today) |
 | G6 Sign in | built, different | "Sign up instead?" after the code |
 | G18 Hospital landing | router only | the screen |
 | G19 I have a token already | new | claim a desk token |

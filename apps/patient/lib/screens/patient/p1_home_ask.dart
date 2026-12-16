@@ -20,6 +20,7 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name,
 final List<ScreenEntry> homeAskScreens = [
   _e('TODAY', 'Today: your daily brief', (c) => const TodayHome()),
   _e('TODAY-arriving', 'Today: something new arriving', (c) => const TodayHome(arriving: true)),
+  _e('TODAY-back', 'Today after Welcome back: new while you were away', (c) => const TodayHome(back: true)),
   _e('BAR', 'The bar, something waiting', (c) => const TodayHome(waiting: 2)),
   _e(
     'NIGHT',
@@ -64,9 +65,13 @@ class TodayHome extends StatefulWidget {
     this.barDelay,
     this.arriving = false,
     this.setup = EnSetup.priya,
+    this.back = false,
   });
 
   final TodayMode mode;
+
+  /// Opened by Welcome back (G5): what changed while you were away, as a count only, fades in under the greeting.
+  final bool back;
 
   /// The first time (G17): what setup left on the phone, so the stack holds exactly the brief EN wrote.
   final EnSetup setup;
@@ -97,6 +102,11 @@ class _TodayHomeState extends State<TodayHome> {
 
   /// The same loops once the agent's check has come back (TODAY-arriving).
   late final Map<String, Loop> _landed = {for (final l in SampleAgent.day.liveAt(SampleAgent.morning)) l.id: l};
+
+  /// G5: how many things are new since Priya last looked, counted by the agent's core. A count, never what.
+  late final int _away = widget.back
+      ? Brief.away(SampleAgent.day, since: SampleAgent.lastSeen, at: SampleAgent.morning)
+      : 0;
 
   /// Doses marked here, each with its Undo.
   final _taken = <String>{};
@@ -283,19 +293,22 @@ class _TodayHomeState extends State<TodayHome> {
       greeting: night
           ? 'Still up, $name?'
           : (first ? (settled ? FirstWords.allSet(name) : FirstWords.welcome(name)) : 'Good morning, $name'),
-      rolling: RollingText(
-        key: ValueKey(settled),
-        style: PorcelainText.body.copyWith(color: c.muted, height: 22 / 16),
-        lines: night
-            ? [(BriefWords.count(_brief), c.lilacPrint)]
-            : settled
-            ? [(FirstWords.nothing, c.mintPrint)]
-            : first
-            ? [(FirstWords.start(_things.length), c.peachPrint), (FirstWords.fromYou, c.skyPrint)]
-            : [
-                (BriefWords.count(_brief), c.peachPrint),
-                if (_brief.news.firstOrNull case final n?) (n.words, c.blushPrint),
-              ],
+      rolling: _withAway(
+        context,
+        RollingText(
+          key: ValueKey(settled),
+          style: PorcelainText.body.copyWith(color: c.muted, height: 22 / 16),
+          lines: night
+              ? [(BriefWords.count(_brief), c.lilacPrint)]
+              : settled
+              ? [(FirstWords.nothing, c.mintPrint)]
+              : first
+              ? [(FirstWords.start(_things.length), c.peachPrint), (FirstWords.fromYou, c.skyPrint)]
+              : [
+                  (BriefWords.count(_brief), c.peachPrint),
+                  if (_brief.news.firstOrNull case final n?) (n.words, c.blushPrint),
+                ],
+        ),
       ),
       stack: first
           ? _firstStack()
@@ -405,6 +418,19 @@ class _TodayHomeState extends State<TodayHome> {
         onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAMHOME', 'CARE'][i]),
         onAsk: () => to(context, 'AI2'),
       ),
+    );
+  }
+
+  /// The rolling line, and under it after Welcome back the count of what changed while you were away (G5).
+  Widget _withAway(BuildContext context, Widget rolling) {
+    if (_away == 0) return rolling;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        rolling,
+        const SizedBox(height: 12),
+        AwayPill(count: _away, onTap: () => to(context, 'T3')),
+      ],
     );
   }
 
@@ -1218,4 +1244,75 @@ class _MakeAutomation extends StatelessWidget {
       const Txt.caption('Automations never pay, delete, or share outside your doctors without asking each time.'),
     ],
   );
+}
+
+/// After Welcome back (G5): "3 new things while you were away" in a white capsule with the new dot, fading in a beat
+/// after Today has risen. A count only: never what it was. Tap it for the updates (T3).
+class AwayPill extends StatefulWidget {
+  const AwayPill({super.key, required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  State<AwayPill> createState() => _AwayPillState();
+}
+
+class _AwayPillState extends State<AwayPill> with SingleTickerProviderStateMixin {
+  late final _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (porcelainMotion(context)) {
+      if (_in.value == 0 && !_in.isAnimating) _in.forward();
+    } else {
+      _in.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    // It waits for Today to rise, then fades up into place.
+    final a = CurvedAnimation(
+      parent: _in,
+      curve: const Interval(.45, 1, curve: PorcelainCurves.easeOutSoft),
+    );
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, .35), end: Offset.zero).animate(a),
+        child: Pressable(
+          onTap: widget.onTap,
+          semanticLabel: BriefWords.away(widget.count),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+            decoration: ShapeDecoration(shape: const StadiumBorder(), color: c.card, shadows: p.shadows.floatChrome),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const NewDot(),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    BriefWords.away(widget.count),
+                    style: PorcelainText.label.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

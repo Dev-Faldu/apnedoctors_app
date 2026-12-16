@@ -25,6 +25,7 @@ import 'p1_talk_instead.dart';
 import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
+import 'p1_welcome_back.dart';
 import 'p1_your_rules.dart';
 import 'p1_home_ask.dart';
 
@@ -218,7 +219,12 @@ final List<ScreenEntry> gettingInScreens = [
     'Today, first time: a teen',
     (c) => const TodayHome(mode: TodayMode.firstTime, waiting: 0, setup: EnSetup.rohan),
   ),
-  _e('G5', 'Welcome back', (c) => const _WelcomeBack()),
+  _e('G5', 'Welcome back', (c) => const WelcomeBack()),
+  _e('G5-unlock', 'Welcome back: it’s you', (c) => const WelcomeBack(at: WbAt.unlock)),
+  _e('G5-ended', 'Welcome back: signed out to keep things safe', (c) => const WelcomeBack(at: WbAt.ended)),
+  _e('G5-changed', 'Welcome back: fingerprints changed', (c) => const WelcomeBack(at: WbAt.changed)),
+  _e('G5-none', 'Welcome back: nothing to unlock with', (c) => const WelcomeBack(at: WbAt.none)),
+  _e('G5-hold', 'Welcome back: an account on hold', (c) => const WelcomeBack(at: WbAt.hold)),
   _e('G6', 'Sign in', (c) => PzNumberScreen(door: Door.signIn, onBack: () => back(c))),
   _e('G6-none', 'Sign in: no account yet', (c) => const _NoAccount()),
   _e('G18', 'Hospital landing', (c) => const _HospitalLanding()),
@@ -255,46 +261,6 @@ class _Splash extends StatelessWidget {
 // ---------------------------------------------------------------------------------------------------------- your day
 
 // --------------------------------------------------------------------------------------------- coming back, signing in
-
-class _WelcomeBack extends StatelessWidget {
-  const _WelcomeBack();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    back: false,
-    title: 'Welcome back',
-    action: dock2(
-      'Unlock with fingerprint',
-      () => to(context, 'TODAY'),
-      'Use another account',
-      () => to(context, 'G6'),
-    ),
-    children: [
-      PorcelainCard(
-        hero: true,
-        child: Row(
-          children: [
-            const Initial(Sample.me, size: 64),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Stacked([
-                const Txt.title(Sample.meFull),
-                Txt.sub(Sample.phone, muted: true, tabular: true),
-              ], gap: 4),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-      const Txt.sub(
-        'Your fingerprint opens it on this phone. If it’s been a while, we’ll send a code instead.',
-        muted: true,
-      ),
-      const SizedBox(height: 8),
-      TextLink(label: 'Not you? Remove from this phone', onPressed: () {}),
-    ],
-  );
-}
 
 class _NoAccount extends StatelessWidget {
   const _NoAccount();

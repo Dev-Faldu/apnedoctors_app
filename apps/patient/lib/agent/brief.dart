@@ -149,6 +149,14 @@ final class Brief {
       night: true,
     );
   }
+
+  /// What changed while you were away (G5), as a count only: shown on Today once you've unlocked, never on the
+  /// sign-in page or the lock screen, and never what it was. New since you last looked: an open loop that started
+  /// after then (a report released, a refill, a plan line), but not the day's own dose moments (those are the day, not
+  /// news), and whatever your fam or the agent did meanwhile.
+  static int away(AgentWorld world, {required DateTime since, required DateTime at}) =>
+      world.liveAt(at).where((l) => l.opened.isAfter(since) && l.kind != LoopKind.dose).length +
+      world.newsSince(since, at).length;
 }
 
 /// The brief's own fixed sentences.
@@ -167,6 +175,9 @@ abstract final class BriefWords {
   static const thisWeek = 'This week';
   static String more(int n) => n == 1 ? 'And 1 more' : 'And $n more';
   static const doneToday = 'Done today';
+
+  /// G5's capsule on Today: a count, never what.
+  static String away(int n) => n == 1 ? '1 new thing while you were away' : '$n new things while you were away';
 
   /// A news line as a row's title: "Ba’s 9:00 dose: taken".
   static String newsTitle(News n) => n.words.endsWith('.') ? n.words.substring(0, n.words.length - 1) : n.words;
