@@ -801,6 +801,23 @@ the number is theirs**. The code is sent to any number; after it's checked, a nu
 account on this number yet. Set one up?", which carries on into setup. A half-made account that doesn't finish setup is
 removed after 24 hours. Someone typing another person's number learns nothing.
 
+**Edge cases:** G6-01 before the code, nothing says whether the number has an account ("If +91 … has an account, we've
+sent it a code."). G6-02 a half-made account that isn't finished is forgotten after a day, and the page says so. G6-03
+after the code, a number with no account carries straight on into setup at the name: the number and the code are done.
+
+**Drawn (2026-12-16, `lib/screens/patient/p1_sign_in.dart`; atlas G6, G6-code, G6-none):** Sign in is the number and
+code steps already in Porcelain ("Good to see you again.", New here? Get started), and in the atlas it can now be walked:
+G6 → its code (any six digits, the atlas's `SampleCodes`, never in the app) → the answer. The answer is the moment: your
+pass, already started. The number writes itself onto a white card and a mint Checked stamp comes down; the name and born
+lines wait dashed with a caret blinking on the name; the a rises behind the card's top edge and looks over it at the
+empty name. "No account on this number yet", "It's your number, so you're one step in. Setting up takes about two
+minutes." Set one up goes on to your name (G7); Use another number goes back; "Not now? We forget this number after a
+day." Only the number just proved is shown, nothing about anyone. Tests: `test/screens/p1_sign_in_test.dart`.
+**Waits (the founder's yes, it changes how sign-in behaves):** today Sign in never creates an account, so a number with
+no account gets no code at all and can't reach this answer. Showing it for real needs Sign in to send a code that may
+make an account, the account to land here when it has no setup yet, and a nightly sweep (a new migration) that removes
+accounts with no setup after 24 hours.
+
 ---
 
 ## G18. Hospital landing

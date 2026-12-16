@@ -5,7 +5,7 @@ Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet, and its core is built; care in India from
 abroad added to the plan; women and men first; real people and real doctors, proved by the government; one screen at a
-time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5 done; EN is the setup time for the whole
+time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6 done; EN is the setup time for the whole
 app; ApneMind is coming soon).
 
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
@@ -297,13 +297,19 @@ app; ApneMind is coming soon).
   What changed while you were away is a count on Today only ("3 new things while you were away", `Brief.away` in the
   agent's core). G5-01/02 send a code; signed out by the system, a calm banner; G5-03 on hold is said only after the
   unlock. **Waits:** `local_auth` and the Keychain or Keystore session.
+- **G6, Sign in, done this way** (`lib/screens/patient/p1_sign_in.dart`; atlas G6, -code, -none): nothing says whether a
+  number has an account before the code (G6-01). After it, a number with no account sees its pass already started: the
+  number written and stamped Checked, the name and born lines dashed with a caret, the a looking over the card's edge;
+  "No account on this number yet", Set one up (on to the name, G6-03), Use another number, "Not now? We forget this
+  number after a day." (G6-02). The atlas's code takes any six digits (`SampleCodes`). **Waits (founder's yes):** Sign in
+  sending codes that may make an account, and a nightly sweep of accounts with no setup after 24 hours (a migration).
 - **G17, Today the first time, done this way** (`lib/screens/patient/p1_first_today.dart`; atlas G17, -none, -teen):
   your first day, made from what you told us. EN's brief lands as up to three cards in Today's float stack, each holding
   the thing made in setup (Mumma's initial with rings spreading, CALL FIRST; your strip with five pills left; your words
   "My doctor asked for a blood test" with the test in mint; a teen's okay slip on its way). A reminder on this phone is
   done in one tap with a mint tick and Undo; reaching a person waits for Prove it's you; a lab is yours to pick (M6).
   Not now puts one away for good; none left, the stack folds, "All set, Priya. Nothing needs you yet.", Done today
-  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: G6, G18, G19, …
+  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: G18, G19, V4, LP, CP, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep
@@ -1461,6 +1467,9 @@ app; ApneMind is coming soon).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
+- Sign in for a number with no account (G6): send it a code that may make an account, then "No account on this number
+  yet. Set one up?" after the code, with a nightly sweep of accounts with no setup after 24 hours (a migration)? Today
+  Sign in sends nothing to a number without an account.
 - The agent (deep 19 §23): the new screens WORK and CT; the interruption budget's defaults; holding a token for 10
   minutes before the yes; WhatsApp from ApneDoctors or only messages people send; CALL's provider and lawyer.
 - Care from abroad (deep 18): the first wedge, the first city, how we're paid (every fee on each quote, never changing the

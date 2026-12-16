@@ -2,6 +2,7 @@
 // Screens already built for real (Welcome, the number, the code, About you, under 13) are used as they are; the rest
 // are drawn here with sample people until their backend is wired.
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/about_you/basics.dart';
 import '../../features/about_you/pz_about.dart';
@@ -25,11 +26,15 @@ import 'p1_talk_instead.dart';
 import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
+import 'p1_sign_in.dart';
 import 'p1_welcome_back.dart';
 import 'p1_your_rules.dart';
 import 'p1_home_ask.dart';
 
 const _part = 'Opening and getting in';
+
+/// A number new to ApneDoctors, signing in (G6): the code proves it, then there's no account on it yet.
+const _newNumber = PhoneOk('9123456780');
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
@@ -225,8 +230,37 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G5-changed', 'Welcome back: fingerprints changed', (c) => const WelcomeBack(at: WbAt.changed)),
   _e('G5-none', 'Welcome back: nothing to unlock with', (c) => const WelcomeBack(at: WbAt.none)),
   _e('G5-hold', 'Welcome back: an account on hold', (c) => const WelcomeBack(at: WbAt.hold)),
-  _e('G6', 'Sign in', (c) => PzNumberScreen(door: Door.signIn, onBack: () => back(c))),
-  _e('G6-none', 'Sign in: no account yet', (c) => const _NoAccount()),
+  _e(
+    'G6',
+    'Sign in',
+    (c) => PzNumberScreen(
+      door: Door.signIn,
+      onBack: () => back(c),
+      onOtherDoor: (_) => to(c, 'G3'),
+      openCode: (_) async {
+        to(c, 'G6-code');
+        return null;
+      },
+    ),
+  ),
+  _e(
+    'G6-code',
+    'Sign in: the code',
+    (c) => ProviderScope(
+      overrides: [codeVerifierProvider.overrideWithValue(const SampleCodes())],
+      child: PzCodeScreen(
+        arrival: CodeArrival(phone: _newNumber, sentAt: DateTime(2026, 12, 8, 9), door: Door.signIn),
+        onBack: () => back(c),
+        onVerified: () => to(c, 'G6-none'),
+        onCreateAccount: () => to(c, 'G3'),
+      ),
+    ),
+  ),
+  _e(
+    'G6-none',
+    'Sign in: no account on this number yet',
+    (c) => NoAccountYet(phone: _newNumber, onSetUp: () => to(c, 'G7'), onAnother: () => back(c)),
+  ),
   _e('G18', 'Hospital landing', (c) => const _HospitalLanding()),
   _e('G19', 'I have a token already', (c) => const _HaveToken()),
   _e('V4', 'Type the hospital code', (c) => const _HospitalCode()),
@@ -261,19 +295,6 @@ class _Splash extends StatelessWidget {
 // ---------------------------------------------------------------------------------------------------------- your day
 
 // --------------------------------------------------------------------------------------------- coming back, signing in
-
-class _NoAccount extends StatelessWidget {
-  const _NoAccount();
-
-  @override
-  Widget build(BuildContext context) => FullMoment(
-    hero: const ACircle(child: AMark(size: 64)),
-    title: 'No account on this number yet',
-    line: 'It’s your number, so you can set one up now. It takes about two minutes.',
-    onClose: () => back(context),
-    actions: [dock2('Set one up', () => to(context, 'G7'), 'Use another number', () => back(context))],
-  );
-}
 
 // ------------------------------------------------------------------------------------------------ from a hospital
 
