@@ -26,6 +26,7 @@ final List<ScreenEntry> recordsScreens = [
   _e('R16', 'Report in, waiting for the doctor', (c) => const _ReportWaiting()),
   _e('R17', 'Report with the doctor’s note', (c) => const _ReportNote()),
   _e('R1', 'Your records', (c) => const _Records()),
+  _e('R1-arriving', 'Your records: papers still coming in', (c) => const _Records(arriving: true)),
   _e('R2', 'One visit', (c) => const _OneVisit()),
   _e('R3', 'Search your records', (c) => const _Search()),
   _e('ASKREC', 'Ask your records', (c) => const _AskRecords()),
@@ -377,7 +378,45 @@ class _ReportNote extends StatelessWidget {
 }
 
 class _Records extends StatelessWidget {
-  const _Records();
+  const _Records({this.arriving = false});
+
+  /// After EN kept the papers' download for later (EN-later): what's on the phone opens at once, and the papers still
+  /// on their way wait at the top as rows of blocks, each landing with the new dot as it arrives.
+  final bool arriving;
+
+  static const _coming = [
+    ('Lipid profile', 'Thyrocare · through ABHA', RisoGlyph.tube, PorcelainKind.report),
+    ('X-ray report', 'City Hospital · through ABHA', RisoGlyph.records, null),
+    ('Vaccination record', 'City Hospital · through ABHA', RisoGlyph.vaccine, PorcelainKind.visit),
+  ];
+
+  Widget _comingIn(BuildContext context) => SampleArrival(
+    at: const [Duration(milliseconds: 1600), Duration(milliseconds: 2600), Duration(milliseconds: 3600)],
+    builder: (context, n) => Section(
+      n < _coming.length ? 'Coming in through your ABHA' : 'Just came in',
+      trailing: Txt.label('$n of ${_coming.length}', muted: true, tabular: true),
+      child: ListCard(
+        children: [
+          for (var i = 0; i < _coming.length; i++)
+            Arriving(
+              ready: i < n,
+              skeleton: Skeleton(
+                label: i == n ? 'A paper is coming in' : null,
+                child: SkeletonRow(seed: i),
+              ),
+              child: kindRow(
+                _coming[i].$1,
+                sub: _coming[i].$2,
+                glyph: _coming[i].$3,
+                kind: _coming[i].$4,
+                trailing: const NewDot(),
+                onTap: toId(context, 'R14'),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => DetailScaffold(
@@ -400,6 +439,7 @@ class _Records extends StatelessWidget {
       ]),
     ], gap: 10),
     sections: [
+      if (arriving) _comingIn(context),
       Section(
         'December 2026',
         child: ListCard(

@@ -13,6 +13,7 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name,
 
 final List<ScreenEntry> homeAskScreens = [
   _e('TODAY', 'Today: your daily brief', (c) => const TodayHome()),
+  _e('TODAY-arriving', 'Today: something new arriving', (c) => const TodayHome(arriving: true)),
   _e('BAR', 'The bar, something waiting', (c) => const TodayHome(waiting: 2)),
   _e(
     'NIGHT',
@@ -49,9 +50,20 @@ enum TodayMode { brief, firstTime, night }
 
 /// Today: the top pills, the date, the greeting, the rolling line, the ranked stack, later today, the tiles, the bar.
 class TodayHome extends StatefulWidget {
-  const TodayHome({super.key, this.mode = TodayMode.brief, this.waiting = 1, this.stackKey, this.barDelay});
+  const TodayHome({
+    super.key,
+    this.mode = TodayMode.brief,
+    this.waiting = 1,
+    this.stackKey,
+    this.barDelay,
+    this.arriving = false,
+  });
 
   final TodayMode mode;
+
+  /// Opened from the phone at once, with the lab's new report still on its way: its row waits as a skeleton and lands
+  /// with the new dot (the only waiting after EN).
+  final bool arriving;
 
   /// On the float stack, so the way in (EN) can fly the brief onto it.
   final Key? stackKey;
@@ -68,6 +80,15 @@ class TodayHome extends StatefulWidget {
 
 class _TodayHomeState extends State<TodayHome> {
   var _taken = false;
+
+  Widget _report(BuildContext context, {bool fresh = false}) => kindRow(
+    'Your blood test is in',
+    sub: '6 values, as the lab printed them',
+    glyph: RisoGlyph.tube,
+    kind: PorcelainKind.report,
+    trailing: fresh ? const NewDot() : null,
+    onTap: () => to(context, 'R4'),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -170,13 +191,17 @@ class _TodayHomeState extends State<TodayHome> {
                   live: true,
                   onTap: () => to(context, 'V6'),
                 ),
-                kindRow(
-                  'Your blood test is in',
-                  sub: '6 values, as the lab printed them',
-                  glyph: RisoGlyph.tube,
-                  kind: PorcelainKind.report,
-                  onTap: () => to(context, 'R4'),
-                ),
+                if (widget.arriving)
+                  SampleArrival(
+                    at: const [Duration(milliseconds: 2400)],
+                    builder: (context, n) => Arriving(
+                      ready: n > 0,
+                      skeleton: const Skeleton(label: 'Your blood test is coming in', child: SkeletonRow(seed: 1)),
+                      child: _report(context, fresh: true),
+                    ),
+                  )
+                else
+                  _report(context),
                 kindRow(
                   'Ba took her 9:00 tablets',
                   sub: 'Fam, 8 minutes ago',

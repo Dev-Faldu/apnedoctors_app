@@ -699,6 +699,24 @@ what needs the network waits); each piece gets its real work (`EnStep.run`) with
 be held back (`PorcelainBar.enterDelay`). Tests:
 `test/screens/p1_entering_test.dart`.
 
+**After EN: loading, the one waiting left (founder, 2026-12-16: "no issues except skeleton loading").** Every screen
+opens from what's on the phone at once; a skeleton stands only where something new is arriving, in the screen's own
+layout. Built (`lib/core/porcelain/skeleton.dart`, Porcelain 6-every-screen.md, Loading): `Skeleton` (one slow shimmer,
+1.6 s, a soft diagonal band of light crossing every block on screen together, read from the frame's clock),
+`SkeletonBlock`, `SkeletonLine` (as tall as the line of text it stands for, at the person's text size), `SkeletonRow`
+(a list row with its icon circle), `Arriving` (the blocks fade as the real thing fades in and rises a few pixels into
+place; the space eases if the words wrap), `BreathingDots` and `CapsuleButton(busy:)` (the words stay, three dots
+breathe after them), and `NewDot` (vermilion, still, on what just came in). Used on: Today (TODAY-arriving: the token
+and Ba's note from the phone, the lab's new report waiting as one row, landing with the new dot), places near you
+(F1-list-loading: the filters work at once, each card waits as the same card), your records (R1-arriving: the papers EN
+kept for later come in one by one, "1 of 3", then "Just came in"), and G3's Send code while it sends. SK-01 a skeleton
+takes the room of what it stands for, line for line, at 100% and 200% text; nothing moves when it lands. SK-02 one slow
+shimmer; still with reduced motion (it simply swaps when ready). SK-03 a screen reader hears one line for what's coming
+("Finding care near you", "A paper is coming in"), never the blocks, and never the one fading out. SK-04 what's on the
+phone shows at once; only the new thing waits, then lands with the new dot; offline it stays the saved copy with the
+offline pill, never an error. SK-05 a busy button keeps its words and lets a tap wait. Never a full-screen spinner.
+Tests: `test/screens/skeleton_test.dart`.
+
 ---
 
 ## G17. Today, first time

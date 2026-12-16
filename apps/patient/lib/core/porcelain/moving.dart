@@ -371,18 +371,24 @@ class _RollingTextState extends State<RollingText> with TickerProviderStateMixin
     }
   }
 
-  Future<void> _next() async {
+  void _next() {
     if (!mounted) return;
     setState(() => _i = (_i + 1) % widget.lines.length);
     _stroke.value = 0;
     _roll.forward(from: 0);
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    if (mounted) _stroke.forward(from: 0);
+    _strokeLater?.cancel();
+    _strokeLater = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _stroke.forward(from: 0);
+    });
   }
+
+  /// The stroke follows the words a beat later; cancelled with the line, so nothing is left running.
+  Timer? _strokeLater;
 
   @override
   void dispose() {
     _timer?.cancel();
+    _strokeLater?.cancel();
     _roll.dispose();
     _stroke.dispose();
     super.dispose();

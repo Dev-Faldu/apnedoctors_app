@@ -15,6 +15,7 @@ export '../core/porcelain/moving.dart';
 export '../core/porcelain/porcelain.dart';
 export '../core/porcelain/riso_icon.dart';
 export '../core/porcelain/scaffolds.dart';
+export '../core/porcelain/skeleton.dart';
 export '../core/porcelain/wheel.dart';
 export '../core/porcelain/widgets.dart';
 export 'kit_health.dart';
@@ -30,6 +31,48 @@ void back(BuildContext context) => Navigator.maybeOf(context)?.maybePop();
 /// Returns a tap that opens [id].
 VoidCallback toId(BuildContext context, String id) =>
     () => to(context, id);
+
+/// The sample world's network: things that arrive [at] these moments after the screen opens, one after another
+/// ([builder] gets how many are in). The real app swaps this for its reads; the skeletons stay the same.
+class SampleArrival extends StatefulWidget {
+  const SampleArrival({super.key, required this.at, required this.builder});
+
+  final List<Duration> at;
+  final Widget Function(BuildContext context, int arrived) builder;
+
+  @override
+  State<SampleArrival> createState() => _SampleArrivalState();
+}
+
+class _SampleArrivalState extends State<SampleArrival> with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: widget.at.fold<Duration>(Duration.zero, (a, b) => b > a ? b : a) + const Duration(milliseconds: 1),
+    animationBehavior: AnimationBehavior.preserve,
+  )..addListener(_tick);
+  var _arrived = 0;
+
+  void _tick() {
+    final now = _clock.lastElapsedDuration ?? Duration.zero;
+    final n = _clock.isCompleted ? widget.at.length : widget.at.where((d) => d <= now).length;
+    if (n != _arrived) setState(() => _arrived = n);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _clock.forward();
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _arrived);
+}
 
 // ------------------------------------------------------------------------------------------------------------- words
 

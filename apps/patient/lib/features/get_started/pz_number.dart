@@ -337,7 +337,13 @@ class _PzNumberScreenState extends ConsumerState<PzNumberScreen> {
         expand: true,
         onPressed: () {},
       ),
-      _Phase.sending => CapsuleButton(label: PzNumberCopy.sending, large: true, expand: true, onPressed: () {}),
+      _Phase.sending => CapsuleButton(
+        label: PzNumberCopy.sending,
+        large: true,
+        expand: true,
+        onPressed: null,
+        busy: true,
+      ),
       _Phase.queued => CapsuleButton(
         label: PzNumberCopy.queued,
         icon: RisoGlyph.clock,

@@ -13,6 +13,7 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name,
 final List<ScreenEntry> findBookScreens = [
   _e('F1', 'Find care: the map', (c) => const _FindMap()),
   _e('F1-list', 'Find care: the list', (c) => const _FindList()),
+  _e('F1-list-loading', 'Find care: waits arriving', (c) => const _FindList(loading: true)),
   _e('F3', 'Pick a department', (c) => const _Department()),
   _e('F3-sos', 'This needs help now', (c) => const _NeedsHelpNow()),
   _e('F2', 'The hospital', (c) => const _Hospital()),
@@ -108,7 +109,13 @@ class _FindMap extends StatelessWidget {
 }
 
 class _FindList extends StatelessWidget {
-  const _FindList();
+  const _FindList({this.loading = false});
+
+  /// A new area: the places and their waits come from the network, so each card waits as its own skeleton while the
+  /// filters already work (EN's rule: the only waiting is a skeleton where something new arrives).
+  final bool loading;
+
+  static final _order = [Sample.places[3], Sample.places[1], Sample.places[0], Sample.places[2]];
 
   @override
   Widget build(BuildContext context) => PlainPage(
@@ -119,14 +126,63 @@ class _FindList extends StatelessWidget {
       const SizedBox(height: 10),
       const Pick<int>(options: [(0, 'Shortest wait'), (1, 'Nearest')], initial: 0),
       const SizedBox(height: 14),
-      for (final p in [Sample.places[3], Sample.places[1], Sample.places[0], Sample.places[2]]) ...[
-        _placeCard(context, p),
-        const SizedBox(height: 12),
-      ],
+      if (loading)
+        SampleArrival(
+          at: [for (var i = 0; i < _order.length; i++) Duration(milliseconds: 1800 + 130 * i)],
+          builder: (context, n) => Column(
+            children: [
+              for (var i = 0; i < _order.length; i++) ...[
+                Arriving(
+                  ready: i < n,
+                  skeleton: _PlaceSkeleton(seed: i),
+                  child: _placeCard(context, _order[i]),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ],
+          ),
+        )
+      else
+        for (final p in _order) ...[_placeCard(context, p), const SizedBox(height: 12)],
       const Txt.caption(
         'Sorted by wait and distance only. Never by who pays us. Distance is worked out on your phone.',
       ),
     ],
+  );
+}
+
+/// A place card still to come: the same card, its name, distance, wait and hours as blocks.
+class _PlaceSkeleton extends StatelessWidget {
+  const _PlaceSkeleton({required this.seed});
+
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) => PorcelainCard(
+    child: Skeleton(
+      label: seed == 0 ? 'Finding care near you' : null,
+      child: Stacked([
+        Row(
+          children: [
+            Expanded(
+              child: SkeletonLine(style: PorcelainText.row, widthFactor: const [.66, .52, .74, .58][seed % 4]),
+            ),
+            const SizedBox(width: 24),
+            const SizedBox(width: 44, child: SkeletonLine(style: PorcelainText.label)),
+          ],
+        ),
+        Row(
+          children: [
+            const SkeletonBlock.circle(8),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SkeletonLine(style: PorcelainText.sub, widthFactor: const [.78, .7, .84, .64][seed % 4]),
+            ),
+          ],
+        ),
+        SkeletonLine(style: PorcelainText.label, widthFactor: const [.5, .42, .56, .46][seed % 4]),
+      ], gap: 6),
+    ),
   );
 }
 

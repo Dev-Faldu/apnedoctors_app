@@ -21,6 +21,10 @@ EN is the setup time for the whole app; ApneMind is coming soon).
 - **The rule for every screen after EN (cache-first):** a screen opens from what's on the phone, at once. The only
   waiting anywhere is a skeleton where something new is arriving; offline, the saved copy with the offline pill, never an
   error screen. Said honestly to the founder: we can't promise the network never fails, only that nobody waits on it.
+- **The skeleton, built (founder: "i need that skeleton loading"):** `lib/core/porcelain/skeleton.dart`, the screen's own
+  layout in soft blocks with one slow shimmer (1.6 s), landing in place with the new dot; three breathing dots in a
+  busy button. On Today, places near you, your records and G3's Send code (atlas TODAY-arriving, F1-list-loading,
+  R1-arriving); SK-01–SK-05 in deep 01. Every screen that reads the network uses it as the backend layer wires in.
 - **The real work wires in with the backend layer:** each `EnStep.run` (ReminderSync for the reminders, the card on the
   phone, medicines, SOS contacts, papers to the phone's store, Today's first read, nearest emergency rooms and
   helplines cached, SOS offline). Until then the steps run against the sample world (`enSampleSteps`).

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'porcelain.dart';
 import 'riso_icon.dart';
+import 'skeleton.dart';
 
 /// Porcelain's building blocks (docs/design/porcelain/system/components). Every size, colour and shadow comes from
 /// the generated tokens.
@@ -73,6 +74,7 @@ class CapsuleButton extends StatelessWidget {
     this.large = false,
     this.expand = false,
     this.semanticLabel,
+    this.busy = false,
   });
 
   final String label;
@@ -82,6 +84,9 @@ class CapsuleButton extends StatelessWidget {
   final bool large;
   final bool expand;
   final String? semanticLabel;
+
+  /// Working on it: the words stay, three dots breathe after them, and taps wait (6-every-screen.md, Loading).
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -93,13 +98,13 @@ class CapsuleButton extends StatelessWidget {
       CapsuleTone.white => (c.card, c.ink, p.shadows.floatChrome),
       CapsuleTone.sos => (c.sos, const Color(0xFFFFFFFF), p.shadows.floatInk),
     };
-    final disabled = onPressed == null;
+    final disabled = onPressed == null && !busy;
     final text = (large ? PorcelainText.row.copyWith(fontSize: 17) : PorcelainText.row).copyWith(
       color: disabled && tone != CapsuleTone.white ? c.inkOn.withValues(alpha: .7) : fg,
     );
     final g = icon;
     return Pressable(
-      onTap: onPressed,
+      onTap: busy ? () {} : onPressed,
       semanticLabel: semanticLabel,
       child: Opacity(
         opacity: disabled ? .45 : 1,
@@ -127,6 +132,7 @@ class CapsuleButton extends StatelessWidget {
               Flexible(
                 child: Text(label, style: text, textAlign: TextAlign.center),
               ),
+              if (busy) ...[const SizedBox(width: 10), BreathingDots(color: fg)],
             ],
           ),
         ),
@@ -604,6 +610,21 @@ class LiveDot extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The new dot: vermilion and still, on something that arrived since you last looked.
+class NewDot extends StatelessWidget {
+  const NewDot({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'New',
+    child: Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: Porcelain.of(context).colors.brand, shape: BoxShape.circle),
+    ),
+  );
 }
 
 /// The Now dot: vermilion, breathing (2.6 s).

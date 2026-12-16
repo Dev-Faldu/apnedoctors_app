@@ -59,7 +59,8 @@ lib/
                        with its one move), `svg_path.dart`, `widgets.dart` (capsules, cards, rows, pills, live dots,
                        Taken with Undo, status beads, "switches on soon"), `moving.dart` (the floating stack, the
                        rotating pill, the rolling line), `scaffolds.dart` (the bar and the Ask orb, Home, Flow step,
-                       Detail, Full moment, the sheet)
+                       Detail, Full moment, the sheet), `skeleton.dart` (loading: blocks in the screen's own layout,
+                       one slow shimmer, `Arriving`, `BreathingDots`; the only waiting after EN)
   features/
     launch/            decide_launch.dart: the pure launch router (GI-01..19, G17), launch_state.dart: its inputs;
                        launch_gate.dart: which opening plays (first open, returning, reduced motion)
