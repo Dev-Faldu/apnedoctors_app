@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/step_pace.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/indian_phone.dart';
 import '../../shared/widgets/docked_action.dart';
@@ -51,7 +52,7 @@ class CardScreen extends ConsumerStatefulWidget {
   ConsumerState<CardScreen> createState() => _CardScreenState();
 }
 
-class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStateMixin {
+class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStateMixin, StepPace {
   late final _clock = ValueNotifier<double>(widget.clockFrom);
   late final Ticker _ticker = createTicker((e) => _clock.value = widget.clockFrom + e.inMicroseconds / 1e6);
   final _scroll = ScrollController();
@@ -134,6 +135,7 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
 
   void _go(CardStep s) {
     FocusManager.instance.primaryFocus?.unfocus();
+    stepMoved();
     _item.clear();
     if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
@@ -221,6 +223,7 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
   // ---- moving on ------------------------------------------------------------------------------------------
 
   void _continue() {
+    if (stepSettling) return; // a quick double tap moves one step, never skips one (J-13)
     switch (_step) {
       case CardStep.allergies || CardStep.conditions:
         _addItem();
@@ -230,7 +233,7 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
         _save();
         return;
       case CardStep.ready:
-        widget.onDone?.call(_next);
+        leave(() => widget.onDone?.call(_next));
         return;
       case CardStep.blood:
         break;
@@ -239,6 +242,7 @@ class _CardScreenState extends ConsumerState<CardScreen> with TickerProviderStat
   }
 
   void _skip() {
+    if (stepSettling) return;
     switch (_step) {
       case CardStep.blood:
         _set(_card.copyWith(clearBlood: true));

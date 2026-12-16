@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/step_pace.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/widgets/docked_action.dart';
 import '../../shared/widgets/fill_column.dart';
@@ -57,7 +58,7 @@ class SpaceScreen extends ConsumerStatefulWidget {
   ConsumerState<SpaceScreen> createState() => _SpaceScreenState();
 }
 
-class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderStateMixin {
+class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderStateMixin, StepPace {
   late final _clock = ValueNotifier<double>(widget.clockFrom);
   late final Ticker _ticker = createTicker((e) => _clock.value = widget.clockFrom + e.inMicroseconds / 1e6);
   final _scroll = ScrollController();
@@ -132,6 +133,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
   bool get _reduced => MediaQuery.disableAnimationsOf(context);
 
   void _go(SpaceStep step) {
+    stepMoved();
     final hero = step == SpaceStep.welcome || step == SpaceStep.ready;
     if (hero) _heroStep = step;
     if (_reduced) {
@@ -151,7 +153,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
   // ---- talking to the server --------------------------------------------------------------------------
 
   Future<void> _save(Future<SpaceResult> Function(SpaceService s) call, {bool toReady = true}) async {
-    if (_busy) return;
+    if (_busy || stepSettling) return; // a quick double tap acts once (J-13)
     setState(() {
       _busy = true;
       _note = null;
@@ -165,7 +167,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
         await ref.read(launchStoreProvider).setOnboardingStep(nextStep);
         if (!mounted) return;
         if (!toReady) {
-          widget.onDone?.call(nextStep);
+          leave(() => widget.onDone?.call(nextStep));
           return;
         }
         HapticFeedback.mediumImpact();
@@ -185,7 +187,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
 
   /// Her space is only for women: confirmed once with Aadhaar, checked on the server.
   Future<void> _checkHer() async {
-    if (_busy) return;
+    if (_busy || stepSettling) return;
     setState(() {
       _busy = true;
       _note = null;
@@ -213,7 +215,7 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
 
   Future<void> _confirm() async {
     final f = _file;
-    if (_busy || f == null || _code.text.length != 4) return;
+    if (_busy || stepSettling || f == null || _code.text.length != 4) return;
     _codeFocus.unfocus();
     setState(() {
       _busy = true;
@@ -535,11 +537,17 @@ class _SpaceScreenState extends ConsumerState<SpaceScreen> with TickerProviderSt
           PrimaryButton(label: SpaceCopy.open, onPressed: widget.onOpenHer),
           const SizedBox(height: 4),
           Center(
-            child: TextLinkButton(label: SpaceCopy.later, onTap: () => widget.onDone?.call(_next)),
+            child: TextLinkButton(
+              label: SpaceCopy.later,
+              onTap: () => stepSettling ? null : leave(() => widget.onDone?.call(_next)),
+            ),
           ),
         ],
       ),
-      SpaceStep.ready => PrimaryButton(label: SpaceCopy.next, onPressed: () => widget.onDone?.call(_next)),
+      SpaceStep.ready => PrimaryButton(
+        label: SpaceCopy.next,
+        onPressed: () => stepSettling ? null : leave(() => widget.onDone?.call(_next)),
+      ),
       SpaceStep.confirm => PrimaryButton(
         label: SpaceCopy.confirm,
         busyLabel: SpaceCopy.checking,

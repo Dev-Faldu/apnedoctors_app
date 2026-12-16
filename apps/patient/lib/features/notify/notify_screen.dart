@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/step_pace.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/widgets/docked_action.dart';
 import '../../shared/widgets/fill_column.dart';
@@ -40,7 +41,7 @@ class NotifyScreen extends ConsumerStatefulWidget {
   ConsumerState<NotifyScreen> createState() => _NotifyScreenState();
 }
 
-class _NotifyScreenState extends ConsumerState<NotifyScreen> with TickerProviderStateMixin {
+class _NotifyScreenState extends ConsumerState<NotifyScreen> with TickerProviderStateMixin, StepPace {
   late final _clock = ValueNotifier<double>(widget.clockFrom);
   late final Ticker _ticker = createTicker((e) => _clock.value = widget.clockFrom + e.inMicroseconds / 1e6);
   final _dockKey = GlobalKey();
@@ -99,6 +100,7 @@ class _NotifyScreenState extends ConsumerState<NotifyScreen> with TickerProvider
         await ref.read(launchStoreProvider).setOnboardingStep(nextStep);
         if (!mounted) return;
         HapticFeedback.mediumImpact();
+        stepMoved(); // "you're in." arrives where the button was: a double tap doesn't skip past it (J-13)
         setState(() {
           _stage = !ask
               ? _Stage.skipped
@@ -258,7 +260,10 @@ class _NotifyScreenState extends ConsumerState<NotifyScreen> with TickerProvider
     );
 
     final action = done
-        ? PrimaryButton(label: NotifyCopy.next, onPressed: () => widget.onDone?.call(_next))
+        ? PrimaryButton(
+            label: NotifyCopy.next,
+            onPressed: () => stepSettling ? null : leave(() => widget.onDone?.call(_next)),
+          )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

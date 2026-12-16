@@ -14,6 +14,7 @@ import '../../core/porcelain/scaffolds.dart';
 import '../../core/porcelain/wheel.dart';
 import '../../core/porcelain/widgets.dart';
 import '../../shared/safety_screen.dart';
+import '../../shared/step_pace.dart';
 import '../../shared/widgets/living_a.dart';
 import '../launch/launch_store.dart';
 import '../space/space.dart' show SpaceCopy;
@@ -140,7 +141,7 @@ class PzAboutScreen extends ConsumerStatefulWidget {
   ConsumerState<PzAboutScreen> createState() => _PzAboutScreenState();
 }
 
-class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
+class _PzAboutScreenState extends ConsumerState<PzAboutScreen> with StepPace {
   final _name = TextEditingController();
   final _nameFocus = FocusNode();
 
@@ -307,6 +308,7 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
   void _go(AboutStep next) {
     if (next == _step) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    stepMoved();
     setState(() {
       _step = next;
       _note = null;
@@ -324,7 +326,8 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
   };
 
   void _next() {
-    if (_busy) return;
+    // a quick double tap moves one step, never two (J-13)
+    if (_busy || stepSettling || _asking) return;
     switch (_step) {
       case AboutStep.name:
         if (_nameReady) _go(_ageOnly ? AboutStep.age : AboutStep.birth);
@@ -355,7 +358,12 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
 
   // ---- the confirm sheet ------------------------------------------------------------------------------------------
 
+  /// The sheet that asks is open: it opens once (J-13).
+  bool _asking = false;
+
   Future<void> _confirm() async {
+    if (_asking) return;
+    _asking = true;
     final years = _years;
     final title = switch (_birth) {
       BirthMonth(:final month, :final year) => PzAboutCopy.confirmBirth(month, year),
@@ -366,6 +374,7 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> {
       title: title,
       builder: (context) => _ConfirmSheet(years: years, over100: years > AgeRules.confirmAbove),
     );
+    _asking = false;
     // BM-03: closed without a yes, nothing is saved
     if (yes != true || !mounted) return;
     if (years < AgeRules.minimum) return _under13();

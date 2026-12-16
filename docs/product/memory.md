@@ -27,6 +27,17 @@ the whole app; ApneMind is coming soon).
   all 292 screens. It found and fixed: HT-09 (Undo mid-flight kept a paper twice: a crash), busy dots overflowing a
   narrow button at 200%, the riso icon restarting its loop on a single-ticker mixin. Sign-in screens run against the
   same stand-ins as their own tests.
+- **Journeys, between screens (J-01–J-15):** `test/journeys/getting_in_journey_test.dart` walks the real app through
+  its production route table (`appRoutes()`, shared with the router) against one stand-in account
+  (`test/support/journey_server.dart`) that keeps the server's own setup order and refusals. A woman, a man, a teen
+  with a parent's yes, under 13, closing the app at every step, the network dropping at every save, Back and Change, an
+  unknown number at Sign in, a new phone done or mid-setup, signing out and back, both phone sizes at 100% and 200%, a
+  teen whose parent says yes while the app is shut, Woman chosen but Aadhaar says man. Each checks what reached the
+  server, in order, once. **It found three real bugs, fixed:** a quick double tap on Next skipped the birth step and
+  asked about a date nobody picked (a birth date can't change once saved; J-13); I agree recorded the yes twice; a page
+  on its way out still took taps, so Not now skipped twice. The fix is `StepPace` (`lib/shared/step_pace.dart`: a step
+  that just arrived ignores taps for 400 ms, and a page hands off once) on About you, your space, a parent's yes, your
+  card and notifications, and a signed guard on your rules.
 - **CI builds both apps:** the real app's APK (the main artifact), the atlas APK, and the iPhone app unsigned on a Mac
   runner. Installing on an iPhone waits for an Apple Developer account and its signing secrets (TestFlight).
 

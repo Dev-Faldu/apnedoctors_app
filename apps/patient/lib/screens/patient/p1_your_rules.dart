@@ -111,6 +111,8 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
 
   /// Signing: the page glides down to the signature lines first, so the name is seen writing itself.
   Future<void> _sign() async {
+    // signing (or signed): a second tap never records the yes twice (J-13)
+    if (_signed) return;
     setState(() {
       _signed = true;
       _note = null;

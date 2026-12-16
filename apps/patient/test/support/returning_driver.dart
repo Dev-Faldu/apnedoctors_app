@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,12 +12,14 @@ import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/book/book.dart';
 import 'package:apnedoctors/features/book/visit_screen.dart' show visitRefreshProvider;
 import 'package:apnedoctors/features/account/account.dart';
+import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/features/card/card.dart';
+import 'package:apnedoctors/features/consent/consent.dart';
+import 'package:apnedoctors/features/space/space.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/get_started/phone_hint.dart';
 import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
-import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
 import 'package:apnedoctors/features/fam/fam.dart' show famServiceProvider;
@@ -43,6 +47,9 @@ import 'records_driver.dart' show FakeRecordsService;
 import 'reminders_driver.dart';
 import 'book_driver.dart';
 import 'card_driver.dart' show FakeCardService;
+import 'consent_driver.dart' show FakeConsentSaver;
+import 'journey_server.dart';
+import 'space_driver.dart' show FakeSpaceService;
 import 'code_driver.dart';
 import 'get_started_driver.dart';
 import 'harness.dart';
@@ -57,6 +64,7 @@ import 'today_driver.dart';
 import 'you_driver.dart';
 
 export 'account_driver.dart';
+export 'journey_server.dart';
 export 'you_driver.dart';
 export 'pro_driver.dart';
 export 'book_driver.dart';
@@ -112,6 +120,10 @@ Future<AppFlow> pumpFlow(
   FakeAskService? ask,
   FakeReminderScheduler? reminders,
   NotifyChoices choices = const NotifyChoices(),
+  JourneyServer? server,
+  LaunchKind launch = LaunchKind.returning,
+  bool phoneSaysYes = true,
+  List<String>? dialled,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -127,39 +139,8 @@ Future<AppFlow> pumpFlow(
     initialLocation: initial,
     initialExtra: extra,
     redirect: restore ? restoreOnLaunch : null,
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) =>
-            LaunchGate(arrival: state.extra is WelcomeArrival ? state.extra! as WelcomeArrival : null),
-      ),
-      GoRoute(path: Routes.getStarted, pageBuilder: getStartedPage),
-      GoRoute(path: Routes.signIn, pageBuilder: signInPage),
-      GoRoute(path: Routes.code, pageBuilder: codePage),
-      GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
-      GoRoute(path: Routes.consent, pageBuilder: consentPage),
-      GoRoute(path: Routes.parent, pageBuilder: parentPage),
-      GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
-      GoRoute(path: Routes.space, pageBuilder: spacePage),
-      GoRoute(path: Routes.card, pageBuilder: cardPage),
-      GoRoute(path: Routes.notify, pageBuilder: notifyPage),
-      GoRoute(path: Routes.today, pageBuilder: todayPage),
-      GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
-      GoRoute(path: Routes.her, pageBuilder: herPage),
-      GoRoute(path: Routes.opening, pageBuilder: openingPage),
-      GoRoute(path: Routes.onHold, pageBuilder: onHoldPage),
-      GoRoute(path: Routes.deletion, pageBuilder: deletionPage),
-      GoRoute(path: Routes.you, pageBuilder: youPage),
-      GoRoute(path: Routes.partners, pageBuilder: partnersPage),
-      GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
-      GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
-      GoRoute(path: Routes.application, pageBuilder: applicationPage),
-      GoRoute(path: Routes.practice, pageBuilder: practicePage),
-      GoRoute(path: Routes.review, pageBuilder: reviewPage),
-      GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
-      GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
-      ...careRoutes,
-    ],
+    // the real app's own pages, by the same routes (journey tests walk exactly the paths people do)
+    routes: appRoutes(),
   );
   late ProviderContainer container;
   await tester.pumpWidget(
@@ -176,21 +157,26 @@ Future<AppFlow> pumpFlow(
         textScale: textScale,
         overrides: [
           launchStoreProvider.overrideWithValue(s),
-          launchKindProvider.overrideWithValue(LaunchKind.returning),
+          launchKindProvider.overrideWithValue(launch),
           doctorsOnlineProvider.overrideWith((ref) => Stream.value(null)),
-          accountServiceProvider.overrideWithValue(a),
+          accountServiceProvider.overrideWithValue(server?.asAccount ?? a),
           accountMemoryProvider.overrideWithValue(m),
           rememberedAtLaunchProvider.overrideWithValue(remembered),
           signedInProvider.overrideWithValue(signedIn),
           authExpiredProvider.overrideWithValue(expired ?? const Stream<void>.empty()),
           onlineProvider.overrideWith((ref) => Stream.value(online)),
-          phoneCodeSenderProvider.overrideWithValue(send),
+          phoneCodeSenderProvider.overrideWithValue(server?.asSender ?? send),
           phoneHintProvider.overrideWithValue(FakeHint()),
-          codeVerifierProvider.overrideWithValue(verify),
-          basicsSaverProvider.overrideWithValue(FakeSaver()),
-          parentServiceProvider.overrideWithValue(FakeParentService()),
-          cardServiceProvider.overrideWithValue(card ?? FakeCardService()),
-          notifyServiceProvider.overrideWithValue(FakeNotifyService()),
+          codeVerifierProvider.overrideWithValue(server?.asVerifier ?? verify),
+          basicsSaverProvider.overrideWithValue(server?.asBasics ?? FakeSaver()),
+          parentServiceProvider.overrideWithValue(server?.asParent ?? FakeParentService()),
+          cardServiceProvider.overrideWithValue(server?.asCard ?? card ?? FakeCardService()),
+          notifyServiceProvider.overrideWithValue(server?.asNotify ?? FakeNotifyService()),
+          consentSaverProvider.overrideWithValue(server?.asConsent ?? FakeConsentSaver()),
+          spaceServiceProvider.overrideWithValue(server?.asSpace ?? FakeSpaceService()),
+          notifyAskerProvider.overrideWithValue(() async => phoneSaysYes),
+          kycPickerProvider.overrideWithValue(() async => (name: 'offlineaadhaar.zip', bytes: Uint8List(1200))),
+          diallerProvider.overrideWithValue((n) async => dialled?.add(n)),
           herServiceProvider.overrideWithValue(herWithCycles()),
           askServiceProvider.overrideWithValue(ask ?? FakeAskService()),
           companionServiceProvider.overrideWithValue(companion ?? FakeCompanionService()),

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
+import '../../shared/step_pace.dart';
 import '../../shared/headline_fit.dart';
 import '../../shared/indian_phone.dart';
 import '../../shared/widgets/docked_action.dart';
@@ -66,7 +67,7 @@ class ParentScreen extends ConsumerStatefulWidget {
   ConsumerState<ParentScreen> createState() => _ParentScreenState();
 }
 
-class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerProviderStateMixin {
+class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerProviderStateMixin, StepPace {
   late final _clock = ValueNotifier<double>(widget.arrival.clockFrom);
   late final Ticker _ticker = createTicker((e) => _clock.value = widget.arrival.clockFrom + e.inMicroseconds / 1e6);
   final _scroll = ScrollController();
@@ -163,6 +164,7 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
 
   void _go(ParentStep step) {
     FocusManager.instance.primaryFocus?.unfocus();
+    stepMoved();
     setState(() {
       _step = step;
       _note = null;
@@ -187,6 +189,7 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
   // ---- asking ------------------------------------------------------------------------------------------
 
   Future<void> _ask() async {
+    if (stepSettling) return; // a quick double tap acts once (J-13)
     final p = _parse;
     if (p is! PhoneOk || _busy) return;
     setState(() {
@@ -229,6 +232,7 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
   String get _message => ParentCopy.message(firstName: widget.arrival.firstName, parent: _parent!);
 
   Future<void> _send({required bool whatsapp}) async {
+    if (stepSettling) return;
     final p = _parent;
     if (p == null) return;
     final ok = await ref.read(openerProvider)(whatsapp ? whatsappLink(p, _message) : textLink(p, _message));
@@ -516,7 +520,7 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
             spacing: 22,
             children: [
               _Link(label: ParentCopy.text, onTap: () => _send(whatsapp: false)),
-              _Link(label: ParentCopy.sent, onTap: () => _go(ParentStep.waiting)),
+              _Link(label: ParentCopy.sent, onTap: () => stepSettling ? null : _go(ParentStep.waiting)),
             ],
           ),
         ],
@@ -524,13 +528,20 @@ class _ParentScreenState extends ConsumerState<ParentScreen> with SingleTickerPr
       ParentStep.waiting => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PrimaryButton(label: ParentCopy.sendAgain, tone: ButtonTone.outline, onPressed: () => _go(ParentStep.send)),
+          PrimaryButton(
+            label: ParentCopy.sendAgain,
+            tone: ButtonTone.outline,
+            onPressed: () => stepSettling ? null : _go(ParentStep.send),
+          ),
           Center(
             child: _Link(label: ParentCopy.change, onTap: () => _go(ParentStep.ask)),
           ),
         ],
       ),
-      ParentStep.yes || ParentStep.eighteen => PrimaryButton(label: ParentCopy.next, onPressed: widget.onDone),
+      ParentStep.yes || ParentStep.eighteen => PrimaryButton(
+        label: ParentCopy.next,
+        onPressed: () => stepSettling ? null : leave(() => widget.onDone?.call()),
+      ),
       ParentStep.no ||
       ParentStep.expired => PrimaryButton(label: ParentCopy.askAgain, onPressed: () => _go(ParentStep.ask)),
     };

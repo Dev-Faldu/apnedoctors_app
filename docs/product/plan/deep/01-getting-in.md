@@ -991,6 +991,28 @@ the sheet, the photo picker, and the camera itself (T14).
 
 ---
 
+## Between screens (J-01–J-15)
+
+Getting in is one path, so it's tested as one: `test/journeys/getting_in_journey_test.dart` drives the real routes
+against one stand-in account that answers in the server's setup order (basics → parent → data_consent → space → health
+→ notifications → done) and refuses what the server refuses.
+
+- **J-01, J-02 a woman, a man:** first open to Today, each save reaching the server once and in order; her space only
+  after the Aadhaar check; Welcome back remembers them.
+- **J-03, J-14 a teen:** asks a parent, waits, the yes arrives (also while the app is shut), then their rules.
+- **J-04 under 13:** See you at 13, nothing kept, signed out, the lock holds after reopening.
+- **J-05 closed at any step:** reopening lands on the same step with what was typed; nothing saves twice.
+- **J-06 no network at any save:** said in words, nothing half-saved, carries on when it's back.
+- **J-07 Back and Change:** the number is kept; system back on About you stays on the page.
+- **J-08 Sign in with a number that has no account:** never makes one; Create an account carries the number.
+- **J-09, J-10 a new phone:** the account decides where it lands; a step finished on another phone is followed here.
+- **J-11 sign out and back in:** Welcome back, one code, Today.
+- **J-12 sizes:** the whole way in at 360×640 with 200% text and at 390×844 with 100%, motion on.
+- **J-13 quick hands:** every button tapped twice fast moves one step and saves once. A step that has just arrived
+  ignores taps for 400 ms and a page leaving hands off once (`StepPace`); before this, a double tap on Next skipped the
+  birth step and asked "Born in March 2004?" about a date nobody picked.
+- **J-15 Woman chosen, Aadhaar says man:** her space stays closed; his space opens.
+
 ## Where this part stands
 
 | Screen | Now | Work |
