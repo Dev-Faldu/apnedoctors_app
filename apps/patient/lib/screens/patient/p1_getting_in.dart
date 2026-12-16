@@ -16,6 +16,7 @@ import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_abha.dart';
 import 'p1_assistant_may.dart';
+import 'p1_entering.dart';
 import 'p1_notifications.dart';
 import 'p1_connect_apps.dart';
 import 'p1_parent_yes.dart';
@@ -185,8 +186,13 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G16-night', 'A night shift: quiet in the day (G16-02)', (c) => const NotificationsFlow(at: NfAt.night)),
   _e('G16-old', 'An older Android: on already (G16-04)', (c) => const NotificationsFlow(at: NfAt.old)),
   _e('G16-off', 'Every kind off (G16-05)', (c) => const NotificationsFlow(at: NfAt.off)),
-  _e('EN', 'Entering the app', (c) => const _Entering()),
-  _e('G17', 'Today, first time', (c) => const TodayHome(mode: TodayMode.firstTime)),
+  _e('EN', 'Entering the app', (c) => const EnteringApp()),
+  _e('EN-orbit', 'Entering: all of you, in one place', (c) => const EnteringApp(at: EnAt.orbit)),
+  _e('EN-brief', 'Entering: your brief is ready', (c) => const EnteringApp(at: EnAt.brief)),
+  _e('EN-night', 'Entering after bedtime', (c) => const EnteringApp(setup: EnSetup.late, at: EnAt.brief)),
+  _e('EN-none', 'Entering with little entered', (c) => const EnteringApp(setup: EnSetup.little, at: EnAt.brief)),
+  _e('EN-teen', 'Entering as a teen', (c) => const EnteringApp(setup: EnSetup.rohan, at: EnAt.brief)),
+  _e('G17', 'Today, first time', (c) => const TodayHome(mode: TodayMode.firstTime, waiting: 0)),
   _e('G5', 'Welcome back', (c) => const _WelcomeBack()),
   _e('G6', 'Sign in', (c) => PzNumberScreen(door: Door.signIn, onBack: () => back(c))),
   _e('G6-none', 'Sign in: no account yet', (c) => const _NoAccount()),
@@ -222,18 +228,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-class _Entering extends StatelessWidget {
-  const _Entering();
-
-  @override
-  Widget build(BuildContext context) => FullMoment(
-    hero: const BeadRing(count: 24, filled: 24, size: 200, child: AMark(size: 72)),
-    title: 'Your brief is ready',
-    line: 'Three useful things, from what you told us.',
-    actions: [dock('Open Today', () => to(context, 'G17'))],
-  );
-}
 
 // --------------------------------------------------------------------------------------------- coming back, signing in
 

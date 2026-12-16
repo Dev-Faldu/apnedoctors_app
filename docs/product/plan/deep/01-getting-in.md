@@ -660,6 +660,29 @@ more often than men, so a lock screen is often seen by others. Tests: `test/scre
 
 **Change:** **your brief is ready**. The first brief is built while the doors open, from what was entered in setup.
 
+**Edge cases:** EN-01 entering after sleep time (MD17): the brief is for tomorrow, "Nothing rings tonight. Quiet till
+7:00 am." EN-02 little entered: only the objects that exist float in, and no line is made up; nothing that needs them:
+"All set, Priya. Nothing needs you yet." with no card. EN-03 offline or a new phone: the first brief is built on the
+phone from the setup answers alone, in fixed sentences, never waiting for the network or a model. EN-04 reduced motion
+or a screen reader: the brief, still, with Open Today. EN-05 a tap (or Skip) goes straight to the landing: the a still
+flies down to the orb, never a cut. EN-06 a teen: no fam or medicine line (fam is for adults, medicines wait for a
+parent's okay); their parent's okay on its way comes first. EN-07 the same for women and men. At most three lines and
+six objects; every line names what it came from.
+
+**Drawn (2026-12-16)** (`lib/screens/patient/p1_entering.dart`; atlas EN, EN-orbit, EN-brief, EN-night, EN-none,
+EN-teen): **everything you gave becomes your day.** The screen clears to white and the a wakes in its white disc. What
+you made in setup floats in round it as six small porcelain objects, each with its riso print: your day's little sky
+(7:00 am), your blood group (B+, Medical ID), 3 strips, Mumma (Call first), the words you said ("Blood test"), 11 papers
+home. "All set, Priya. Everything you gave us, in one place." Then the a reads them one by one: a thread draws from each
+object to the a, the object follows it in, and the a's ring of 24 beads fills in that object's colour ("Reading what
+you gave us: 3 of 6"); full, the ring pulses once and the a smiles. It rises and writes **Your brief is ready**: three
+lines, each popping its object's picture and writing itself in, each saying where it came from (Add Mumma to your fam,
+from who to call; Set a refill for Amoxicillin 500, from your strips, 6 days left; Book the blood test you mentioned,
+from your words), "Only you see this." Then the a glides down to where the Ask orb will be, Today rises part by part, the
+brief settles onto its float stack (G17), and the bar comes up last under the a, carrying it into place: one a, never
+two. About 9 seconds, once in a life. Today's bar can now be held back (`PorcelainBar.enterDelay`). Tests:
+`test/screens/p1_entering_test.dart`.
+
 ---
 
 ## G17. Today, first time
@@ -790,7 +813,7 @@ manual way, and how to turn it on in Settings.
 | G15 Connect your apps | drawn | Health Connect and HealthKit on a real phone; an Apple developer account for HealthKit |
 | AP What your assistant may do | drawn | the server's table, checked before each assistant step |
 | G16 Notifications | drawn | the phone's real ask (permission_handler) and the planner's quiet hours from your day |
-| EN Entering the app | built | the first brief |
+| EN Entering the app | drawn | the first brief |
 | G17 Today, first time | new | three suggestions |
 | G5 Welcome back | built | Face ID, what changed |
 | G6 Sign in | built, different | "Sign up instead?" after the code |

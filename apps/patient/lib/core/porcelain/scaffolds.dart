@@ -85,7 +85,11 @@ class PorcelainBar extends StatefulWidget {
     required this.onAsk,
     this.waiting = 0,
     this.orbLabel = 'Ask',
+    this.enterDelay = const Duration(milliseconds: 500),
   });
+
+  /// How long after the screen opens the bar glides up (the way in holds it back for the a to land, EN).
+  final Duration enterDelay;
 
   /// Four tabs: two before the orb, two after.
   final List<BarTab> tabs;
@@ -109,7 +113,7 @@ class _PorcelainBarState extends State<PorcelainBar> with SingleTickerProviderSt
     super.didChangeDependencies();
     if (_in.value > 0) return;
     if (porcelainMotion(context)) {
-      Future<void>.delayed(const Duration(milliseconds: 500), () {
+      Future<void>.delayed(widget.enterDelay, () {
         if (mounted) _in.forward();
       });
     } else {

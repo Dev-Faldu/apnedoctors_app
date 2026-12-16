@@ -49,9 +49,15 @@ enum TodayMode { brief, firstTime, night }
 
 /// Today: the top pills, the date, the greeting, the rolling line, the ranked stack, later today, the tiles, the bar.
 class TodayHome extends StatefulWidget {
-  const TodayHome({super.key, this.mode = TodayMode.brief, this.waiting = 1});
+  const TodayHome({super.key, this.mode = TodayMode.brief, this.waiting = 1, this.stackKey, this.barDelay});
 
   final TodayMode mode;
+
+  /// On the float stack, so the way in (EN) can fly the brief onto it.
+  final Key? stackKey;
+
+  /// The way in holds the bar back until the a has landed on its orb (EN).
+  final Duration? barDelay;
 
   /// Things waiting for a yes: the orb pulses only above zero.
   final int waiting;
@@ -146,7 +152,10 @@ class _TodayHomeState extends State<TodayHome> {
             ? [('Three useful things to start.', c.peachPrint), ('Each one from what you told us.', c.skyPrint)]
             : [('4 things today. Swipe through them.', c.peachPrint), ('Ba took her 9:00 tablets.', c.blushPrint)],
       ),
-      stack: FloatStack(cards: first ? _firstCards(context) : (night ? _nightCards(context) : _briefCards(context, c))),
+      stack: FloatStack(
+        key: widget.stackKey,
+        cards: first ? _firstCards(context) : (night ? _nightCards(context) : _briefCards(context, c)),
+      ),
       sections: [
         if (!night && !first)
           Section(
@@ -237,6 +246,7 @@ class _TodayHomeState extends State<TodayHome> {
       bar: PorcelainBar(
         current: 0,
         waiting: widget.waiting,
+        enterDelay: widget.barDelay ?? const Duration(milliseconds: 500),
         onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAMHOME', 'CARE'][i]),
         onAsk: () => to(context, 'AI2'),
       ),

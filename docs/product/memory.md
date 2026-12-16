@@ -4,7 +4,7 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16 done).
+doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN done).
 
 ## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
@@ -215,7 +215,16 @@ doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G1
   (GSMA Mobile Gender Gap 2026: women in India use someone else's phone more often). Nothing names a medicine, doctor or
   place. Asked once, after the preview; a no waits in Today with settings (G16-01); night shift (G16-02); quiet medicine
   times come silently (G16-03); older Android (G16-04); all off never asks (G16-05). The kit's switch is now its own
-  semantics node. Next in order: EN, G17, G5, G6, …
+  semantics node.
+- **EN, entering the app, done this way** (`lib/screens/patient/p1_entering.dart`; atlas EN, -orbit, -brief, -night,
+  -none, -teen): everything you gave becomes your day. The a wakes in its white disc; the six things you made in setup
+  float round it as porcelain objects (your day's sky, B+, 3 strips, Mumma, "Blood test", 11 papers home), "All set,
+  Priya."; the a reads each along a thread, its ring of beads filling in their colours; it writes "Your brief is ready",
+  three lines each naming what it came from; then it glides down onto the Ask orb as Today rises and the bar comes up
+  under it. Built on the phone from the answers, fixed sentences, no network (EN-03); after bedtime it's for tomorrow
+  (EN-01); never a filler line (EN-02); still with reduced motion or a screen reader (EN-04); Skip lands, never cuts
+  (EN-05); a teen gets no fam or medicine line (EN-06); the same for women and men (EN-07). G17's orb no longer pulses
+  (nothing waits for a yes on day one). Next in order: G17, G5, G6, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep
