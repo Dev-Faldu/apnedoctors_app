@@ -5,9 +5,11 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../agent/agent.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import '../sample_agent.dart';
 import 'p1_entering.dart' show EnSetup, enBrief;
 import 'p1_first_today.dart';
 
@@ -87,7 +89,17 @@ class TodayHome extends StatefulWidget {
 }
 
 class _TodayHomeState extends State<TodayHome> {
-  var _taken = false;
+  // The brief, decided by the agent's core from the sample world's signals (deep 19 §8). Worked out once when Today
+  // opens: what lands while it's open lands where it is, and Today re-ranks the next time it opens (AG-21).
+  late final Brief _brief = widget.mode == TodayMode.night
+      ? Brief.night(SampleAgent.evening, SampleAgent.night)
+      : Brief.day(widget.arriving ? SampleAgent.checking : SampleAgent.day, SampleAgent.morning);
+
+  /// The same loops once the agent's check has come back (TODAY-arriving).
+  late final Map<String, Loop> _landed = {for (final l in SampleAgent.day.liveAt(SampleAgent.morning)) l.id: l};
+
+  /// Doses marked here, each with its Undo.
+  final _taken = <String>{};
 
   // G17: the first things, and where each stands (null open, true done, false put away).
   late final List<FirstThing> _things = [for (final l in enBrief(widget.setup)) FirstThing.of(l, widget.setup)];
@@ -191,15 +203,6 @@ class _TodayHomeState extends State<TodayHome> {
     );
   }
 
-  Widget _report(BuildContext context, {bool fresh = false}) => kindRow(
-    'Your blood test is in',
-    sub: '6 values, as the lab printed them',
-    glyph: RisoGlyph.tube,
-    kind: PorcelainKind.report,
-    trailing: fresh ? const NewDot() : null,
-    onTap: () => to(context, 'R4'),
-  );
-
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
@@ -284,16 +287,19 @@ class _TodayHomeState extends State<TodayHome> {
         key: ValueKey(settled),
         style: PorcelainText.body.copyWith(color: c.muted, height: 22 / 16),
         lines: night
-            ? [('Only what matters tonight.', c.lilacPrint)]
+            ? [(BriefWords.count(_brief), c.lilacPrint)]
             : settled
             ? [(FirstWords.nothing, c.mintPrint)]
             : first
             ? [(FirstWords.start(_things.length), c.peachPrint), (FirstWords.fromYou, c.skyPrint)]
-            : [('4 things today. Swipe through them.', c.peachPrint), ('Ba took her 9:00 tablets.', c.blushPrint)],
+            : [
+                (BriefWords.count(_brief), c.peachPrint),
+                if (_brief.news.firstOrNull case final n?) (n.words, c.blushPrint),
+              ],
       ),
       stack: first
           ? _firstStack()
-          : FloatStack(key: widget.stackKey, cards: night ? _nightCards(context) : _briefCards(context, c)),
+          : (_brief.now.isEmpty ? null : FloatStack(key: widget.stackKey, cards: _cards(context))),
       sections: [
         if (first) ?_doneToday(),
         if (first)
@@ -311,45 +317,37 @@ class _TodayHomeState extends State<TodayHome> {
               ],
             ),
           ),
-        if (!night && !first)
+        if (!night && !first && _brief.today.isNotEmpty)
+          Section(BriefWords.laterToday, child: ListCard(children: [for (final it in _brief.today) _row(context, it)])),
+        if (!night && !first && _brief.soon.isNotEmpty)
           Section(
-            'Later today',
+            BriefWords.thisWeek,
             child: ListCard(
               children: [
-                kindRow(
-                  'Dr Mehta, token 14',
-                  sub: 'Live: 4 ahead, leave by 10:20',
-                  glyph: RisoGlyph.ticket,
-                  kind: PorcelainKind.visit,
-                  live: true,
-                  onTap: () => to(context, 'V6'),
-                ),
-                if (widget.arriving)
-                  SampleArrival(
-                    at: const [Duration(milliseconds: 2400)],
-                    builder: (context, n) => Arriving(
-                      ready: n > 0,
-                      skeleton: const Skeleton(label: 'Your blood test is coming in', child: SkeletonRow(seed: 1)),
-                      child: _report(context, fresh: true),
-                    ),
-                  )
-                else
-                  _report(context),
-                kindRow(
-                  'Ba took her 9:00 tablets',
-                  sub: 'Fam, 8 minutes ago',
-                  glyph: RisoGlyph.fam,
-                  kind: PorcelainKind.fam,
-                  onTap: () => to(context, 'FAMHOME'),
-                ),
+                for (final it in _brief.soon) _row(context, it),
+                if (_brief.more > 0)
+                  kindRow(
+                    BriefWords.more(_brief.more),
+                    glyph: RisoGlyph.bell,
+                    kind: PorcelainKind.later,
+                    onTap: () => to(context, 'T3'),
+                  ),
               ],
             ),
           ),
         if (!night && !first)
           Section(
-            'Handled for you today',
+            BriefWords.doneToday,
             child: ListCard(
               children: [
+                for (final n in _brief.news.take(3))
+                  kindRow(
+                    BriefWords.newsTitle(n),
+                    sub: BriefWords.ago(n, _brief.at),
+                    glyph: RisoGlyph.fam,
+                    kind: PorcelainKind.fam,
+                    onTap: () => to(context, 'FAMHOME'),
+                  ),
                 kindRow(
                   '2 things, done quietly',
                   sub: '1 waiting for your yes',
@@ -410,92 +408,105 @@ class _TodayHomeState extends State<TodayHome> {
     );
   }
 
-  List<Widget> _briefCards(BuildContext context, PorcelainColors c) => [
-    _BriefCard(
-      kind: PorcelainKind.now,
-      pill: 'Now',
-      when: '9:00, after breakfast',
-      title: 'Your morning dose',
-      line: '1 capsule, as Dr Mehta wrote',
-      index: 0,
-      total: 4,
-      why: 'Dr Mehta’s plan from 12 March has a morning dose at breakfast, and you have breakfast at 8:00.',
-      actions: _taken
-          ? TakenPill(label: 'Taken at 9:02', onUndo: () => setState(() => _taken = false))
-          : Row(
-              children: [
-                Expanded(
-                  child: CapsuleButton(
-                    label: 'Mark as taken',
-                    icon: RisoGlyph.check,
-                    expand: true,
-                    onPressed: () => setState(() => _taken = true),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                CapsuleButton(label: 'Later', icon: RisoGlyph.clock, tone: CapsuleTone.white, onPressed: () {}),
-              ],
-            ),
-    ),
-    _BriefCard(
-      kind: PorcelainKind.visit,
-      pill: 'Leave by 10:20',
-      when: 'Token 14 at 10:45',
-      title: 'Leave by 10:20 for Dr Mehta',
-      line: '4 ahead of you at Shalby, about 25 minutes by road',
-      index: 1,
-      total: 4,
-      why: 'You booked token 14 for today. The queue and the road both moved in the last few minutes.',
-      actions: CapsuleButton(label: 'Your place in line', onPressed: () => to(context, 'V6')),
-    ),
-    _BriefCard(
-      kind: PorcelainKind.report,
-      pill: 'New',
-      when: 'Neuberg Supratech',
-      title: 'Your blood test is in',
-      line: '6 values, with the lab’s own ranges. Dr Mehta has it too.',
-      index: 2,
-      total: 4,
-      why: 'Dr Mehta asked for it on 12 March and the lab released it at 8:40.',
-      actions: CapsuleButton(label: 'Open it', onPressed: () => to(context, 'R4')),
-    ),
-    _BriefCard(
-      kind: PorcelainKind.fam,
-      pill: 'Fam',
-      when: '8 minutes ago',
-      title: 'Ba took her 9:00 tablets',
-      line: 'All three, marked on her phone',
-      index: 3,
-      total: 4,
-      why: 'Ba shares her medicines today with you.',
-      actions: CapsuleButton(label: 'Ba’s day', tone: CapsuleTone.white, onPressed: () => to(context, 'MEMBER')),
-    ),
+  // ------------------------------------------------------------------------------------------- the brief, drawn
+
+  static PorcelainKind _kind(Loop l) => !l.whose.me
+      ? PorcelainKind.fam
+      : switch (l.kind) {
+          LoopKind.dose || LoopKind.refill || LoopKind.checkIn => PorcelainKind.now,
+          LoopKind.visit || LoopKind.followUp => PorcelainKind.visit,
+          LoopKind.report || LoopKind.test => PorcelainKind.report,
+          _ => PorcelainKind.later,
+        };
+
+  static RisoGlyph _glyph(Loop l) => switch (l.kind) {
+    LoopKind.dose || LoopKind.refill => RisoGlyph.capsule,
+    LoopKind.visit => RisoGlyph.ticket,
+    LoopKind.followUp => RisoGlyph.calendar,
+    LoopKind.report || LoopKind.test => RisoGlyph.tube,
+    LoopKind.checkIn => RisoGlyph.chat,
+    LoopKind.promise => RisoGlyph.clock,
+    _ => RisoGlyph.bell,
+  };
+
+  /// Where a row opens: its next step's screen, or for a dose done in place, your medicines' day.
+  static String _opens(Loop l) => l.goes ?? (l.kind == LoopKind.dose ? 'MD1' : 'T3');
+
+  List<Widget> _cards(BuildContext context) => [
+    for (final (i, it) in _brief.now.indexed)
+      _BriefCard(
+        kind: _kind(it.loop),
+        pill: it.pill,
+        when: it.loop.when,
+        title: it.loop.title,
+        line: it.loop.line,
+        index: i,
+        total: _brief.now.length,
+        why: it.why,
+        now: it.pill == 'Now',
+        actions: _actions(context, it.loop),
+      ),
   ];
 
-  List<Widget> _nightCards(BuildContext context) => [
-    _BriefCard(
-      kind: PorcelainKind.now,
-      pill: 'Tonight',
-      when: '10:30, after dinner',
-      title: 'Your night dose',
-      line: '1 capsule, as Dr Mehta wrote',
-      index: 0,
-      total: 2,
-      why: 'Your night dose is the last thing on today’s arc.',
-      actions: CapsuleButton(label: 'Mark as taken', icon: RisoGlyph.check, onPressed: () {}),
-    ),
-    _BriefCard(
-      kind: PorcelainKind.visit,
-      pill: 'Early',
-      when: 'Tomorrow, 8:15',
-      title: 'Token 2 with Dr Desai',
-      line: 'Leave by 7:50. We’ll check the road in the morning.',
-      index: 1,
-      total: 2,
-      why: 'An early token tomorrow is shown at night so you can plan your sleep.',
-      actions: CapsuleButton(label: 'See it', tone: CapsuleTone.white, onPressed: () => to(context, 'V6')),
-    ),
-  ];
+  Widget _actions(BuildContext context, Loop l) {
+    // Your own dose is marked in place, at once, with Undo (tier 1).
+    if (l.kind == LoopKind.dose && l.whose.me && l.goes == null) {
+      if (_taken.contains(l.id)) {
+        return TakenPill(
+          label: 'Taken at ${AgentWords.hm(_brief.at)}',
+          onUndo: () => setState(() => _taken.remove(l.id)),
+        );
+      }
+      final mark = CapsuleButton(
+        label: l.next,
+        icon: RisoGlyph.check,
+        expand: !_brief.night,
+        onPressed: () => setState(() => _taken.add(l.id)),
+      );
+      if (_brief.night) return mark;
+      return Row(
+        children: [
+          Expanded(child: mark),
+          const SizedBox(width: 10),
+          CapsuleButton(label: 'Later', icon: RisoGlyph.clock, tone: CapsuleTone.white, onPressed: () {}),
+        ],
+      );
+    }
+    return CapsuleButton(
+      label: l.next,
+      tone: l.next == 'See it' ? CapsuleTone.white : CapsuleTone.ink,
+      onPressed: () => to(context, _opens(l)),
+    );
+  }
+
+  /// A loop below the stack. What's moving (the agent checking, a lab working) wears the live dot; on TODAY-arriving,
+  /// the agent's answer lands in its place with the new dot, and the row never jumps to the stack while you look.
+  Widget _row(BuildContext context, BriefItem it) {
+    final l = it.loop;
+    ListRow row(Loop l, {bool fresh = false, Widget? below}) => kindRow(
+      l.title,
+      sub: l.kind == LoopKind.dose ? l.when : l.line,
+      glyph: _glyph(l),
+      kind: _kind(l),
+      live: l.owner != Owner.you,
+      trailing: fresh ? const NewDot() : null,
+      below: below,
+      onTap: () => to(context, _opens(l)),
+    );
+    final landed = _landed[l.id];
+    if (!widget.arriving || landed == null || landed.line == l.line) return row(l);
+    return SampleArrival(
+      at: const [Duration(milliseconds: 2400)],
+      builder: (context, n) => Arriving(
+        ready: n > 0,
+        skeleton: row(
+          l,
+          below: Skeleton(label: null, child: SkeletonLine(style: PorcelainText.label, widthFactor: .7)),
+        ),
+        child: row(landed, fresh: true),
+      ),
+    );
+  }
 }
 
 class _BriefCard extends StatelessWidget {
@@ -509,9 +520,13 @@ class _BriefCard extends StatelessWidget {
     required this.total,
     required this.why,
     required this.actions,
+    this.now = false,
   });
 
   final PorcelainKind kind;
+
+  /// The vermilion Now dot: only on what is due now (Porcelain: vermilion for the a, the Now dot and the new dot).
+  final bool now;
   final String pill;
   final String when;
   final String title;
@@ -537,7 +552,7 @@ class _BriefCard extends StatelessWidget {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  KindPill(label: pill, palette: kind.palette(c), now: kind == PorcelainKind.now),
+                  KindPill(label: pill, palette: kind.palette(c), now: now),
                   Txt.label(when, muted: true),
                 ],
               ),

@@ -3,10 +3,10 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet; care in India from abroad added to the plan;
-women and men first; real people and real doctors, proved by the government; one screen at a time, faster; TI, G11, PP,
-G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17 done; EN is the setup time for the whole app; ApneMind is coming
-soon).
+Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet, and its core is built; care in India from
+abroad added to the plan; women and men first; real people and real doctors, proved by the government; one screen at a
+time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17 done; EN is the setup time for the whole
+app; ApneMind is coming soon).
 
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
 - Founder, sharing the Claude Duet page: "I wanted my app to behave like Claude Duet, so the whole application is an AI
@@ -32,6 +32,11 @@ soon).
   (loops, jobs and steps in Postgres, Supabase Queues, pg_cron, Edge Functions, a tool registry), and what's real
   without a paid model (most of it: rules and SQL). Proposed NEW screens WORK (the agent's desk) and CT (a care thread)
   wait for the founder's yes.
+- **The core, built (2026-12-16, deep 19 §19 step 1):** `apps/patient/lib/agent/`, pure Dart: signals → open loops →
+  ranking → the brief, the voice (budget, quiet hours, never twice, private lock words) and the risk tiers. Today, its
+  arriving state and night draw from it over Priya's sample signals (`lib/screens/sample_agent.dart`). New rule AG-21:
+  what lands while Today is open lands where it is, with the new dot; Today ranks again next time it opens. Next for the
+  agent: jobs, steps and holds (TASK, WORK, DID with Undo).
 - **Every screen gets its agent layer** (written in its deep section and shown on screen): before you ask, while you're
   away, your yes, you can see it, it remembers. Never a hospital menu or a form where the agent can do the work.
 - **Unchanged and never bent:** the safety layer first; never a diagnosis, condition name, medicine or dose from the

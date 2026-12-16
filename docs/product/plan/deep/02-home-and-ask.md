@@ -25,7 +25,11 @@ button. Discover says what it will hold.
 
 ## TODAY. Today (final): your daily brief
 
-**Now:** built as a place page:
+**Now (2026-12-16):** the stack, Later today, This week and Done today come from the agent's core (`lib/agent/`, deep 19
+§19): loops ranked from signals, each card's pill, line and "Why am I seeing this?" in fixed sentences; drawn over the
+sample world's signals until the backend layer feeds real ones.
+
+**Before that:** built as a place page:
 - the date with its sun or moon mark
 - the greeting as the headline with the a
 - the ink Ask card and its chips

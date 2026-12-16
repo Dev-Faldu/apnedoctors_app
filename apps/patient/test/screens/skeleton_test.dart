@@ -120,23 +120,29 @@ void main() {
   ) async {
     setPhone(tester, const Size(390, 1800));
 
-    // Today: the token and Ba's note from the phone; the lab's new report on its way.
+    // Today: the brief from the phone at once; only the agent's pharmacy check is on its way, in its own row.
     await tester.pumpWidget(_screen('TODAY-arriving'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Dr Mehta, token 14'), findsOneWidget);
-    expect(find.text('Ba took her 9:00 tablets'), findsOneWidget);
-    expect(find.text('Your blood test is in'), findsNothing);
-    expect(find.byType(SkeletonRow), findsOneWidget);
+    expect(find.text('Your morning dose'), findsOneWidget);
+    expect(find.text('Ba’s 9:00 dose: taken'), findsOneWidget);
+    expect(find.text('Refill Amoxicillin 500'), findsOneWidget);
+    expect(find.text('4 left. Checking pharmacies near you.'), findsOneWidget);
+    expect(find.text('Apollo Pharmacy, Vastrapur has it, open till 9 pm'), findsNothing);
+    expect(find.byType(Skeleton), findsOneWidget);
     await _wait(tester, 3000);
-    expect(find.text('Your blood test is in'), findsOneWidget);
+    expect(find.text('Apollo Pharmacy, Vastrapur has it, open till 9 pm'), findsOneWidget);
     expect(find.byType(NewDot), findsOneWidget);
-    expect(find.byType(SkeletonRow), findsNothing);
+    expect(find.byType(Skeleton), findsNothing);
+    // AG-21: it lands where it is; the stack doesn't reshuffle while you look.
+    expect(find.text('Refill Amoxicillin 500'), findsOneWidget);
+    expect(find.text('Your morning dose'), findsOneWidget);
 
     // Today as usual has nothing waiting and no new dot.
     await tester.pumpWidget(_screen('TODAY'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Your blood test is in'), findsOneWidget);
+    expect(find.text('Your morning dose'), findsOneWidget);
     expect(find.byType(NewDot), findsNothing);
+    expect(find.byType(Skeleton), findsNothing);
     await _wait(tester, 400);
 
     // Places: the filters work at once; the cards land one after another.

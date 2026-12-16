@@ -676,7 +676,7 @@ replies, reading papers into fields (on the phone first), the scribe.
 a map service (leave-by), CALL (telephony and a voice model, a lawyer), partners (labs, pharmacies).
 
 **Build order for the agent** (inside the plan's screen order):
-1. Loops, signals and the brief engine (rules) → Today ranks loops.
+1. Loops, signals and the brief engine (rules) → Today ranks loops. **Built 2026-12-16** (see below).
 2. Jobs, steps, holds, Realtime → TASK, WORK, DID with Undo.
 3. Threads → CT, and Care made of threads.
 4. Skills one by one, each with its screens, in the plan's order (find and book, prepare, after the visit, refill,
@@ -684,6 +684,33 @@ a map service (leave-by), CALL (telephony and a voice model, a lawyer), partners
 5. Agent-to-agent with ApneOS and Pro.
 6. The model on the private endpoint: Ask understands goals; drafts in words.
 7. Voice and CALL.
+
+**Step 1, built (2026-12-16): the core, in `apps/patient/lib/agent/`.** Pure Dart (no screen, no network), so the phone
+runs it now and the server can run the same rules later, and tests can play a day:
+- `signals.dart`: what it senses, each with when and whose (a dose moment, a dose marked, a visit booked, the queue
+  moved, seen, a plan signed with its tests and "come back in", a test booked, the sample taken, a report released and
+  opened, a strip running low against the plan, a pharmacy's answer, something you said you'd do, the next morning's
+  check-in, acted, let go).
+- `loops.dart` and `world.dart`: the signals, in time order, become open loops (whose, owner you / the agent / someone,
+  what it waits on, due, can't-before and open hours, stakes, taps, urgent, its next step and screen, the lock screen's
+  words and the private words that must never reach it), written in fixed sentences. A signal after now isn't known; the
+  same signals give the same loops in any order. Time alone moves one thing: Ba's dose not marked an hour after its time
+  comes to you, named for Ba.
+- `rank.dart`: safety first (a worse check-in, a dose due now, a token within the hour, someone you look after with a dose
+  not marked), then stakes × time × readiness ÷ effort × what you usually act on (adults only); no money input; ties
+  broken by date, age and id so it never jitters; "Why am I seeing this?" in plain time ("You leave at 10:20.").
+- `brief.dart`: what Today shows: the stack (at most four, each yours and doable now), Later today (with what's moving
+  without you, live), This week, at most seven in all and then "And N more", what was done today; at night only tonight's
+  doses and an early token tomorrow, in time order.
+- `voice.dart`: how loudly (none, brief, inbox, nudge, live, ring), three counted nudges a day (doses, your turn and a
+  visit you booked are free), never the same thing twice, quiet hours to the brief unless a kind is let through, and the
+  lock screen's private words ("A note for you." when asked to say less).
+- `tiers.dart`: every action's tier (0–5) against AP's levels, a teen's limits and a parent's okay, a scheduled job, and
+  the yes of the person it's for: run, ask, needs a parent, never.
+- Today (TODAY, TODAY-arriving, NIGHT) now draws its brief from the core over the sample world's signals
+  (`lib/screens/sample_agent.dart`: Priya's Tuesday). Tests: `test/agent/` and `test/screens/today_agent_test.dart`.
+- **Waits:** the real signals (the backend layer: Postgres tables for loops, Realtime), push for the voice, and the jobs
+  of step 2.
 
 ---
 
@@ -731,6 +758,8 @@ said and never done. A release can't ship if a simulated week breaks a rule.
 - **AG-19** A thread name that names a condition the person typed: kept as they typed (their words), never suggested
   by the agent.
 - **AG-20** A follow-up the doctor asked for falls on a holiday: the nearest working day either side, asked.
+- **AG-21** Something lands while Today is open (a pharmacy's answer, a lab's report): it lands where it is, with the new
+  dot; nothing reshuffles under your thumb. Today ranks again the next time it opens.
 
 ---
 

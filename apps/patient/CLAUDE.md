@@ -44,7 +44,13 @@ flutter test --dart-define=LIVE=true test/live
 
 ```
 lib/
-  screens/             the frontend layer: kit, sample world, atlas, one file per part (patient/p1_…)
+  agent/               the agent's core (plan/deep/19-the-agent.md §19), pure Dart, no Flutter or network: `signals.dart`
+                       (what it senses), `loops.dart` and `world.dart` (signals → open loops, fixed sentences),
+                       `rank.dart` (safety first, then stakes × time × readiness ÷ effort; why), `brief.dart` (what
+                       Today shows, day and night), `voice.dart` (when and how loudly it speaks), `tiers.dart` (run, ask,
+                       needs a parent, never); `agent.dart` exports them all. Screens draw what it decides.
+  screens/             the frontend layer: kit, sample world (`sample_agent.dart`: the same day as signals for the
+                       agent), atlas, one file per part (patient/p1_…)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10)
   core/
