@@ -5,7 +5,7 @@ Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet, and its core is built; care in India from
 abroad added to the plan; women and men first; real people and real doctors, proved by the government; one screen at a
-time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18, G19, V4, LP done; EN is the setup time for
+time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18, G19, V4, LP, CP done; EN is the setup time for
 the whole app; ApneMind is coming soon).
 
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
@@ -328,13 +328,20 @@ the whole app; ApneMind is coming soon).
   phone (LP-01); an area or PIN code typed instead uses no location (LP-03); off, never asked again on our own (LP-02);
   the exact spot only in its own sheet, at a visit (one check within about 150 m, the desk code instead, LP-04) and in
   SOS (only to the people you tell; 112 never waits, LP-05). **Waits:** the real coarse and fine asks.
+- **CP, camera permission, done this way** (`lib/screens/patient/p1_camera.dart`; atlas CP, -refused, -type): let the
+  camera read it. A viewfinder card reads, in turn, a medicine strip, your doctor's paper and the desk's code (a band of
+  light, the corners lock mint, "Got it: …"); "Photos stay private. Only you see them, and nothing is saved until you
+  say so." (CP-01). Refused, never asked again on our own: a photo you took (the photo picker needs no camera), type
+  it, or Settings (CP-02). Typed: the name prints on the drawn strip as typed, strength only with a unit, never a dose
+  (CP-03). **Waits:** the real camera ask and the photo picker.
 - **G17, Today the first time, done this way** (`lib/screens/patient/p1_first_today.dart`; atlas G17, -none, -teen):
   your first day, made from what you told us. EN's brief lands as up to three cards in Today's float stack, each holding
   the thing made in setup (Mumma's initial with rings spreading, CALL FIRST; your strip with five pills left; your words
   "My doctor asked for a blood test" with the test in mint; a teen's okay slip on its way). A reminder on this phone is
   done in one tap with a mint tick and Undo; reaching a person waits for Prove it's you; a lab is yours to pick (M6).
   Not now puts one away for good; none left, the stack folds, "All set, Priya. Nothing needs you yet.", Done today
-  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: CP, …
+  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Getting in is drawn; next in order,
+  home and Ask (deep 02): BAR, TODAY, DID, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep

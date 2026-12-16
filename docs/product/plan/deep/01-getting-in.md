@@ -964,6 +964,29 @@ fine asks wired to these sheets, the places search taking the square, and SOS's 
 **Change:** a short page first: what we'll scan and that photos stay private. Then the system's ask. Refused: the
 manual way, and how to turn it on in Settings.
 
+**Edge cases:**
+- CP-01: asked once, the first time you scan, after this sheet: what the camera will read (your medicine strips, your
+  doctor's papers, the desk's code) and "Photos stay private. Only you see them, and nothing is saved until you say so."
+  (the read-back, T15, saves nothing until a yes).
+- CP-02: refused, or turned off later: never asked again on our own. A photo you already took works the same (the
+  phone's own photo picker needs no camera permission: Android's Photo Picker, iOS's PHPicker), or type it in, or
+  Settings in one tap. iOS asks only once; Android stops showing its dialog after two refusals.
+- CP-03: a strip typed in is written as printed: the strength is split off only with a unit (500 mg, 60000 IU), so a
+  name with a number in it stays whole (Dolo 650); all lowercase gets capitals, anything with capitals is kept; never a
+  dose from us. It goes to the read-back (G9) like a scanned strip.
+- CP-04: the desk's code without a camera: type it (V4-desk). A paper without a camera: a photo you took (T15).
+- CP-05: the same for women and men.
+
+**Drawn (2026-12-16):** `lib/screens/patient/p1_camera.dart` (atlas CP, -refused, -type), a sheet over your
+medicines. The picture says it: a viewfinder card reads, one after another, the three things you'll show it. Each
+slides in with a tag (A medicine strip, Your doctor's paper, The desk's code), a band of light passes over it, the
+words it found are ringed, the corners close in and turn mint and it says what it got ("Got it: Amoxicillin 500 mg",
+"Got it: Dr Anjali Mehta", "Got it: Shalby Hospital"), 2.8 s each. "Let the camera read it", the mint lock and "Photos
+stay private", ink Allow, "Type it in instead". Off: the strip faint behind a lock, "Pick a photo instead", "Type it
+in", Open Settings. Typed: the strip drawn, "Name on the strip" waiting in a box on its foil, and the name printing
+there as you type. Tests: `test/screens/p1_camera_test.dart`. **Waits:** `permission_handler`'s camera ask wired to
+the sheet, the photo picker, and the camera itself (T14).
+
 ---
 
 ## Where this part stands

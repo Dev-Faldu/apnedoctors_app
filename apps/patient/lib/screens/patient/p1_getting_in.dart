@@ -27,6 +27,7 @@ import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
 import 'p1_have_token.dart';
 import 'p1_hospital_code.dart';
+import 'p1_camera.dart';
 import 'p1_location.dart';
 import 'p1_hospital.dart';
 import 'p1_sign_in.dart';
@@ -283,8 +284,9 @@ final List<ScreenEntry> gettingInScreens = [
   _e('LP-off', 'Location is off', (c) => const LocationAsk(at: LpAt.off)),
   _e('LP-exact', 'Your exact spot, for a visit', (c) => const LocationAsk(at: LpAt.exact)),
   _e('LP-sos', 'Your exact spot, in SOS', (c) => const LocationAsk(at: LpAt.sos)),
-  _e('CP', 'Camera permission', (c) => const _Camera()),
-  _e('CP-refused', 'Camera refused', (c) => const _CameraRefused()),
+  _e('CP', 'Camera permission', (c) => const CameraAsk()),
+  _e('CP-refused', 'Camera refused', (c) => const CameraAsk(at: CpAt.refused)),
+  _e('CP-type', 'Camera: type it in', (c) => const CameraAsk(at: CpAt.type)),
 ];
 
 // --------------------------------------------------------------------------------------------------------- opening
@@ -315,31 +317,3 @@ class _Splash extends StatelessWidget {
 // --------------------------------------------------------------------------------------------- coming back, signing in
 
 // ------------------------------------------------------------------------------------------------ from a hospital
-
-// ------------------------------------------------------------------------------------------------- permissions
-
-class _Camera extends StatelessWidget {
-  const _Camera();
-
-  @override
-  Widget build(BuildContext context) => FullMoment(
-    hero: const ACircle(child: RisoIcon(RisoGlyph.records, size: 56)),
-    title: 'Use the camera',
-    line: 'To read strips, papers and desk codes. Photos stay private to you.',
-    onClose: () => back(context),
-    actions: [dock2('Continue', () => to(context, 'T14'), 'Not now', () => to(context, 'CP-refused'))],
-  );
-}
-
-class _CameraRefused extends StatelessWidget {
-  const _CameraRefused();
-
-  @override
-  Widget build(BuildContext context) => FullMoment(
-    hero: const ACircle(child: RisoIcon(RisoGlyph.lock, size: 56)),
-    title: 'The camera is off for ApneDoctors',
-    line: 'Type it in instead, or turn the camera on in Settings, then Apps, then ApneDoctors.',
-    onClose: () => back(context),
-    actions: [dock2('Type it in', () => back(context), 'Open Settings', () {})],
-  );
-}
