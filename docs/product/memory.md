@@ -20,6 +20,13 @@ the whole app; ApneMind is coming soon).
 - **Live so far:** Welcome, the number, the code, About you, and **G10 your rules** (the Porcelain card with the saved
   short name; I agree records `agree_to_care` first, the switches as set; G10-live tests). Next in the real flow: your
   space → your health and card (G8, G9) → notifications (G16) → entering (EN) → Today.
+- **The monkey (founder: "test millions times every single screen"):** `test/screens/monkey_test.dart` opens every
+  screen and, with fixed seeds, touches everything touchable, types junk into every field (empty, emoji, Hindi, 300
+  letters, a crisis line) and scrolls, on a small phone at 200% by night and a large phone by day with motion; nothing
+  may throw or overflow. CI runs 2 seeds × 30 steps; `MONKEY_SEEDS=3 MONKEY_STEPS=40` (about 70,000 actions) passes on
+  all 292 screens. It found and fixed: HT-09 (Undo mid-flight kept a paper twice: a crash), busy dots overflowing a
+  narrow button at 200%, the riso icon restarting its loop on a single-ticker mixin. Sign-in screens run against the
+  same stand-ins as their own tests.
 - **CI builds both apps:** the real app's APK (the main artifact), the atlas APK, and the iPhone app unsigned on a Mac
   runner. Installing on an iPhone waits for an Apple Developer account and its signing secrets (TestFlight).
 

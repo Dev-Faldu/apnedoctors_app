@@ -512,6 +512,8 @@ Allergy, Medicine, Lab report, Vaccine, X-ray, each with its riso mark in its pa
 - **Remove (HT-07):** sets it aside, never deleted: "It stays at Shalby Hospital." with Undo, and Bring it back from
   the Set aside list, even after the end.
 - **Nothing joins until it's right (HT-08):** Later leaves the rest waiting; they never reach the timeline unchecked.
+- **Quick hands (HT-09):** Undo or Bring it back pressed while a paper is still flying off waits for it to land; the
+  paper that flew is the one that moves, and nothing is ever on the timeline twice (found by the monkey test).
 - **Done:** "It's all in one place", "A doctor sees it only when you share it." and the history drawn as **one line**
   from its first month to today: the line draws itself, each mint bead pops as it passes, things from the same weeks
   stack up, and the a stands at Today. "6 on your timeline · June 2025 to today · 1 set aside". Continue → G15.

@@ -263,14 +263,18 @@ class _BreathingDotsState extends State<BreathingDots> with SingleTickerProvider
     return ExcludeSemantics(
       child: AnimatedBuilder(
         animation: _c,
-        builder: (context, _) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < 3; i++) ...[
-              if (i > 0) SizedBox(width: d * .8),
-              _dot(d, still ? .6 : _breath(_c.value - i * .18)),
+        // scaled down, never overflowing, when a busy button is narrow and the words are large
+        builder: (context, _) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) SizedBox(width: d * .8),
+                _dot(d, still ? .6 : _breath(_c.value - i * .18)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

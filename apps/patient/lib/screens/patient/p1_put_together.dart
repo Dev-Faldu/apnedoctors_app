@@ -532,8 +532,9 @@ class PutTogetherState extends State<PutTogetherFlow> with TickerProviderStateMi
   void _right() {
     final top = _deck.first;
     _go(_Move.right, () {
-      _deck.removeAt(0);
-      _kept.add(top);
+      // the paper that flew, not whatever is on top now (an Undo can land mid-flight; HT-09)
+      _deck.remove(top);
+      if (!_kept.any((i) => i.id == top.id)) _kept.add(top);
       _fresh.add(top.id);
       _last = (item: top, kept: true);
       _said = top.nameOnPaper != null ? HtWords.yours(top.nameOnPaper!) : HtWords.kept(top.heading);
@@ -543,8 +544,8 @@ class PutTogetherState extends State<PutTogetherFlow> with TickerProviderStateMi
   void _setAside({bool notMine = false}) {
     final top = _deck.first;
     _go(_Move.aside, () {
-      _deck.removeAt(0);
-      _aside.add(top);
+      _deck.remove(top);
+      if (!_aside.any((i) => i.id == top.id)) _aside.add(top);
       _last = (item: top, kept: false);
       _said = notMine ? HtWords.notYours(top.madeBy) : HtWords.setAside(top.heading, top.madeBy);
     });
@@ -552,7 +553,7 @@ class PutTogetherState extends State<PutTogetherFlow> with TickerProviderStateMi
 
   void _undo() {
     final l = _last;
-    if (l == null) return;
+    if (l == null || _leave.isAnimating) return;
     HapticFeedback.selectionClick();
     setState(() {
       (l.kept ? _kept : _aside).removeWhere((i) => i.id == l.item.id);
@@ -565,6 +566,7 @@ class PutTogetherState extends State<PutTogetherFlow> with TickerProviderStateMi
   }
 
   void _bringBack(HtItem item) {
+    if (_leave.isAnimating) return;
     HapticFeedback.selectionClick();
     setState(() {
       _aside.removeWhere((i) => i.id == item.id);

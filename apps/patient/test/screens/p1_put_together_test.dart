@@ -140,6 +140,36 @@ void main() {
       expect(find.text('1 of 7'), findsOneWidget);
     });
 
+    testWidgets('HT-09 Undo pressed while a paper is still flying off: the right paper moves, nothing lands twice', (
+      tester,
+    ) async {
+      tall(tester);
+      await tester.pumpWidget(_page(const PutTogetherFlow(), reduced: false));
+      await tester.pump(const Duration(milliseconds: 900));
+      await _tap(tester, HtWords.right); // the visit, kept
+      await tester.pump(const Duration(milliseconds: 900));
+      // the next paper starts flying; Undo (for the visit) is pressed before it lands, then It's right again, twice
+      await tester.tap(find.text(HtWords.right).first);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(find.text(HtWords.undo).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(find.text(HtWords.right).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 900));
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text(HtWords.right).first, warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 900));
+      }
+      expect(tester.takeException(), isNull);
+      final s = _state(tester);
+      final ids = [for (final i in s.kept) i.heading];
+      expect(ids.toSet(), hasLength(ids.length), reason: 'a paper is on the timeline twice: $ids');
+      for (final k in s.kept) {
+        expect(s.deck.where((d) => d.heading == k.heading), isEmpty, reason: '${k.heading} is kept and still waiting');
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('HT-07 Remove sets it aside, never deleted: it stays where it came from and comes back', (
       tester,
     ) async {

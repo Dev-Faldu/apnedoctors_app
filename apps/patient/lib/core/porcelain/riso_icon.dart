@@ -362,7 +362,7 @@ class RisoIcon extends StatefulWidget {
   State<RisoIcon> createState() => _RisoIconState();
 }
 
-class _RisoIconState extends State<RisoIcon> with SingleTickerProviderStateMixin {
+class _RisoIconState extends State<RisoIcon> with TickerProviderStateMixin {
   AnimationController? _move;
 
   Duration? get _period => switch (widget.glyph) {
