@@ -898,6 +898,24 @@ in.
 codes never contain them. One wrong letter is tolerated and the closest code is offered **with the hospital's name and
 address to confirm**. Lookups are rate-limited, so the codes can't be guessed through the app.
 
+**Edge cases:** V4-01 any case, spaces, dashes and dots are read as the code (six characters at most). V4-02 0 is read
+as O and 1 as I, and the page says so under the code ("Read 0 as O and 1 as I. Codes never use those digits."). V4-03
+one wrong character: offered as "Did you mean SHAL7K?" with the changed letter marked and the typed one struck above
+it, the place's name and address, and "No, type it again"; never taken without a yes. V4-04 two characters off, or two
+places equally close: no guess, "No place has the code …". V4-05 an old code: "This code has changed. Type the one on
+the desk now." (X7). V4-06 five codes in a row that match nothing: a minute's wait with the time left, the field
+locked; the real limit lives on the server, per number and device.
+
+**Drawn (2026-12-16)** (`lib/screens/patient/p1_hospital_code.dart`; atlas V4, V4-found, V4-fix, V4-wait, V4-desk): one
+wide capsule holds the code as six places in two groups (SHAL · 7K), letters big in tabular figures, the caret in the
+next place, the phone's own keyboard typing into an invisible field over it (no autocorrect, capitals). A character
+typed as 0 or 1 shows the letter with a lilac dot under it. At the sixth character the capsule looks it up (three
+breathing dots), then: found, it rings mint with a check, the keyboard goes down and the place rises under it, FOUND,
+the name, the address, open till when and doctors in today, "Yes, this one" (to the place, G18); one letter off, it
+rings lilac. Opened from the desk (V3, "Type the desk code"), the same screen says "Check me in here" (V3-done). The
+same for women and men. Tests: `test/screens/p1_hospital_code_test.dart` (the reading rules on their own, then the
+screen). **Waits:** the places' codes from the server, and the server's rate limit per number and device.
+
 ---
 
 ## LP. Location permission

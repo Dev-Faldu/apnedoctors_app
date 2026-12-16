@@ -172,7 +172,7 @@ class _ScanIn extends StatelessWidget {
     subject: CameraSubject.qr,
     locked: true,
     found: 'Shalby Hospital, Dr Mehta’s desk',
-    bottom: dock2('Check in', () => to(context, 'V3-done'), 'Type the desk code', () => to(context, 'V4')),
+    bottom: dock2('Check in', () => to(context, 'V3-done'), 'Type the desk code', () => to(context, 'V4-desk')),
   );
 }
 

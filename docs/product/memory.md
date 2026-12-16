@@ -5,7 +5,7 @@ Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet, and its core is built; care in India from
 abroad added to the plan; women and men first; real people and real doctors, proved by the government; one screen at a
-time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18, G19 done; EN is the setup time for
+time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18, G19, V4 done; EN is the setup time for
 the whole app; ApneMind is coming soon).
 
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
@@ -317,13 +317,18 @@ the whole app; ApneMind is coming soon).
   place, live (now seeing, beads on a thread with You, how many ahead, about how long), with "While you wait, tell the
   doctor why you came" (PVQ). Tomorrow (G19-02), a code for the desk (G19-01), another phone shows nothing (G19-03), no
   such token in words (G19-04). **Waits:** the place's queue server and the signed-out path through G3/G4.
+- **V4, type the hospital code, done this way** (`lib/screens/patient/p1_hospital_code.dart`; atlas V4, -found, -fix,
+  -wait, -desk): one wide capsule, six places in two groups (SHAL · 7K). Read the way it was meant (any case, spaces,
+  dashes, V4-01; 0 as O and 1 as I with a lilac dot and a line saying so, V4-02); found, the place rises to confirm; one
+  letter off, "Did you mean SHAL7K?" with the change marked, never taken quietly (V4-03); old code (V4-05); five misses,
+  a minute's wait (V4-06). From the desk (V3) the same screen checks you in.
 - **G17, Today the first time, done this way** (`lib/screens/patient/p1_first_today.dart`; atlas G17, -none, -teen):
   your first day, made from what you told us. EN's brief lands as up to three cards in Today's float stack, each holding
   the thing made in setup (Mumma's initial with rings spreading, CALL FIRST; your strip with five pills left; your words
   "My doctor asked for a blood test" with the test in mint; a teen's okay slip on its way). A reminder on this phone is
   done in one tap with a mint tick and Undo; reaching a person waits for Prove it's you; a lab is yours to pick (M6).
   Not now puts one away for good; none left, the stack folds, "All set, Priya. Nothing needs you yet.", Done today
-  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: V4, LP, CP, …
+  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: LP, CP, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep

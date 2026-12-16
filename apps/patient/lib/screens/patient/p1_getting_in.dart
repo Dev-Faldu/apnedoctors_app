@@ -26,6 +26,7 @@ import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
 import 'p1_have_token.dart';
+import 'p1_hospital_code.dart';
 import 'p1_hospital.dart';
 import 'p1_sign_in.dart';
 import 'p1_welcome_back.dart';
@@ -270,7 +271,11 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G19-tomorrow', 'Your token, for tomorrow', (c) => const HaveToken(at: TkAt.tomorrow)),
   _e('G19-claim', 'A token without a number', (c) => const HaveToken(at: TkAt.claim)),
   _e('G19-other', 'A token on another phone', (c) => const HaveToken(at: TkAt.other)),
-  _e('V4', 'Type the hospital code', (c) => const _HospitalCode()),
+  _e('V4', 'Type the hospital code', (c) => const HospitalCode()),
+  _e('V4-found', 'The code, found', (c) => const HospitalCode(at: HcAt.found)),
+  _e('V4-fix', 'The code, one letter off', (c) => const HospitalCode(at: HcAt.fix)),
+  _e('V4-wait', 'Too many codes', (c) => const HospitalCode(at: HcAt.wait)),
+  _e('V4-desk', 'The desk code, to check in', (c) => const HospitalCode(checkIn: true)),
   _e('LP', 'Location permission', (c) => const _Location()),
   _e('CP', 'Camera permission', (c) => const _Camera()),
   _e('CP-refused', 'Camera refused', (c) => const _CameraRefused()),
@@ -304,29 +309,6 @@ class _Splash extends StatelessWidget {
 // --------------------------------------------------------------------------------------------- coming back, signing in
 
 // ------------------------------------------------------------------------------------------------ from a hospital
-
-class _HospitalCode extends StatelessWidget {
-  const _HospitalCode();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Type the hospital code',
-    line: 'It’s on the poster at the desk: six letters and numbers.',
-    action: dock('Yes, this one', () => to(context, 'G18')),
-    body: Stacked([
-      const PzInput(hint: 'Code', initial: 'shal 7k', big: true),
-      PorcelainCard(
-        color: Porcelain.of(context).colors.lilac,
-        child: const Stacked([
-          Txt.sub('Did you mean SHAL7K?'),
-          Txt.row('Shalby Hospital'),
-          Txt.sub('SG Highway, Ahmedabad', muted: true),
-        ], gap: 4),
-      ),
-    ]),
-  );
-}
 
 // ------------------------------------------------------------------------------------------------- permissions
 
