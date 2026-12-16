@@ -314,7 +314,9 @@ class _PzToggleState extends State<PzToggle> {
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     final d = porcelainMotion(context) ? PorcelainTimes.quick : const Duration(microseconds: 1);
+    // its own node, so a card with one switch doesn't take the switch's state for all its words
     return Semantics(
+      container: true,
       toggled: _on,
       label: widget.label,
       child: Pressable(

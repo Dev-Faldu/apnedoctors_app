@@ -3,8 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-15 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP done).
+Last updated: 2026-12-16 (care in India from abroad added to the plan; women and men first; real people and real
+doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16 done).
 
 ## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
@@ -208,11 +208,23 @@ doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G1
   ink thumb gliding Off / Ask first / Allowed, all starting at Ask first. Messaging a doctor is never Allowed; payments
   only drafted; records copied as printed. A teen books at Ask first at most (AP-01); changing booking mid-task stops it
   before its next step (AP-02). Details in deep 01. **Waits:** the server's table, checked before each assistant step.
-  Next in order: G16, EN, G17, G5, G6, …
+- **G16, notifications, done this way** (`lib/screens/patient/p1_notifications.dart`; atlas G16, -on, -no, -night,
+  -old, -off): tomorrow plays on a dark lock screen from waking to sleep (your day, MD17), nudges dropping in newest on
+  top, older ones folding into "3 earlier", Taken right on the lock screen, the moon at sleep: "Quiet till 7:00 am"; drag
+  the bead line to any time. Kinds fold their cards away as you switch them; "Say less on the lock screen" for everyone
+  (GSMA Mobile Gender Gap 2026: women in India use someone else's phone more often). Nothing names a medicine, doctor or
+  place. Asked once, after the preview; a no waits in Today with settings (G16-01); night shift (G16-02); quiet medicine
+  times come silently (G16-03); older Android (G16-04); all off never asks (G16-05). The kit's switch is now its own
+  semantics node. Next in order: EN, G17, G5, G6, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep
   layer); 2026 research only where people's lives change the screen; tiny screens may share a commit.
+- **Kept in mind: the founder's health research (2026-12-16: "just keep this in your mind")**: body knowledge used
+  behind the scenes (words to the kind of doctor, red flags straight to 112 or 108), never a condition name on screen;
+  a doctor approves every map and red flag; teens and POCSO need a lawyer; his space's ways in (hair, sleep, anger,
+  focus, the gym) when its turn comes; codes from SNOMED CT (NRCeS), LOINC and FHIR, as ABDM uses. Surveys about
+  people's lives stay 2026 only. No creator lists or marketing plans in this public repo.
 - **Kept in mind for Pro (founder, 2026-12-15: "keep in mind while making doctors portal"):** a doctor taxonomy was
   shared. Use its shape (degree, specialty, focus areas, kind of professional as separate things), India's recognised
   degrees, about 40 specialties with sub-specialties as focus tags, the 9 dental branches, allied professions as their

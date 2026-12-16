@@ -635,6 +635,23 @@ seeing it).
 
 **Change:** quiet hours come from **your sleep times** (MD17) instead of a fixed 10 to 7.
 
+**Edge cases:** G16-01 the phone says no: the nudges wait in Today, with Open settings; never asked again from here,
+never a loop. G16-02 a night shift: quiet hours fall in the day (8:00 am to 4:00 pm) and the nudges ride the day across
+midnight. G16-03 in quiet hours a medicine time still comes, silently; everything else waits till you wake. G16-04 an
+older Android has nothing to ask: "On already". G16-05 every kind off: "Continue without them", and the phone is never
+asked.
+
+**Drawn (2026-12-16)** (`lib/screens/patient/p1_notifications.dart`; atlas G16, -on, -no, -night, -old, -off): "A nudge,
+never a nag. Here's tomorrow on your lock screen." A dark lock screen plays the next day once, the clock running from
+waking to sleep as your day has them: Your 8:00 one (Taken), Token 4 at 10:30 am and Leave by 10:05, Ba tapped I'm
+okay, Handled for you today: 3 things, A note for you., Your 8:30 one (Taken, then Undo), newest on top and older ones
+folding into "3 earlier"; at sleep the moon comes up, "Quiet till 7:00 am". A bead line under the clock can be dragged
+to any time (a slider for screen readers). The four kinds are switches whose cards fold away as you watch; "Say less on
+the lock screen" turns every one into "A note for you." and hides Taken. Quiet hours are a moon row from MD17 with
+Change. The ask comes only from the dock, after the preview. Why "Say less" sits here, for everyone: GSMA's Mobile Gender
+Gap Report 2026 (June 2026) names India among the countries where women get online on someone else's phone noticeably
+more often than men, so a lock screen is often seen by others. Tests: `test/screens/p1_notifications_test.dart`.
+
 ---
 
 ## EN. Entering the app
@@ -772,7 +789,7 @@ manual way, and how to turn it on in Settings.
 | HT Your health, put together | drawn | needs ABHA or Snap; reading PDFs and photos needs the private AI endpoint |
 | G15 Connect your apps | drawn | Health Connect and HealthKit on a real phone; an Apple developer account for HealthKit |
 | AP What your assistant may do | drawn | the server's table, checked before each assistant step |
-| G16 Notifications | built | quiet hours from sleep |
+| G16 Notifications | drawn | the phone's real ask (permission_handler) and the planner's quiet hours from your day |
 | EN Entering the app | built | the first brief |
 | G17 Today, first time | new | three suggestions |
 | G5 Welcome back | built | Face ID, what changed |

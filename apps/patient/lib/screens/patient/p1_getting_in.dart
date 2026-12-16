@@ -16,6 +16,7 @@ import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_abha.dart';
 import 'p1_assistant_may.dart';
+import 'p1_notifications.dart';
 import 'p1_connect_apps.dart';
 import 'p1_parent_yes.dart';
 import 'p1_put_together.dart';
@@ -178,7 +179,12 @@ final List<ScreenEntry> gettingInScreens = [
   _e('AP', 'What your assistant may do', (c) => const AssistantMayFlow()),
   _e('AP-teen', 'A teen: booking at Ask first (AP-01)', (c) => const AssistantMayFlow(at: ApAt.teen)),
   _e('AP-stop', 'Changed in the middle of a task (AP-02)', (c) => const AssistantMayFlow(at: ApAt.stop)),
-  _e('G16', 'Notifications', (c) => const _Notifications()),
+  _e('G16', 'Notifications', (c) => const NotificationsFlow()),
+  _e('G16-on', 'Notifications: the phone said yes', (c) => const NotificationsFlow(at: NfAt.on)),
+  _e('G16-no', 'The phone said no (G16-01)', (c) => const NotificationsFlow(at: NfAt.no)),
+  _e('G16-night', 'A night shift: quiet in the day (G16-02)', (c) => const NotificationsFlow(at: NfAt.night)),
+  _e('G16-old', 'An older Android: on already (G16-04)', (c) => const NotificationsFlow(at: NfAt.old)),
+  _e('G16-off', 'Every kind off (G16-05)', (c) => const NotificationsFlow(at: NfAt.off)),
   _e('EN', 'Entering the app', (c) => const _Entering()),
   _e('G17', 'Today, first time', (c) => const TodayHome(mode: TodayMode.firstTime)),
   _e('G5', 'Welcome back', (c) => const _WelcomeBack()),
@@ -216,47 +222,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------- medicines and who to call
 
 // ---------------------------------------------------------------------------------------------------------- your day
-
-class _Notifications extends StatelessWidget {
-  const _Notifications();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Porcelain.of(context).colors;
-    return FlowStepScaffold(
-      onBack: () => back(context),
-      question: 'A nudge, never a nag',
-      line: 'This is how they look on your lock screen. Private ones never say what they’re about.',
-      action: dock('Turn on notifications', () => to(context, 'EN')),
-      footer: TextLink(label: 'Not now', onPressed: () => to(context, 'EN')),
-      body: Stacked([
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: c.mindNight, borderRadius: BorderRadius.circular(PorcelainRadius.hero)),
-          child: Stacked([
-            Txt.display('9:41', color: c.inkOn, center: true, tabular: true),
-            for (final (t, s) in const [
-              ('ApneDoctors', 'Your 8:30 one.'),
-              ('ApneDoctors', 'Token 4 at 10:30 am.'),
-              ('ApneDoctors', 'A note for you.'),
-            ])
-              PorcelainCard(child: Stacked([Txt.label(t, muted: true), Txt.sub(s)], gap: 2)),
-          ], gap: 10),
-        ),
-        const ListCard(
-          indent: 16,
-          children: [
-            ToggleRow('Visits and tokens', on: true),
-            ToggleRow('Medicine times', on: true),
-            ToggleRow('Fam', on: true),
-            ToggleRow('Handled for you', on: true),
-          ],
-        ),
-        const InfoCard(title: 'Quiet hours', lines: ['11 pm to 7 am, from your sleep time']),
-      ]),
-    );
-  }
-}
 
 class _Entering extends StatelessWidget {
   const _Entering();
