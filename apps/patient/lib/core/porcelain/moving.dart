@@ -13,11 +13,17 @@ import 'widgets.dart';
 /// The Now card on two slivers (components/FloatStack): `stack-2` 20 px above and 28 px in, `stack-1` 10 px above
 /// and 14 px in, the front card drifting 5 px. Swipe through the cards; "1 of N" and the dots follow.
 class FloatStack extends StatefulWidget {
-  const FloatStack({super.key, required this.cards, this.onPage});
+  const FloatStack({super.key, required this.cards, this.onPage, this.page, this.marks});
 
   /// The front cards, in order (each is laid out inside a hero card).
   final List<Widget> cards;
   final ValueChanged<int>? onPage;
+
+  /// The card in front, when the screen steers it (G17 moves on after a card is done); null lets swipes decide.
+  final int? page;
+
+  /// Each card's dot under the stack: true done (mint), false put away (hollow), null still open.
+  final List<bool?>? marks;
 
   @override
   State<FloatStack> createState() => _FloatStackState();
@@ -31,6 +37,8 @@ class _FloatStackState extends State<FloatStack> {
     final p = Porcelain.of(context);
     final c = p.colors;
     final n = widget.cards.length;
+    final page = (widget.page ?? _page).clamp(0, n - 1);
+    final marks = widget.marks;
     return Column(
       children: [
         Padding(
@@ -71,7 +79,7 @@ class _FloatStackState extends State<FloatStack> {
                   hero: true,
                   padding: EdgeInsets.zero,
                   child: _StackPages(
-                    index: _page,
+                    index: page,
                     cards: widget.cards,
                     onPage: (i) {
                       setState(() => _page = i);
@@ -86,7 +94,7 @@ class _FloatStackState extends State<FloatStack> {
         if (n > 1) ...[
           const SizedBox(height: 14),
           Semantics(
-            label: '${_page + 1} of $n',
+            label: '${page + 1} of $n',
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -94,10 +102,18 @@ class _FloatStackState extends State<FloatStack> {
                   if (i > 0) const SizedBox(width: 6),
                   AnimatedContainer(
                     duration: porcelainMotion(context) ? const Duration(milliseconds: 400) : Duration.zero,
-                    width: i == _page ? 18 : 6,
+                    width: i == page ? 18 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == _page ? c.ink : c.dotIdle,
+                      color: switch (marks != null && i < marks.length ? marks[i] : null) {
+                        _ when i == page => c.ink,
+                        true => c.mintDeep,
+                        false => const Color(0x00000000),
+                        null => c.dotIdle,
+                      },
+                      border: marks != null && i < marks.length && marks[i] == false && i != page
+                          ? Border.all(color: c.dotIdle, width: 1.2)
+                          : null,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),

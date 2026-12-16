@@ -4,8 +4,8 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN done;
-EN is the setup time for the whole app; ApneMind is coming soon).
+doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP,
+G16, EN, G17 done; EN is the setup time for the whole app; ApneMind is coming soon).
 
 ## SETUP TIME, THEN NO WAITING; APNEMIND LATER (founder, 2026-12-16, newest)
 - Founder, on EN: "there is no skip cause at that time give me promise that whole app should load should setup should
@@ -253,8 +253,14 @@ EN is the setup time for the whole app; ApneMind is coming soon).
   ready (EN-04); no skip, it moves at the pace of the real work (EN-05, the newest section); a teen gets no fam or
   medicine line (EN-06); the same for women and men (EN-07); work kept for later is said so (EN-08; atlas EN-wait,
   EN-later). G17's orb no longer pulses (nothing waits for a yes on day one). **MN1, ApneMind coming soon** (`p4_mind.dart`):
-  the a asleep in breathing lavender rings, Tell me when it opens, 14416 and 112 one tap each. Next in order: G17, G5,
-  G6, …
+  the a asleep in breathing lavender rings, Tell me when it opens, 14416 and 112 one tap each.
+- **G17, Today the first time, done this way** (`lib/screens/patient/p1_first_today.dart`; atlas G17, -none, -teen):
+  your first day, made from what you told us. EN's brief lands as up to three cards in Today's float stack, each holding
+  the thing made in setup (Mumma's initial with rings spreading, CALL FIRST; your strip with five pills left; your words
+  "My doctor asked for a blood test" with the test in mint; a teen's okay slip on its way). A reminder on this phone is
+  done in one tap with a mint tick and Undo; reaching a person waits for Prove it's you; a lab is yours to pick (M6).
+  Not now puts one away for good; none left, the stack folds, "All set, Priya. Nothing needs you yet.", Done today
+  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: G5, G6, G18, G19, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep

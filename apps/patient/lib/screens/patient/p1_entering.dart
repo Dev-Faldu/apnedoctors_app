@@ -359,6 +359,7 @@ class EnteringAppState extends State<EnteringApp> with SingleTickerProviderState
   final _cardKey = GlobalKey();
   late final Widget _today = TodayHome(
     mode: _tonight ? TodayMode.night : TodayMode.firstTime,
+    setup: widget.setup,
     waiting: 0,
     stackKey: _stackKey,
     barDelay: const Duration(milliseconds: 900),

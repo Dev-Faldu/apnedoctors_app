@@ -208,6 +208,16 @@ final List<ScreenEntry> gettingInScreens = [
   _e('EN-none', 'Entering with little entered', (c) => const EnteringApp(setup: EnSetup.little, at: EnAt.brief)),
   _e('EN-teen', 'Entering as a teen', (c) => const EnteringApp(setup: EnSetup.rohan, at: EnAt.brief)),
   _e('G17', 'Today, first time', (c) => const TodayHome(mode: TodayMode.firstTime, waiting: 0)),
+  _e(
+    'G17-none',
+    'Today, first time: nothing needs you',
+    (c) => const TodayHome(mode: TodayMode.firstTime, waiting: 0, setup: EnSetup.little),
+  ),
+  _e(
+    'G17-teen',
+    'Today, first time: a teen',
+    (c) => const TodayHome(mode: TodayMode.firstTime, waiting: 0, setup: EnSetup.rohan),
+  ),
   _e('G5', 'Welcome back', (c) => const _WelcomeBack()),
   _e('G6', 'Sign in', (c) => PzNumberScreen(door: Door.signIn, onBack: () => back(c))),
   _e('G6-none', 'Sign in: no account yet', (c) => const _NoAccount()),

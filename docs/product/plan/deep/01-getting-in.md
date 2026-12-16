@@ -721,7 +721,8 @@ Tests: `test/screens/skeleton_test.dart`.
 
 ## G17. Today, first time
 
-**Now:** not built as its own state.
+**Now:** drawn (2026-12-16), `lib/screens/patient/p1_first_today.dart` on Today (`TodayHome`); atlas G17, G17-none,
+G17-teen.
 
 **You see:** **The first three useful things**, each from something you entered and each with "why am I seeing this":
 - add Ba to your fam (you picked Ba as who to call)
@@ -729,6 +730,30 @@ Tests: `test/screens/skeleton_test.dart`.
 - book the test you mentioned (only a test you named yourself, never one we pick)
 
 Each can be done in one tap or put away. If nothing fits, nothing is shown; there are never filler cards.
+
+**Drawn: your first day, made from what you told us.** EN's brief lands on Today's float stack as up to three cards,
+each holding the very thing made in setup, so "why am I seeing this" is half answered before it's asked: who you picked
+to call, their initial with two rings spreading ("CALL FIRST"); the strip you snapped, drawn with five pills left and
+the rest pushed out; your own words in a bubble, "My doctor asked for a blood test", the test marked in mint as TI
+marked it; for a teen, the okay slip on its way with its dashed circle turning. The headline is "Welcome, Priya",
+"Three useful things to start." rolling to "Each from what you told us.".
+- **Done in place, where the phone can:** "Remind me Saturday" sets the refill reminder on this phone (two days before
+  the strips run out by the doctor's plan, 9:00 am); a mint tick pops onto the strip, "Set for Saturday, 9:00 am. Only
+  on this phone.", Undo. Anything that reaches another person or a place opens its page: Ask Mumma goes through "Prove
+  it's you" first (deep 17), Find a lab opens M6 (we never pick the test or the lab).
+- **Not now** puts a card away for good ("Put away. It won't ask again."), with Bring it back while it's there.
+- After a beat the stack moves on to the next open card; the dots under it show done in mint, put away hollow.
+- **None left:** the stack folds away, the headline becomes "All set, Priya" with "Nothing needs you yet." in mint, and
+  "Done today" keeps what was done with Undo (Undo brings its card back to the front).
+- Under it, "Before your first booking": Prove it's you, once (Scan your Aadhaar QR. About a minute.) until it's done.
+- Her space on day one says "Ready when you are. Yours only.", never a cycle day nobody gave us; his space for him.
+
+**Edge cases (tested, `test/screens/p1_first_today_test.dart`):** G17-01 each card comes from an answer, and nothing
+entered means no stack, no filler, "All set". G17-02 what each card does: a reminder on this phone is done in one tap
+with Undo; reaching a person waits for Prove it's you; a lab is yours to choose. G17-03 Not now puts a card away for
+good, Bring it back while it's there, the stack moves on by itself. G17-04 none left: the stack folds, all set, Done
+today with Undo (with and without motion). G17-05 a teen: the parent's okay first, no fam or medicine card, his own
+space. G17-06 no cycle day on the first day; Prove it's you waits on Today. G17-07 the same cards for women and men.
 
 ---
 

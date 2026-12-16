@@ -69,6 +69,12 @@ void main() {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(_page(const TodayHome(mode: TodayMode.firstTime, waiting: 0), [], reduced: true));
     await tester.pump(const Duration(seconds: 1));
+    // Below G17's first cards on the first day: scrolled to, as a person would.
+    await tester.scrollUntilVisible(
+      find.text('Coming soon. Help now: 14416'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Coming soon. Help now: 14416'), findsOneWidget);
   });
 }

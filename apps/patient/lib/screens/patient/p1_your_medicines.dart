@@ -57,11 +57,14 @@ const _white = Color(0xFFFFFFFF);
 /// A strip drawn at its own size (300 × 140), to be fitted by its parent. [sweep] runs a band of light across it while
 /// it's read (0 to 1, null for none); [boxed] rings each word it has found; [locked] turns those rings mint.
 class StripArt extends StatelessWidget {
-  const StripArt(this.med, {super.key, this.sweep, this.boxed = 0, this.locked = false});
+  const StripArt(this.med, {super.key, this.sweep, this.boxed = 0, this.locked = false, this.left});
 
   static const size = Size(300, 140);
 
   final StripMed med;
+
+  /// How many are still in their blisters, the rest pushed out from the end; null for a full strip (G17's refill).
+  final int? left;
   final double? sweep;
 
   /// 0 none, 1 the name, 2 the name and the edge.
@@ -122,7 +125,7 @@ class StripArt extends StatelessWidget {
             right: 14,
             top: 42,
             height: 72,
-            child: CustomPaint(painter: _BlisterPainter(med.capsule, pal, c)),
+            child: CustomPaint(painter: _BlisterPainter(med.capsule, pal, c, left)),
           ),
           Positioned(
             left: 10,
@@ -174,11 +177,12 @@ class StripArt extends StatelessWidget {
 
 /// Two rows of blisters, each holding a tablet or a capsule in the medicine's pastel.
 class _BlisterPainter extends CustomPainter {
-  _BlisterPainter(this.capsule, this.pal, this.c);
+  _BlisterPainter(this.capsule, this.pal, this.c, [this.left]);
 
   final bool capsule;
   final RolePalette pal;
   final PorcelainColors c;
+  final int? left;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -196,9 +200,38 @@ class _BlisterPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     final white = Paint()..color = c.card;
+    final torn = Paint()
+      ..color = c.muted.withValues(alpha: .5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final full = left ?? cols * 2;
     for (var r = 0; r < 2; r++) {
       for (var i = 0; i < cols; i++) {
         final centre = Offset(cellW * (i + .5), cellH * (r + .5));
+        // Pushed out from the far end: the foil torn open, the blister empty.
+        if (i * 2 + r >= full) {
+          final hole = capsule
+              ? RRect.fromRectAndRadius(
+                  Rect.fromCenter(center: centre, width: cellW - 12, height: cellH - 10),
+                  const Radius.circular(20),
+                )
+              : RRect.fromRectAndRadius(
+                  Rect.fromCircle(center: centre, radius: (math.min(cellW, cellH) - 8) / 2),
+                  Radius.circular((math.min(cellW, cellH) - 8) / 2),
+                );
+          canvas.drawRRect(hole, Paint()..color = c.stack1);
+          canvas.drawRRect(hole, bumpLine);
+          final w = hole.width / 2 - 6;
+          canvas.drawPath(
+            Path()
+              ..moveTo(centre.dx - w, centre.dy - 2)
+              ..lineTo(centre.dx - w / 3, centre.dy + 3)
+              ..lineTo(centre.dx + w / 4, centre.dy - 3)
+              ..lineTo(centre.dx + w, centre.dy + 2),
+            torn,
+          );
+          continue;
+        }
         if (capsule) {
           final outer = RRect.fromRectAndRadius(
             Rect.fromCenter(center: centre, width: cellW - 12, height: cellH - 10),
@@ -228,7 +261,7 @@ class _BlisterPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BlisterPainter old) => old.capsule != capsule || old.pal != pal || old.c != c;
+  bool shouldRepaint(_BlisterPainter old) => old.capsule != capsule || old.pal != pal || old.c != c || old.left != left;
 }
 
 /// A strip torn across: the right side is gone, along a zigzag.

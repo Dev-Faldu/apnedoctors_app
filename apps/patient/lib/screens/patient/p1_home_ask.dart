@@ -1,11 +1,15 @@
 // Patient app, part 1: home and Ask (plan/deep/02-home-and-ask.md; how each looks: porcelain/system/6a). Today is the
 // daily brief: ranked cards in the floating stack, each with why it's there; Ask is the white orb that plans, asks for a
 // yes, and does. Sample people until the engine is wired.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p1_entering.dart' show EnSetup, enBrief;
+import 'p1_first_today.dart';
 
 const _part = 'Home and Ask';
 
@@ -57,9 +61,13 @@ class TodayHome extends StatefulWidget {
     this.stackKey,
     this.barDelay,
     this.arriving = false,
+    this.setup = EnSetup.priya,
   });
 
   final TodayMode mode;
+
+  /// The first time (G17): what setup left on the phone, so the stack holds exactly the brief EN wrote.
+  final EnSetup setup;
 
   /// Opened from the phone at once, with the lab's new report still on its way: its row waits as a skeleton and lands
   /// with the new dot (the only waiting after EN).
@@ -81,6 +89,108 @@ class TodayHome extends StatefulWidget {
 class _TodayHomeState extends State<TodayHome> {
   var _taken = false;
 
+  // G17: the first things, and where each stands (null open, true done, false put away).
+  late final List<FirstThing> _things = [for (final l in enBrief(widget.setup)) FirstThing.of(l, widget.setup)];
+  late final List<bool?> _marks = List.filled(_things.length, null);
+  var _page = 0;
+  var _allSet = false;
+  Timer? _beat;
+
+  @override
+  void dispose() {
+    _beat?.cancel();
+    super.dispose();
+  }
+
+  /// Done or put away: a beat to see it land, then on to the next open card; none left, the stack folds away.
+  void _mark(int i, bool? m) {
+    _beat?.cancel();
+    setState(() {
+      _marks[i] = m;
+      // Undone or brought back, from the card or from Done today: its card comes back to the front.
+      if (m == null) {
+        _allSet = false;
+        _page = i;
+      }
+    });
+    if (m == null) return;
+    _beat = Timer(const Duration(milliseconds: 1100), () {
+      if (!mounted) return;
+      final n = _things.length;
+      final next = [for (var k = 1; k <= n; k++) (i + k) % n].where((k) => _marks[k] == null).firstOrNull;
+      setState(() => next == null ? _allSet = true : _page = next);
+    });
+  }
+
+  void _do(int i) {
+    final t = _things[i];
+    if (t.goes case final id?) return to(context, id);
+    _mark(i, true);
+  }
+
+  Widget? _firstStack() {
+    if (_things.isEmpty) return null;
+    final motion = porcelainMotion(context);
+    final stack = FloatStack(
+      key: widget.stackKey,
+      page: _page,
+      marks: _marks,
+      onPage: (i) => setState(() => _page = i),
+      cards: [
+        for (var i = 0; i < _things.length; i++)
+          FirstCard(
+            thing: _things[i],
+            setup: widget.setup,
+            index: i,
+            total: _things.length,
+            mark: _marks[i],
+            onDo: () => _do(i),
+            onMark: (m) => _mark(i, m),
+          ),
+      ],
+    );
+    final folded = const SizedBox(width: double.infinity);
+    if (!motion) return _allSet ? folded : stack;
+    return AnimatedSize(
+      duration: PorcelainTimes.enter,
+      curve: PorcelainCurves.easeOutSoft,
+      alignment: Alignment.topCenter,
+      clipBehavior: Clip.none,
+      child: AnimatedSwitcher(
+        duration: PorcelainTimes.glide,
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(a), child: child),
+        ),
+        child: _allSet ? KeyedSubtree(key: const ValueKey('set'), child: folded) : stack,
+      ),
+    );
+  }
+
+  /// G17's "Done today": what was done in place, each with its Undo, once the stack has folded away.
+  Widget? _doneToday() {
+    final done = [
+      for (var i = 0; i < _things.length; i++)
+        if (_marks[i] == true && _things[i].doneRow != null) i,
+    ];
+    if (!_allSet || done.isEmpty) return null;
+    return Section(
+      FirstWords.doneToday,
+      child: ListCard(
+        children: [
+          for (final i in done)
+            kindRow(
+              _things[i].doneRow!.$1,
+              sub: _things[i].doneRow!.$2,
+              glyph: RisoGlyph.bell,
+              kind: PorcelainKind.report,
+              trailing: TextLink(label: FirstWords.undo, onPressed: () => _mark(i, null)),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _report(BuildContext context, {bool fresh = false}) => kindRow(
     'Your blood test is in',
     sub: '6 values, as the lab printed them',
@@ -96,6 +206,9 @@ class _TodayHomeState extends State<TodayHome> {
     final c = p.colors;
     final night = widget.mode == TodayMode.night;
     final first = widget.mode == TodayMode.firstTime;
+    final name = first ? widget.setup.name : Sample.me;
+    final settled = first && (_things.isEmpty || _allSet);
+    final his = first && widget.setup.gender == 'man';
     return PorcelainHomeScaffold(
       topLeft: RotatingPill(
         onTap: (i) => to(context, i == 1 ? 'T4' : 'T3'),
@@ -153,7 +266,7 @@ class _TodayHomeState extends State<TodayHome> {
               child: const SizedBox(width: 44, height: 44, child: Center(child: RisoIcon(RisoGlyph.bell, size: 24))),
             ),
             const SizedBox(width: 2),
-            Pressable(onTap: () => to(context, 'YOU'), semanticLabel: 'You', child: const Initial(Sample.me, size: 44)),
+            Pressable(onTap: () => to(context, 'YOU'), semanticLabel: 'You', child: Initial(name, size: 44)),
           ],
         ),
       ),
@@ -164,20 +277,40 @@ class _TodayHomeState extends State<TodayHome> {
           const Txt.label(Sample.today, muted: true),
         ],
       ),
-      greeting: night ? 'Still up, ${Sample.me}?' : (first ? 'Welcome, ${Sample.me}' : 'Good morning, ${Sample.me}'),
+      greeting: night
+          ? 'Still up, $name?'
+          : (first ? (settled ? FirstWords.allSet(name) : FirstWords.welcome(name)) : 'Good morning, $name'),
       rolling: RollingText(
+        key: ValueKey(settled),
         style: PorcelainText.body.copyWith(color: c.muted, height: 22 / 16),
         lines: night
             ? [('Only what matters tonight.', c.lilacPrint)]
+            : settled
+            ? [(FirstWords.nothing, c.mintPrint)]
             : first
-            ? [('Three useful things to start.', c.peachPrint), ('Each one from what you told us.', c.skyPrint)]
+            ? [(FirstWords.start(_things.length), c.peachPrint), (FirstWords.fromYou, c.skyPrint)]
             : [('4 things today. Swipe through them.', c.peachPrint), ('Ba took her 9:00 tablets.', c.blushPrint)],
       ),
-      stack: FloatStack(
-        key: widget.stackKey,
-        cards: first ? _firstCards(context) : (night ? _nightCards(context) : _briefCards(context, c)),
-      ),
+      stack: first
+          ? _firstStack()
+          : FloatStack(key: widget.stackKey, cards: night ? _nightCards(context) : _briefCards(context, c)),
       sections: [
+        if (first) ?_doneToday(),
+        if (first)
+          Section(
+            FirstWords.proveWhen,
+            child: ListCard(
+              children: [
+                kindRow(
+                  FirstWords.proveTitle,
+                  sub: FirstWords.proveLine,
+                  glyph: RisoGlyph.lock,
+                  kind: PorcelainKind.later,
+                  onTap: () => to(context, 'ID'),
+                ),
+              ],
+            ),
+          ),
         if (!night && !first)
           Section(
             'Later today',
@@ -234,12 +367,20 @@ class _TodayHomeState extends State<TodayHome> {
               Expanded(
                 child: Drift(
                   phase: .3,
-                  child: PastelTile(
-                    label: 'Her space',
-                    body: 'Day 13. Yours only.',
-                    palette: PorcelainRole.her.palette(c),
-                    onTap: () => to(context, 'H1'),
-                  ),
+                  child: his
+                      ? PastelTile(
+                          label: 'His space',
+                          body: 'Coming in its turn. Yours only.',
+                          palette: PorcelainKind.visit.palette(c),
+                          onTap: () => to(context, 'HIS'),
+                        )
+                      : PastelTile(
+                          label: 'Her space',
+                          // The first day knows nothing of her cycle yet, so it says no day (never a number she didn't give).
+                          body: first ? 'Ready when you are. Yours only.' : 'Day 13. Yours only.',
+                          palette: PorcelainRole.her.palette(c),
+                          onTap: () => to(context, first ? 'H2' : 'H1'),
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -328,42 +469,6 @@ class _TodayHomeState extends State<TodayHome> {
       total: 4,
       why: 'Ba shares her medicines today with you.',
       actions: CapsuleButton(label: 'Ba’s day', tone: CapsuleTone.white, onPressed: () => to(context, 'MEMBER')),
-    ),
-  ];
-
-  List<Widget> _firstCards(BuildContext context) => [
-    _BriefCard(
-      kind: PorcelainKind.fam,
-      pill: 'Fam',
-      when: 'From your card',
-      title: 'Add Mumma to your fam',
-      line: 'So she can see what you choose to share.',
-      index: 0,
-      total: 3,
-      why: 'You picked Mumma as who to call.',
-      actions: CapsuleButton(label: 'Add her', onPressed: () => to(context, 'ADDFAM')),
-    ),
-    _BriefCard(
-      kind: PorcelainKind.now,
-      pill: 'Refill',
-      when: '6 days left',
-      title: 'Set a refill for Amoxicillin 500',
-      line: 'Your strip runs out on Monday.',
-      index: 1,
-      total: 3,
-      why: 'A strip you snapped has 6 days of doses left, by your doctor’s plan.',
-      actions: CapsuleButton(label: 'Set it', onPressed: () => to(context, 'MD11')),
-    ),
-    _BriefCard(
-      kind: PorcelainKind.report,
-      pill: 'Test',
-      when: 'You mentioned it',
-      title: 'Book the blood test you mentioned',
-      line: 'Labs near you that come home.',
-      index: 2,
-      total: 3,
-      why: 'You said “my doctor asked for a blood test”. We never pick a test for you.',
-      actions: CapsuleButton(label: 'Find a lab', onPressed: () => to(context, 'M6')),
     ),
   ];
 
