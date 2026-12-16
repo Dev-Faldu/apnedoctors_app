@@ -25,6 +25,7 @@ import 'p1_talk_instead.dart';
 import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
+import 'p1_have_token.dart';
 import 'p1_hospital.dart';
 import 'p1_sign_in.dart';
 import 'p1_welcome_back.dart';
@@ -264,7 +265,11 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G18', 'Hospital landing', (c) => const HospitalLanding()),
   _e('G18-closed', 'Hospital landing: no doctors in today', (c) => const HospitalLanding(at: HlAt.closed)),
   _e('G18-moved', 'Hospital landing: the poster’s old address', (c) => const HospitalLanding(at: HlAt.moved)),
-  _e('G19', 'I have a token already', (c) => const _HaveToken()),
+  _e('G19', 'I have a token already', (c) => const HaveToken()),
+  _e('G19-yours', 'Your token, found', (c) => const HaveToken(at: TkAt.yours)),
+  _e('G19-tomorrow', 'Your token, for tomorrow', (c) => const HaveToken(at: TkAt.tomorrow)),
+  _e('G19-claim', 'A token without a number', (c) => const HaveToken(at: TkAt.claim)),
+  _e('G19-other', 'A token on another phone', (c) => const HaveToken(at: TkAt.other)),
   _e('V4', 'Type the hospital code', (c) => const _HospitalCode()),
   _e('LP', 'Location permission', (c) => const _Location()),
   _e('CP', 'Camera permission', (c) => const _Camera()),
@@ -299,27 +304,6 @@ class _Splash extends StatelessWidget {
 // --------------------------------------------------------------------------------------------- coming back, signing in
 
 // ------------------------------------------------------------------------------------------------ from a hospital
-
-class _HaveToken extends StatelessWidget {
-  const _HaveToken();
-
-  @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Your token number',
-    line: 'The number on the slip from the desk.',
-    action: dock('Show my place in line', () => to(context, 'TODAY')),
-    body: Stacked([
-      InfoCard(
-        title: 'Shalby Hospital',
-        lines: const ['SG Highway · from the poster’s code'],
-        leading: const IconCircle(glyph: RisoGlyph.pin, kind: PorcelainKind.visit),
-      ),
-      const PzInput(hint: 'Token', initial: '14', big: true, icon: RisoGlyph.ticket),
-      const Txt.caption('It matches a token given today at that desk to +91 98••• ••210.'),
-    ]),
-  );
-}
 
 class _HospitalCode extends StatelessWidget {
   const _HospitalCode();

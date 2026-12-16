@@ -864,6 +864,28 @@ that desk for your phone number and turns on the live queue (V6).
 - G19-01 the desk didn't take a number: "Show this screen at the desk" with a 4-character claim code the desk types.
 - G19-02 a token for tomorrow: shown for tomorrow.
 - G19-03 a token already claimed by someone else: "This token is linked to another phone. Ask the desk."
+- G19-04 no such token today: "No token 41 today at Shalby. Check the slip, or ask the desk."; the keypad stays and the
+  words clear as soon as you type again.
+- G19-05 a slip printed 014 is token 14: a leading zero is never part of the number; three digits at most.
+- G19-06 matching needs this phone's number on the token, or the desk typing the claim code: typing someone else's
+  number never shows their doctor, time or place (G19-03 shows nothing about the token at all).
+
+**Drawn (2026-12-16)** (`lib/screens/patient/p1_have_token.dart`; atlas G19, G19-yours, G19-tomorrow, G19-claim,
+G19-other): the page is the paper slip the desk gave you. Its top edge torn from the printer, "SHALBY HOSPITAL · OPD",
+TOKEN and three round cells; a keypad drawn in Porcelain (plain digits floating on white, Delete as a tag with a cross)
+types onto it, each digit printing in from the top, the caret in the next cell. Under the slip's perforation, "Matched
+with tokens given today to" and your number. Find my place: a band of light reads the slip, then yours: the digits turn
+mint, the empty cell closes up, the keypad folds away and the stub tears off, turning a little, and becomes your place:
+the doctor and room, "Now seeing token 11" with a live dot, the queue as beads on a thread (two seen, the Now dot, those
+ahead, you in mint with "You"), "2 ahead of you, about 10–20 min", moving while you look and stopping at "You're next".
+Below it, the agent's one next step: "While you wait, tell the doctor why you came" (PVQ). Tomorrow (G19-02): lilac
+cells, the stub torn off with TOMORROW, the doctor, token time and be there by, "Your place goes live when the desk
+opens at 9 am", never live today. No number (G19-01): sky cells and FOR THE DESK with the code in four big tiles (no
+0/O/1/I), "Waiting for the desk", "Works today only". Another phone (G19-03): grey cells, a lock, "Linked to another
+phone", "Nothing about it shows on this phone". Small phones keep the whole keypad above the button; at 200% the button
+moves into the page. The same for women and men. Tests: `test/screens/p1_have_token_test.dart`.
+**Waits:** the place's queue server (a token by number and this phone's number; the claim code the desk types), and
+the signed-out path (the number and code first, G3 and G4, then straight back here with the token kept).
 
 ---
 
