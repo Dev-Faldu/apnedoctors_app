@@ -17,6 +17,11 @@ the whole app; ApneMind is coming soon).
 - The founder starts what takes days: an SMS provider on DLT, Razorpay, Play Console and its upload key, the company
   name and grievance officer, 5–10 doctors in one city and how week one earns.
 - Glyphs Plus Jakarta Sans lacks (₹) fall back to the bundled Anek Latin (`PorcelainFonts.fallback`).
+- **Live so far:** Welcome, the number, the code, About you, and **G10 your rules** (the Porcelain card with the saved
+  short name; I agree records `agree_to_care` first, the switches as set; G10-live tests). Next in the real flow: your
+  space → your health and card (G8, G9) → notifications (G16) → entering (EN) → Today.
+- **CI builds both apps:** the real app's APK (the main artifact), the atlas APK, and the iPhone app unsigned on a Mac
+  runner. Installing on an iPhone waits for an Apple Developer account and its signing secrets (TestFlight).
 
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
 - Founder, sharing the Claude Duet page: "I wanted my app to behave like Claude Duet, so the whole application is an AI

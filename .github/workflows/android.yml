@@ -1,5 +1,5 @@
-# The patient app for Android, on every push to flutter-v1: checked (analyze, every test and golden) and built as an
-# APK anyone on the team can install. The APK is signed with the debug key (for testing only, never the Play Store).
+# The patient app, on every push to flutter-v1: checked (analyze, every test and golden), built as an Android APK anyone
+# on the team can install (the real app, and the atlas of every screen), and built for iPhone (unsigned). The APK is signed with the debug key (for testing only, never the Play Store).
 # Download it from the run's page on GitHub → Actions → Android → the latest run → Artifacts.
 name: Android
 
@@ -68,15 +68,58 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Build
-        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=ATLAS=true
+      - name: Build the app (the real one, on the live database)
+        run: flutter build apk --release --build-number=${{ github.run_number }}
       - name: Name it
         run: |
           short=$(git rev-parse --short HEAD)
           mv build/app/outputs/flutter-apk/app-release.apk "build/ApneDoctors-${{ github.run_number }}-${short}.apk"
+      - name: Build every screen (the atlas, for design review)
+        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=ATLAS=true
+      - name: Name the atlas
+        run: |
+          short=$(git rev-parse --short HEAD)
+          mv build/app/outputs/flutter-apk/app-release.apk "build/Atlas-${{ github.run_number }}-${short}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: ApneDoctors-android-${{ github.run_number }}
           path: apps/patient/build/ApneDoctors-*.apk
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-every-screen-${{ github.run_number }}
+          path: apps/patient/build/Atlas-*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    # The iPhone app, built on a Mac runner without signing: it proves every push builds for iOS. Installing it on an
+    # iPhone (TestFlight) needs an Apple Developer account and its signing certificate, which the founder adds as
+    # secrets; until then this is the build, not an install.
+    name: Build the iPhone app
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/patient
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build (no signing)
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+      - name: Pack it
+        run: |
+          short=$(git rev-parse --short HEAD)
+          cd build/ios/iphoneos && zip -qr "../../ApneDoctors-ios-${{ github.run_number }}-${short}.zip" Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApneDoctors-ios-unsigned-${{ github.run_number }}
+          path: apps/patient/build/ApneDoctors-ios-*.zip
           if-no-files-found: error
           retention-days: 30

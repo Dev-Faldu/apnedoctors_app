@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/backend/backend.dart';
 import '../core/porcelain/porcelain.dart';
 import '../screens/atlas.dart';
+import '../screens/patient/p1_your_rules.dart';
 import '../features/account/account.dart';
 import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
@@ -33,6 +34,7 @@ import '../features/pad/pad_home.dart';
 import '../features/pad/pad_screens.dart';
 import '../features/pad/plan_screens.dart';
 import '../features/pad/rx.dart' show Checkin, Prescription;
+import '../features/consent/consent.dart';
 import '../features/consent/consent_screen.dart';
 import '../features/consent/notice_screen.dart';
 import '../features/parent/parent.dart';
@@ -410,19 +412,54 @@ class ApneDoctorsApp extends StatelessWidget {
 /// told us becomes the card of promises (0.8 s). Reopened at launch, it simply comes in.
 Page<void> consentPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
   key: state.pageKey,
-  transitionDuration: const Duration(milliseconds: 800),
-  reverseTransitionDuration: const Duration(milliseconds: 500),
-  child: Builder(
-    builder: (context) => ConsentScreen(
-      arrival: state.extra is ConsentArrival ? state.extra! as ConsentArrival : const ConsentArrival(),
-      // your space comes next in setup (the whole app, decided); agreeing again later goes on where setup stands
-      onDone: (next) => context.go(stepLocation(stepFrom(next))),
-      onReadNotice: () => context.push(Routes.notice),
-      onNeedsParent: () => context.go(Routes.parent, extra: const ParentArrival(resume: true)),
-    ),
-  ),
-  transitionsBuilder: (context, animation, secondary, child) => child,
+  transitionDuration: PorcelainTimes.glide,
+  reverseTransitionDuration: PorcelainTimes.quick,
+  child: PorcelainScope(mode: PorcelainMode.day, child: const _LiveRules()),
+  transitionsBuilder: (context, animation, secondary, child) => FadeTransition(opacity: animation, child: child),
 );
+
+/// G10, live (ship mode): the Porcelain rules card with the short name About you saved; I agree records the yes on the
+/// server (`agree_to_care`) before the name writes itself; Continue goes on where setup stands. A teen whose parent
+/// hasn't said yes goes to the parent's yes first.
+class _LiveRules extends ConsumerStatefulWidget {
+  const _LiveRules();
+
+  @override
+  ConsumerState<_LiveRules> createState() => _LiveRulesState();
+}
+
+class _LiveRulesState extends ConsumerState<_LiveRules> {
+  String? _next;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = ref.read(launchStoreProvider);
+    final first = savedWho(store).first;
+    return YourRules(
+      name: first.isEmpty ? 'My' : first,
+      onNotice: () => context.push(Routes.notice),
+      onAgree: ({required improve, required research}) async {
+        final r = await ref
+            .read(consentSaverProvider)
+            .agree(noticeVersion: Notice.version, improve: improve, research: research);
+        switch (r) {
+          case Agreed(:final nextStep):
+            _next = nextStep;
+            await store.setOnboardingStep(nextStep);
+            return null;
+          case NeedsParent():
+            if (context.mounted) context.go(Routes.parent, extra: const ParentArrival(resume: true));
+            return ConsentCopy.parentFirst;
+          case NeedsBasics():
+            return ConsentCopy.basicsFirst;
+          case ConsentFailed(:final message):
+            return message;
+        }
+      },
+      onContinue: () => context.go(stepLocation(stepFrom(_next ?? 'space'))),
+    );
+  }
+}
 
 /// Who About you saved, as this phone remembers it: which space welcomes them, and how (GS6).
 ({SpaceKind kind, bool teen, String first}) savedWho(LaunchStore store) {

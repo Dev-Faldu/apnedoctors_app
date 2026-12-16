@@ -10,8 +10,9 @@ import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
+import 'package:apnedoctors/screens/kit.dart' show PzToggle;
+import 'package:apnedoctors/screens/patient/p1_your_rules.dart';
 import 'package:apnedoctors/features/consent/consent_parts.dart';
-import 'package:apnedoctors/features/consent/consent_screen.dart';
 import 'package:apnedoctors/features/consent/notice_screen.dart';
 import 'package:apnedoctors/features/get_started/get_started_a.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart' show SendCopy;
@@ -239,10 +240,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 20)); // mid-move
       }
       expect(tester.takeException(), isNull);
-      expect(find.byType(ConsentScreen), findsOneWidget);
+      // ship mode: the live Porcelain rules card (G10) with the saved short name
+      expect(find.byType(YourRules), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(PzAboutScreen), findsNothing);
-      await tapText(ConsentCopy.readNotice);
+      await tester.drag(find.byType(YourRules), const Offset(0, -900));
+      await tester.pump(const Duration(milliseconds: 900));
+      await tapText('Read the whole notice');
       expect(find.byType(NoticeScreen), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Back to your rules'));
       await tester.pump();
@@ -277,7 +281,86 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 900));
-      expect(find.byType(ConsentScreen), findsOneWidget);
+      expect(find.byType(YourRules), findsOneWidget);
+    });
+
+    testWidgets('G10-live: I agree records the yes on the server first, then the name signs and setup goes on', (
+      tester,
+    ) async {
+      setPhone(tester, const Size(390, 844));
+      resetLaunchRestore();
+      final saver = FakeConsentSaver();
+      final store = MemoryLaunchStore()
+        ..onboardingStep = 'data_consent'
+        ..savedBasics = '{"first":"Meera","gender":"female","teen":false}';
+      final r = GoRouter(
+        initialLocation: Routes.consent,
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
+          GoRoute(path: Routes.consent, pageBuilder: consentPage),
+          GoRoute(
+            path: Routes.space,
+            builder: (context, state) => const SizedBox(key: ValueKey('space')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        phone(
+          ApneDoctorsApp(routerConfig: r),
+          reducedMotion: true,
+          overrides: [
+            signedInProvider.overrideWithValue(true),
+            launchStoreProvider.overrideWithValue(store),
+            consentSaverProvider.overrideWithValue(saver),
+          ],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('MEERA’S RULES'), findsOneWidget);
+      // the optional uses stay off unless turned on; turn research on
+      await tester.drag(find.byType(YourRules), const Offset(0, -900));
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.tap(find.byType(PzToggle).last);
+      await tester.pump();
+      await tester.tap(find.text('I agree'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(saver.calls.single, (version: Notice.version, improve: false, research: true));
+      expect(store.onboardingStep, 'space');
+      await tester.tap(find.text('Continue'));
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.byKey(const ValueKey('space')), findsOneWidget);
+    });
+
+    testWidgets('G10-live: when the server says no, nothing signs and it says what to do', (tester) async {
+      setPhone(tester, const Size(390, 844));
+      resetLaunchRestore();
+      final saver = FakeConsentSaver(next: const ConsentFailed('Can’t reach ApneDoctors right now. Try again.'));
+      final r = GoRouter(
+        initialLocation: Routes.consent,
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
+          GoRoute(path: Routes.consent, pageBuilder: consentPage),
+        ],
+      );
+      await tester.pumpWidget(
+        phone(
+          ApneDoctorsApp(routerConfig: r),
+          reducedMotion: true,
+          overrides: [
+            signedInProvider.overrideWithValue(true),
+            launchStoreProvider.overrideWithValue(MemoryLaunchStore()..onboardingStep = 'data_consent'),
+            consentSaverProvider.overrideWithValue(saver),
+          ],
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.tap(find.text('I agree'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('Can’t reach ApneDoctors right now. Try again.'), findsOneWidget);
+      expect(find.text('I agree'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
     });
   });
 

@@ -46,10 +46,19 @@ const List<_Rule> _rules = [
 ];
 
 /// G10: read the four rules, sign, go on. [signed] opens it already signed (the atlas's G10-yes).
+///
+/// In the app it is live: [name] is the short name About you saved, [onAgree] records the yes on the server
+/// (`agree_to_care`, with the two optional switches as they stand) and returns what went wrong in words, or null; the
+/// name writes itself only once the server has the yes. [onContinue] goes on where setup stands. Without them it's the
+/// atlas's drawing over the sample world.
 class YourRules extends StatefulWidget {
-  const YourRules({super.key, this.signed = false});
+  const YourRules({super.key, this.signed = false, this.name, this.onAgree, this.onContinue, this.onNotice});
 
   final bool signed;
+  final String? name;
+  final Future<String?> Function({required bool improve, required bool research})? onAgree;
+  final VoidCallback? onContinue;
+  final VoidCallback? onNotice;
 
   @override
   State<YourRules> createState() => _YourRulesState();
@@ -61,7 +70,20 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
   late var _signed = widget.signed;
   var _done = false;
   var _thumped = false;
+  var _improve = false;
+  var _research = false;
+  String? _note;
+  DateTime? _signedAt;
   final _sigKey = GlobalKey();
+
+  String get _name => widget.name ?? Sample.me;
+
+  String get _time {
+    final t = _signedAt;
+    if (t == null) return '10:12';
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$h:${t.minute.toString().padLeft(2, '0')}';
+  }
 
   @override
   void initState() {
@@ -89,10 +111,27 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
 
   /// Signing: the page glides down to the signature lines first, so the name is seen writing itself.
   Future<void> _sign() async {
-    setState(() => _signed = true);
+    setState(() {
+      _signed = true;
+      _note = null;
+    });
+    final agree = widget.onAgree;
+    if (agree != null) {
+      final wrong = await agree(improve: _improve, research: _research);
+      if (!mounted) return;
+      if (wrong != null) {
+        setState(() {
+          _signed = false;
+          _note = wrong;
+        });
+        return;
+      }
+      _signedAt = DateTime.now();
+    }
+    if (!mounted) return;
     if (porcelainMotion(context)) {
       final sig = _sigKey.currentContext;
-      if (sig != null) {
+      if (sig != null && sig.mounted) {
         await Scrollable.ensureVisible(
           sig,
           duration: const Duration(milliseconds: 520),
@@ -114,7 +153,7 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
     // rules keep the room.
     final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     final when = Text(
-      _done ? 'Signed today at 10:12. Change it any time in You.' : 'Privacy notice, version 3, 30 November 2026.',
+      _done ? 'Signed today at $_time. Change it any time in You.' : 'Privacy notice, version 3, 30 November 2026.',
       textAlign: TextAlign.center,
       style: PorcelainText.caption.copyWith(color: c.muted),
     );
@@ -125,11 +164,20 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
       question: 'Your health, your rules',
       line: 'Four rules, in your words. We keep them.',
       action: _done
-          ? dock('Continue', () => to(context, 'G8'))
+          ? dock('Continue', widget.onContinue ?? () => to(context, 'G8'))
           : dock(_signed ? 'Signing' : 'I agree', _signed ? null : _sign),
       footer: large ? null : when,
       body: Stacked([
-        _RulesCard(ink: _ink, signed: _signed, sigKey: _sigKey),
+        _RulesCard(ink: _ink, signed: _signed, sigKey: _sigKey, name: _name, time: _time),
+        if (_note != null)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _note!,
+              textAlign: TextAlign.center,
+              style: PorcelainText.body.copyWith(color: c.errorDeep),
+            ),
+          ),
         Center(
           child: CapsuleButton(
             label: 'Ask about the notice',
@@ -138,18 +186,28 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
             onPressed: () => to(context, 'G10-ask'),
           ),
         ),
-        const Section(
+        Section(
           'Only if you want',
           child: ListCard(
             indent: 16,
             children: [
-              ToggleRow('Help make ApneDoctors better', subtitle: 'Off unless you turn it on. Your name taken off.'),
-              ToggleRow('Approved health research', subtitle: 'Only studies an ethics board approved. Name off.'),
+              ToggleRow(
+                'Help make ApneDoctors better',
+                subtitle: 'Off unless you turn it on. Your name taken off.',
+                on: _improve,
+                onChanged: _done ? null : (v) => setState(() => _improve = v),
+              ),
+              ToggleRow(
+                'Approved health research',
+                subtitle: 'Only studies an ethics board approved. Name off.',
+                on: _research,
+                onChanged: _done ? null : (v) => setState(() => _research = v),
+              ),
             ],
           ),
         ),
         Center(
-          child: TextLink(label: 'Read the whole notice', onPressed: () {}),
+          child: TextLink(label: 'Read the whole notice', onPressed: widget.onNotice ?? () {}),
         ),
         if (large) when,
       ]),
@@ -159,7 +217,16 @@ class _YourRulesState extends State<YourRules> with SingleTickerProviderStateMix
 
 /// The card: "PRIYA'S RULES", the four rules, a dashed line, and the two signatures.
 class _RulesCard extends StatelessWidget {
-  const _RulesCard({required this.ink, required this.signed, required this.sigKey});
+  const _RulesCard({
+    required this.ink,
+    required this.signed,
+    required this.sigKey,
+    required this.name,
+    required this.time,
+  });
+
+  final String name;
+  final String time;
 
   final Animation<double> ink;
   final bool signed;
@@ -171,7 +238,7 @@ class _RulesCard extends StatelessWidget {
     final c = p.colors;
     return Semantics(
       container: true,
-      label: '${Sample.me}’s rules${signed ? ', signed' : ''}',
+      label: '$name’s rules${signed ? ', signed' : ''}',
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
         decoration: BoxDecoration(
@@ -184,7 +251,7 @@ class _RulesCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${Sample.me.toUpperCase()}’S RULES',
+              '${name.toUpperCase()}’S RULES',
               style: PorcelainText.caption.copyWith(color: c.muted, fontWeight: FontWeight.w700, letterSpacing: 1.8),
             ),
             const SizedBox(height: 14),
@@ -200,7 +267,7 @@ class _RulesCard extends StatelessWidget {
             const SizedBox(height: 18),
             KeyedSubtree(
               key: sigKey,
-              child: _Signatures(ink: ink, signed: signed),
+              child: _Signatures(ink: ink, signed: signed, name: name, time: time),
             ),
           ],
         ),
@@ -374,7 +441,10 @@ class _Numeral extends StatelessWidget {
 /// Two lines to sign: ApneDoctors (already signed with the a) and the person (their name writes itself as they agree).
 /// Side by side; stacked when the words are large or the card is narrow.
 class _Signatures extends StatelessWidget {
-  const _Signatures({required this.ink, required this.signed});
+  const _Signatures({required this.ink, required this.signed, required this.name, required this.time});
+
+  final String name;
+  final String time;
 
   final Animation<double> ink;
   final bool signed;
@@ -412,10 +482,10 @@ class _Signatures extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               widthFactor: t,
-              child: _Hand(Sample.meFull, color: c.ink),
+              child: _Hand(name == Sample.me ? Sample.meFull : name, color: c.ink),
             ),
           ),
-          under: ink.value >= 1 ? 'SIGNED 10:12' : 'YOUR YES',
+          under: ink.value >= 1 ? 'SIGNED $time' : 'YOUR YES',
           lit: ink.value >= .5,
         );
       },
