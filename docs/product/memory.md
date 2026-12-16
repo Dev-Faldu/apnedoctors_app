@@ -5,8 +5,8 @@ Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet, and its core is built; care in India from
 abroad added to the plan; women and men first; real people and real doctors, proved by the government; one screen at a
-time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6 done; EN is the setup time for the whole
-app; ApneMind is coming soon).
+time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18 done; EN is the setup time for
+the whole app; ApneMind is coming soon).
 
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
 - Founder, sharing the Claude Duet page: "I wanted my app to behave like Claude Duet, so the whole application is an AI
@@ -303,13 +303,21 @@ app; ApneMind is coming soon).
   "No account on this number yet", Set one up (on to the name, G6-03), Use another number, "Not now? We forget this
   number after a day." (G6-02). The atlas's code takes any six digits (`SampleCodes`). **Waits (founder's yes):** Sign in
   sending codes that may make an account, and a nightly sweep of accounts with no setup after 24 hours (a migration).
+  The founder, 2026-12-16: "Not now"; Sign in stays as it is.
+- **G18, Hospital landing, done this way** (`lib/screens/patient/p1_hospital.dart`; atlas G18, -closed, -moved): the
+  poster becomes the page. The hospital's card is caught in viewfinder corners that lock round it ("FROM THE POSTER",
+  open till when, doctors in today); the board below ranks today's doctors once, shortest wait first, each with the wait
+  as a range, how many ahead and the queue as dots that move as the desk calls people in (rows never jump, G18-05).
+  Pick one and Book names them; pressed before picking, the board shakes and says "Tap a doctor above to pick one."
+  (G18-04). Closed (G18-01) and moved (G18-02) are said plainly; the emergency desk and 112 on every state (G18-06).
+  **Waits:** the poster's signed link, the live queue from the place, iOS deferred links (G18-03).
 - **G17, Today the first time, done this way** (`lib/screens/patient/p1_first_today.dart`; atlas G17, -none, -teen):
   your first day, made from what you told us. EN's brief lands as up to three cards in Today's float stack, each holding
   the thing made in setup (Mumma's initial with rings spreading, CALL FIRST; your strip with five pills left; your words
   "My doctor asked for a blood test" with the test in mint; a teen's okay slip on its way). A reminder on this phone is
   done in one tap with a mint tick and Undo; reaching a person waits for Prove it's you; a lab is yours to pick (M6).
   Not now puts one away for good; none left, the stack folds, "All set, Priya. Nothing needs you yet.", Done today
-  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: G18, G19, V4, LP, CP, …
+  keeps Undo. Her space on day one names no cycle day. G17-01–G17-07 in deep 01. Next in order: G19, V4, LP, CP, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep
@@ -1469,7 +1477,7 @@ app; ApneMind is coming soon).
 ## Open questions for the founder
 - Sign in for a number with no account (G6): send it a code that may make an account, then "No account on this number
   yet. Set one up?" after the code, with a nightly sweep of accounts with no setup after 24 hours (a migration)? Today
-  Sign in sends nothing to a number without an account.
+  Sign in sends nothing to a number without an account. The founder, 2026-12-16: "Not now" (ask again later).
 - The agent (deep 19 §23): the new screens WORK and CT; the interruption budget's defaults; holding a token for 10
   minutes before the yes; WhatsApp from ApneDoctors or only messages people send; CALL's provider and lawyer.
 - Care from abroad (deep 18): the first wedge, the first city, how we're paid (every fee on each quote, never changing the

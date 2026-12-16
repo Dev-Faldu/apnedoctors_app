@@ -13,7 +13,6 @@ import '../../features/welcome/pz_welcome.dart';
 import '../../shared/indian_phone.dart';
 import '../atlas.dart';
 import '../kit.dart';
-import '../sample.dart';
 import 'p1_parent_page.dart';
 import 'p1_abha.dart';
 import 'p1_assistant_may.dart';
@@ -26,6 +25,7 @@ import 'p1_talk_instead.dart';
 import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
+import 'p1_hospital.dart';
 import 'p1_sign_in.dart';
 import 'p1_welcome_back.dart';
 import 'p1_your_rules.dart';
@@ -261,7 +261,9 @@ final List<ScreenEntry> gettingInScreens = [
     'Sign in: no account on this number yet',
     (c) => NoAccountYet(phone: _newNumber, onSetUp: () => to(c, 'G7'), onAnother: () => back(c)),
   ),
-  _e('G18', 'Hospital landing', (c) => const _HospitalLanding()),
+  _e('G18', 'Hospital landing', (c) => const HospitalLanding()),
+  _e('G18-closed', 'Hospital landing: no doctors in today', (c) => const HospitalLanding(at: HlAt.closed)),
+  _e('G18-moved', 'Hospital landing: the poster’s old address', (c) => const HospitalLanding(at: HlAt.moved)),
   _e('G19', 'I have a token already', (c) => const _HaveToken()),
   _e('V4', 'Type the hospital code', (c) => const _HospitalCode()),
   _e('LP', 'Location permission', (c) => const _Location()),
@@ -297,61 +299,6 @@ class _Splash extends StatelessWidget {
 // --------------------------------------------------------------------------------------------- coming back, signing in
 
 // ------------------------------------------------------------------------------------------------ from a hospital
-
-class _HospitalLanding extends StatelessWidget {
-  const _HospitalLanding();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Sample.places.first;
-    return DetailScaffold(
-      title: p.name,
-      onBack: () => back(context),
-      action: dock('Book with them', () => to(context, 'G3')),
-      hero: Stacked([
-        Row(
-          children: [
-            const LiveDot(),
-            const SizedBox(width: 8),
-            Expanded(child: Txt.sub('${p.open} · ${p.area}')),
-          ],
-        ),
-        Txt.title('${p.doctorsIn} doctors in today'),
-        const Txt.sub('Waits update every few seconds from the desk.', muted: true),
-      ], gap: 8),
-      sections: [
-        Section(
-          'Today’s doctors',
-          child: ListCard(
-            children: [
-              for (final d in Sample.doctors.take(3))
-                personRow(
-                  d.name,
-                  sub: '${d.kind} · wait ${d.wait}',
-                  kind: PorcelainKind.visit,
-                  live: true,
-                  onTap: () => to(context, 'G3'),
-                ),
-            ],
-          ),
-        ),
-        Section(
-          'Here already?',
-          child: ListCard(
-            children: [
-              kindRow(
-                'I have a token already',
-                glyph: RisoGlyph.ticket,
-                kind: PorcelainKind.visit,
-                onTap: () => to(context, 'G19'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 class _HaveToken extends StatelessWidget {
   const _HaveToken();

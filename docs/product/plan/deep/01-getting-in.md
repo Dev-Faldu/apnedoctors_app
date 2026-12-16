@@ -831,7 +831,25 @@ doctor's tokens, without losing the place.
 
 **Edge cases:** G18-01 the hospital is closed today: when it opens, and Find care nearby. G18-02 the poster is from a
 branch that moved: the new address. G18-03 opened on iOS before install: after install, "Came from a poster? Type the
-hospital code" (V4).
+hospital code" (V4). G18-04 nothing picked yet: Book never sits dead; pressed, the board gives a small shake and the
+line under it says "Tap a doctor above to pick one." G18-05 the rows are ranked once when the page opens; the waits
+inside them move, the rows never jump while you read. G18-06 the emergency desk and 112 are one tap on every state.
+
+**Drawn (2026-12-16)** (`lib/screens/patient/p1_hospital.dart`; atlas G18, G18-closed, G18-moved): you scanned a poster,
+and the poster becomes the page. The hospital's card is held in viewfinder corners that glide in and lock round it, as
+if the camera just caught it: "FROM THE POSTER", Shalby Hospital, SG Highway, a mint capsule with a live dot "Open till
+9 pm", "6 doctors in today". Under it the board, "In today, shortest wait first": each doctor a row with their kind and
+fee, the wait as a range ("10–15 min", never a single made-up minute) and how many are ahead, and the queue drawn as
+dots: seen in ink fading back, the Now dot, the people ahead hollow, your place ringed when you pick them. Every few
+seconds the desk calls someone in or someone new takes a token, and the dots and waits change in place ("No wait, you'd
+be next"). Picking a doctor lights their row in sky and the button says "Book with Dr Kavya Shah", with "New here?
+Signing up takes a minute, then you're back at Dr Kavya Shah's tokens." Under the board: "Here with a token already?"
+(G19) and the emergency line. Closed (G18-01): the capsule turns lilac, "No doctors in today", when they're in, the
+emergency desk open day and night, Find care open now and Book for tomorrow. Moved (G18-02): a card above the poster,
+"This poster is from the old address", where it is now and Directions. Large text: the button moves to the page's foot,
+a doctor's wait sits under their name. The same for women and men. Tests: `test/screens/p1_hospital_test.dart`.
+**Waits:** the poster's signed link (each place's code in a QR), the live queue from the place's server, and iOS
+deferred links for G18-03.
 
 ---
 
