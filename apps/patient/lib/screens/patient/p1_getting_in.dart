@@ -188,6 +188,21 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G16-off', 'Every kind off (G16-05)', (c) => const NotificationsFlow(at: NfAt.off)),
   _e('EN', 'Entering the app', (c) => const EnteringApp()),
   _e('EN-orbit', 'Entering: all of you, in one place', (c) => const EnteringApp(at: EnAt.orbit)),
+  _e(
+    'EN-wait',
+    'Entering: your papers still coming onto the phone',
+    (c) => EnteringApp(
+      steps: [
+        for (final s in enSampleSteps(EnSetup.priya))
+          s.thing == EnKind.papers ? EnStep(s.label, thing: s.thing, sample: 11) : s,
+      ],
+    ),
+  ),
+  _e(
+    'EN-later',
+    'Entering offline: some work finishes later',
+    (c) => EnteringApp(steps: enSampleSteps(EnSetup.priya, offline: true)),
+  ),
   _e('EN-brief', 'Entering: your brief is ready', (c) => const EnteringApp(at: EnAt.brief)),
   _e('EN-night', 'Entering after bedtime', (c) => const EnteringApp(setup: EnSetup.late, at: EnAt.brief)),
   _e('EN-none', 'Entering with little entered', (c) => const EnteringApp(setup: EnSetup.little, at: EnAt.brief)),

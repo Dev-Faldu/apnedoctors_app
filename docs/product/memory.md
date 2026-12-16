@@ -4,9 +4,32 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-16 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN done).
+doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN done;
+EN is the setup time for the whole app; ApneMind is coming soon).
 
-## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14, newest)
+## SETUP TIME, THEN NO WAITING; APNEMIND LATER (founder, 2026-12-16, newest)
+- Founder, on EN: "there is no skip cause at that time give me promise that whole app should load should setup should
+  take all the information so after that in the whole app there should be no issues … its setup up time for whole app
+  take time load there but after then no issues except skeleton loading".
+- **Decided: EN has no skip and is the setup time for the whole app.** Every piece of work that makes the app ready for
+  good starts on its first frame and runs while the a reads (`EnStep`: reminders set to your day, medical ID and
+  medicines on the phone, who to call on SOS, a teen's parent's okay watched, the test you named noted, papers brought
+  onto the phone, Today, help near you kept for offline, SOS without internet). Each object waits on its thread until
+  its own work is done, saying what it's doing; the brief waits until all of it is (EN-05). Work that can't finish (no
+  network, an error, 20 seconds gone) is kept to finish by itself and said so, never an error, never a wait without end
+  (EN-08).
+- **The rule for every screen after EN (cache-first):** a screen opens from what's on the phone, at once. The only
+  waiting anywhere is a skeleton where something new is arriving; offline, the saved copy with the offline pill, never an
+  error screen. Said honestly to the founder: we can't promise the network never fails, only that nobody waits on it.
+- **The real work wires in with the backend layer:** each `EnStep.run` (ReminderSync for the reminders, the card on the
+  phone, medicines, SOS contacts, papers to the phone's store, Today's first read, nearest emergency rooms and
+  helplines cached, SOS offline). Until then the steps run against the sample world (`enSampleSteps`).
+- Founder, the same day: "work on apnedoctors mind cause that we will do in future coming soon type of shit not now
+  cause i need to focus more on this". **Decided: all of ApneMind is coming soon, one screen (MN1)**, with 14416 and 112
+  on it; MN2 and MN3 wait. The wave F part 2 Mind screens (old look) stay parked, not built on. Help in a hard moment
+  never waits: SOS, every crisis screen, MN1.
+
+## CARE IN INDIA, FROM ABROAD (founder, 2026-12-14)
 - Founder, after a reel on medical tourism: "Just for foreigners only who wants to take medical care from india … multi
   bullian dollar idea for our app to make it global and target foreigners to india". Asked for "most amazing 3 screens",
   then sent a deep dive on the America → India corridor.
@@ -222,9 +245,12 @@ doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G1
   Priya."; the a reads each along a thread, its ring of beads filling in their colours; it writes "Your brief is ready",
   three lines each naming what it came from; then it glides down onto the Ask orb as Today rises and the bar comes up
   under it. Built on the phone from the answers, fixed sentences, no network (EN-03); after bedtime it's for tomorrow
-  (EN-01); never a filler line (EN-02); still with reduced motion or a screen reader (EN-04); Skip lands, never cuts
-  (EN-05); a teen gets no fam or medicine line (EN-06); the same for women and men (EN-07). G17's orb no longer pulses
-  (nothing waits for a yes on day one). Next in order: G17, G5, G6, …
+  (EN-01); never a filler line (EN-02); the same work, still, with reduced motion or a screen reader, Open Today once
+  ready (EN-04); no skip, it moves at the pace of the real work (EN-05, the newest section); a teen gets no fam or
+  medicine line (EN-06); the same for women and men (EN-07); work kept for later is said so (EN-08; atlas EN-wait,
+  EN-later). G17's orb no longer pulses (nothing waits for a yes on day one). **MN1, ApneMind coming soon** (`p4_mind.dart`):
+  the a asleep in breathing lavender rings, Tell me when it opens, 14416 and 112 one tap each. Next in order: G17, G5,
+  G6, …
 - **Faster, same care (founder, 2026-12-15: "find whats taking tooooooo long"):** no video per screen (a still, a video
   only when asked or once a section); one batched render of every state, at most one fix round; run the screen's own
   tests and `test/screens` locally, CI runs the rest; notes written once (a short line here, the detail in the deep

@@ -202,15 +202,6 @@ class _TodayHomeState extends State<TodayHome> {
               ],
             ),
           ),
-        if (night)
-          Pressable(
-            onTap: () => to(context, 'MN2'),
-            child: PastelTile(
-              label: 'Can’t sleep?',
-              body: 'One slow minute of breathing. No scrolling.',
-              palette: PorcelainRole.mind.palette(c),
-            ),
-          ),
         if (!night)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,9 +223,9 @@ class _TodayHomeState extends State<TodayHome> {
                   phase: .7,
                   child: PastelTile(
                     label: 'ApneMind',
-                    body: 'One slow minute, whenever you need it',
+                    body: 'Coming soon. Help now: 14416',
                     palette: PorcelainRole.mind.palette(c),
-                    onTap: () => to(context, 'MN0'),
+                    onTap: () => to(context, 'MN1'),
                   ),
                 ),
               ),

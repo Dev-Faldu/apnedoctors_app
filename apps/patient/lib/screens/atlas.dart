@@ -13,6 +13,7 @@ import 'patient/p3_medicines.dart';
 import 'patient/p3_records.dart';
 import 'patient/p3_fam.dart';
 import 'patient/p3_her.dart';
+import 'patient/p4_mind.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -41,6 +42,7 @@ final List<ScreenEntry> allScreens = [
   ...recordsScreens,
   ...famScreens,
   ...herScreens,
+  ...mindScreens,
 ];
 
 ScreenEntry? screenById(String id) {

@@ -659,18 +659,31 @@ more often than men, so a lock screen is often seen by others. Tests: `test/scre
 **Now:** built (two rings of dots round the a open onto Today).
 
 **Change:** **your brief is ready**. The first brief is built while the doors open, from what was entered in setup.
+**And it is the setup time for the whole app (founder, 2026-12-16: "there is no skip … its setup up time for whole app
+take time load there but after then no issues except skeleton loading").** Every piece of work that makes the app ready
+for good starts on its first frame and runs while the a reads: reminders set to your day, your medical ID and medicines
+on the phone, who to call put on SOS, a teen's parent's okay watched for, the test you named noted, your papers brought
+onto the phone, Today, help near you kept for offline (the nearest emergency rooms, the helplines), SOS working without
+internet. EN moves at the pace of that work; after it, every screen opens from what's on the phone.
 
 **Edge cases:** EN-01 entering after sleep time (MD17): the brief is for tomorrow, "Nothing rings tonight. Quiet till
 7:00 am." EN-02 little entered: only the objects that exist float in, and no line is made up; nothing that needs them:
 "All set, Priya. Nothing needs you yet." with no card. EN-03 offline or a new phone: the first brief is built on the
 phone from the setup answers alone, in fixed sentences, never waiting for the network or a model. EN-04 reduced motion
-or a screen reader: the brief, still, with Open Today. EN-05 a tap (or Skip) goes straight to the landing: the a still
-flies down to the orb, never a cut. EN-06 a teen: no fam or medicine line (fam is for adults, medicines wait for a
+or a screen reader: the same work, still (the a's beads fill as each piece is done, its words say what it's doing,
+"Getting your app ready: 6 of 9"), and Open Today only once the app is ready; then the brief. EN-05 no skip: EN is the
+setup time for the whole app and moves at the pace of the real work; each object waits at the end of its thread, a band
+of its colour sweeping across it and its words under "All set" ("Bringing your 11 papers onto this phone"), until its
+own work is done; the brief waits until the app's own work is too (a light runs round the ring, "Getting Today ready").
+A tap changes nothing. EN-06 a teen: no fam or medicine line (fam is for adults, medicines wait for a
 parent's okay); their parent's okay on its way comes first. EN-07 the same for women and men. At most three lines and
-six objects; every line names what it came from.
+six objects; every line names what it came from. EN-08 work that can't finish (no network, an error, or still going 20
+seconds after the press) is kept on the phone to finish by itself, never an error and never a wait without end: its
+beads stay open in its colour and the brief says "3 things are still coming in. They finish on their own."; where it
+shows in the app, a skeleton until it arrives.
 
 **Drawn (2026-12-16)** (`lib/screens/patient/p1_entering.dart`; atlas EN, EN-orbit, EN-brief, EN-night, EN-none,
-EN-teen): **everything you gave becomes your day.** The screen clears to white and the a wakes in its white disc. What
+EN-teen, EN-wait, EN-later): **everything you gave becomes your day.** The screen clears to white and the a wakes in its white disc. What
 you made in setup floats in round it as six small porcelain objects, each with its riso print: your day's little sky
 (7:00 am), your blood group (B+, Medical ID), 3 strips, Mumma (Call first), the words you said ("Blood test"), 11 papers
 home. "All set, Priya. Everything you gave us, in one place." Then the a reads them one by one: a thread draws from each
@@ -680,7 +693,10 @@ lines, each popping its object's picture and writing itself in, each saying wher
 from who to call; Set a refill for Amoxicillin 500, from your strips, 6 days left; Book the blood test you mentioned,
 from your words), "Only you see this." Then the a glides down to where the Ask orb will be, Today rises part by part, the
 brief settles onto its float stack (G17), and the bar comes up last under the a, carrying it into place: one a, never
-two. About 9 seconds, once in a life. Today's bar can now be held back (`PorcelainBar.enterDelay`). Tests:
+two. About 10 seconds when nothing has to wait, once in a life; longer only while the work is really going, and it says
+what. In the frontend layer the work runs against the sample world (`enSampleSteps`: how long each piece takes; offline,
+what needs the network waits); each piece gets its real work (`EnStep.run`) with the backend layer. Today's bar can now
+be held back (`PorcelainBar.enterDelay`). Tests:
 `test/screens/p1_entering_test.dart`.
 
 ---

@@ -1,14 +1,19 @@
 // EN, entering the app: everything given in setup floats round the a, the a reads each one, writes the first brief
 // (each line saying what it came from) and lands on the Ask orb as Today rises. The brief is built on the phone from
 // the answers alone (EN-03); after bedtime it's for tomorrow (EN-01); little entered means fewer objects and never a
-// filler line (EN-02); reduced motion or a screen reader gets the brief, still (EN-04); a tap skips to the landing
-// (EN-05); a teen gets no fam or medicine line (EN-06); the same for women and men (EN-07) (plan/deep/01, EN, G17).
+// filler line (EN-02); reduced motion or a screen reader gets the same work and the brief, still (EN-04); there is no
+// skip: EN is the setup time for the whole app, and the reading waits for the work (EN-05); a teen gets no fam or
+// medicine line (EN-06); the same for women and men (EN-07); work that can't finish is kept for later and said so
+// (EN-08) (plan/deep/01, EN, G17).
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/core/porcelain/porcelain.dart';
 import 'package:apnedoctors/core/porcelain/scaffolds.dart';
+import 'package:apnedoctors/core/porcelain/widgets.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/screens/patient/p1_entering.dart';
 import 'package:apnedoctors/screens/patient/p1_home_ask.dart';
@@ -40,12 +45,20 @@ Widget _page(Widget child, {bool reduced = true, bool online = true, bool reader
 
 EnteringAppState _state(WidgetTester tester) => tester.state<EnteringAppState>(find.byType(EnteringApp));
 
-/// Plays the way in until [t] seconds, a frame at a time.
-Future<void> _to(WidgetTester tester, double t) async {
-  while (_state(tester).t < t && !_state(tester).done) {
+/// Plays the way in until [at] seconds on its timeline as it stands then, a frame at a time.
+Future<void> _to(WidgetTester tester, double Function(EnTimeline tl) at) async {
+  while (_state(tester).t < at(_state(tester).timeline) && !_state(tester).done) {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
+
+/// The sample world's work with one piece swapped for real work.
+List<EnStep> _with(String label, Future<void> Function() run) => [
+  for (final s in enSampleSteps(EnSetup.priya)) s.label == label ? EnStep(s.label, thing: s.thing, run: run) : s,
+];
+
+VoidCallback? _open(WidgetTester tester) =>
+    tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, 'Open Today')).onPressed;
 
 /// Shown: on screen and not faded out (the words cross over, so both can be in the tree at once).
 bool _shows(WidgetTester tester, String text) =>
@@ -139,16 +152,66 @@ void main() {
       expect(tl.readEnd, lessThan(tl.brief));
       expect(tl.written, lessThan(tl.handoff));
       expect(tl.landedOnOrb, lessThan(tl.letGo));
-      expect(tl.end, lessThan(10));
+      expect(tl.end, lessThan(10.5), reason: 'about ten seconds when nothing has to wait');
+    });
+
+    test('EN-05 the reading waits for the work: an object follows in once its own is done, the brief once all is', () {
+      const going = EnTimeline(6, 3, settled: [0, 0, 0, 0, 0, double.infinity], ready: double.infinity);
+      expect(going.arrived(4), going.readAt(4) + .72, reason: 'work done early never holds the reading');
+      expect(going.arrived(5), double.infinity);
+      expect(going.brief, double.infinity);
+      const later = EnTimeline(6, 3, settled: [0, 0, 0, 0, 0, 9], ready: 11);
+      expect(later.follow(5), 9);
+      expect(later.readEnd, closeTo(9.42, 1e-9));
+      expect(later.brief, closeTo(11.2, 1e-9));
+      expect(later.handoff, greaterThan(later.written));
+    });
+
+    test('the work: one piece per object, then the app’s own; offline, what needs the network waits', () {
+      final steps = enSampleSteps(EnSetup.priya);
+      for (final x in enThings(EnSetup.priya)) {
+        expect(steps.where((s) => s.thing == x.kind), hasLength(1), reason: '${x.kind}');
+      }
+      expect(steps.where((s) => s.thing == null).map((s) => s.label), [
+        'Getting Today ready',
+        'Keeping help near you for offline',
+        'Making SOS work without internet',
+      ]);
+      expect(steps.every((s) => s.sample < EnTimeline.backstop), isTrue);
+      expect(steps.where((s) => s.sampleLater), isEmpty);
+      expect(enSampleSteps(EnSetup.priya, offline: true).where((s) => s.sampleLater).map((s) => s.label), [
+        'Bringing your 11 papers onto this phone',
+        'Getting Today ready',
+        'Keeping help near you for offline',
+      ]);
+      final teen = enSampleSteps(EnSetup.rohan).map((s) => s.label);
+      expect(teen, contains('Watching for Mumma’s okay'));
+      expect(teen, isNot(contains('Saving your medicines on this phone')));
     });
   });
 
   group('the screen', () {
-    testWidgets('EN-04 reduced motion: the brief, still, with Open Today', (tester) async {
+    testWidgets('EN-04 reduced motion: the same work, still; Open Today once the app is ready', (tester) async {
       setPhone(tester, const Size(390, 844));
       await tester.pumpWidget(_page(const EnteringApp()));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(_state(tester).still, isTrue);
+      expect(_state(tester).ready, isFalse);
+      expect(find.text('All set, Priya.'), findsOneWidget);
+      expect(find.text('Setting your reminders to your day'), findsOneWidget, reason: 'says what it is doing');
+      expect(find.text('Getting your app ready: 0 of 9'), findsOneWidget);
+      expect(_open(tester), isNull, reason: 'Today waits until everything is on the phone');
+      expect(find.text('Your brief is ready'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text('Bringing your 11 papers onto this phone'), findsOneWidget);
+      expect(find.text('Getting your app ready: 6 of 9'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+      expect(_state(tester).ready, isTrue);
+      expect(_open(tester), isNotNull);
       expect(find.text('Your brief is ready'), findsOneWidget);
       expect(find.text('Three useful things, from what you told us.'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Add Mumma to your fam. From who to call')), findsOneWidget);
@@ -164,36 +227,45 @@ void main() {
       await tester.pumpWidget(_page(const EnteringApp(), reduced: false, reader: true));
       await tester.pump();
       expect(_state(tester).still, isTrue);
-      expect(find.text('Open Today'), findsOneWidget);
+      expect(_open(tester), isNull);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pump();
+      expect(_open(tester), isNotNull);
+      expect(find.text('Your brief is ready'), findsOneWidget);
     });
 
     testWidgets('the way in: gathered, read, written, then the a lands on the Ask orb and Today stays', (tester) async {
       setPhone(tester, const Size(390, 844));
       await tester.pumpWidget(_page(const EnteringApp(), reduced: false));
-      final tl = _state(tester).timeline;
 
-      await _to(tester, tl.gathered + .5);
+      await _to(tester, (tl) => tl.gathered + .5);
       expect(_shows(tester, 'All set, Priya.'), isTrue);
       expect(_shows(tester, 'Everything you gave us, in one place.'), isTrue);
       for (final v in ['7:00 am', 'B+', '3 strips', 'Mumma', 'Blood test', '11']) {
         expect(find.text(v), findsOneWidget, reason: v);
       }
 
-      await _to(tester, tl.readAt(2) + .1);
+      await _to(tester, (tl) => tl.readAt(2) + .1);
       expect(_shows(tester, 'Reading what you gave us: 3 of 6'), isTrue);
       expect(_shows(tester, 'Everything you gave us, in one place.'), isFalse);
 
-      await _to(tester, tl.written + .5);
+      // The papers take longest to come onto the phone: they wait at the end of their thread, and it says so.
+      await _to(tester, (tl) => tl.drawn(5) + .7);
+      expect(_shows(tester, 'Bringing your 11 papers onto this phone'), isTrue);
+      expect(find.text('11'), findsOneWidget);
+
+      await _to(tester, (tl) => tl.written + .5);
+      expect(_state(tester).ready, isTrue);
       expect(find.text('Your brief is ready'), findsOneWidget);
       expect(find.text('Add Mumma to your fam'), findsOneWidget);
       expect(find.text('B+'), findsNothing, reason: 'every object has been read into the a');
 
-      await _to(tester, tl.letGo - .03);
+      await _to(tester, (tl) => tl.letGo - .03);
       final a = tester.getCenter(find.byKey(enDisc));
       final orb = tester.getCenter(find.byType(AskOrb));
       expect((a - orb).distance, lessThan(3), reason: 'the a sits exactly on the orb before it lets go');
 
-      await _to(tester, tl.end + 1);
+      await _to(tester, (tl) => tl.end + 1);
       expect(_state(tester).done, isTrue);
       expect(find.byKey(enDisc), findsNothing);
       expect(find.byType(TodayHome), findsOneWidget);
@@ -202,27 +274,97 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('EN-05 a tap skips straight to the landing, never a cut', (tester) async {
+    testWidgets('EN-05 no skip: a tap changes nothing, the way in moves at the pace of the work', (tester) async {
       setPhone(tester, const Size(390, 844));
       await tester.pumpWidget(_page(const EnteringApp(), reduced: false));
-      final tl = _state(tester).timeline;
-      await _to(tester, 1.2);
-      await tester.tap(find.text('Skip'));
+      await _to(tester, (_) => 1.2);
+      expect(find.text('Skip'), findsNothing);
+      await tester.tapAt(const Offset(195, 420));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(_state(tester).t, greaterThanOrEqualTo(tl.handoff));
-      expect(find.byType(TodayHome), findsOneWidget);
-      expect(find.byKey(enDisc), findsOneWidget, reason: 'the a still flies down to the orb');
-      await _to(tester, tl.end + 1);
-      expect(_state(tester).done, isTrue);
+      expect(_state(tester).t, lessThan(1.4));
+      expect(find.byType(TodayHome), findsNothing);
+      await _to(tester, (tl) => tl.end + 1);
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('EN-03 offline: the brief is built on the phone', (tester) async {
+    testWidgets('EN-05 an object waits on its thread until its own work is done, saying what it’s doing', (
+      tester,
+    ) async {
       setPhone(tester, const Size(390, 844));
-      await tester.pumpWidget(_page(const EnteringApp(), online: false));
+      final papers = Completer<void>();
+      await tester.pumpWidget(
+        _page(
+          EnteringApp(steps: _with('Bringing your 11 papers onto this phone', () => papers.future)),
+          reduced: false,
+        ),
+      );
+      await _to(tester, (tl) => tl.drawn(5) + 3);
+      expect(_shows(tester, 'Bringing your 11 papers onto this phone'), isTrue);
+      expect(find.text('11'), findsOneWidget, reason: 'the papers wait at the end of their thread');
+      expect(find.text('B+'), findsNothing, reason: 'the rest are read in');
+      expect(find.text('Your brief is ready'), findsNothing);
+
+      papers.complete();
       await tester.pump();
+      await _to(tester, (tl) => tl.written + .5);
+      expect(find.text('Your brief is ready'), findsOneWidget);
+      expect(find.text('11'), findsNothing);
+      await _to(tester, (tl) => tl.end + 1);
+      expect(find.byType(TodayHome), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('EN-05 the brief waits until the app’s own work is done', (tester) async {
+      setPhone(tester, const Size(390, 844));
+      final today = Completer<void>();
+      await tester.pumpWidget(
+        _page(EnteringApp(steps: _with('Getting Today ready', () => today.future)), reduced: false),
+      );
+      await _to(tester, (_) => 9);
+      expect(find.text('11'), findsNothing, reason: 'every object is read');
+      expect(_shows(tester, 'Getting Today ready'), isTrue);
+      expect(find.text('Your brief is ready'), findsNothing);
+      expect(find.byType(TodayHome), findsNothing);
+
+      today.complete();
+      await tester.pump();
+      await _to(tester, (tl) => tl.written + .5);
+      expect(find.text('Your brief is ready'), findsOneWidget);
+      await _to(tester, (tl) => tl.end + 1);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('EN-08 work that can’t finish is kept for later and said so, never an error', (tester) async {
+      setPhone(tester, const Size(390, 844));
+      final never = Completer<void>();
+      final steps = [
+        for (final s in _with('Bringing your 11 papers onto this phone', () => never.future))
+          s.label == 'Keeping help near you for offline'
+              ? EnStep(s.label, run: () => Future<void>.error(StateError('offline')))
+              : s,
+      ];
+      await tester.pumpWidget(_page(EnteringApp(steps: steps), reduced: false));
+      await _to(tester, (_) => 12);
+      expect(find.text('Your brief is ready'), findsNothing, reason: 'still trying the papers');
+      await _to(tester, (tl) => tl.written + .5);
+      expect(_state(tester).t, greaterThan(EnTimeline.backstop));
+      expect(_state(tester).work.where((w) => w == EnState.later), hasLength(2));
+      expect(find.text('Your brief is ready'), findsOneWidget);
+      expect(find.textContaining('2 things are still coming in. They finish on their own.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _to(tester, (tl) => tl.end + 1);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('EN-03 offline: the brief is built on the phone; what needs the network waits', (tester) async {
+      setPhone(tester, const Size(390, 844));
+      await tester.pumpWidget(_page(EnteringApp(steps: enSampleSteps(EnSetup.priya, offline: true)), online: false));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(_open(tester), isNotNull);
       expect(find.text('Your brief is ready'), findsOneWidget);
       expect(find.text('Add Mumma to your fam'), findsOneWidget);
+      expect(find.textContaining('3 things are still coming in. They finish on their own.'), findsOneWidget);
     });
 
     testWidgets('EN-01 after bedtime: the brief for tomorrow, nothing rings tonight', (tester) async {

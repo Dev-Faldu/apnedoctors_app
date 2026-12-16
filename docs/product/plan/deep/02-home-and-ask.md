@@ -256,7 +256,8 @@ A mismatch lowers the confidence.
 **Change:**
 - **After 10 pm, or an hour before your sleep time (MD17):** Today **dims** (the night tokens) and shows **only
   what's urgent**: tonight's doses, an early token tomorrow, a worse check-in.
-- **Can't sleep?** offers **one minute of breathing** (MN2), never more scrolling.
+- **Can't sleep?** offers **one minute of breathing** (MN2), never more scrolling. *Waits with ApneMind, which is
+  coming soon (founder, 2026-12-16); until then the night has no Mind tile.*
 
 **Edge cases:**
 - NIGHT-01: night shifts. Night follows your own sleep time.

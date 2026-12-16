@@ -157,18 +157,27 @@ for your yes**.
 
 # ApneMind
 
-**Now:** built **beyond the plan's "coming soon"** (wave F part 2, `lib/features/mind/`):
-- the one-tap check-in, the week, heavy days
-- one slow minute, the journal kept only on the phone
-- talk to someone, what's coming and our promise, forget my check-ins
-
-**For the founder:** the plan lists MN1 as "Coming soon. Waitlist." We read that as therapy sessions (a therapist by
-video), and keep what's built. Confirm.
+**Decided (founder, 2026-12-16):** "apnedoctors mind … we will do in future, coming soon … not now, cause i need to
+focus more on this". **All of ApneMind is coming soon for now: one screen, MN1.** MN2 and MN3 wait with it, except MN3's
+promise, which is on MN1 itself: help in a hard moment is never coming soon. The wave F part 2 screens (the check-in,
+the week, heavy days, one slow minute, the journal; `lib/features/mind/`, old look) stay parked in the code with their
+deployed tables, are not built on, and are not carried into the Porcelain app until the founder opens ApneMind.
+Tele-MANAS 14416 and 112 never wait: in SOS (SOS8), behind every crisis screen, and on MN1.
 
 ## MN1. Coming soon
 
 **You see:** **therapy with a verified psychologist or psychiatrist, coming soon**, and **Join the waitlist** (one tap; we
 tell you when it opens, nothing else).
+
+**Drawn (2026-12-16)** (`lib/screens/patient/p4_mind.dart`; atlas MN1, MN1-joined): the a asleep in its white disc
+inside three lavender rings that breathe in and out, four seconds each way (still with reduced motion); a lilac "Coming
+soon" pill; **ApneMind is on its way**, "A calm place for your mind, with verified psychologists. We're taking the time
+to get it right."; **Tell me when it opens** turns into "You're on the list. We'll tell you once, when it opens. Nothing
+else." Under it, always: **Need someone now?** "Help in a hard moment is never coming soon." Tele-MANAS 14416 (free, any
+time, in your language) and "In danger right now? 112", each one tap to the dialler. Nothing names a condition.
+Today's ApneMind tile says "Coming soon. Help now: 14416" and opens MN1; the night's "Can't sleep?" tile (MN2) waits
+with ApneMind. **Waits:** the waitlist saved on the server (one row, a notification when it opens). Tests:
+`test/screens/p4_mind_test.dart`.
 
 ## MN2. One slow minute
 
@@ -252,7 +261,7 @@ Find care (F3) carrying your words. Red-flag words go to the emergency screen.
 | SOS7 Nearest ERs | built | ER load from ApneOS |
 | SOS8 Tele-MANAS | built | |
 | INS1–INS4 Insurance | new | needs NHCX registration |
-| MN1 Coming soon | built beyond | therapy waitlist (founder to confirm) |
-| MN2 One slow minute | built | |
-| MN3 What's coming | built | the promise line |
+| MN1 Coming soon | drawn | all of ApneMind is coming soon (founder, 2026-12-16); 14416 and 112 on the screen |
+| MN2 One slow minute | waits | with ApneMind; the old screen is parked |
+| MN3 What's coming | waits | its promise line is on MN1 |
 | GANG1–GANG6 Organ companion | new | scripted and checked; faces question |
