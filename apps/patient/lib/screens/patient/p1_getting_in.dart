@@ -27,6 +27,7 @@ import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
 import 'p1_have_token.dart';
 import 'p1_hospital_code.dart';
+import 'p1_location.dart';
 import 'p1_hospital.dart';
 import 'p1_sign_in.dart';
 import 'p1_welcome_back.dart';
@@ -276,7 +277,12 @@ final List<ScreenEntry> gettingInScreens = [
   _e('V4-fix', 'The code, one letter off', (c) => const HospitalCode(at: HcAt.fix)),
   _e('V4-wait', 'Too many codes', (c) => const HospitalCode(at: HcAt.wait)),
   _e('V4-desk', 'The desk code, to check in', (c) => const HospitalCode(checkIn: true)),
-  _e('LP', 'Location permission', (c) => const _Location()),
+  _e('LP', 'Location permission', (c) => const LocationAsk()),
+  _e('LP-near', 'Location: places near you', (c) => const LocationAsk(at: LpAt.near)),
+  _e('LP-area', 'Location: type an area', (c) => const LocationAsk(at: LpAt.area)),
+  _e('LP-off', 'Location is off', (c) => const LocationAsk(at: LpAt.off)),
+  _e('LP-exact', 'Your exact spot, for a visit', (c) => const LocationAsk(at: LpAt.exact)),
+  _e('LP-sos', 'Your exact spot, in SOS', (c) => const LocationAsk(at: LpAt.sos)),
   _e('CP', 'Camera permission', (c) => const _Camera()),
   _e('CP-refused', 'Camera refused', (c) => const _CameraRefused()),
 ];
@@ -311,19 +317,6 @@ class _Splash extends StatelessWidget {
 // ------------------------------------------------------------------------------------------------ from a hospital
 
 // ------------------------------------------------------------------------------------------------- permissions
-
-class _Location extends StatelessWidget {
-  const _Location();
-
-  @override
-  Widget build(BuildContext context) => FullMoment(
-    hero: const ACircle(child: RisoIcon(RisoGlyph.pin, size: 56)),
-    title: 'About where you are',
-    line: 'To show places near you. Worked out on this phone, never sent. Exact only at a visit and in SOS.',
-    onClose: () => back(context),
-    actions: [dock2('Use about where I am', () => back(context), 'Type an area instead', () => back(context))],
-  );
-}
 
 class _Camera extends StatelessWidget {
   const _Camera();

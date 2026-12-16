@@ -926,6 +926,35 @@ screen). **Waits:** the places' codes from the server, and the server's rate lim
 V2) and for SOS. Android asks for coarse and fine location separately; iOS uses reduced accuracy with a temporary
 full-accuracy request that gives its purpose.
 
+**Edge cases:**
+- LP-01: only a square of about 1 km leaves the phone, to fetch places (deep 03 F1): the middle of the square at two
+  decimal places of a degree, the same for every spot in it, never the spot. How far each place is gets worked out on
+  the phone. Android may still hand us a fine fix (the person picked Precise); it's squared before anything is sent.
+- LP-02: refused, or location off on the phone: never asked again on our own (no loop, no nagging); "Type an area"
+  works the same, and Settings is one tap. Android stops showing its dialog after two refusals, so asking again goes
+  through Settings.
+- LP-03: an area or a PIN code typed instead (any case and spacing; a name's start first, then anywhere in it; a PIN
+  that two areas share shows both). No location at all; distances are from the area's middle and say so. A name we
+  don't know says so and suggests a nearby one or the PIN.
+- LP-04: the exact spot at a visit is its own sheet each time: one check when you're within about 150 m of the place,
+  to check you in (deep 04 V2), and nothing after you're seen. iOS asks for temporary full accuracy with this purpose;
+  Android asks for fine location separately. Refused: the desk code (V4-desk) checks you in instead.
+- LP-05: in SOS the exact spot goes only to the people you tell, until you say you're safe (deep 09). Calling 112
+  never waits for it; "Send without it" sends the text anyway.
+- LP-06: the same for women and men. Nobody else sees where you are; your area is never shown to another person.
+
+**Drawn (2026-12-16):** `lib/screens/patient/p1_location.dart` (atlas LP, -near, -area, -off, -exact, -sos), a sheet
+over the map it's asked from. The picture says it: on a small map card (the Sabarmati, a garden, a few roads and a
+bridge) your exact spot drops in as an ink dot, a faint grid of 1 km squares appears, and your square grows out of the
+dot in soft lilac with a breathing glow while the dot melts away; "YOUR AREA" lands on it and an ink chip says "Exact
+spot stays on this phone". "Your area, not your exact spot", ink Allow, "Type an area instead". Allowed: the square
+takes its name with a mint tick ("Navrangpura · about 1 km") and the places near it pop in, "Show places near me".
+Typed: a capsule field and the areas with their PIN codes; picked, the square takes that name and the chip says "No
+location used". Off: the map washed out, a lock, "Type an area" and Open Settings. At a visit: the way to Shalby
+dotted, you moving along it, a mint ring of about 150 m round the place. SOS: your dot with blush rings spreading, "To
+Mumma", Call 112 under the buttons. Tests: `test/screens/p1_location_test.dart`. **Waits:** `geolocator`'s coarse and
+fine asks wired to these sheets, the places search taking the square, and SOS's live location page.
+
 ---
 
 ## CP. Camera permission
