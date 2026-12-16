@@ -7,6 +7,56 @@ the design every other deep file refers to.
 
 ---
 
+## 0. How it behaves: one proactive agent, like Claude Duet (founder, 2026-12-16; read before any screen)
+
+Founder: "I wanted my app to behave like Claude Duet, so the whole application is an AI agent … most important part,
+the whole application should work on this … so it looks like an AI company, not a normal healthcare 1900s, make it 2026
+future."
+
+**ApneDoctors is an agent that looks after your health and your family's, not a hospital portal of menus and forms.** It
+comes to you first, keeps work moving while you're away, tells you what needs you and when, and waits for your yes
+before anything that matters. The six abilities below are how it works; this is how it behaves.
+
+| Like Claude Duet | In ApneDoctors |
+|---|---|
+| Comes to you first: a morning brief | **Today is the agent's brief**, ranked, each card with why: today's doses at your times, your token and when to leave, a report your doctor released, Ba's missed dose, what's due this week. Nothing to say → "Nothing needs you yet." A night brief for tomorrow. |
+| Prep before each meeting | **Visit prep**, the evening before: what changed since last time (readings, doses taken, how you've been, in your words), the questions you mentioned, drafted for you, the papers the doctor will want (shared only with your yes), when to leave, what to bring. |
+| Keeps work moving while you're away | **Long tasks you hand over and close the app:** "a woman skin doctor near me on Saturday under ₹600" (it searches and shortlists, then one plan card); "get Ba's papers from City Hospital" (asks through ABHA, follows up, tells you when they're in); a refill drafted when 5 are left; a claim put together from the bills and papers; the follow-up the doctor asked for, with times found. |
+| Knows what needs you, and when | **The inbox, ranked by time:** a report released, a doctor's reply, a parent's okay, a fam request, a consent ending. You said you'd do something ("I'll book the blood test") → it reminds you and has it drafted. |
+| Turns a goal into tasks | **A goal becomes steps:** "sort out Mumma's knee" → the kind of doctor, places, a time, her papers, getting there, the follow-up; each step shown, done in order, a yes where needed. It never decides anything medical. |
+| Approve before important actions | **The yes gate:** paying, sharing records and messaging a doctor always ask; booking and moving ask first by default. |
+| Set your rules once | **AP, what your assistant may do:** Off / Ask first / Allowed per job, changed any time. |
+| See what it's doing, steer it | **A live task card** with its steps ticking off, Stop, "I'll do this step", and the log ("What I did for you") with Undo. |
+| Starts with context; teach it how you work | **Memory with its source:** your card, your day, your people, "I prefer women doctors", "don't call Ba before 10". Edit or delete any of it. Never her space unless she turns it on. |
+| Channels for each work stream | **A thread per goal or person** ("Mumma's knee", "My skin", "Ba's medicines") in Care, everything about it in one place. |
+| Works with your tools | Health Connect and Apple Health, ABHA, WhatsApp and texts (sent by you), the phone's calendar (with your yes), UPI. |
+
+**Every screen gets its agent layer.** Before a screen is built, its deep section answers five questions, and the screen
+shows the answers:
+1. **Before you ask:** what does the agent bring here on its own?
+2. **While you're away:** what does it keep doing, and how does it tell you when it's done?
+3. **Your yes:** what waits for you, and what does the plan card say?
+4. **You can see it:** where is the live state, Stop, Undo and the log line?
+5. **It remembers:** what it learns here, with its source, and where you can delete it.
+
+**For doctors (Pro) it's the same agent:** the morning brief of the day's patients, each patient's brief as the pre-read,
+replies drafted in their voice (never sent without them), reports chased, the note drafted from the scribe. It never
+signs and never writes a medicine or dose.
+
+**What never bends, however agent-like:** the safety layer (section 2) runs first on every step; the agent never
+diagnoses, names a condition, or suggests or doses a medicine; clinical words always come from a verified doctor; teens
+are Ask first at most; the model sees only what the person allowed; health data goes only to a private endpoint
+(section 6); no fake urgency, no streaks, no made-up numbers.
+
+**The look:** the a is the agent's face (Porcelain): the brief, live "working on it" cards with their steps, plan cards
+with Yes / Not now, the done line with Undo. Never a grid of hospital menus or a form where the agent can do the work.
+
+**What it waits for (honestly):** the agent is drawn on every screen now with the sample world; it acts for real once a
+private paid model endpoint exists (health data), push exists (Firebase, to come to you first) and each screen's server
+work is wired. The server already runs automations every 10 minutes (wave A).
+
+---
+
 ## 1. The six abilities
 
 | Ability | What it does | Runs where | Main technology |

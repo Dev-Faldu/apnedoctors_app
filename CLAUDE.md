@@ -30,6 +30,12 @@ The legacy Expo app and the old Supabase project live in `Dev-Faldu/apnedoctors-
 
 ## Rules
 
+**The whole app is one AI agent, like Claude Duet (founder, 2026-12-16: the most important rule).** It comes to you
+first, keeps work moving while you're away, tells you what needs you and when, and waits for your yes before what
+matters. Every screen gets its agent layer: before you ask, while you're away, your yes, you can see it, it remembers
+([`deep/00-the-engine.md`](docs/product/plan/deep/00-the-engine.md), section 0). It looks like an AI company in 2026,
+never a hospital portal.
+
 **Design ("Porcelain", approved by the founder 2026-12-01; replaces Kalighat pop and the soft-white system)**
 - The system: [`docs/design/porcelain/system/`](docs/design/porcelain/system/README.md) (README first, then roles,
   motion, icons, screens, Flutter, and 6a–6f: how each of the 412 screens looks and moves). The drawn boards:

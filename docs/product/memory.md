@@ -3,11 +3,30 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-16 (care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP,
-G16, EN, G17 done; EN is the setup time for the whole app; ApneMind is coming soon).
+Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet; care in India from abroad added to the plan;
+women and men first; real people and real doctors, proved by the government; one screen at a time, faster; TI, G11, PP,
+G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17 done; EN is the setup time for the whole app; ApneMind is coming
+soon).
 
-## SETUP TIME, THEN NO WAITING; APNEMIND LATER (founder, 2026-12-16, newest)
+## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
+- Founder, sharing the Claude Duet page: "I wanted my app to behave like Claude Duet, so the whole application is an AI
+  agent, so keep this thing in your mind … every part, don't dare to forget … most important part … so that it looks
+  like an AI company, not a normal healthcare 1900s, make it 2026 future".
+- **Decided:** ApneDoctors is one proactive agent that looks after your health and your family's. It comes to you first
+  (Today is its brief, visit prep the evening before), keeps work moving while you're away (long tasks: find and
+  shortlist, fetch papers, draft a refill or a claim, find the follow-up's times), tells you what needs you and when
+  (the inbox by time, "you said you'd book the blood test"), turns a goal into steps ("sort out Mumma's knee"), shows
+  what it's doing (live task cards, Stop, the log, Undo), remembers how you like things (with the source, deletable),
+  keeps a thread per goal or person, and waits for your yes before paying, sharing or messaging a doctor (AP sets the
+  rest once). Doctors get the same agent in Pro. The full mapping: [`plan/deep/00-the-engine.md`](plan/deep/00-the-engine.md),
+  section 0.
+- **Every screen gets its agent layer** (written in its deep section and shown on screen): before you ask, while you're
+  away, your yes, you can see it, it remembers. Never a hospital menu or a form where the agent can do the work.
+- **Unchanged and never bent:** the safety layer first; never a diagnosis, condition name, medicine or dose from the
+  agent; teens Ask first at most; health data only to a private endpoint. It acts for real once that endpoint and push
+  exist; until then it's drawn with the sample world.
+
+## SETUP TIME, THEN NO WAITING; APNEMIND LATER (founder, 2026-12-16)
 - Founder, on EN: "there is no skip cause at that time give me promise that whole app should load should setup should
   take all the information so after that in the whole app there should be no issues … its setup up time for whole app
   take time load there but after then no issues except skeleton loading".
