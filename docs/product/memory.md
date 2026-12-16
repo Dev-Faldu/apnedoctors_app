@@ -8,6 +8,16 @@ abroad added to the plan; women and men first; real people and real doctors, pro
 time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18, G19, V4, LP, CP done; EN is the setup time for
 the whole app; ApneMind is coming soon).
 
+## SHIP FAST, IN THE NEW SCREENS (founder, 2026-12-16, newest)
+- Founder: "startups do it in a week ship it and earn money", then on a sample of the older screens re-skinned: "Dont
+  use this … this is very old". **Decided: the product is the Porcelain screens (the atlas, `lib/screens/`), wired to
+  the live services that already exist (`features/*` services, deployed migrations). The older feature screens are not
+  re-skinned or shipped; they're replaced flow by flow** (getting in → Today → find and book → the visit day → the pad
+  and plan → medicines), then the rest while it earns.
+- The founder starts what takes days: an SMS provider on DLT, Razorpay, Play Console and its upload key, the company
+  name and grievance officer, 5–10 doctors in one city and how week one earns.
+- Glyphs Plus Jakarta Sans lacks (₹) fall back to the bundled Anek Latin (`PorcelainFonts.fallback`).
+
 ## THE WHOLE APP IS ONE AI AGENT, LIKE CLAUDE DUET (founder, 2026-12-16, newest; the most important rule)
 - Founder, sharing the Claude Duet page: "I wanted my app to behave like Claude Duet, so the whole application is an AI
   agent, so keep this thing in your mind … every part, don't dare to forget … most important part … so that it looks

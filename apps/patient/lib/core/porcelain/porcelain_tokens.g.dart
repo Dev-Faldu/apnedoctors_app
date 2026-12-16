@@ -899,6 +899,9 @@ abstract final class PorcelainSize {
 /// Porcelain's one family, bundled (assets/fonts/PlusJakartaSans-VF.ttf, wght 200–800).
 abstract final class PorcelainFonts {
   static const sans = 'PlusJakartaSans';
+
+  /// Glyphs Plus Jakarta Sans doesn't have (the rupee sign ₹) come from the bundled Anek Latin.
+  static const fallback = ['AnekLatin'];
 }
 
 /// Porcelain's type scale. Colours are added where they're used (`.copyWith(color: …)`).
@@ -906,6 +909,7 @@ abstract final class PorcelainText {
   /// Welcome and big moments only. One per screen. (40.0/44.0, 700)
   static const display = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 40.0,
     height: 1.1,
     fontWeight: FontWeight.w700,
@@ -917,6 +921,7 @@ abstract final class PorcelainText {
   /// The first line of every top-level screen. (34.0/40.0, 700)
   static const greeting = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 34.0,
     height: 1.1765,
     fontWeight: FontWeight.w700,
@@ -928,6 +933,7 @@ abstract final class PorcelainText {
   /// Beside the logo a in the lockup; scales with it. (40.0/40.0, 700)
   static const wordmark = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 40.0,
     height: 1.0,
     fontWeight: FontWeight.w700,
@@ -939,6 +945,7 @@ abstract final class PorcelainText {
   /// The front card of a float stack; sheet titles. (22.0/28.0, 700)
   static const title = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 22.0,
     height: 1.2727,
     fontWeight: FontWeight.w700,
@@ -950,6 +957,7 @@ abstract final class PorcelainText {
   /// Card headings inside lists and previews. (19.0/24.0, 700)
   static const headline = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 19.0,
     height: 1.2632,
     fontWeight: FontWeight.w700,
@@ -961,6 +969,7 @@ abstract final class PorcelainText {
   /// List row titles, button labels. (16.0/22.0, 600)
   static const row = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 16.0,
     height: 1.375,
     fontWeight: FontWeight.w600,
@@ -972,6 +981,7 @@ abstract final class PorcelainText {
   /// Paragraphs. Never smaller than 16px. (16.0/23.0, 400)
   static const body = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 16.0,
     height: 1.4375,
     fontWeight: FontWeight.w400,
@@ -983,6 +993,7 @@ abstract final class PorcelainText {
   /// The line under a card title. (15.0/21.0, 400)
   static const sub = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 15.0,
     height: 1.4,
     fontWeight: FontWeight.w400,
@@ -994,6 +1005,7 @@ abstract final class PorcelainText {
   /// Row subtitles, dates, small links. (14.0/19.0, 500)
   static const label = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 14.0,
     height: 1.3571,
     fontWeight: FontWeight.w500,
@@ -1005,6 +1017,7 @@ abstract final class PorcelainText {
   /// Pills, chips, tile labels, 1 of 4. (13.0/18.0, 500)
   static const caption = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 13.0,
     height: 1.3846,
     fontWeight: FontWeight.w500,
@@ -1016,6 +1029,7 @@ abstract final class PorcelainText {
   /// Bottom bar labels only. (11.0/14.0, 600)
   static const tab = TextStyle(
     fontFamily: PorcelainFonts.sans,
+    fontFamilyFallback: PorcelainFonts.fallback,
     fontSize: 11.0,
     height: 1.2727,
     fontWeight: FontWeight.w600,

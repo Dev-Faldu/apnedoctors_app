@@ -240,6 +240,9 @@ def main():
         "/// Porcelain's one family, bundled (assets/fonts/PlusJakartaSans-VF.ttf, wght 200–800).",
         "abstract final class PorcelainFonts {",
         f"  static const sans = '{FAMILY}';",
+        "",
+        "  /// Glyphs Plus Jakarta Sans doesn't have (the rupee sign ₹) come from the bundled Anek Latin.",
+        "  static const fallback = ['AnekLatin'];",
         "}",
         "",
         "/// Porcelain's type scale. Colours are added where they're used (`.copyWith(color: …)`).",
@@ -258,6 +261,7 @@ def main():
                 lines.append(f"  /// {st['usage']} ({num(size)}/{num(lh)}, {weight})")
             lines.append(
                 f"  static const {camel(st['name'])} = TextStyle(fontFamily: PorcelainFonts.sans, "
+                f"fontFamilyFallback: PorcelainFonts.fallback, "
                 f"fontSize: {num(size)}, height: {num(lh / size)}, fontWeight: {fw}, "
                 f"fontVariations: [FontVariation('wght', {num(weight)})], letterSpacing: {num(ls)}, "
                 f"leadingDistribution: TextLeadingDistribution.even);"
