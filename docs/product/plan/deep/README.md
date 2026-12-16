@@ -32,6 +32,7 @@ intelligence in each. These files are the layer under it. For every screen they 
 | [`16-trust-and-safety.md`](16-trust-and-safety.md) | The trust and safety console (15) |
 | [`17-real-people-real-doctors.md`](17-real-people-real-doctors.md) | Real people, real doctors: names, ages and genders proved from a government source, doctors checked at their register, every specialty its own Pro (founder, 2026-12-14) |
 | [`18-care-from-abroad.md`](18-care-from-abroad.md) | Care in India, from abroad: people from other countries find a verified doctor, an all-in written price and the whole trip, and the same doctor follows them home; one app with two homes, picked by where you live (AB0–AB16; founder, 2026-12-14) |
+| [`19-the-agent.md`](19-the-agent.md) | **The agent: the whole app as one AI agent, like Claude Duet, in depth** (founder, 2026-12-16): its anatomy, the world model, every signal, open loops, ranking, the interruption budget, every skill, jobs that run while you're away, agents talking to agents, surfaces, care threads, memory, risk tiers and the yes, safety, Pro and partners, a day hour by hour, how it's built, what needs a paid model, measures, AG-01–AG-20 |
 
 ---
 

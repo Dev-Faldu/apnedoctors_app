@@ -13,6 +13,9 @@ Founder: "I wanted my app to behave like Claude Duet, so the whole application i
 the whole application should work on this … so it looks like an AI company, not a normal healthcare 1900s, make it 2026
 future."
 
+**The agent in full depth is [deep 19](19-the-agent.md)** (anatomy, signals, open loops, ranking, skills, jobs, agents
+talking to agents, care threads, risk tiers, safety, a day hour by hour, how it's built). This section is its summary.
+
 **ApneDoctors is an agent that looks after your health and your family's, not a hospital portal of menus and forms.** It
 comes to you first, keeps work moving while you're away, tells you what needs you and when, and waits for your yes
 before anything that matters. The six abilities below are how it works; this is how it behaves.

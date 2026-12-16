@@ -18,8 +18,20 @@ soon).
   (the inbox by time, "you said you'd book the blood test"), turns a goal into steps ("sort out Mumma's knee"), shows
   what it's doing (live task cards, Stop, the log, Undo), remembers how you like things (with the source, deletable),
   keeps a thread per goal or person, and waits for your yes before paying, sharing or messaging a doctor (AP sets the
-  rest once). Doctors get the same agent in Pro. The full mapping: [`plan/deep/00-the-engine.md`](plan/deep/00-the-engine.md),
+  rest once). Doctors get the same agent in Pro. The summary: [`plan/deep/00-the-engine.md`](plan/deep/00-the-engine.md),
   section 0.
+- **In depth** (founder: "even this is very less, I was thinking extremely big and in depth"):
+  [`plan/deep/19-the-agent.md`](plan/deep/19-the-agent.md). The core idea is **open loops**: anything started and not
+  finished (a test the doctor asked for, a refill, a follow-up, a promise, a goal); the agent's job is to close them.
+  Every signal it senses (A–L, with how loudly it speaks), ranking (safety first, then consequence × time × readiness ÷
+  effort; never by who pays), the interruption budget (3 nudges a day beyond doses, your turn and what you asked for),
+  every skill with where it asks, durable jobs with following up by rule, **agents talking to agents** (yours, the
+  clinic's, the doctor's, the lab's, the pharmacy's, in typed messages, each side's people keeping their yes), care
+  threads per goal or person, memory with sources, six risk tiers (0 prepare … 5 clinical: never), safety for an agent
+  (papers are data, never instructions; whose it is on every card; a stop switch), a day hour by hour, how it's built
+  (loops, jobs and steps in Postgres, Supabase Queues, pg_cron, Edge Functions, a tool registry), and what's real
+  without a paid model (most of it: rules and SQL). Proposed NEW screens WORK (the agent's desk) and CT (a care thread)
+  wait for the founder's yes.
 - **Every screen gets its agent layer** (written in its deep section and shown on screen): before you ask, while you're
   away, your yes, you can see it, it remembers. Never a hospital menu or a form where the agent can do the work.
 - **Unchanged and never bent:** the safety layer first; never a diagnosis, condition name, medicine or dose from the
@@ -1437,6 +1449,8 @@ soon).
   what's approved. Ask before anything destructive, costly or hard to undo.
 
 ## Open questions for the founder
+- The agent (deep 19 §23): the new screens WORK and CT; the interruption budget's defaults; holding a token for 10
+  minutes before the yes; WhatsApp from ApneDoctors or only messages people send; CALL's provider and lawyer.
 - Care from abroad (deep 18): the first wedge, the first city, how we're paid (every fee on each quote, never changing the
   order), adults only at launch, case managers; and a lawyer in India and the US before the first patient.
 - The NVIDIA key in Supabase → Edge Functions → Secrets as `AI_API_KEY` (build.nvidia.com → Get API Key); the `ask`
