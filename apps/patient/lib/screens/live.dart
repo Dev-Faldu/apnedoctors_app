@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
 import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
+import '../features/pad/rx.dart' show PlanService;
 
 /// Who is using the app, as the screens need them.
 @immutable
@@ -292,19 +293,33 @@ class OpenLink extends LiveSave {
   final Uri uri;
 }
 
+/// Text the person sends on with the phone's own share sheet (their plan, in the doctor's words only).
+class ShareText extends LiveSave {
+  const ShareText(this.text);
+  final String text;
+}
+
 /// Booking a token (F3 → F8), on the live booking service. What's picked on one screen is read on the next; nothing is
 /// booked until F7's button, once.
 class LiveBook {
-  LiveBook({required this._service, required this._where, this.onBooked});
+  LiveBook({required this._service, required this._where, required this._plans, this.onBooked});
 
   // read when first used: the services start only when someone books
   final BookService Function() _service;
   final LocationSource Function() _where;
+  final PlanService Function() _plans;
   BookService get service => _service();
   LocationSource get where => _where();
 
-  /// A token was taken: Today and the reminders read again.
+  /// Sharing for today, the plan as the doctor writes and signs it, the next morning's question.
+  PlanService get plans => _plans();
+
+  /// A token was taken, moved, cancelled or checked in: Today and the reminders read again.
   final void Function(Visit visit)? onBooked;
+
+  /// The visit the visit day (V6) follows, and the plan (V13) reads: set by whoever opens it (F8's Follow my place,
+  /// a visit card on Today, a row in Care).
+  Visit? following;
 
   Department? department;
   String? placeId;

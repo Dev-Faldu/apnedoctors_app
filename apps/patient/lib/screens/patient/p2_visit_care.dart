@@ -5,11 +5,16 @@ import 'package:flutter/widgets.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p2_book_live.dart' show LiveCare, LiveMove, LiveNextMorning, LivePlan, LiveVisitDay;
 import 'p2_find_book.dart' show Slots;
 
 const _part = 'The visit day and Care';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
+
+/// In the real app (a LiveWorld that books), the screen on the live services; in the atlas, the drawn one.
+WidgetBuilder _live(Widget live, Widget drawn) =>
+    (c) => LiveWorld.maybeOf(c)?.book != null ? live : drawn;
 
 final List<ScreenEntry> visitCareScreens = [
   _e('V1', 'On the way', (c) => const _OnTheWay()),
@@ -21,7 +26,7 @@ final List<ScreenEntry> visitCareScreens = [
   _e('PVQ', 'Pre-visit questions', (c) => const _PreVisit()),
   _e('DESK', 'Show this to the desk now', (c) => const _Desk()),
   _e('SUM', 'What the doctor will see', (c) => const _Summary()),
-  _e('V6', 'Your place, live', (c) => const _Place()),
+  _e('V6', 'Your place, live', _live(const LiveVisitDay(), const _Place())),
   _e('X4', 'You’re running late', (c) => const _RunningLate()),
   _e('X5', 'The doctor is running late', (c) => const _DoctorLate()),
   _e('X6', 'Missed your turn', (c) => const _Missed()),
@@ -30,7 +35,7 @@ final List<ScreenEntry> visitCareScreens = [
   _e('V11', 'You’re with the doctor', (c) => const _InRoom()),
   _e('SCRIBE', 'Scribe consent', (c) => const _Scribe()),
   _e('V12', 'Your plan, arriving live', (c) => const _PlanArriving()),
-  _e('V13', 'Here’s your plan', (c) => const _Plan()),
+  _e('V13', 'Here’s your plan', _live(const LivePlan(), const _Plan())),
   _e('EXPLAIN', 'Explain my plan', (c) => const _Explain()),
   _e('V14', 'Medicines onto your day', (c) => const _OntoArc()),
   _e('V15', 'Get your medicines', (c) => const _GetMedicines()),
@@ -42,14 +47,14 @@ final List<ScreenEntry> visitCareScreens = [
   _e('V18b', 'Rate your visit', (c) => const _Rate()),
   _e('V19', 'Referral', (c) => const _Referral()),
   _e('V20', 'All done, go rest', (c) => const _AllDone()),
-  _e('V21', 'Next morning', (c) => const _NextMorning()),
-  _e('CARE', 'Care', (c) => const _CareHome()),
+  _e('V21', 'Next morning', _live(const LiveNextMorning(), const _NextMorning())),
+  _e('CARE', 'Care', _live(const LiveCare(), const _CareHome())),
   _e('MSG', 'Messages with your doctor', (c) => const _Messages()),
   _e('READY', 'Getting ready for the follow-up', (c) => const _Ready()),
   _e('THREAD', 'A past visit, as a thread', (c) => const _Thread()),
   _e('VWAIT', 'Video waiting room', (c) => const _VideoWait()),
   _e('VCALL', 'In the video call', (c) => const _VideoCall()),
-  _e('MOVE', 'Move a visit', (c) => const _Move()),
+  _e('MOVE', 'Move a visit', _live(const LiveMove(), const _Move())),
 ];
 
 /// The day's tokens as beads: seen ink, now live, yours sky and ringed, still to come hairline.

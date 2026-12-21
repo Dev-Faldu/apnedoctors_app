@@ -3,14 +3,43 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-21 (Today reads the real account and booking F3→F8 books for real; journeys J-18–J-24. Earlier
-the same day: the real app is the Porcelain screens in the plan's order: getting in from Welcome to the first Today,
-saving for real; journeys J-01–J-17. Before that, 2026-12-16: the whole app is one AI agent, like Claude
-Duet, and its core is built; care in India from abroad added to the plan; women and men first; real people and real
-doctors, proved by the government; one screen at a time, faster; EN is the setup time for the whole app; ApneMind is
-coming soon).
+Last updated: 2026-12-21 (the visit day and Care run on the live services in Porcelain: V6 live, check in, your
+turn, the room, the plan arriving, your plan, moving and cancelling, the next morning, Care; journeys J-25–J-31. Earlier
+the same day: Today reads the real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain
+screens in the plan's order, getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole
+app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
+first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
+the whole app; ApneMind is coming soon).
 
-## TODAY READS YOUR ACCOUNT; BOOKING IS REAL (founder: "Start Today and booking", 2026-12-21, newest)
+## THE VISIT DAY AND CARE ARE REAL (founder: "Start visit day", 2026-12-21, newest)
+- **One live page for the day** (`lib/screens/patient/p2_visit_live.dart`, a part of `p2_book_live.dart`): V6 follows
+  one token (`LiveBook.following`, set by Today's visit card, F8's Follow my place or a row in Care) and changes as the
+  clinic moves it, so nobody hunts for the next page. It reads `visit_live` every 10 s while the token is today and open
+  (or seen with the plan still being written), and keeps the last good read with "as of" when the account can't be
+  reached. Today: "N ahead of you" / "You're next", about how long, now seeing, the day's beads, your turn about when.
+- **Check in (V3) by the desk's code, typed** (the camera's scan says it switches on soon): read the way it was meant
+  (any case, dashes), refused in words ("That's not this place's code"), once. **Sharing for today (V5)** once checked
+  in: what, why, how long, "saying no never changes your place or your care", nothing pre-chosen, asked once.
+  **Running late (X4)** tells the doctor (no made-up free tokens); **Move it** (MOVE) offers the same doctor's free
+  tokens, never its own; **Cancel** asks first. Each change reads Today and the reminders again.
+- **Your turn (V10)** is a full moment with the room; **I'm going in** opens the room (V11): their words big to show the
+  doctor, "Nothing is recorded", and **the plan arriving (V12)** line by line as the doctor writes (a draft is never
+  "opened"). Signed: **your plan (V13)**, only the doctor's fields in plain words (`howToRead`), "Doses only change if
+  Asha Rao changes them", tests, advice, come back straight away if with Call 108, the follow-up to book, the note, Did
+  you feel heard (only the clinic sees it), Share it (the phone's share sheet, `ShareText`), See them in your day.
+- **Seen (V20), missed (X6), cancelled** say so plainly with Book again (free within the doctor's follow-up days). **The
+  next morning (V21)**: the doctor's one question, once; Worse says 108 first and books an earlier visit.
+- **Care (CARE) in Porcelain on the account**: a question waiting, the next token, plans running in the float stack;
+  coming up, your doctors, past visits; medicines and records. The old Care route (a reminder tapped) opens it in the
+  real app. Can't reach the account: Try again, never a sample.
+- **Journeys J-25–J-31** (`test/journeys/visit_day_journey_test.dart`): the whole day from Today's card to the signed
+  plan; running late then cancel; moving tomorrow's token from Care; the next morning's Worse; the account unreachable;
+  sharing once; both phone sizes at 100% and 200%. Rendered at 2x and looked at; Care's search pill was fixed to fill its
+  row like Today's.
+- **Said honestly:** the camera scan at the desk, the lock-screen queue (push), the map's leaving time, the chemist and
+  lab from the plan, one bill (Razorpay) and messages with the doctor still wait for their services.
+
+## TODAY READS YOUR ACCOUNT; BOOKING IS REAL (founder: "Start Today and booking", 2026-12-21)
 - **Today's agent is fed from the account** (`lib/app/live_agent.dart`, `liveAgentFrom`): each visit still to come is a
   `VisitBooked` (the token at its own time; "Be there by" 15 minutes before, the server's rule), each open medicine
   moment of today a `DoseMoment` (only what the doctor wrote: "1 sachet, as Asha Rao wrote", the food rule when every

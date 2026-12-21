@@ -52,7 +52,9 @@ lib/
   screens/             the frontend layer: kit, sample world (`sample_agent.dart`: the same day as signals for the
                        agent), atlas, one file per part (patient/p1_…); `live.dart`: `LiveWorld`, what a screen reads in
                        the real app (none in the atlas and screen tests, which keep the sample world);
-                       `patient/p2_book_live.dart`: booking F3→F8 on the live service (when a LiveWorld carries `book`)
+                       `patient/p2_book_live.dart`: booking F3→F8 on the live service (when a LiveWorld carries `book`);
+                       its part `p2_visit_live.dart`: the visit day (V6 and its states, MOVE, V13, V21) and Care on the
+                       live booking and plan services, following `LiveBook.following`
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

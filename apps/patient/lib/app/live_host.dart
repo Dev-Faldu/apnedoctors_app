@@ -28,6 +28,7 @@ import '../features/launch/launch_store.dart';
 import '../features/meds/meds.dart' show DoseStatus, MedCopy, MedDay, MedsView, medsServiceProvider;
 import '../features/notify/notify.dart';
 import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
+import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
 import '../features/reminders/reminders.dart' show reminderSyncProvider;
 import '../features/space/space.dart';
@@ -51,8 +52,6 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 const liveRealRoutes = {
   'YOU': Routes.you,
   'FAMHOME': Routes.fam,
-  'CARE': Routes.visits,
-  'V6': Routes.visits,
   'MD1': Routes.medicines,
   'MD10': Routes.medicines,
   'R4': Routes.records,
@@ -68,8 +67,12 @@ const liveRealRoutes = {
 /// the same places as a list.
 const liveBooking = ['F3', 'F1-list', 'F2', 'F5', 'F6', 'F7', 'F8'];
 
+/// The visit day and Care, drawn and on the live booking and plan services: your place live (V6, with its check-in,
+/// your turn, the room and the plan arriving), moving a token, your plan, the next morning's question, and Care.
+const liveVisit = ['V6', 'MOVE', 'V13', 'V21', 'CARE'];
+
 /// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
-const liveDrawn = {'G11', 'EN', 'G17', 'TODAY', 'NIGHT', 'MN1', ...liveSetupChain, ...liveBooking};
+const liveDrawn = {'G11', 'EN', 'G17', 'TODAY', 'NIGHT', 'MN1', ...liveSetupChain, ...liveBooking, ...liveVisit};
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
@@ -259,7 +262,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     final read = _read;
     if (read == null) return false;
     if (read.visits[l.id] case final v?) {
-      context.push(Routes.visit, extra: v);
+      _book.following = v;
+      context.push('/s/V6');
       return true;
     }
     if (read.doctors[l.id] case final id?) {
@@ -281,6 +285,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   late final LiveBook _book = LiveBook(
     service: () => ref.read(bookServiceProvider),
     where: () => ref.read(locationSourceProvider),
+    plans: () => ref.read(planServiceProvider),
     onBooked: (_) {
       setState(() => _stale = true);
       unawaited(ref.read(reminderSyncProvider).sync());
@@ -457,6 +462,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         return _undoDose(loop);
       case OpenLink(:final uri):
         return await ref.read(openerProvider)(uri) ? null : 'That didn’t open on this phone.';
+      case ShareText(:final text):
+        return await ref.read(textSharerProvider)(text) ? null : 'That didn’t open on this phone.';
     }
   }
 
@@ -636,9 +643,11 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         _book.startOver();
         context.push('/s/F3');
         return true;
-      case 'V6':
-        if (_book.booked case final v?) {
-          context.push(Routes.visit, extra: v);
+      case 'V6' || 'V13' || 'MOVE':
+        // the visit followed, else the token just taken; with neither, Care shows them all
+        _book.following ??= _book.booked;
+        if (_book.following == null) {
+          context.push('/s/CARE');
           return true;
         }
     }

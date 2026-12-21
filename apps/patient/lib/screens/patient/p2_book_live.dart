@@ -2,12 +2,22 @@
 // screens as the atlas, with the real kinds of doctor, places, doctors, tokens and people. Never ranked by who pays; no
 // stars; distance worked out on the phone; paid at the desk (nothing is paid in the app until payments switch on). Each
 // read waits as a skeleton and, when it can't reach the account, says what to do (Try again), never a sample.
-import 'package:clock/clock.dart';
-import 'package:flutter/widgets.dart';
+import 'dart:async';
 
-import '../../features/book/book.dart';
+import 'package:clock/clock.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/book/book.dart' hide Bead;
+import '../../features/book/book.dart' as booking show Bead;
+import '../../features/pad/plan_screens.dart' show planText;
+import '../../features/pad/rx.dart';
+import '../../features/pad/rx_paper.dart' show RxCopy;
 import '../../shared/safety_screen.dart' show screenText;
 import '../kit.dart';
+
+part 'p2_visit_live.dart';
 
 /// The booking holder of the real app; these screens are only built inside one.
 LiveBook _bookOf(BuildContext context) => LiveWorld.read(context)!.book!;
@@ -881,7 +891,17 @@ class LiveYoureIn extends StatelessWidget {
       title: 'You’re in',
       line: '${BookCopy.steps1(by)} ${BookCopy.steps2}',
       onClose: () => to(context, 'TODAY'),
-      actions: [dock2(BookCopy.followPlace, () => to(context, 'V6'), BookCopy.done, () => to(context, 'TODAY'))],
+      actions: [
+        dock2(
+          BookCopy.followPlace,
+          () {
+            _bookOf(context).following = v;
+            to(context, 'V6');
+          },
+          BookCopy.done,
+          () => to(context, 'TODAY'),
+        ),
+      ],
     );
   }
 }
