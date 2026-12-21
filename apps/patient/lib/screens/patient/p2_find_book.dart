@@ -5,24 +5,29 @@ import 'package:flutter/widgets.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p2_book_live.dart';
 
 const _part = 'Find and book';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
+/// In the real app (a [LiveWorld] with booking), the live screen; in the atlas, the drawn sample.
+WidgetBuilder _live(Widget live, Widget drawn) =>
+    (c) => LiveWorld.maybeOf(c)?.book != null ? live : drawn;
+
 final List<ScreenEntry> findBookScreens = [
   _e('F1', 'Find care: the map', (c) => const _FindMap()),
-  _e('F1-list', 'Find care: the list', (c) => const _FindList()),
+  _e('F1-list', 'Find care: the list', _live(const LivePlaces(), const _FindList())),
   _e('F1-list-loading', 'Find care: waits arriving', (c) => const _FindList(loading: true)),
-  _e('F3', 'Pick a department', (c) => const _Department()),
+  _e('F3', 'Pick a department', _live(const LiveDepartment(), const _Department())),
   _e('F3-sos', 'This needs help now', (c) => const _NeedsHelpNow()),
-  _e('F2', 'The hospital', (c) => const _Hospital()),
+  _e('F2', 'The hospital', _live(const LivePlace(), const _Hospital())),
   _e('F10', 'What a package includes', (c) => const _Package()),
-  _e('F5', 'Doctor profile', (c) => const _Doctor()),
-  _e('F6', 'Who is this visit for?', (c) => const _Who()),
-  _e('F7', 'Confirm and pay', (c) => const _Confirm()),
+  _e('F5', 'Doctor profile', _live(const LiveDoctor(), const _Doctor())),
+  _e('F6', 'Who is this visit for?', _live(const LiveWho(), const _Who())),
+  _e('F7', 'Confirm and pay', _live(const LiveConfirm(), const _Confirm())),
   _e('X8', 'Payment didn’t go through', (c) => const _PayFailed()),
-  _e('F8', 'You’re in: token 14', (c) => const _YoureIn()),
+  _e('F8', 'You’re in: token 14', _live(const LiveYoureIn(), const _YoureIn())),
   _e('F9', 'Book a video consult', (c) => const _Video()),
   _e('F11', 'Book again', (c) => const _BookAgain()),
   _e('F12', 'Change or cancel', (c) => const _ChangeCancel()),

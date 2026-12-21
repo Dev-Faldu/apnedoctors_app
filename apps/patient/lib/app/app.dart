@@ -1165,7 +1165,14 @@ final careRoutes = [
   GoRoute(path: Routes.handled, pageBuilder: handledPage),
   GoRoute(path: Routes.ai, pageBuilder: aiPage),
   GoRoute(path: Routes.reminders, pageBuilder: remindersPage),
-  GoRoute(path: Routes.find, pageBuilder: findPage),
+  // finding care is the Porcelain F3 on the account (the plan's booking, on the live service); the older one stays for
+  // the atlas build and the older screens' own tests
+  GoRoute(
+    path: Routes.find,
+    redirect: (context, state) =>
+        atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : '/s/F3',
+    pageBuilder: findPage,
+  ),
   GoRoute(path: Routes.places, pageBuilder: placesPage),
   GoRoute(path: Routes.place, pageBuilder: placePage),
   GoRoute(path: Routes.doctor, pageBuilder: doctorPage),

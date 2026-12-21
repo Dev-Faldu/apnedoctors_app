@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
+import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
 
 /// Who is using the app, as the screens need them.
 @immutable
@@ -266,6 +267,69 @@ class SetupAt extends LiveSave {
   final String id;
 }
 
+/// Today's dose card (TODAY-05): Taken marks every dose of that moment still open, at once, with Undo (tier 1).
+class DoseTaken extends LiveSave {
+  const DoseTaken(this.loop);
+  final String loop;
+}
+
+/// Later: the moment waits [minutes], at the top of the day; nobody else is told.
+class DoseLater extends LiveSave {
+  const DoseLater(this.loop, {this.minutes = 30});
+  final String loop;
+  final int minutes;
+}
+
+/// Undo of Taken or Later on that card.
+class DoseUndo extends LiveSave {
+  const DoseUndo(this.loop);
+  final String loop;
+}
+
+/// A link the phone opens itself: directions in the maps app, or a number to dial.
+class OpenLink extends LiveSave {
+  const OpenLink(this.uri);
+  final Uri uri;
+}
+
+/// Booking a token (F3 → F8), on the live booking service. What's picked on one screen is read on the next; nothing is
+/// booked until F7's button, once.
+class LiveBook {
+  LiveBook({required this._service, required this._where, this.onBooked});
+
+  // read when first used: the services start only when someone books
+  final BookService Function() _service;
+  final LocationSource Function() _where;
+  BookService get service => _service();
+  LocationSource get where => _where();
+
+  /// A token was taken: Today and the reminders read again.
+  final void Function(Visit visit)? onBooked;
+
+  Department? department;
+  String? placeId;
+  String? doctorId;
+  TokenTime? token;
+
+  /// Who the token is for: null for the person on this phone.
+  Person? person;
+  String reason = '';
+  Visit? booked;
+
+  /// Where they are, when they asked for nearest (it stays on this phone).
+  Here? here;
+
+  /// Starting again from the kind of doctor: what was picked after it goes.
+  void startOver() {
+    placeId = null;
+    doctorId = null;
+    token = null;
+    person = null;
+    reason = '';
+    booked = null;
+  }
+}
+
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -287,6 +351,8 @@ class LiveWorld extends InheritedWidget {
     required this.go,
     this.parentNow,
     this.agent,
+    this.openLoop,
+    this.book,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -311,6 +377,13 @@ class LiveWorld extends InheritedWidget {
 
   AgentWorld get world => agent ?? AgentWorld(const []);
 
+  /// Opens a loop's next step where the real app keeps it (a visit's live place, the doctor to book again); false lets
+  /// the screen open the plan ID the loop names.
+  final bool Function(BuildContext context, Loop loop)? openLoop;
+
+  /// Booking on the live service (F3 → F8); null in the atlas, which keeps the sample places.
+  final LiveBook? book;
+
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;
 
@@ -329,6 +402,10 @@ class LiveWorld extends InheritedWidget {
   bool updateShouldNotify(LiveWorld old) =>
       me != old.me || setup != old.setup || agent != old.agent || hello != old.hello || offline != old.offline;
 }
+
+/// India's wall clock at a moment, read with .hour and .day (UTC-flagged, so nothing shifts it): how Today and the agent
+/// see the real person's day, wherever the phone thinks it is.
+DateTime indiaTime(DateTime t) => t.toUtc().add(const Duration(hours: 5, minutes: 30));
 
 /// "Tuesday, 16 December", the way Today writes the date.
 String dayLine(DateTime d) {

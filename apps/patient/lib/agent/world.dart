@@ -46,6 +46,9 @@ abstract final class AgentWords {
   /// "Shalby Hospital" → "Shalby".
   static String place(String full) => full.split(' ').first;
 
+  /// The first letter big, for a sentence that starts with a name ("your doctor’s plan" → "Your doctor’s plan").
+  static String cap(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+
   static bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
@@ -123,7 +126,9 @@ final class AgentWorld {
           title: '${w.possessive} ${s.moment} dose',
           line: '${s.amount}, as $doc wrote',
           when: '$hm, ${s.meal}',
-          why: w.me ? '$doc’s plan has a ${s.moment} dose ${s.meal}.' : '${w.name} shares medicines with you.',
+          why: w.me
+              ? AgentWords.cap('$doc’s plan has a ${s.moment} dose ${s.meal}.')
+              : '${w.name} shares medicines with you.',
           next: w.me ? 'Mark as taken' : '${w.possessive} day',
           goes: w.me ? null : 'MEMBER',
           opened: s.at,
@@ -147,8 +152,14 @@ final class AgentWorld {
           id: visitId(w, s.token),
           kind: LoopKind.visit,
           whose: w,
-          title: today ? 'Leave by ${AgentWords.hm(s.leaveBy)} for $doc' : 'Token ${s.token} with $doc',
-          line: today ? 'At ${s.place}' : 'Leave by ${AgentWords.hm(s.leaveBy)}. We’ll check the road in the morning.',
+          title: today
+              ? '${s.road ? 'Leave' : 'Be there'} by ${AgentWords.hm(s.leaveBy)} for $doc'
+              : 'Token ${s.token} with $doc',
+          line: today
+              ? 'At ${s.place}'
+              : (s.road
+                    ? 'Leave by ${AgentWords.hm(s.leaveBy)}. We’ll check the road in the morning.'
+                    : 'Be there by ${AgentWords.hm(s.leaveBy)}, at ${s.place}.'),
           when: today
               ? 'Token ${s.token} at ${AgentWords.hm(s.time)}'
               : '${tomorrow ? 'Tomorrow' : AgentWords.day(s.time)}, ${AgentWords.hm(s.time)}',

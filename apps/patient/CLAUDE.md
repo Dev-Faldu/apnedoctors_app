@@ -51,12 +51,15 @@ lib/
                        needs a parent, never); `agent.dart` exports them all. Screens draw what it decides.
   screens/             the frontend layer: kit, sample world (`sample_agent.dart`: the same day as signals for the
                        agent), atlas, one file per part (patient/p1_…); `live.dart`: `LiveWorld`, what a screen reads in
-                       the real app (none in the atlas and screen tests, which keep the sample world)
+                       the real app (none in the atlas and screen tests, which keep the sample world);
+                       `patient/p2_book_live.dart`: booking F3→F8 on the live service (when a LiveWorld carries `book`)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
                        screens the real app (the person, setup kept on the phone, each save to its real service, plan IDs
-                       to real places, `liveResume`)
+                       to real places, `liveResume`; Today's agent read from the account, cache-first, and the
+                       `LiveBook` booking state); `live_agent.dart`: `liveAgentFrom`, the account (visits, today's doses,
+                       signed plans) as the agent's signals, in India's time
   core/
     theme/             tokens.dart (every colour, type style, size); css_paragraph.dart (CSS line boxes)
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock

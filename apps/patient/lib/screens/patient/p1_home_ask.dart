@@ -95,24 +95,64 @@ class TodayHome extends StatefulWidget {
 }
 
 class _TodayHomeState extends State<TodayHome> {
-  /// The real app around Today ([LiveWorld]): the person, their world, now.
-  late final LiveWorld? _live = context.getInheritedWidgetOfExactType<LiveWorld>();
-  late final DateTime _now = clock.now();
+  /// The real app around Today ([LiveWorld]): the person, their world, now. Read fresh each time: the world arrives after
+  /// Today opens (the first read from the account).
+  LiveWorld? get _live => LiveWorld.read(context);
+
+  /// Now, as Today reads it. In the real app it is India's wall clock, as the agent reads the person's day.
+  late DateTime _now = _live != null ? indiaTime(clock.now()) : clock.now();
 
   /// G17's setup: what this person really gave (the real app), else the sample's.
   late final EnSetup _setup = _live != null && identical(widget.setup, EnSetup.priya)
-      ? liveEnSetup(_live)
+      ? liveEnSetup(_live!)
       : widget.setup;
 
   // The brief, decided by the agent's core from the world's signals (deep 19 §8): in the real app, this person's own;
-  // in the atlas, the sample world's. Worked out once when Today opens: what lands while it's open lands where it is,
-  // and Today re-ranks the next time it opens (AG-21).
-  late final Brief _brief = switch (_live) {
-    final live? when widget.mode == TodayMode.night => Brief.night(live.world, _now),
-    final live? => Brief.day(live.world, _now, adult: !live.me.teen),
-    _ when widget.mode == TodayMode.night => Brief.night(SampleAgent.evening, SampleAgent.night),
-    _ => Brief.day(widget.arriving ? SampleAgent.checking : SampleAgent.day, SampleAgent.morning),
-  };
+  // in the atlas, the sample world's. Worked out once when Today opens (in the real app, once the account's read has
+  // come back): what lands while it's open lands where it is, and Today re-ranks the next time it opens (AG-21).
+  Brief? _decided;
+
+  Brief get _brief => _decided ?? _decide() ?? _nothingYet;
+
+  late final Brief _nothingYet = Brief.day(AgentWorld(const []), _now, adult: true);
+
+  Brief? _decide() {
+    final live = _live;
+    if (live != null && live.agent == null) return null;
+    if (live != null) _now = indiaTime(clock.now());
+    _decidedFrom = live?.agent;
+    return _decided = switch (live) {
+      final live? when widget.mode == TodayMode.night => Brief.night(live.world, _now),
+      final live? => Brief.day(live.world, _now, adult: !live.me.teen),
+      _ when widget.mode == TodayMode.night => Brief.night(SampleAgent.evening, SampleAgent.night),
+      _ => Brief.day(widget.arriving ? SampleAgent.checking : SampleAgent.day, SampleAgent.morning),
+    };
+  }
+
+  /// The real app's first read hasn't come back: Today's cards wait as skeletons (the only waiting after EN).
+  bool get _waiting => _decided == null && (_live?.agent == null && _live != null);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The account was read again. While Today is on screen what's there stays where it is (AG-21); a world that
+    // changed while Today was covered (a token just taken, a dose marked in medicines) is ranked again as it comes
+    // back, and while a token's read is on its way Today waits for it.
+    final live = LiveWorld.maybeOf(context);
+    final onTop = ModalRoute.of(context)?.isCurrent ?? true;
+    final changed = live != null && _decided != null && !identical(live.agent, _decidedFrom);
+    if (changed && (live.agent == null || !onTop || !_onTop)) {
+      _decided = null;
+      _taken.clear();
+      _later.clear();
+      _said = _saidOn = null;
+    }
+    _onTop = onTop;
+  }
+
+  /// The world Today's brief was ranked from, and whether Today was on screen when it last looked.
+  AgentWorld? _decidedFrom;
+  var _onTop = true;
 
   /// The same loops once the agent's check has come back (TODAY-arriving).
   late final Map<String, Loop> _landed = {
@@ -124,8 +164,13 @@ class _TodayHomeState extends State<TodayHome> {
       ? Brief.away(SampleAgent.day, since: SampleAgent.lastSeen, at: SampleAgent.morning)
       : 0;
 
-  /// Doses marked here, each with its Undo.
+  /// Doses marked here, each with its Undo; and moments put off till later (real app).
   final _taken = <String>{};
+  final _later = <String, DateTime>{};
+
+  /// What a save said when it couldn't keep a mark, shown on that loop's own card, right where it was tapped.
+  String? _said;
+  String? _saidOn;
 
   // G17: the first things, and where each stands (null open, true done, false put away).
   late final List<FirstThing> _things = [for (final l in enBrief(_setup)) FirstThing.of(l, _setup)];
@@ -252,7 +297,7 @@ class _TodayHomeState extends State<TodayHome> {
     final c = p.colors;
     final night = widget.mode == TodayMode.night;
     final first = widget.mode == TodayMode.firstTime;
-    final live = _live;
+    final live = LiveWorld.maybeOf(context);
     final name = first ? _setup.name : (live?.me.first ?? Sample.me);
     final settled = first && (_things.isEmpty || _allSet);
     final his = first ? _setup.gender == 'man' : (live?.me.man ?? false);
@@ -338,7 +383,9 @@ class _TodayHomeState extends State<TodayHome> {
       ),
       greeting: night
           ? 'Still up, $name?'
-          : (first ? (settled ? FirstWords.allSet(name) : FirstWords.welcome(name)) : 'Good morning, $name'),
+          : (first
+                ? (settled ? FirstWords.allSet(name) : FirstWords.welcome(name))
+                : '${live == null ? 'Good morning' : _partOfDay(_now)}, $name'),
       rolling: _withAway(
         context,
         RollingText(
@@ -350,6 +397,8 @@ class _TodayHomeState extends State<TodayHome> {
               ? [(FirstWords.nothing, c.mintPrint)]
               : first
               ? [(FirstWords.start(_things.length), c.peachPrint), (FirstWords.fromYou, c.skyPrint)]
+              : _waiting
+              ? [(TodayLiveWords.reading, c.skyPrint)]
               : [
                   (BriefWords.count(_brief), c.peachPrint),
                   if (_brief.news.firstOrNull case final n?) (n.words, c.blushPrint),
@@ -358,6 +407,8 @@ class _TodayHomeState extends State<TodayHome> {
       ),
       stack: first
           ? _firstStack()
+          : _waiting
+          ? const _BriefSkeleton()
           : (_brief.now.isEmpty ? null : FloatStack(key: widget.stackKey, cards: _cards(context))),
       sections: [
         if (first) ?_doneToday(),
@@ -391,6 +442,22 @@ class _TodayHomeState extends State<TodayHome> {
                     kind: PorcelainKind.later,
                     onTap: () => to(context, 'T3'),
                   ),
+              ],
+            ),
+          ),
+        // the real app: a doctor is one tap away from Today (F3 → F8 on the live booking service)
+        if (!night && !first && live != null)
+          Section(
+            TodayLiveWords.care,
+            child: ListCard(
+              children: [
+                kindRow(
+                  TodayLiveWords.findDoctor,
+                  sub: TodayLiveWords.findDoctorLine,
+                  glyph: RisoGlyph.care,
+                  kind: PorcelainKind.visit,
+                  onTap: () => to(context, 'F3'),
+                ),
               ],
             ),
           ),
@@ -491,7 +558,10 @@ class _TodayHomeState extends State<TodayHome> {
                   padding: const EdgeInsets.only(top: 12),
                   child: Semantics(
                     liveRegion: true,
-                    child: Text(hello, style: PorcelainText.body.copyWith(color: c.ink, height: 22 / 16)),
+                    child: Text(
+                      hello,
+                      style: PorcelainText.body.copyWith(color: c.ink, height: 22 / 16),
+                    ),
                   ),
                 ),
         ),
@@ -541,34 +611,107 @@ class _TodayHomeState extends State<TodayHome> {
   ];
 
   Widget _actions(BuildContext context, Loop l) {
-    // Your own dose is marked in place, at once, with Undo (tier 1).
+    // Your own dose is marked in place, at once, with Undo (tier 1). In the real app each tap is kept on the account.
     if (l.kind == LoopKind.dose && l.whose.me && l.goes == null) {
       if (_taken.contains(l.id)) {
-        return TakenPill(
-          label: 'Taken at ${AgentWords.hm(_brief.at)}',
-          onUndo: () => setState(() => _taken.remove(l.id)),
-        );
+        return _withSaid(l, TakenPill(label: 'Taken at ${AgentWords.hm(_brief.at)}', onUndo: () => _undoDose(l)));
+      }
+      if (_later[l.id] case final until?) {
+        return _withSaid(l, TakenPill(label: TodayLiveWords.later(until), onUndo: () => _undoDose(l)));
       }
       final mark = CapsuleButton(
         label: l.next,
         icon: RisoGlyph.check,
         expand: !_brief.night,
-        onPressed: () => setState(() => _taken.add(l.id)),
+        onPressed: () => _markDose(l, taken: true),
       );
-      if (_brief.night) return mark;
-      return Row(
-        children: [
-          Expanded(child: mark),
-          const SizedBox(width: 10),
-          CapsuleButton(label: 'Later', icon: RisoGlyph.clock, tone: CapsuleTone.white, onPressed: () {}),
-        ],
-      );
+      final buttons = _brief.night
+          ? mark
+          : Row(
+              children: [
+                Expanded(child: mark),
+                const SizedBox(width: 10),
+                CapsuleButton(
+                  label: 'Later',
+                  icon: RisoGlyph.clock,
+                  tone: CapsuleTone.white,
+                  onPressed: () => _markDose(l, taken: false),
+                ),
+              ],
+            );
+      return _withSaid(l, buttons);
     }
     return CapsuleButton(
       label: l.next,
       tone: l.next == 'See it' ? CapsuleTone.white : CapsuleTone.ink,
-      onPressed: () => to(context, _opens(l)),
+      onPressed: () => _open(context, l),
     );
+  }
+
+  /// A mark that couldn't be kept says why on its own card, above what's there to tap again.
+  Widget _withSaid(Loop l, Widget child) {
+    final said = _saidOn == l.id ? _said : null;
+    if (said == null) return child;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            said,
+            style: PorcelainText.body.copyWith(color: Porcelain.of(context).colors.ink, height: 22 / 16),
+          ),
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    );
+  }
+
+  /// A loop's next step: where the real app keeps it (a visit's live place, the doctor to book again), else its screen.
+  void _open(BuildContext context, Loop l) {
+    if (_live?.openLoop?.call(context, l) ?? false) return;
+    to(context, _opens(l));
+  }
+
+  /// Taken or Later on a dose card: shown at once, kept on the account in the real app; if it can't be kept, it goes
+  /// back and says why (never a mark that isn't saved).
+  Future<void> _markDose(Loop l, {required bool taken}) async {
+    final live = _live;
+    if (_taken.contains(l.id) || _later.containsKey(l.id)) return;
+    final until = _now.add(const Duration(minutes: 30));
+    setState(() {
+      _said = _saidOn = null;
+      taken ? _taken.add(l.id) : _later[l.id] = until;
+    });
+    if (live == null) return;
+    final wrong = await live.save(taken ? DoseTaken(l.id) : DoseLater(l.id));
+    if (!mounted || wrong == null) return;
+    setState(() {
+      _taken.remove(l.id);
+      _later.remove(l.id);
+      _said = wrong;
+      _saidOn = l.id;
+    });
+  }
+
+  Future<void> _undoDose(Loop l) async {
+    final live = _live;
+    final was = _taken.contains(l.id) ? null : _later[l.id];
+    setState(() {
+      _said = _saidOn = null;
+      _taken.remove(l.id);
+      _later.remove(l.id);
+    });
+    if (live == null) return;
+    final wrong = await live.save(DoseUndo(l.id));
+    if (!mounted || wrong == null) return;
+    setState(() {
+      was == null ? _taken.add(l.id) : _later[l.id] = was;
+      _said = wrong;
+      _saidOn = l.id;
+    });
   }
 
   /// A loop below the stack. What's moving (the agent checking, a lab working) wears the live dot; on TODAY-arriving,
@@ -583,7 +726,7 @@ class _TodayHomeState extends State<TodayHome> {
       live: l.owner != Owner.you,
       trailing: fresh ? const NewDot() : null,
       below: below,
-      onTap: () => to(context, _opens(l)),
+      onTap: () => _open(context, l),
     );
     final landed = _landed[l.id];
     if (!widget.arriving || landed == null || landed.line == l.line) return row(l);
@@ -1381,4 +1524,45 @@ class _AwayPillState extends State<AwayPill> with SingleTickerProviderStateMixin
       ),
     );
   }
+}
+
+/// "Good morning" till noon, "Good afternoon" till 5 pm, then "Good evening" (India's clock).
+String _partOfDay(DateTime india) => india.hour < 12
+    ? 'Good morning'
+    : india.hour < 17
+    ? 'Good afternoon'
+    : 'Good evening';
+
+/// What Today says in the real app around the agent's brief.
+abstract final class TodayLiveWords {
+  static const reading = 'Reading your day.';
+  static const care = 'Care';
+  static const findDoctor = 'Find a doctor';
+  static const findDoctorLine = 'Places near you, shortest wait first. Never by who pays.';
+  static String later(DateTime until) => 'Later, at ${AgentWords.hm(until)}';
+}
+
+/// The brief's card while the account's first read comes back: the same card in soft blocks (SK-01).
+class _BriefSkeleton extends StatelessWidget {
+  const _BriefSkeleton();
+
+  @override
+  Widget build(BuildContext context) => PorcelainCard(
+    child: Skeleton(
+      label: TodayLiveWords.reading,
+      child: Stacked([
+        Row(
+          children: [
+            const SkeletonBlock.circle(28),
+            const SizedBox(width: 10),
+            Expanded(child: SkeletonLine(style: PorcelainText.label, widthFactor: .35)),
+          ],
+        ),
+        SkeletonLine(style: PorcelainText.title, widthFactor: .8),
+        SkeletonLine(style: PorcelainText.sub, widthFactor: .6),
+        const SizedBox(height: 4),
+        SkeletonLine(style: PorcelainText.row, widthFactor: 1),
+      ], gap: 10),
+    ),
+  );
 }

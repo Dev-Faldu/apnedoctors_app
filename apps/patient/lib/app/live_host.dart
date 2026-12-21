@@ -15,16 +15,19 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../agent/agent.dart' show Loop, LoopKind;
 import '../features/about_you/basics.dart';
 import '../features/account/account.dart';
+import '../features/book/book.dart' show Visit, bookServiceProvider, locationSourceProvider;
 import '../features/card/card.dart';
 import '../features/companion/agent.dart' show AgentLink;
 import '../features/companion/companion.dart';
 import '../features/companion/sos_sheet.dart';
 import '../features/consent/consent_screen.dart' show ConsentArrival;
 import '../features/launch/launch_store.dart';
-import '../features/meds/meds.dart' show MedDay, medsServiceProvider;
+import '../features/meds/meds.dart' show DoseStatus, MedCopy, MedDay, MedsView, medsServiceProvider;
 import '../features/notify/notify.dart';
+import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
 import '../features/parent/parent.dart';
 import '../features/reminders/reminders.dart' show reminderSyncProvider;
 import '../features/space/space.dart';
@@ -34,6 +37,7 @@ import '../screens/kit.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart' show takeAccount;
 import 'app.dart' show Routes;
+import 'live_agent.dart';
 
 /// Home is the Porcelain TODAY. The older Today stays only for the older screens' own tests, which reach those screens
 /// (still shipped behind TODAY's links) through it; they set this to false.
@@ -48,10 +52,11 @@ const liveRealRoutes = {
   'YOU': Routes.you,
   'FAMHOME': Routes.fam,
   'CARE': Routes.visits,
-  'F1': Routes.find,
-  'F2': Routes.find,
-  'F3': Routes.find,
+  'V6': Routes.visits,
   'MD1': Routes.medicines,
+  'MD10': Routes.medicines,
+  'R4': Routes.records,
+  'MEMBER': Routes.fam,
   'R1': Routes.records,
   'ID': Routes.cardView,
   'H1': Routes.her,
@@ -59,8 +64,12 @@ const liveRealRoutes = {
   'HIS': Routes.spaceHome,
 };
 
+/// Booking a token, drawn and on the live booking service (F3 → F8). The map (F1) waits for a map service, so it opens
+/// the same places as a list.
+const liveBooking = ['F3', 'F1-list', 'F2', 'F5', 'F6', 'F7', 'F8'];
+
 /// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
-const liveDrawn = {'G11', 'EN', 'G17', 'TODAY', 'NIGHT', 'MN1', ...liveSetupChain};
+const liveDrawn = {'G11', 'EN', 'G17', 'TODAY', 'NIGHT', 'MN1', ...liveSetupChain, ...liveBooking};
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
@@ -86,7 +95,7 @@ class LiveHost extends ConsumerStatefulWidget {
   ConsumerState<LiveHost> createState() => _LiveHostState();
 }
 
-class _LiveHostState extends ConsumerState<LiveHost> {
+class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver {
   late final LaunchStore _store = ref.read(launchStoreProvider);
   late LiveSetup _setup = _load();
   String? _draftSeen;
@@ -105,6 +114,13 @@ class _LiveHostState extends ConsumerState<LiveHost> {
   void initState() {
     super.initState();
     widget.router?.routerDelegate.addListener(_moved);
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _readAgent());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _readAgent();
   }
 
   @override
@@ -119,6 +135,7 @@ class _LiveHostState extends ConsumerState<LiveHost> {
   @override
   void dispose() {
     widget.router?.routerDelegate.removeListener(_moved);
+    WidgetsBinding.instance.removeObserver(this);
     _setup.removeListener(_keep);
     super.dispose();
   }
@@ -136,8 +153,140 @@ class _LiveHostState extends ConsumerState<LiveHost> {
       _setup.removeListener(_keep);
       _setup = _load();
     }
+    // signed out, or not set up yet: nothing of anyone's stays in the agent or a booking
+    if (_store.onboardingStep != 'done' && _read != null) {
+      _read = null;
+      _readAt = null;
+      _cache = null;
+      _doseUndo.clear();
+      _book.startOver();
+    }
+    final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
+    if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
     setState(() {});
   }
+
+  // ---- what the agent knows ----------------------------------------------------------------------------------------
+
+  /// The agent's world from the account, and where its loops lead; null until the first read (Today waits as a
+  /// skeleton), then kept and shown at once on every open (cache-first), read again quietly.
+  LiveAgentRead? _read;
+  DateTime? _readAt;
+  bool _reading = false;
+
+  /// A token was just taken: Today waits for the next read instead of showing the world without it.
+  bool _stale = false;
+
+  /// The last reads that came back, kept when the next can't reach the account.
+  ({List<Visit> visits, MedsView? meds, List<(RunningPlan, Prescription?)> plans})? _cache;
+
+  Future<void> _readAgent({bool force = false}) async {
+    if (!mounted || _reading || _store.onboardingStep != 'done') return;
+    final at = _readAt;
+    if (!force && at != null && clock.now().difference(at) < const Duration(seconds: 30)) return;
+    _reading = true;
+    Future<T?> safe<T>(Future<T> Function() read) async {
+      try {
+        return await read();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final visitsRead = safe(() => ref.read(bookServiceProvider).visits());
+    final medsRead = safe(() => ref.read(medsServiceProvider).view());
+    final plansRead = safe(() => ref.read(planServiceProvider).plans());
+    final visits = await visitsRead, meds = await medsRead, running = await plansRead;
+    final plans = <(RunningPlan, Prescription?)>[];
+    for (final p in (running ?? const <RunningPlan>[]).take(5)) {
+      plans.add((p, await safe<Prescription?>(() => ref.read(planServiceProvider).plan(p.visitId))));
+    }
+    _reading = false;
+    if (!mounted || _store.onboardingStep != 'done') return;
+    final kept = _cache;
+    final now = (
+      visits: visits ?? kept?.visits ?? const <Visit>[],
+      meds: meds ?? kept?.meds,
+      plans: running != null ? plans : (kept?.plans ?? const <(RunningPlan, Prescription?)>[]),
+    );
+    _cache = now;
+    setState(() {
+      _read = liveAgentFrom(now: clock.now(), first: _me().first, visits: now.visits, meds: now.meds, plans: now.plans);
+      _readAt = clock.now();
+      _stale = false;
+    });
+  }
+
+  /// Doses marked from Today, by card, for Undo.
+  final _doseUndo = <String, List<String>>{};
+
+  Future<String?> _markDose(String loop, DoseStatus status, {DateTime? at}) async {
+    final d = _read?.doses[loop];
+    if (d == null) return 'This one changed. Open your medicines to mark it.';
+    final meds = ref.read(medsServiceProvider);
+    final kept = <String>[];
+    for (final key in d.keys) {
+      final r = await meds.log(key, d.day, d.slot, status, at: at);
+      final dose = r.dose;
+      if (dose == null) {
+        for (final id in kept) {
+          await meds.undo(id);
+        }
+        return MedCopy.refused(r.word ?? 'failed');
+      }
+      kept.add(dose.id);
+    }
+    _doseUndo[loop] = kept;
+    unawaited(ref.read(reminderSyncProvider).sync());
+    unawaited(_readAgent(force: true));
+    return null;
+  }
+
+  Future<String?> _undoDose(String loop) async {
+    final ids = _doseUndo.remove(loop) ?? const <String>[];
+    final meds = ref.read(medsServiceProvider);
+    for (final id in ids) {
+      final wrong = await meds.undo(id);
+      if (wrong != null) return MedCopy.refused(wrong);
+    }
+    unawaited(ref.read(reminderSyncProvider).sync());
+    unawaited(_readAgent(force: true));
+    return null;
+  }
+
+  /// A loop's next step where the real app keeps it.
+  bool _openLoop(BuildContext context, Loop l) {
+    final read = _read;
+    if (read == null) return false;
+    if (read.visits[l.id] case final v?) {
+      context.push(Routes.visit, extra: v);
+      return true;
+    }
+    if (read.doctors[l.id] case final id?) {
+      _book
+        ..startOver()
+        ..doctorId = id;
+      context.push('/s/F5');
+      return true;
+    }
+    if (l.kind == LoopKind.dose) {
+      context.push(Routes.medicines);
+      return true;
+    }
+    return false;
+  }
+
+  // ---- booking ----------------------------------------------------------------------------------------------------
+
+  late final LiveBook _book = LiveBook(
+    service: () => ref.read(bookServiceProvider),
+    where: () => ref.read(locationSourceProvider),
+    onBooked: (_) {
+      setState(() => _stale = true);
+      unawaited(ref.read(reminderSyncProvider).sync());
+      unawaited(_readAgent(force: true));
+    },
+  );
 
   LiveMe _me() {
     Map<Object?, Object?> j = const {};
@@ -197,6 +346,9 @@ class _LiveHostState extends ConsumerState<LiveHost> {
     SaveAssistant(:final levels) => 'assistant ${jsonEncode(levels)}',
     AskParent(:final phone, :final whatsapp) => 'parent $phone|$whatsapp',
     AskPhone() => 'phone',
+    DoseTaken(:final loop) => 'taken $loop',
+    DoseLater(:final loop) => 'later $loop',
+    DoseUndo(:final loop) => 'undo $loop',
     _ => null,
   };
 
@@ -297,6 +449,14 @@ class _LiveHostState extends ConsumerState<LiveHost> {
           ..at = id
           ..changed();
         return null;
+      case DoseTaken(:final loop):
+        return _markDose(loop, DoseStatus.taken);
+      case DoseLater(:final loop, :final minutes):
+        return _markDose(loop, DoseStatus.later, at: clock.now().add(Duration(minutes: minutes)));
+      case DoseUndo(:final loop):
+        return _undoDose(loop);
+      case OpenLink(:final uri):
+        return await ref.read(openerProvider)(uri) ? null : 'That didn’t open on this phone.';
     }
   }
 
@@ -468,6 +628,19 @@ class _LiveHostState extends ConsumerState<LiveHost> {
       case 'SOS':
         _openSos(context);
         return true;
+      case 'F1':
+        context.push('/s/F1-list');
+        return true;
+      case 'F3':
+        _book.department = null;
+        _book.startOver();
+        context.push('/s/F3');
+        return true;
+      case 'V6':
+        if (_book.booked case final v?) {
+          context.push(Routes.visit, extra: v);
+          return true;
+        }
     }
     if (_askIds.contains(id)) {
       _openAsk(context);
@@ -555,6 +728,9 @@ class _LiveHostState extends ConsumerState<LiveHost> {
     save: _save,
     go: _go,
     parentNow: _parentNow,
+    agent: _stale ? null : _read?.world,
+    openLoop: _openLoop,
+    book: _book,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

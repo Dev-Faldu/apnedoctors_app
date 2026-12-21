@@ -118,6 +118,16 @@ final Map<String, _Setup> _states = {
   },
 };
 
+/// The real Today writes the day and greets by India's hour: drawn on one fixed morning (Tuesday 1 December 2026,
+/// 10:00 am in India), so the pictures never change with the day they're made.
+const _fixedMorning = {'today_already_had', 'today_offline'};
+
+Clock _tuesdayMorning() {
+  final fake = clock;
+  final start = fake.now();
+  return Clock(() => DateTime.utc(2026, 12, 1, 4, 30).add(fake.now().difference(start)));
+}
+
 /// The pages here already rebuilt in Porcelain.
 const _porcelain = {'sign_in_code', 'today_already_had', 'today_offline'};
 
@@ -132,7 +142,11 @@ void main() {
           final porcelain = _porcelain.contains(entry.key);
           if (porcelain) debugDisableShadows = false;
           final key = GlobalKey();
-          await entry.value(tester, size, scale, key);
+          if (_fixedMorning.contains(entry.key)) {
+            await withClock(_tuesdayMorning(), () => entry.value(tester, size, scale, key));
+          } else {
+            await entry.value(tester, size, scale, key);
+          }
           await expectLater(find.byKey(key), matchesGoldenFile('returning/${entry.key}_${_name(size, scale)}.png'));
           debugDisableShadows = true;
         });

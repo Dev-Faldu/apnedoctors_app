@@ -3,13 +3,43 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-21 (the real app is the Porcelain screens in the plan's order: getting in from Welcome to the
-first Today, saving for real; journeys J-01–J-17. Before that, 2026-12-16: the whole app is one AI agent, like Claude
+Last updated: 2026-12-21 (Today reads the real account and booking F3→F8 books for real; journeys J-18–J-24. Earlier
+the same day: the real app is the Porcelain screens in the plan's order: getting in from Welcome to the first Today,
+saving for real; journeys J-01–J-17. Before that, 2026-12-16: the whole app is one AI agent, like Claude
 Duet, and its core is built; care in India from abroad added to the plan; women and men first; real people and real
 doctors, proved by the government; one screen at a time, faster; EN is the setup time for the whole app; ApneMind is
 coming soon).
 
-## THE REAL APP, IN THE PLAN'S ORDER (founder, 2026-12-21, newest)
+## TODAY READS YOUR ACCOUNT; BOOKING IS REAL (founder: "Start Today and booking", 2026-12-21, newest)
+- **Today's agent is fed from the account** (`lib/app/live_agent.dart`, `liveAgentFrom`): each visit still to come is a
+  `VisitBooked` (the token at its own time; "Be there by" 15 minutes before, the server's rule), each open medicine
+  moment of today a `DoseMoment` (only what the doctor wrote: "1 sachet, as Asha Rao wrote", the food rule when every
+  medicine shares it, else "around dinner"), each signed plan a `PlanSigned` (its tests and its follow-up; a later
+  visit with that doctor closes the follow-up). India's wall clock throughout (`indiaTime`).
+- **No made-up leaving time:** without a map service the agent says "Be there by 10:00 for Asha Rao", never "Leave by"
+  (`VisitBooked.road: false`); "Leave by" and the road come with a map service (QueueMoved).
+- **Cache-first:** `LiveHost` reads visits, medicines and plans after the first frame, when Today opens (at most every
+  30 s), when the app comes back, and right after a mark or a booking; the last good read is kept when the next can't
+  reach the account. Until the first read lands Today waits as a skeleton ("Reading your day…"), never "nothing needs
+  you". Nothing of anyone's stays after sign out.
+- **Today's buttons save for real:** Mark as taken and Later go to `log_dose` for every medicine in that moment (all or
+  none: a half-kept moment is undone), with Undo; a mark that can't be kept goes back and says why **on its own card**
+  (never a tick that isn't saved). A visit card opens that visit's live place (V6); a follow-up opens that doctor (F5).
+  Today ranks again when it comes back to a world that changed while it was covered (a token just taken); while it's on
+  screen, what's there stays put (AG-21). Greeting by India's hour. A "Care" row: Find a doctor, never by who pays.
+- **Booking in Porcelain on the live service** (`lib/screens/patient/p2_book_live.dart`, `LiveBook` in `live.dart`):
+  F3 which kind of doctor (filtered only by our own words; crisis words typed there get the right numbers first, one
+  tap), F1-list places (shortest wait or nearest, which asks for location only then; open now), F2 the place, F5 the
+  doctor (registration, 14 days of tokens, taken ones faded), F6 who (you or someone you manage; add one, adults only),
+  F7 confirm (₹0 booking fee, pay at the desk; booked once however many taps), F8 you're in (Follow my place → V6).
+  Can't reach the account: Try again, never a sample place. No doctors yet (today's truth): said so.
+- **Journeys J-18–J-24** (`test/journeys/today_book_journey_test.dart`) found and fixed: two quick taps on Get token
+  booked twice; Try again threw (a setState returned a Future); a failed mark's line sat off screen at the top; Today
+  kept its old ranking after a booking. Agent tests LA-01–LA-07 (`test/app/live_agent_test.dart`).
+- **Said honestly:** reminders and the lock screen follow the account as before; push, the map, UPI and the camera at
+  the desk still wait for their services; with 0 verified doctors live, booking says "No doctors here yet".
+
+## THE REAL APP, IN THE PLAN'S ORDER (founder, 2026-12-21)
 - Founder: "Is every screens going in a flow which i want … Its not at all like that", then "I need every … screens
   which we build in this real product". Said honestly: the real app followed the plan only up to G10, then went to the
   old space, card and notifications screens.

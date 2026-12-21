@@ -258,6 +258,9 @@ class PzInput extends StatelessWidget {
     this.icon,
     this.big = false,
     this.autofocus = false,
+    this.controller,
+    this.onChanged,
+    this.keyboardType,
   });
 
   final String? hint;
@@ -266,6 +269,11 @@ class PzInput extends StatelessWidget {
   final RisoGlyph? icon;
   final bool big;
   final bool autofocus;
+
+  /// The real app's field: what's typed, and each change.
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +298,9 @@ class PzInput extends StatelessWidget {
             child: Material(
               type: MaterialType.transparency,
               child: TextField(
-                controller: initial == null ? null : TextEditingController(text: initial),
+                controller: controller ?? (initial == null ? null : TextEditingController(text: initial)),
+                onChanged: onChanged,
+                keyboardType: keyboardType,
                 autofocus: autofocus,
                 minLines: lines,
                 maxLines: lines == 1 ? 1 : null,

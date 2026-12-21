@@ -52,6 +52,7 @@ final class VisitBooked extends Signal {
     required this.token,
     required this.time,
     required this.leaveBy,
+    this.road = true,
   });
 
   final String doctor;
@@ -59,6 +60,10 @@ final class VisitBooked extends Signal {
   final int token;
   final DateTime time;
   final DateTime leaveBy;
+
+  /// Whether [leaveBy] counts the road. Without a map service it's the clinic's own "be there by", and the agent says
+  /// that instead (never a leaving time nobody worked out).
+  final bool road;
 }
 
 /// The clinic's agent: the queue and the road moved (`queue.update`, deep 19 §10).
