@@ -1196,7 +1196,13 @@ final careRoutes = [
   GoRoute(path: Routes.plan, pageBuilder: planPage),
   GoRoute(path: Routes.chemist, pageBuilder: chemistPage),
   GoRoute(path: Routes.checkin, pageBuilder: checkinPage),
-  GoRoute(path: Routes.medicines, pageBuilder: medicinesPage),
+  GoRoute(
+    path: Routes.medicines,
+    // the real app's medicines are Porcelain on the live service (a reminder tapped, an inbox note)
+    redirect: (context, state) =>
+        atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : '/s/MD1',
+    pageBuilder: medicinesPage,
+  ),
   GoRoute(path: Routes.medicine, pageBuilder: medicinePage),
   GoRoute(path: Routes.medDay, pageBuilder: medDayPage),
   GoRoute(path: Routes.medAdd, pageBuilder: medAddPage),

@@ -52,8 +52,6 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 const liveRealRoutes = {
   'YOU': Routes.you,
   'FAMHOME': Routes.fam,
-  'MD1': Routes.medicines,
-  'MD10': Routes.medicines,
   'R4': Routes.records,
   'MEMBER': Routes.fam,
   'R1': Routes.records,
@@ -71,8 +69,23 @@ const liveBooking = ['F3', 'F1-list', 'F2', 'F5', 'F6', 'F7', 'F8'];
 /// your turn, the room and the plan arriving), moving a token, your plan, the next morning's question, and Care.
 const liveVisit = ['V6', 'MOVE', 'V13', 'V21', 'CARE'];
 
+/// Medicines, drawn and on the live medicines service: your day (MD1, with Taken, Later and a missed one in place),
+/// from the doctor, one medicine, adding one in your doctor's words, stock, large type, two weeks and course done.
+const liveMeds = ['MD1', 'MD4', 'MD5', 'MD6-words', 'MD10', 'MD13', 'MD15', 'MD16'];
+
 /// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
-const liveDrawn = {'G11', 'EN', 'G17', 'TODAY', 'NIGHT', 'MN1', ...liveSetupChain, ...liveBooking, ...liveVisit};
+const liveDrawn = {
+  'G11',
+  'EN',
+  'G17',
+  'TODAY',
+  'NIGHT',
+  'MN1',
+  ...liveSetupChain,
+  ...liveBooking,
+  ...liveVisit,
+  ...liveMeds,
+};
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
@@ -163,6 +176,15 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _cache = null;
       _doseUndo.clear();
       _book.startOver();
+    }
+    if (_store.onboardingStep != 'done') {
+      _book.following = null;
+      _meds
+        ..kept.clear()
+        ..personId = null
+        ..medKey = null
+        ..prescriptionId = null
+        ..done = null;
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -274,7 +296,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       return true;
     }
     if (l.kind == LoopKind.dose) {
-      context.push(Routes.medicines);
+      _meds.personId = null;
+      context.push('/s/MD1');
       return true;
     }
     return false;
@@ -288,6 +311,16 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     plans: () => ref.read(planServiceProvider),
     onBooked: (_) {
       setState(() => _stale = true);
+      unawaited(ref.read(reminderSyncProvider).sync());
+      unawaited(_readAgent(force: true));
+    },
+  );
+
+  // ---- medicines ---------------------------------------------------------------------------------------------------
+
+  late final LiveMeds _meds = LiveMeds(
+    service: () => ref.read(medsServiceProvider),
+    onChanged: () {
       unawaited(ref.read(reminderSyncProvider).sync());
       unawaited(_readAgent(force: true));
     },
@@ -643,6 +676,14 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         _book.startOver();
         context.push('/s/F3');
         return true;
+      case 'MD2' || 'MD3' || 'MD11' || 'MD12':
+        // Taken, Later, someone's day and a missed one happen on your day itself
+        context.push('/s/MD1');
+        return true;
+      case 'MD6':
+        // the camera's reading waits for its private endpoint: typed, in your doctor's words
+        context.push('/s/MD6-words');
+        return true;
       case 'V6' || 'V13' || 'MOVE':
         // the visit followed, else the token just taken; with neither, Care shows them all
         _book.following ??= _book.booked;
@@ -740,6 +781,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     agent: _stale ? null : _read?.world,
     openLoop: _openLoop,
     book: _book,
+    meds: _meds,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

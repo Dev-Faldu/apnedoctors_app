@@ -6,20 +6,25 @@ import 'package:flutter/widgets.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p3_meds_live.dart';
 
 const _part = 'Medicines';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
+/// In the real app (a LiveWorld carrying the medicines service) the live screen; in the atlas the sample one.
+Widget _live(BuildContext context, Widget live, Widget drawn) =>
+    LiveWorld.maybeOf(context)?.meds != null ? live : drawn;
+
 final List<ScreenEntry> medicinesScreens = [
-  _e('MD1', 'Your day on the sun arc', (c) => const _MedsHome()),
+  _e('MD1', 'Your day on the sun arc', (c) => _live(c, const LiveMedsHome(), const _MedsHome())),
   _e('MD2', 'Taken', (c) => const _Taken()),
   _e('MD3', 'Later', (c) => const _Later()),
-  _e('MD4', 'From the doctor', (c) => const _FromDoctor()),
-  _e('MD5', 'One medicine', (c) => const _OneMed()),
+  _e('MD4', 'From the doctor', (c) => _live(c, const LiveFromDoctor(), const _FromDoctor())),
+  _e('MD5', 'One medicine', (c) => _live(c, const LiveOneMed(), const _OneMed())),
   _e('MD6', 'Add by camera: the strip', (c) => const _AddCamera()),
   _e('MD6-read', 'Add by camera: read back', (c) => const _AddRead()),
-  _e('MD6-words', 'Add by camera: the doctor’s words', (c) => const _AddWords()),
+  _e('MD6-words', 'Add by camera: the doctor’s words', (c) => _live(c, const LiveAddMed(), const _AddWords())),
   _e('MD6-ask', 'Ask your doctor to add it', (c) => const _AddAskDoctor()),
   _e('RIGHT', 'Is this the right strip?', (c) => const _RightScan()),
   _e('RIGHT-match', 'The right strip: match', (c) => const _RightResult(_Strip.match)),
@@ -29,13 +34,13 @@ final List<ScreenEntry> medicinesScreens = [
   _e('MD8', 'Eye drops and inhalers', (c) => const _Gap()),
   _e('MD8-set', 'Set the gap your doctor told you', (c) => const _GapSet()),
   _e('MD9', 'Injections', (c) => const _Injections()),
-  _e('MD10', 'Stock and refill', (c) => const _Stock()),
+  _e('MD10', 'Stock and refill', (c) => _live(c, const LiveStock(), const _Stock())),
   _e('MD12', 'Missed one', (c) => const _Missed()),
   _e('MD11', 'Fam buddy', (c) => const _Buddy()),
-  _e('MD13', 'Large type, for Ba', (c) => const _LargeType()),
+  _e('MD13', 'Large type, for Ba', (c) => _live(c, const LiveLargeType(), const _LargeType())),
   _e('MD14', 'Lock screen', (c) => const _MedLock()),
-  _e('MD15', 'For the doctor', (c) => const _ForDoctor()),
-  _e('MD16', 'Course done', (c) => const _CourseDone()),
+  _e('MD15', 'For the doctor', (c) => _live(c, const LiveTwoWeeks(), const _ForDoctor())),
+  _e('MD16', 'Course done', (c) => _live(c, const LiveCourseDone(), const _CourseDone())),
   _e('M2', 'Medicine info', (c) => const _MedInfo()),
 ];
 
@@ -95,7 +100,7 @@ class _MedsHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     return PorcelainHomeScaffold(
-      topLeft: BackCircle(onPressed: () => back(context)),
+      topLeft: Row(children: [BackCircle(onPressed: () => back(context)), const Spacer()]),
       topRight: CapsuleButton(
         label: 'Add',
         icon: RisoGlyph.plus,

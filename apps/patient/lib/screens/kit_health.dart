@@ -384,6 +384,7 @@ class _RangePainter extends CustomPainter {
 
 /// Two weeks of doses, exactly as they were: one row per moment, fourteen beads. 1 taken, 2 taken late, 3 skipped,
 /// 0 not marked. Numbers and beads only; no judging words.
+/// Two weeks of doses, a row per moment: 1 taken, 2 taken late, 3 skipped, 0 not marked, -1 nothing due that day.
 class DoseGrid extends StatelessWidget {
   const DoseGrid(this.rows, {super.key});
 
@@ -400,6 +401,7 @@ class DoseGrid extends StatelessWidget {
         color: switch (s) {
           1 => c.ink,
           3 => c.lilacPrint,
+          -1 => const Color(0x00000000),
           _ => c.card,
         },
         border: switch (s) {

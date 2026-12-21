@@ -607,6 +607,8 @@ class _TodayHomeState extends State<TodayHome> {
         why: it.why,
         now: it.pill == 'Now',
         actions: _actions(context, it.loop),
+        // a dose card's own buttons mark it; its title opens the whole day (MD1)
+        onOpen: it.loop.kind == LoopKind.dose ? () => _open(context, it.loop) : null,
       ),
   ];
 
@@ -625,18 +627,26 @@ class _TodayHomeState extends State<TodayHome> {
         expand: !_brief.night,
         onPressed: () => _markDose(l, taken: true),
       );
+      CapsuleButton later({bool expand = false}) => CapsuleButton(
+        label: 'Later',
+        icon: RisoGlyph.clock,
+        tone: CapsuleTone.white,
+        expand: expand,
+        onPressed: () => _markDose(l, taken: false),
+      );
+      // side by side; at large text one above the other, so neither is squeezed to a sliver
       final buttons = _brief.night
           ? mark
+          : MediaQuery.textScalerOf(context).scale(16) > 22
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [mark, const SizedBox(height: 10), later(expand: true)],
+            )
           : Row(
               children: [
                 Expanded(child: mark),
                 const SizedBox(width: 10),
-                CapsuleButton(
-                  label: 'Later',
-                  icon: RisoGlyph.clock,
-                  tone: CapsuleTone.white,
-                  onPressed: () => _markDose(l, taken: false),
-                ),
+                later(),
               ],
             );
       return _withSaid(l, buttons);
@@ -756,9 +766,13 @@ class _BriefCard extends StatelessWidget {
     required this.why,
     required this.actions,
     this.now = false,
+    this.onOpen,
   });
 
   final PorcelainKind kind;
+
+  /// Opens the thing the card is about (a dose card: your day), from its title.
+  final VoidCallback? onOpen;
 
   /// The vermilion Now dot: only on what is due now (Porcelain: vermilion for the a, the Now dot and the new dot).
   final bool now;
@@ -796,7 +810,7 @@ class _BriefCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Txt.title(title),
+        if (onOpen case final open?) Pressable(onTap: open, child: Txt.title(title)) else Txt.title(title),
         Txt.sub(line, muted: true),
         const SizedBox(height: 16),
         actions,

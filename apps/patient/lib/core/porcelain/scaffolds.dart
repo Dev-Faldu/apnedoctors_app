@@ -3,6 +3,8 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/widgets.dart';
 
+import '../../shared/headline_fit.dart';
+
 import '../../shared/widgets/living_a.dart';
 import 'porcelain.dart';
 import 'riso_icon.dart';
@@ -377,7 +379,18 @@ class PorcelainHomeScaffold extends StatelessWidget {
           enter(
             Semantics(
               header: true,
-              child: Text(greeting, style: PorcelainText.greeting.copyWith(color: c.ink)),
+              // large text grows the greeting only until its longest word fills the line: never "Medicine / s"
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final style = PorcelainText.greeting.copyWith(color: c.ink);
+                  final most = HeadlineFit.grow(style, HeadlineFit.longestWord(style, greeting), box.maxWidth);
+                  return Text(
+                    greeting,
+                    style: style,
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
+                  );
+                },
+              ),
             ),
           ),
           if (roll != null) ...[const SizedBox(height: 4), enter(roll)],

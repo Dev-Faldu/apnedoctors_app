@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
 import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
+import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/pad/rx.dart' show PlanService;
 
 /// Who is using the app, as the screens need them.
@@ -345,6 +346,34 @@ class LiveBook {
   }
 }
 
+/// Medicines on the live service (MD1 →): whose day is open, the medicine open on one medicine's page (MD5), the course
+/// just finished (MD16), and the last good read, shown at once the next time (cache-first).
+class LiveMeds {
+  LiveMeds({required this._service, this.onChanged});
+
+  final MedsService Function() _service;
+  MedsService get service => _service();
+
+  /// A dose was marked or undone, or a medicine added, stopped or counted, or the day changed: Today and the
+  /// reminders read again.
+  final VoidCallback? onChanged;
+
+  /// Whose medicines: null for the person on this phone, else someone they manage (MD11, "Ba's day, through you").
+  String? personId;
+
+  /// The medicine one medicine's page (MD5) shows.
+  String? medKey;
+
+  /// The prescription "From the doctor" (MD4) shows.
+  String? prescriptionId;
+
+  /// The course just finished, and how it went (taken of due, late): MD16.
+  (Medicine, (int, int, int))? done;
+
+  /// The last read that came back, per person, kept when the next can't reach the account.
+  final Map<String?, MedsView> kept = {};
+}
+
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -368,6 +397,7 @@ class LiveWorld extends InheritedWidget {
     this.agent,
     this.openLoop,
     this.book,
+    this.meds,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -398,6 +428,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Booking on the live service (F3 → F8); null in the atlas, which keeps the sample places.
   final LiveBook? book;
+
+  /// Medicines on the live service (MD1 →); null in the atlas, which keeps the sample medicines.
+  final LiveMeds? meds;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;

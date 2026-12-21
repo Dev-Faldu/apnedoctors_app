@@ -3,15 +3,47 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-21 (the visit day and Care run on the live services in Porcelain: V6 live, check in, your
-turn, the room, the plan arriving, your plan, moving and cancelling, the next morning, Care; journeys J-25–J-31. Earlier
-the same day: Today reads the real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain
-screens in the plan's order, getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole
-app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
-first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
-the whole app; ApneMind is coming soon).
+Last updated: 2026-12-21 (medicines run on the live service in Porcelain: MD1 your day on the arc, Taken and Later,
+still open, when needed, a new prescription, one medicine, add one in your doctor's words, stock, large type, two weeks,
+course done, Ba's day; journeys J-32–J-41. Earlier the same day: the visit day and Care (J-25–J-31); Today reads the
+real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain screens in the plan's order,
+getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole app is one AI agent, like
+Claude Duet, and its core is built; care in India from abroad added to the plan; women and men first; real people and
+real doctors, proved by the government; one screen at a time, faster; EN is the setup time for the whole app; ApneMind
+is coming soon).
 
-## THE VISIT DAY AND CARE ARE REAL (founder: "Start visit day", 2026-12-21, newest)
+## MEDICINES ARE REAL (founder: "Start medicines", 2026-12-21, newest)
+- **Your day on the arc, on the account** (`lib/screens/patient/p3_meds_live.dart`, `LiveMeds` in `live.dart`): MD1 is
+  the real medicines page. Today's dose card (its title), a reminder tapped and Care's Your medicines all open it; the
+  old medicines route opens it in the real app. Read cache-first per person (`LiveMeds.kept`): Try again only when
+  nothing was ever read, else the last read with "Can't reach ApneDoctors. Showing what was read last."
+- **MD1:** the arc drawn from the real moments (your day's times, or 8:30, 1:30 and 8:30 until you set it); the float
+  stack holds what's done ("Breakfast, done. Taken at 10:00 am.", In the katori, Undo), the moment now or next (each
+  medicine as "1 sachet, as Asha Rao wrote"), and a new prescription. Below: tell us your day once, the katori, still
+  open (I took it at the usual time, an hour or two after, or Skip, kept as skipped; the doctor's missed-dose note or
+  "your pharmacist can tell you"), when needed (the doctor's limit and gap; past the limit it says so, never refuses),
+  your medicines, and More (stock only when a strip can be counted, two weeks, your day, large type, add one). Whose
+  day: you or someone you manage (Ba), through you.
+- **Marks are all or none:** Taken and Later go to `log_dose` for every medicine of the moment; if one can't be kept the
+  rest are undone and the card says why. Each change reads Today and the reminders again. The course's last dose opens
+  **MD16** ("ORS, done. 3 days, 9 of 9. Every one on time.", any left: ask your pharmacist).
+- **MD4** a new prescription: what's already placed in your day by your meal times, in the doctor's words; Looks right
+  (`meds_seen`), Something's wrong (messages, switches on soon). **MD5** one medicine: how the doctor wrote it, the
+  course as beads, the strip counted down, missed one?, how it's going in your words for the doctor (crisis words get
+  14416 and 112 first), stop one you added. **MD6** add one in your doctor's words: name, amount, unit, when, food, how
+  long, who told you; how it will read; never a dose filled in. **MD10** stock, **MD13** large type (never under 150%),
+  **MD15** two weeks as dots with Share it (the phone's share sheet).
+- **Found and fixed by the journeys and the 2x renders:** the home greeting broke "Medicine / s" at 200% on a small
+  phone (the home scaffold now grows a greeting only until its longest word fills the line); Today's Mark as taken was
+  squeezed to a sliver beside Later at 200% (they stack at large text); MD4 drew an empty card when a prescription's
+  medicines weren't read yet (now said); "For: for the runny nose"; MD5's words squeezed beside the icon at 200%.
+- **Journeys J-32–J-41** (`test/journeys/meds_journey_test.dart`, the stand-in `test/support/meds_driver.dart`).
+- **Said honestly:** the camera reading of a strip or paper (MD6 camera, RIGHT), doses in steps (MD7), drops and
+  inhalers (MD8), injections (MD9), Taken on the lock screen (MD14), reordering from a pharmacy and the refill agent,
+  medicine information (M2, a licensed reference), learning meal times from your ticks, and Ba's fam rules agreed on
+  her phone (MD11) still wait for their services.
+
+## THE VISIT DAY AND CARE ARE REAL (founder: "Start visit day", 2026-12-21)
 - **One live page for the day** (`lib/screens/patient/p2_visit_live.dart`, a part of `p2_book_live.dart`): V6 follows
   one token (`LiveBook.following`, set by Today's visit card, F8's Follow my place or a row in Care) and changes as the
   clinic moves it, so nobody hunts for the next page. It reads `visit_live` every 10 s while the token is today and open
