@@ -43,6 +43,9 @@ coming soon).
   once); an O− blood group was dropped from the card (G8 writes a true minus); Today's real date and the search pill ran
   past the edge; the slip's number field wasn't one node for a screen reader; a failed medical ID save left SOS without
   the card on the phone.
+- **Live, 2026-12-21:** `test/live/getting_in_live_test.dart` sends every save the APK makes, with its values and in its
+  order, to the live project on a test number (About you, your rules, the space step, the medical ID with O−, your day,
+  the assistant, notifications to done, GI-33 on the way back): all accepted; the test account deleted (0 users).
 
 ## SHIP FAST, IN THE NEW SCREENS (founder, 2026-12-16)
 - Founder: "startups do it in a week ship it and earn money", then on a sample of the older screens re-skinned: "Dont
