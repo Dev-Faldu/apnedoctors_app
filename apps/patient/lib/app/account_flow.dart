@@ -13,7 +13,6 @@ import '../features/launch/launch_state.dart';
 import '../features/launch/launch_store.dart';
 import '../features/mind/mind.dart' show journalStoreProvider;
 import '../features/parent/parent.dart';
-import '../features/parent/parent_screen.dart' show ParentArrival;
 import 'app.dart';
 
 /// How the app reaches Welcome after signing out: never the full opening again, Welcome back if this phone remembers
@@ -26,11 +25,12 @@ class WelcomeArrival {
 /// Where a setup step lives.
 String stepLocation(OnboardingStep s) => switch (s) {
   OnboardingStep.basics => Routes.aboutYou,
-  OnboardingStep.parent => Routes.parent,
   OnboardingStep.dataConsent => Routes.consent,
-  OnboardingStep.space => Routes.space,
-  OnboardingStep.health => Routes.card,
-  OnboardingStep.notifications => Routes.notify,
+  // after your rules, the plan's own screens (deep 01): a parent's okay, then your health, medicines and who to call,
+  // then your day and the rest of setup; the launch check resumes on the screen this phone reached (`liveResume`)
+  OnboardingStep.parent => '/s/G11',
+  OnboardingStep.space || OnboardingStep.health => '/s/G8',
+  OnboardingStep.notifications => '/s/MD17',
   OnboardingStep.done => Routes.today,
 };
 
@@ -56,6 +56,32 @@ const setupLocations = {
   Routes.opening,
 };
 
+/// The plan's live setup screens and the setup step each belongs to: the launch check moves someone on when the
+/// account is further along (setup finished on another phone, a parent's okay came while the app was shut, GI-07),
+/// and never moves them back.
+const liveSetupSteps = {
+  '/s/G11': OnboardingStep.parent,
+  '/s/G8': OnboardingStep.space,
+  '/s/G9': OnboardingStep.space,
+  '/s/G9-read': OnboardingStep.space,
+  '/s/G9-call': OnboardingStep.space,
+  '/s/MD17': OnboardingStep.notifications,
+  '/s/G13': OnboardingStep.notifications,
+  '/s/HT': OnboardingStep.notifications,
+  '/s/G15': OnboardingStep.notifications,
+  '/s/AP': OnboardingStep.notifications,
+  '/s/G16': OnboardingStep.notifications,
+};
+
+/// How far along a step is; your space and your health are one stretch of screens (G8, G9, who to call).
+int _stage(OnboardingStep s) => s == OnboardingStep.health ? OnboardingStep.space.index : s.index;
+
+/// Whether the account at [step] is further along than the live setup screen at [here].
+bool accountAhead(String here, OnboardingStep step) {
+  final at = liveSetupSteps[here];
+  return at != null && _stage(step) > _stage(at);
+}
+
 /// Goes where the account says ([landingFor]). [clockAt] carries the code screen's clock into About you, so the toran
 /// and the a stay still across the move.
 Future<void> goLanding(BuildContext context, Landing landing, {double clockAt = 0}) async {
@@ -77,11 +103,11 @@ Future<void> goLanding(BuildContext context, Landing landing, {double clockAt = 
         stepLocation(step),
         extra: switch (step) {
           OnboardingStep.basics => clockAt,
-          OnboardingStep.parent => const ParentArrival(resume: true),
           _ => null,
         },
       );
     case LandToday(:final alreadyHad):
+      c.read(alreadyHadProvider.notifier).set(alreadyHad);
       context.go(Routes.today, extra: TodayArrival(alreadyHad: alreadyHad));
   }
 }
@@ -240,11 +266,10 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
             if (ctx != null && ctx.mounted) await goLanding(ctx, landing);
           case LandStep(:final step):
             final there = stepLocation(step);
-            if (here != there && (setupLocations.contains(here) || here == Routes.today || here == '/')) {
-              router.go(there, extra: step == OnboardingStep.parent ? const ParentArrival(resume: true) : null);
-            }
+            final setup = setupLocations.contains(here) || here == Routes.today || here == '/';
+            if (here != there && (setup || accountAhead(here, step))) router.go(there);
           case LandToday():
-            if (setupLocations.contains(here)) router.go(Routes.today);
+            if (setupLocations.contains(here) || liveSetupSteps.containsKey(here)) router.go(Routes.today);
         }
     }
   }

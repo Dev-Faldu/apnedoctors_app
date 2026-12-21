@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/space/space.dart';
 import 'package:apnedoctors/features/space/space_screen.dart';
@@ -71,6 +72,7 @@ Future<({MemoryLaunchStore store, FakeSpaceService service, List<String> done})>
         overrides: [
           spaceServiceProvider.overrideWithValue(s),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           kycPickerProvider.overrideWithValue(() async => (name: 'offlineaadhaar.zip', bytes: Uint8List(1200))),
         ],
         reducedMotion: reduced,

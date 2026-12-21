@@ -10,6 +10,7 @@ import '../core/porcelain/porcelain.dart';
 import '../core/porcelain/riso_icon.dart';
 import '../core/porcelain/scaffolds.dart';
 import '../core/porcelain/widgets.dart';
+import 'live.dart';
 
 export '../core/porcelain/moving.dart';
 export '../core/porcelain/porcelain.dart';
@@ -19,11 +20,16 @@ export '../core/porcelain/skeleton.dart';
 export '../core/porcelain/wheel.dart';
 export '../core/porcelain/widgets.dart';
 export 'kit_health.dart';
+export 'live.dart';
 
 // ----------------------------------------------------------------------------------------------------------- moving
 
-/// Opens another screen by its plan ID ("G7", "TODAY", "P12").
-void to(BuildContext context, String id) => GoRouter.maybeOf(context)?.push('/s/$id');
+/// Opens another screen by its plan ID ("G7", "TODAY", "P12"). In the real app ([LiveWorld]) the app decides how.
+void to(BuildContext context, String id) {
+  final live = LiveWorld.read(context);
+  if (live != null && live.go(context, id)) return;
+  GoRouter.maybeOf(context)?.push('/s/$id');
+}
 
 /// Back to where you came from.
 void back(BuildContext context) => Navigator.maybeOf(context)?.maybePop();
@@ -1100,8 +1106,8 @@ class PlainPage extends StatelessWidget {
 }
 
 /// The ink capsule docked at the bottom of a screen.
-Widget dock(String label, VoidCallback? onPressed, {RisoGlyph? icon}) =>
-    CapsuleButton(label: label, onPressed: onPressed, large: true, expand: true, icon: icon);
+Widget dock(String label, VoidCallback? onPressed, {RisoGlyph? icon, bool busy = false}) =>
+    CapsuleButton(label: label, onPressed: onPressed, large: true, expand: true, icon: icon, busy: busy);
 
 /// Two actions docked: ink and white.
 Widget dock2(String ink, VoidCallback? onInk, String white, VoidCallback? onWhite) => Column(

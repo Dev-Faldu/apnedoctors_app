@@ -20,11 +20,12 @@ import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/space/space.dart';
-import 'package:apnedoctors/features/space/space_screen.dart';
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/today_screen.dart';
 import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:apnedoctors/features/you/you.dart';
+import 'package:apnedoctors/screens/patient/p1_home_ask.dart' show TodayHome;
+import 'package:apnedoctors/screens/patient/p1_your_health.dart' show YourHealth;
 
 import '../support/card_driver.dart' show fullCard;
 import '../support/code_driver.dart';
@@ -254,11 +255,22 @@ void main() {
   });
 
   group('after the code', () {
-    Future<AppFlow> signIn(WidgetTester tester, {required FakeAccountService account, Door door = Door.signIn}) async {
+    Future<AppFlow> signIn(
+      WidgetTester tester, {
+      required FakeAccountService account,
+      Door door = Door.signIn,
+      bool porcelainHome = true,
+    }) async {
       final store = MemoryLaunchStore()
         ..openedBefore = true
         ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), door: door.wire);
-      final f = await pumpFlow(tester, initial: Routes.code, store: store, account: account);
+      final f = await pumpFlow(
+        tester,
+        initial: Routes.code,
+        store: store,
+        account: account,
+        porcelainHome: porcelainHome,
+      );
       await tester.pump(const Duration(milliseconds: 600));
       await tester.enterText(codeInput, '482913');
       await tester.pump();
@@ -273,17 +285,26 @@ void main() {
         account: FakeAccountService(answer: AccountLoaded(doneAccount())),
         door: Door.getStarted,
       );
-      expect(where(f), Routes.today);
+      expect(where(f), '/s/TODAY');
+      expect(find.byType(TodayHome), findsOneWidget);
       expect(find.text(TodayCopy.alreadyHad), findsOneWidget);
       expect(f.store.onboardingStep, 'done');
       expect(f.memory.value, priya, reason: 'remembered for Welcome back (GI-118)');
       await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text(TodayCopy.alreadyHad), findsNothing, reason: 'said once, then it goes');
+      f.router.go(Routes.you);
+      await play(tester, 2);
+      f.router.go(Routes.today);
+      await play(tester, 2);
+      expect(find.byType(TodayHome), findsOneWidget);
+      expect(find.text(TodayCopy.alreadyHad), findsNothing, reason: 'never said again');
     });
 
     testWidgets('Sign in with an account all set up: Today, nothing to say', (tester) async {
       final f = await signIn(tester, account: FakeAccountService(answer: AccountLoaded(doneAccount())));
-      expect(where(f), Routes.today);
+      expect(where(f), '/s/TODAY');
+      expect(find.byType(TodayHome), findsOneWidget);
       expect(find.text(TodayCopy.alreadyHad), findsNothing);
     });
 
@@ -294,8 +315,10 @@ void main() {
           answer: AccountLoaded(account(step: OnboardingStep.space, first: 'Priya', gender: 'woman')),
         ),
       );
-      expect(where(f), Routes.space);
-      expect(tester.widget<SpaceScreen>(find.byType(SpaceScreen)).kind, SpaceKind.her);
+      expect(where(f), '/s/G8', reason: 'the plan\'s next step: your health');
+      expect(find.byType(YourHealth), findsOneWidget);
+      expect(jsonDecode(f.store.savedBasics!)['gender'], 'woman', reason: 'who they are came with them');
+      expect(find.textContaining('Priya'), findsWidgets);
       expect(f.store.onboardingStep, 'space');
     });
 
@@ -311,7 +334,7 @@ void main() {
       expect(css(AccountCopy.couldNot), findsOneWidget);
       await tester.tap(find.text(AccountCopy.tryAgain));
       await play(tester);
-      expect(where(f), Routes.today);
+      expect(where(f), '/s/TODAY');
     });
 
     testWidgets('GI-14 on hold: the reason, how to ask, 112; Sign out clears the phone', (tester) async {
@@ -347,7 +370,7 @@ void main() {
       await tester.tap(find.text(AccountCopy.keep));
       await play(tester);
       expect(f.account.kept, 1);
-      expect(where(f), Routes.today);
+      expect(where(f), '/s/TODAY');
     });
 
     testWidgets('GI-13 Continue deletion signs out', (tester) async {
@@ -519,13 +542,16 @@ void main() {
         restore: true,
         signedIn: true,
         store: doneStore(),
+        porcelainHome: true,
         account: FakeAccountService(answer: const AccountUnreachable()),
       );
       await tester.pump();
-      expect(where(f), Routes.today, reason: 'no waiting on the network');
+      expect(where(f), '/s/TODAY', reason: 'no waiting on the network');
+      expect(find.text(TodayCopy.offline), findsNothing, reason: 'not said before the check has answered');
       await play(tester, 2);
+      expect(find.byType(TodayHome), findsOneWidget);
       expect(find.text(TodayCopy.offline), findsOneWidget);
-      expect(where(f), Routes.today, reason: 'never signed out for being offline');
+      expect(where(f), '/s/TODAY', reason: 'never signed out for being offline');
     });
 
     testWidgets('GI-14 at launch, the account turns out to be on hold', (tester) async {
@@ -548,12 +574,14 @@ void main() {
         restore: true,
         signedIn: true,
         store: store,
+        porcelainHome: true,
         account: FakeAccountService(answer: AccountLoaded(doneAccount())),
       );
       await tester.pump();
-      expect(where(f), Routes.card);
+      expect(where(f), '/s/G8', reason: 'where this phone was: your health');
       await play(tester, 3);
-      expect(where(f), Routes.today);
+      expect(where(f), '/s/TODAY');
+      expect(find.byType(TodayHome), findsOneWidget);
       expect(store.onboardingStep, 'done');
     });
 

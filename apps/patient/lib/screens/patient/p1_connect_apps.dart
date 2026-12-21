@@ -432,8 +432,12 @@ class ConnectAppsState extends State<ConnectAppsFlow> with TickerProviderStateMi
     });
   }
 
+  /// In the real app, Bring in: reading Health Connect or HealthKit needs a real phone set up for it; it says so.
+  var _soon = false;
+
   void _connect() {
     if (_picked.isEmpty) return;
+    if (LiveWorld.read(context) != null) return setState(() => _soon = true);
     HapticFeedback.lightImpact();
     setState(() {
       _phase = _Phase.asking;
@@ -484,6 +488,7 @@ class ConnectAppsState extends State<ConnectAppsFlow> with TickerProviderStateMi
     final n = _picked.length;
     final Widget dockChild = switch (_phase) {
       _Phase.noHub => dock(CaWords.getHc, _getHub),
+      _Phase.pick when _soon => dock(CaWords.cont, () => to(context, 'AP')),
       _Phase.pick => dock(n == 0 ? CaWords.pickFirst : CaWords.bringIn(n), n == 0 ? null : _connect),
       _Phase.asking => dock(CaWords.waiting(_iphone), null),
       _Phase.on => dock(CaWords.cont, () => to(context, 'AP')),
@@ -548,6 +553,15 @@ class ConnectAppsState extends State<ConnectAppsFlow> with TickerProviderStateMi
                 ),
                 const SizedBox(height: 18),
                 if (_phase == _Phase.noHub) ...[Entrance(index: 4, child: const _GetHub()), const SizedBox(height: 16)],
+                if (_soon) ...[
+                  SoonCard(
+                    title: _iphone ? 'Apple Health switches on soon' : 'Health Connect switches on soon',
+                    line:
+                        'Bringing these in needs the app set up on your phone for it. We’ve kept what you picked; '
+                        'nothing is read until then.',
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Entrance(index: 4, child: _grid()),
                 if (_phase == _Phase.on && _tiles.values.contains(CaTile.nothing)) ...[
                   const SizedBox(height: 12),

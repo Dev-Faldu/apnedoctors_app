@@ -3,12 +3,48 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-16 (the whole app is one AI agent, like Claude Duet, and its core is built; care in India from
-abroad added to the plan; women and men first; real people and real doctors, proved by the government; one screen at a
-time, faster; TI, G11, PP, G10, G8, G9, MD17, G13–14, HT, G15, AP, G16, EN, G17, G5, G6, G18, G19, V4, LP, CP done; EN is the setup time for
-the whole app; ApneMind is coming soon).
+Last updated: 2026-12-21 (the real app is the Porcelain screens in the plan's order: getting in from Welcome to the
+first Today, saving for real; journeys J-01–J-17. Before that, 2026-12-16: the whole app is one AI agent, like Claude
+Duet, and its core is built; care in India from abroad added to the plan; women and men first; real people and real
+doctors, proved by the government; one screen at a time, faster; EN is the setup time for the whole app; ApneMind is
+coming soon).
 
-## SHIP FAST, IN THE NEW SCREENS (founder, 2026-12-16, newest)
+## THE REAL APP, IN THE PLAN'S ORDER (founder, 2026-12-21, newest)
+- Founder: "Is every screens going in a flow which i want … Its not at all like that", then "I need every … screens
+  which we build in this real product". Said honestly: the real app followed the plan only up to G10, then went to the
+  old space, card and notifications screens.
+- **Decided and built: the drawn Porcelain screens are the real app.** `lib/app/live_host.dart` wraps the real app (not
+  the atlas) in a `LiveWorld` (`lib/screens/live.dart`): the person signed in (name, short name, born, age, gender,
+  teen, masked number), what setup keeps on the phone (`LiveSetup`, in `LaunchStore.setupDraft`, cleared on sign out),
+  `save` (each `LiveSave` to its real service), `go` (a plan ID to its real place) and a parent's state. A screen with a
+  LiveWorld uses the real person and saves for real; without one (the atlas, the screen tests, the monkey) it keeps the
+  sample world.
+- **Getting in now:** Welcome → G3 → G4 → About you → (13–17: G11, their own slip, sent from their own phone, checked
+  every 5 s) → G10 → G8 → G9 (strips typed as printed until the camera's reading has a private endpoint; kept on the
+  phone, never sent: a medicine on the server needs a dose) → who to call (the medical ID on the phone first, for SOS,
+  then `save_emergency_card`) → MD17 (`MedDay`; a skipped breakfast is sent as waking + 15 min; a day crossing midnight
+  stays on the phone) → G13 (ABDM waits: Later) → HT → G15 (Health Connect waits) → AP (reading your care saved; the
+  levels on the phone) → G16 (`save_notification_choices` finishes setup) → EN (its real work: reminders, the card on the
+  phone, Today's first read) → G17 → Porcelain Today (`/today` opens `/s/TODAY`). No migration: the server's own setup
+  order (the space step passes with your health).
+- **Coming back:** reopened, the app opens on the screen this phone reached (`liveResume`); the launch check moves a
+  phone on when the account is further along (setup finished on another phone, a parent's okay while the app was shut),
+  never back (`accountAhead`, GI-07). The real Today says "You already had an account, so we signed you in." once
+  after Get started finds one (GI-33), and "Can't reach ApneDoctors right now. Showing what's saved on this phone." while
+  the account can't be reached (GI-11). Plan IDs not live yet open their older real screen (You, Fam, Care, find,
+  medicines, records, the card, her and his space; her space keeps its Aadhaar check) or say "This part switches on
+  soon" (`/soon/<id>`), never a sample person.
+- **Said honestly:** Today's brief is empty until real signals (visits, doses, check-ins) feed the agent; weather and
+  air, ABHA, Health Connect, the camera's reading and the phone's sleep wait for their services and are hidden or say so;
+  the atlas APK keeps the sample world.
+- **Journeys J-01–J-17** walk all of it (`test/journeys/getting_in_journey_test.dart`, the steps in
+  `test/support/journey_steps.dart`, on a clock that starts at 10:30 am and runs with the test). They found and fixed:
+  two quick taps opened G9 twice and sent the medical ID twice (now one way on per 700 ms, and the same save twice counts
+  once); an O− blood group was dropped from the card (G8 writes a true minus); Today's real date and the search pill ran
+  past the edge; the slip's number field wasn't one node for a screen reader; a failed medical ID save left SOS without
+  the card on the phone.
+
+## SHIP FAST, IN THE NEW SCREENS (founder, 2026-12-16)
 - Founder: "startups do it in a week ship it and earn money", then on a sample of the older screens re-skinned: "Dont
   use this … this is very old". **Decided: the product is the Porcelain screens (the atlas, `lib/screens/`), wired to
   the live services that already exist (`features/*` services, deployed migrations). The older feature screens are not
@@ -17,9 +53,7 @@ the whole app; ApneMind is coming soon).
 - The founder starts what takes days: an SMS provider on DLT, Razorpay, Play Console and its upload key, the company
   name and grievance officer, 5–10 doctors in one city and how week one earns.
 - Glyphs Plus Jakarta Sans lacks (₹) fall back to the bundled Anek Latin (`PorcelainFonts.fallback`).
-- **Live so far:** Welcome, the number, the code, About you, and **G10 your rules** (the Porcelain card with the saved
-  short name; I agree records `agree_to_care` first, the switches as set; G10-live tests). Next in the real flow: your
-  space → your health and card (G8, G9) → notifications (G16) → entering (EN) → Today.
+- **Live so far:** getting in, in the plan's order, Welcome to the first Today (the newest section).
 - **The monkey (founder: "test millions times every single screen"):** `test/screens/monkey_test.dart` opens every
   screen and, with fixed seeds, touches everything touchable, types junk into every field (empty, emoji, Hindi, 300
   letters, a crisis line) and scrolls, on a small phone at 200% by night and a large phone by day with motion; nothing

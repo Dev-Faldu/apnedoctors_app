@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
@@ -217,6 +218,7 @@ void main() {
           overrides: [
             onlineProvider.overrideWith((ref) => Stream.value(true)),
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             basicsSaverProvider.overrideWithValue(FakeSaver()),
             consentSaverProvider.overrideWithValue(FakeConsentSaver()),
           ],
@@ -275,6 +277,7 @@ void main() {
           overrides: [
             signedInProvider.overrideWithValue(true),
             launchStoreProvider.overrideWithValue(MemoryLaunchStore()..onboardingStep = 'data_consent'),
+            porcelainHomeProvider.overrideWithValue(false),
             consentSaverProvider.overrideWithValue(FakeConsentSaver()),
           ],
         ),
@@ -299,8 +302,9 @@ void main() {
           GoRoute(path: '/', builder: (context, state) => const SizedBox()),
           GoRoute(path: Routes.consent, pageBuilder: consentPage),
           GoRoute(
-            path: Routes.space,
-            builder: (context, state) => const SizedBox(key: ValueKey('space')),
+            // the plan's next step after your rules: your health (G8)
+            path: '/s/G8',
+            builder: (context, state) => const SizedBox(key: ValueKey('G8')),
           ),
         ],
       );
@@ -311,6 +315,7 @@ void main() {
           overrides: [
             signedInProvider.overrideWithValue(true),
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             consentSaverProvider.overrideWithValue(saver),
           ],
         ),
@@ -329,7 +334,7 @@ void main() {
       expect(store.onboardingStep, 'space');
       await tester.tap(find.text('Continue'));
       await tester.pump(const Duration(milliseconds: 900));
-      expect(find.byKey(const ValueKey('space')), findsOneWidget);
+      expect(find.byKey(const ValueKey('G8')), findsOneWidget);
     });
 
     testWidgets('G10-live: when the server says no, nothing signs and it says what to do', (tester) async {
@@ -350,6 +355,7 @@ void main() {
           overrides: [
             signedInProvider.overrideWithValue(true),
             launchStoreProvider.overrideWithValue(MemoryLaunchStore()..onboardingStep = 'data_consent'),
+            porcelainHomeProvider.overrideWithValue(false),
             consentSaverProvider.overrideWithValue(saver),
           ],
         ),

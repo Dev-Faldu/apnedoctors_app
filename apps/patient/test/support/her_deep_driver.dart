@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/her/her.dart';
 import 'package:apnedoctors/features/her/her_deep.dart';
 import 'package:apnedoctors/features/her/her_deep_screens.dart';
@@ -186,6 +187,7 @@ Future<HerDeepRun> pumpHerDeep(
           herServiceProvider.overrideWithValue(h),
           herClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 6)),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           reminderSyncProvider.overrideWith((ref) => sync = CountingSync(ref)),
           openerProvider.overrideWithValue((uri) async {
             opened.add(uri);

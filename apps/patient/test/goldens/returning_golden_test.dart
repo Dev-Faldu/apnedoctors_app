@@ -84,24 +84,30 @@ final Map<String, _Setup> _states = {
     );
     await play(tester, 2);
   },
+  // GI-33: the real Today after Get started found the account already on this number
   'today_already_had': (tester, size, scale, key) async {
-    await pumpFlow(
+    final f = await pumpFlow(
       tester,
-      initial: Routes.today,
-      extra: const TodayArrival(alreadyHad: true),
+      initial: Routes.you,
       store: _done(),
+      signedIn: true,
+      porcelainHome: true,
       remembered: _priya,
       size: size,
       textScale: scale,
       key: key,
     );
+    f.container.read(alreadyHadProvider.notifier).set(true);
+    f.router.go(Routes.today);
     await play(tester, 2);
   },
+  // GI-11: the real Today when the account can't be reached
   'today_offline': (tester, size, scale, key) async {
     await pumpFlow(
       tester,
       restore: true,
       signedIn: true,
+      porcelainHome: true,
       store: _done(),
       account: FakeAccountService(answer: const AccountUnreachable()),
       size: size,
@@ -113,7 +119,7 @@ final Map<String, _Setup> _states = {
 };
 
 /// The pages here already rebuilt in Porcelain.
-const _porcelain = {'sign_in_code'};
+const _porcelain = {'sign_in_code', 'today_already_had', 'today_offline'};
 
 void main() {
   setUpAll(loadAppFonts);

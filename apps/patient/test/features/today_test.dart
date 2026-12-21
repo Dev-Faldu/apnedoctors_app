@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
@@ -8,7 +9,6 @@ import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/space/space.dart' show SpaceKind;
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/aura.dart';
-import 'package:apnedoctors/features/today/today_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -230,6 +230,8 @@ void main() {
         GoRoute(path: '/', builder: (context, state) => const SizedBox()),
         GoRoute(path: Routes.notify, pageBuilder: notifyPage),
         GoRoute(path: Routes.today, pageBuilder: todayPage),
+        // the real app's Today (Porcelain); journeys J-01 and J-09 check it shows this person
+        GoRoute(path: '/s/TODAY', builder: (context, state) => const SizedBox(key: ValueKey('TODAY'))),
       ],
     );
     await tester.pumpWidget(
@@ -239,6 +241,7 @@ void main() {
         overrides: [
           signedInProvider.overrideWithValue(true),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           notifyServiceProvider.overrideWithValue(FakeNotifyService()),
           askServiceProvider.overrideWithValue(FakeAskService()),
           herServiceProvider.overrideWithValue(herWithCycles()),
@@ -248,7 +251,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1500));
-    final today = tester.widget<TodayScreen>(find.byType(TodayScreen));
-    expect([today.kind, today.firstName, today.doors], [SpaceKind.her, 'Meera', false]);
+    expect(r.routerDelegate.currentConfiguration.uri.path, '/s/TODAY');
+    expect(find.byKey(const ValueKey('TODAY')), findsOneWidget, reason: 'opens Today, not the doors again');
   });
 }

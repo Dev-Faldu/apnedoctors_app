@@ -129,14 +129,66 @@ class _YourDayState extends State<YourDay> {
   late bool _setBreakfast = widget.day.breakfast != null;
   late bool _setDinner = widget.day.dinner != null;
 
+  var _started = false;
+  var _saving = false;
+  String? _note;
+
   void _go(DayStep s) => setState(() => _step = s);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    // in the real app, the day kept from before is where it starts
+    final kept = LiveWorld.maybeOf(context)?.setup.day;
+    if (kept == null) return;
+    int? at(String k) => kept[k] is int ? kept[k] as int : null;
+    _day = DaySky(
+      wake: at('wake') ?? _day.wake,
+      lunch: at('lunch') ?? _day.lunch,
+      sleep: at('sleep') ?? _day.sleep,
+      breakfast: at('breakfast'),
+      dinner: at('dinner'),
+      skipsBreakfast: kept['skips'] == true,
+    );
+    _setBreakfast = _day.breakfast != null;
+    _setDinner = _day.dinner != null;
+  }
 
   void _next() => switch (_step) {
     DayStep.wake => _go(DayStep.lunch),
     DayStep.lunch => _go(_fromPhone ? DayStep.done : DayStep.sleep),
     DayStep.sleep => _go(DayStep.done),
-    DayStep.done => to(context, 'G13'),
+    DayStep.done => _keep(),
   };
+
+  /// Looks right: kept for real in the real app, then on to ABHA.
+  Future<void> _keep() async {
+    final live = LiveWorld.read(context);
+    if (live == null) return to(context, 'G13');
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _note = null;
+    });
+    final d = _day;
+    final wrong = await live.save(
+      SaveDay(
+        wake: d.wake,
+        breakfast: d.skipsBreakfast ? null : d.breakfastAt,
+        lunch: d.lunch,
+        dinner: d.dinnerAt,
+        sleep: d.sleep,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _note = wrong;
+    });
+    if (wrong == null) to(context, 'G13');
+  }
 
   void _back() => switch (_step) {
     DayStep.wake => back(context),
@@ -244,7 +296,10 @@ class _YourDayState extends State<YourDay> {
                           child: Text(_question, style: PorcelainText.greeting.copyWith(color: c.ink)),
                         ),
                         const SizedBox(height: 8),
-                        Text(_line, style: PorcelainText.body.copyWith(color: c.muted)),
+                        Text(
+                          _note ?? _line,
+                          style: PorcelainText.body.copyWith(color: _note == null ? c.muted : c.ink),
+                        ),
                         const SizedBox(height: 22),
                         _body(rows),
                       ],
@@ -256,7 +311,7 @@ class _YourDayState extends State<YourDay> {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 8, PorcelainSpace.s5, math.max(mq.padding.bottom, 0) + 20),
-            child: dock(_step == DayStep.done ? 'Looks right' : 'Next', _next),
+            child: dock(_step == DayStep.done ? 'Looks right' : 'Next', _saving ? null : _next, busy: _saving),
           ),
         ],
       ),
@@ -280,12 +335,14 @@ class _YourDayState extends State<YourDay> {
         return Stacked([
           if (phone == null) ...[
             wheel,
-            CapsuleButton(
-              label: 'Use my phone’s sleep',
-              icon: RisoGlyph.moon,
-              tone: CapsuleTone.white,
-              onPressed: _askPhone,
-            ),
+            // the phone's sleep is read through Health Connect or HealthKit; the real app offers it once they're wired
+            if (LiveWorld.maybeOf(context) == null)
+              CapsuleButton(
+                label: 'Use my phone’s sleep',
+                icon: RisoGlyph.moon,
+                tone: CapsuleTone.white,
+                onPressed: _askPhone,
+              ),
           ] else if (phone.hours == null) ...[
             const _Note(glyph: RisoGlyph.moon, text: 'Your phone has no sleep saved yet. Roll the wheel instead.'),
             wheel,

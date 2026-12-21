@@ -16,9 +16,11 @@
 // still, with Open Today once it's ready. The brief is built on the phone from the answers alone, in fixed sentences, so
 // it never waits for the network or a model (EN-03).
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric, lerpDouble;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -150,6 +152,54 @@ class EnSetup {
 }
 
 /// The objects that float round the a, at most six, in the order they arrive.
+/// EN from the real app: what this person really gave in setup, nothing more. A test they mentioned is only noted
+/// when the server's reader has it (it never guesses from their words), and papers only once ABHA brings some home.
+EnSetup liveEnSetup(LiveWorld live, {DateTime? now}) {
+  final s = live.setup;
+  final d = s.day;
+  int? at(String k) => d != null && d[k] is int ? d[k] as int : null;
+  final t = now ?? clock.now();
+  return EnSetup(
+    name: live.me.first,
+    teen: live.me.teen,
+    gender: live.me.gender,
+    day: DaySky(
+      wake: at('wake') ?? 420,
+      lunch: at('lunch') ?? 810,
+      sleep: at('sleep') ?? 1410,
+      breakfast: at('breakfast'),
+      dinner: at('dinner'),
+      skipsBreakfast: d?['skips'] == true,
+    ),
+    blood: s.blood,
+    callFirst: s.call?.name,
+    strips: s.strips.length,
+    refill: null,
+    saidTest: null,
+    papers: 0,
+    now: t.hour * 60 + t.minute,
+  );
+}
+
+/// EN's real work in the real app: each piece runs for real and the brief waits for all of it (EN-05).
+List<EnStep> liveEnSteps(LiveWorld live, EnSetup s) {
+  Future<void> work(String what) async {
+    final wrong = await live.save(SetupWork(what));
+    if (wrong != null) throw StateError(wrong);
+  }
+
+  return [
+    EnStep('Setting your reminders to your day', thing: EnKind.day, run: () => work('reminders')),
+    if (s.blood != null || live.setup.allergies.isNotEmpty)
+      EnStep('Putting your medical ID on this phone', thing: EnKind.id, run: () => work('card')),
+    if (s.strips > 0) EnStep('Saving your medicines on this phone', thing: EnKind.strips, run: () => work('medicines')),
+    if (s.callFirst case final who?) EnStep('Putting $who on your SOS', thing: EnKind.call, run: () => work('sos')),
+    EnStep('Getting Today ready', run: () => work('today')),
+    EnStep('Keeping help near you for offline', run: () => work('help')),
+    EnStep('Making SOS work without internet', run: () => work('offline')),
+  ];
+}
+
 List<EnThing> enThings(EnSetup s) => [
   EnThing(EnKind.day, dayClock(s.day.wake), 'Your day', PorcelainKind.now),
   if (s.blood case final b?) EnThing(EnKind.id, b, 'Medical ID', PorcelainKind.fam, glyph: RisoGlyph.drop),
@@ -339,10 +389,13 @@ class EnteringApp extends StatefulWidget {
 const enDisc = ValueKey('en-disc');
 
 class EnteringAppState extends State<EnteringApp> with SingleTickerProviderStateMixin {
-  late final List<EnThing> _things = enThings(widget.setup);
-  late final List<EnLine> _lines = enBrief(widget.setup);
-  late final bool _tonight = enTonight(widget.setup);
-  late final List<EnStep> _steps = widget.steps ?? enSampleSteps(widget.setup);
+  /// In the real app, the person's own setup and its real work.
+  late final LiveWorld? _live = context.getInheritedWidgetOfExactType<LiveWorld>();
+  late final EnSetup _setup = _live == null ? widget.setup : liveEnSetup(_live);
+  late final List<EnThing> _things = enThings(_setup);
+  late final List<EnLine> _lines = enBrief(_setup);
+  late final bool _tonight = enTonight(_setup);
+  late final List<EnStep> _steps = widget.steps ?? (_live == null ? enSampleSteps(_setup) : liveEnSteps(_live, _setup));
   late final List<EnState> _work = List.filled(_steps.length, EnState.working);
   late final List<double> _settledAt = List.filled(_steps.length, 0);
 
@@ -359,7 +412,7 @@ class EnteringAppState extends State<EnteringApp> with SingleTickerProviderState
   final _cardKey = GlobalKey();
   late final Widget _today = TodayHome(
     mode: _tonight ? TodayMode.night : TodayMode.firstTime,
-    setup: widget.setup,
+    setup: _setup,
     waiting: 0,
     stackKey: _stackKey,
     barDelay: const Duration(milliseconds: 900),
@@ -460,6 +513,8 @@ class EnteringAppState extends State<EnteringApp> with SingleTickerProviderState
       _ticker.stop();
       _clock.value = _tl.end;
       setState(() => _done = true);
+      // Today has risen in place; in the real app, opened again, it opens on Today, not the way in again
+      if (LiveWorld.read(context) case final live?) unawaited(live.save(SetupAt(_tonight ? 'TODAY' : 'G17')));
       return;
     }
     _clock.value = t;
@@ -587,15 +642,15 @@ class EnteringAppState extends State<EnteringApp> with SingleTickerProviderState
 
   /// Every line that can sit under "All set", so the words' room is measured for the longest.
   (String, List<String>) get _gatherText => (
-    EnWords.allSet(widget.setup.name),
+    EnWords.allSet(_setup.name),
     [EnWords.gathered, EnWords.reading(_things.length, _things.length), for (final s in _steps) s.label],
   );
 
   String get _briefTitle =>
-      _lines.isEmpty ? EnWords.allSet(widget.setup.name) : (_tonight ? EnWords.tomorrow : EnWords.ready);
+      _lines.isEmpty ? EnWords.allSet(_setup.name) : (_tonight ? EnWords.tomorrow : EnWords.ready);
 
   String get _briefLine => _tonight
-      ? EnWords.quietLine(dayClock(widget.setup.day.wake))
+      ? EnWords.quietLine(dayClock(_setup.day.wake))
       : (_lines.isEmpty ? EnWords.nothing : EnWords.readyLine(_lines.length));
 
   Widget _overlay(BuildContext context, PorcelainColors c, _Geo g, double t) {
@@ -687,7 +742,7 @@ class EnteringAppState extends State<EnteringApp> with SingleTickerProviderState
                       header: true,
                       liveRegion: true,
                       child: Text(
-                        EnWords.allSet(widget.setup.name),
+                        EnWords.allSet(_setup.name),
                         textAlign: TextAlign.center,
                         style: PorcelainText.greeting.copyWith(color: c.ink),
                       ),
@@ -989,7 +1044,7 @@ class EnteringAppState extends State<EnteringApp> with SingleTickerProviderState
           Semantics(
             header: true,
             child: Text(
-              EnWords.allSet(widget.setup.name),
+              EnWords.allSet(_setup.name),
               textAlign: TextAlign.center,
               style: PorcelainText.greeting.copyWith(color: c.ink),
             ),

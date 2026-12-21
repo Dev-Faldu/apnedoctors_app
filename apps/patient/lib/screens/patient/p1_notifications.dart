@@ -186,7 +186,27 @@ class NotificationsFlow extends StatefulWidget {
 }
 
 class NotificationsState extends State<NotificationsFlow> with TickerProviderStateMixin {
-  late final DaySky _day = widget.at == NfAt.night ? const DaySky(wake: 960, lunch: 30, sleep: 480) : widget.day;
+  late final DaySky _day = widget.at == NfAt.night
+      ? const DaySky(wake: 960, lunch: 30, sleep: 480)
+      : _liveDay ?? widget.day;
+
+  /// In the real app, the day set at MD17.
+  DaySky? get _liveDay {
+    final d = context.getInheritedWidgetOfExactType<LiveWorld>()?.setup.day;
+    if (d == null) return null;
+    int? at(String k) => d[k] is int ? d[k] as int : null;
+    return DaySky(
+      wake: at('wake') ?? 420,
+      lunch: at('lunch') ?? 810,
+      sleep: at('sleep') ?? 1410,
+      breakfast: at('breakfast'),
+      dinner: at('dinner'),
+      skipsBreakfast: d['skips'] == true,
+    );
+  }
+
+  var _saving = false;
+  String? _note;
   late final List<NfNote> _notes = nfTomorrow(_day);
 
   late NfPhone _phone = switch (widget.at) {
@@ -265,17 +285,50 @@ class NotificationsState extends State<NotificationsFlow> with TickerProviderSta
     setState(() => _taken.contains(n.at) ? _taken.remove(n.at) : _taken.add(n.at));
   }
 
-  void _ask() {
-    // Asked once, only after the preview. The real screen asks the phone (POST_NOTIFICATIONS, or iOS's alert).
+  Future<void> _ask() async {
+    // Asked once, only after the preview. In the real app the phone itself is asked (POST_NOTIFICATIONS, or iOS's
+    // alert); the drawn flow takes [NotificationsFlow.phoneSays].
+    final live = LiveWorld.read(context);
+    var says = widget.phoneSays;
+    if (live != null) {
+      if (_saving) return;
+      setState(() => _saving = true);
+      says = await live.save(const AskPhone()) == null ? NfPhone.yes : NfPhone.no;
+      if (!mounted) return;
+      _saving = false;
+    }
     setState(() {
       _asks++;
-      _phone = widget.phoneSays;
+      _phone = says;
     });
     HapticFeedback.mediumImpact();
     if (_phone == NfPhone.yes) _replay();
   }
 
-  void _go() => to(context, 'EN');
+  /// On to entering the app; in the real app the choices are kept first (this finishes setup on the server).
+  Future<void> _go() async {
+    final live = LiveWorld.read(context);
+    if (live == null) return to(context, 'EN');
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _note = null;
+    });
+    final wrong = await live.save(
+      SaveNotify(
+        kinds: {for (final e in _on.entries) e.key.name: e.value},
+        quietFrom: _day.sleep,
+        quietTo: _day.wake,
+        lessOnLock: _sayLess,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _note = wrong;
+    });
+    if (wrong == null) to(context, 'EN');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -404,16 +457,25 @@ class NotificationsState extends State<NotificationsFlow> with TickerProviderSta
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _note!,
+                      style: PorcelainText.sub.copyWith(color: c.ink),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 switch (dockKind) {
-                  NfDock.ask => dock(NfWords.turnOn, _ask),
-                  NfDock.cont => dock(NfWords.cont, _go),
-                  NfDock.without => dock(NfWords.without, _go),
+                  NfDock.ask => dock(NfWords.turnOn, _saving ? null : _ask, busy: _saving),
+                  NfDock.cont => dock(NfWords.cont, _saving ? null : _go, busy: _saving),
+                  NfDock.without => dock(NfWords.without, _saving ? null : _go, busy: _saving),
                 },
                 SizedBox(
                   height: 48,
                   child: Center(
                     child: switch (dockKind) {
-                      NfDock.ask => TextLink(label: NfWords.notNow, onPressed: _go),
+                      NfDock.ask => TextLink(label: NfWords.notNow, onPressed: _saving ? null : _go),
                       NfDock.without => Text(
                         NfWords.withoutLine,
                         textAlign: TextAlign.center,

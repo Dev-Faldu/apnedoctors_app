@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/book/book.dart' show bookServiceProvider, locationSourceProvider;
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/her/her.dart';
@@ -78,6 +79,7 @@ Future<({FakeAskService ask, List<String> went, List<Uri> dialled})> pumpToday(
           askServiceProvider.overrideWithValue(a),
           todayClockProvider.overrideWithValue(() => indiaAt(hour, 30)),
           launchStoreProvider.overrideWithValue(MemoryLaunchStore()..emergencyCard = card?.encode()),
+          porcelainHomeProvider.overrideWithValue(false),
           herServiceProvider.overrideWithValue(her ?? herWithCycles()),
           bookServiceProvider.overrideWithValue(FakeBookService()),
           locationSourceProvider.overrideWithValue(FakeLocation()),

@@ -1,0 +1,351 @@
+// The real app around the drawn screens (founder, 2026-12-16: "I need every screen we built in this real product").
+// Inside a LiveWorld a screen shows the person using the app and saves for real; outside one (the atlas, the screen
+// tests) the very same screen keeps its sample people. Screens read it with LiveWorld.maybeOf(context) and never import
+// a service: the app (lib/app) answers each LiveSave with the real one.
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+
+import '../agent/agent.dart';
+
+/// Who is using the app, as the screens need them.
+@immutable
+class LiveMe {
+  const LiveMe({
+    required this.first,
+    this.full = '',
+    this.born = '',
+    this.phone = '',
+    this.ownDigits = '',
+    this.gender = '',
+    this.teen = false,
+    this.age,
+  });
+
+  /// The short name Today greets them by ("Priya").
+  final String first;
+
+  /// The whole name as typed ("Priya Sharma"), for the medical ID and a doctor's papers.
+  final String full;
+
+  /// "March 2004", or empty when this phone doesn't know it.
+  final String born;
+
+  /// Masked, as the phone shows it ("+91 98••• ••210").
+  final String phone;
+
+  /// Their own ten digits, only to say "that's your own number" (G9-05); never shown.
+  final String ownDigits;
+
+  /// As the server keeps it: 'woman', 'man', 'another', 'undisclosed', or empty.
+  final String gender;
+  final bool teen;
+
+  /// Their age in whole years, when this phone knows their birth month (a teen's slip says "Aarav, 15").
+  final int? age;
+
+  bool get woman => gender == 'woman';
+  bool get man => gender == 'man';
+
+  String get name => full.trim().isEmpty ? first : full;
+
+  /// "Priya's", or "My" when there's no name yet.
+  String get possessive => first.isEmpty ? 'My' : '$first’s';
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiveMe &&
+      other.first == first &&
+      other.full == full &&
+      other.born == born &&
+      other.phone == phone &&
+      other.ownDigits == ownDigits &&
+      other.gender == gender &&
+      other.teen == teen &&
+      other.age == age;
+
+  @override
+  int get hashCode => Object.hash(first, full, born, phone, ownDigits, gender, teen, age);
+}
+
+/// A medicine typed as printed on its strip (the camera's reading waits for the private AI endpoint).
+@immutable
+class LiveStrip {
+  const LiveStrip({required this.name, this.strength = '', this.how = ''});
+  final String name;
+
+  /// As printed, with its unit ("500 mg"), or empty.
+  final String strength;
+
+  /// How the doctor told them to take it, in their words; empty means "Not sure: ask your doctor". Never filled in by us.
+  final String how;
+
+  Map<String, String> toJson() => {'name': name, 'strength': strength, 'how': how};
+
+  static LiveStrip? fromJson(Object? j) {
+    if (j is! Map || j['name'] is! String) return null;
+    return LiveStrip(
+      name: j['name'] as String,
+      strength: j['strength'] is String ? j['strength'] as String : '',
+      how: j['how'] is String ? j['how'] as String : '',
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiveStrip && other.name == name && other.strength == strength && other.how == how;
+
+  @override
+  int get hashCode => Object.hash(name, strength, how);
+}
+
+/// Who to call first, as the card keeps them.
+@immutable
+class LiveContact {
+  const LiveContact({required this.name, required this.relation, required this.phone});
+  final String name;
+
+  /// The card's word for who they are ('mumma', 'papa', 'didi', 'bhai', 'partner', 'friend', 'other').
+  final String relation;
+
+  /// Ten digits.
+  final String phone;
+
+  Map<String, String> toJson() => {'name': name, 'relation': relation, 'phone': phone};
+
+  static LiveContact? fromJson(Object? j) {
+    if (j is! Map || j['name'] is! String || j['relation'] is! String || j['phone'] is! String) return null;
+    return LiveContact(name: j['name'] as String, relation: j['relation'] as String, phone: j['phone'] as String);
+  }
+}
+
+/// What setup has gathered on this phone, kept until each part is saved (closing the app never loses it).
+class LiveSetup extends ChangeNotifier {
+  LiveSetup([Map<String, Object?> j = const {}]) {
+    blood = j['blood'] is String ? j['blood'] as String : null;
+    allergies = [for (final a in (j['allergies'] is List ? j['allergies'] as List : const [])) ?a is String ? a : null];
+    words = j['words'] is String ? j['words'] as String : '';
+    strips = [for (final s in (j['strips'] is List ? j['strips'] as List : const [])) ?LiveStrip.fromJson(s)];
+    call = LiveContact.fromJson(j['call']);
+    day = j['day'] is Map ? (j['day'] as Map).cast<String, Object?>() : null;
+    at = j['at'] is String ? j['at'] as String : null;
+    assist = j['assist'] is Map
+        ? {
+            for (final e in (j['assist'] as Map).entries)
+              if (e.key is String && e.value is int) e.key as String: e.value as int,
+          }
+        : null;
+    phoneYes = j['phoneYes'] is bool ? j['phoneYes'] as bool : null;
+    notify = j['notify'] is Map ? (j['notify'] as Map).cast<String, Object?>() : null;
+  }
+
+  static LiveSetup decode(String? s) {
+    try {
+      final j = jsonDecode(s ?? '{}');
+      return LiveSetup(j is Map ? j.cast<String, Object?>() : const {});
+    } catch (_) {
+      return LiveSetup();
+    }
+  }
+
+  String? blood;
+  List<String> allergies = [];
+  String words = '';
+  List<LiveStrip> strips = [];
+  LiveContact? call;
+
+  /// Your day in minutes from midnight: wake, breakfast (null when usually skipped), lunch, dinner, sleep.
+  Map<String, Object?>? day;
+
+  /// The plan screen setup reached, so a reopened app comes back to it ('MD17', 'G13', 'HT', 'G15', 'AP', 'G16',
+  /// 'EN', 'G17').
+  String? at;
+
+  /// What the assistant may do (AP), job by job: 0 off, 1 ask first, 2 allowed. Null before AP.
+  Map<String, int>? assist;
+
+  /// The phone's own answer to notifications (G16); null before it was asked.
+  bool? phoneYes;
+
+  /// Which nudges, quiet hours and "say less on the lock screen" (G16), as chosen.
+  Map<String, Object?>? notify;
+
+  void changed() => notifyListeners();
+
+  String encode() => jsonEncode({
+    'blood': ?blood,
+    'allergies': allergies,
+    'words': words,
+    'strips': [for (final s in strips) s.toJson()],
+    'call': ?call?.toJson(),
+    'day': ?day,
+    'at': ?at,
+    'assist': ?assist,
+    'phoneYes': ?phoneYes,
+    'notify': ?notify,
+  });
+}
+
+/// One thing a screen asks the real app to keep. The app answers null when it's kept, or the words to show.
+sealed class LiveSave {
+  const LiveSave();
+}
+
+/// G8: blood group, allergies and what a doctor told you, in their words.
+class SaveHealth extends LiveSave {
+  const SaveHealth({required this.blood, required this.allergies, required this.words});
+  final String? blood;
+  final List<String> allergies;
+  final String words;
+}
+
+/// G9: the strips, as printed.
+class SaveStrips extends LiveSave {
+  const SaveStrips(this.strips);
+  final List<LiveStrip> strips;
+}
+
+/// G9: who to call; this saves the medical ID to the account.
+class SaveCall extends LiveSave {
+  const SaveCall(this.contact);
+  final LiveContact? contact;
+}
+
+/// MD17: your day, minutes from midnight.
+class SaveDay extends LiveSave {
+  const SaveDay({
+    required this.wake,
+    required this.breakfast,
+    required this.lunch,
+    required this.dinner,
+    required this.sleep,
+  });
+  final int wake;
+  final int? breakfast;
+  final int lunch;
+  final int dinner;
+  final int sleep;
+}
+
+/// AP: each job at Off (0), Ask first (1) or Allowed (2).
+class SaveAssistant extends LiveSave {
+  const SaveAssistant(this.levels);
+  final Map<String, int> levels;
+}
+
+/// G16: which kinds may come, quiet hours, and saying less on the lock screen. The app asks the phone first.
+class SaveNotify extends LiveSave {
+  const SaveNotify({required this.kinds, required this.quietFrom, required this.quietTo, required this.lessOnLock});
+  final Map<String, bool> kinds;
+  final int quietFrom;
+  final int quietTo;
+  final bool lessOnLock;
+}
+
+/// G16: just ask the phone (no save); answers 'yes' or 'no'.
+class AskPhone extends LiveSave {
+  const AskPhone();
+}
+
+/// G11: send a parent the okay; answers null when sent.
+class AskParent extends LiveSave {
+  const AskParent(this.phone, {this.whatsapp = true});
+  final String phone;
+  final bool whatsapp;
+}
+
+/// EN's real work, one piece at a time ('reminders', 'card', 'medicines', 'sos', 'today', 'help', 'offline').
+class SetupWork extends LiveSave {
+  const SetupWork(this.what);
+  final String what;
+}
+
+/// A setup screen reached (kept so a reopened app comes back to it).
+class SetupAt extends LiveSave {
+  const SetupAt(this.id);
+  final String id;
+}
+
+/// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
+enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
+
+class LiveParent {
+  const LiveParent(this.state, {this.number = ''});
+  final LiveParentState state;
+
+  /// The number they asked, as the phone writes it ("98240 11223"); empty before they ask.
+  final String number;
+}
+
+/// The real app around the drawn screens.
+class LiveWorld extends InheritedWidget {
+  const LiveWorld({
+    super.key,
+    required this.me,
+    required this.setup,
+    required this.save,
+    required this.go,
+    this.parentNow,
+    this.agent,
+    this.hello,
+    this.offline,
+    this.helloSeen,
+    required super.child,
+  });
+
+  final LiveMe me;
+  final LiveSetup setup;
+
+  /// Keeps one thing for real: null when kept, else what to tell the person.
+  final Future<String?> Function(LiveSave what) save;
+
+  /// Opens [id] the real app's way; false lets the screen's own route open it.
+  final bool Function(BuildContext context, String id) go;
+
+  /// G11: where a parent's okay stands on the server; null when it can't be reached (the screen keeps what it shows).
+  final Future<LiveParent?> Function()? parentNow;
+
+  /// What the agent knows of this person's world, from their account (deep 19). Empty until something real is there:
+  /// Today never fills a brief with anything they didn't do or get.
+  final AgentWorld? agent;
+
+  AgentWorld get world => agent ?? AgentWorld(const []);
+
+  /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
+  final String? hello;
+
+  /// What Today says when the account can't be reached and it shows what's on the phone (GI-11); null when reached.
+  final String? offline;
+
+  /// Today has said [hello]; it isn't said again.
+  final VoidCallback? helloSeen;
+
+  static LiveWorld? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<LiveWorld>();
+
+  /// For taps and callbacks: no rebuild dependency.
+  static LiveWorld? read(BuildContext context) => context.getInheritedWidgetOfExactType<LiveWorld>();
+
+  @override
+  bool updateShouldNotify(LiveWorld old) =>
+      me != old.me || setup != old.setup || agent != old.agent || hello != old.hello || offline != old.offline;
+}
+
+/// "Tuesday, 16 December", the way Today writes the date.
+String dayLine(DateTime d) {
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]}';
+}

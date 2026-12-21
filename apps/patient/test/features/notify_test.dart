@@ -6,7 +6,8 @@ import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/features/card/card.dart' show cardServiceProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
-import 'package:apnedoctors/features/notify/notify_screen.dart';
+import 'package:apnedoctors/screens/atlas.dart' show atlasRoutes;
+import 'package:apnedoctors/screens/patient/p1_notifications.dart' show NotificationsFlow;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -143,16 +144,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('GI-103 your card → notifications; reopened with notifications next, they open again', (tester) async {
+  testWidgets('GI-103 reopened with notifications next: back on the screen this phone reached (G16)', (tester) async {
     setPhone(tester, const Size(390, 844));
     resetLaunchRestore();
     final r = GoRouter(
       redirect: restoreOnLaunch,
-      routes: [
-        GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-        GoRoute(path: Routes.card, pageBuilder: cardPage),
-        GoRoute(path: Routes.notify, pageBuilder: notifyPage),
-      ],
+      routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox()), ...atlasRoutes()],
     );
     await tester.pumpWidget(
       phone(
@@ -163,7 +160,8 @@ void main() {
           launchStoreProvider.overrideWithValue(
             MemoryLaunchStore()
               ..onboardingStep = 'notifications'
-              ..savedBasics = jsonEncode({'first': 'Meera', 'gender': 'woman', 'teen': true}),
+              ..savedBasics = jsonEncode({'first': 'Meera', 'gender': 'woman', 'teen': true})
+              ..setupDraft = jsonEncode({'at': 'G16'}),
           ),
           cardServiceProvider.overrideWithValue(FakeCardService()),
           notifyServiceProvider.overrideWithValue(FakeNotifyService()),
@@ -172,6 +170,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(tester.widget<NotifyScreen>(find.byType(NotifyScreen)).firstName, 'Meera');
+    expect(r.state.matchedLocation, '/s/G16');
+    expect(find.byType(NotificationsFlow), findsOneWidget);
   });
 }

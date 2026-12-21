@@ -20,7 +20,23 @@ import '../space/space.dart';
 /// `my_launch_state()`, the person's own row of `profiles` (gender), `my_space()` and `my_emergency_card()`.
 @immutable
 class AccountView {
-  const AccountView({required this.profile, this.gender, this.space, this.card, this.national, this.careAgreed = true});
+  const AccountView({
+    required this.profile,
+    this.gender,
+    this.space,
+    this.card,
+    this.national,
+    this.careAgreed = true,
+    this.lastName,
+    this.birthYear,
+    this.birthMonth,
+  });
+
+  /// The rest of their name, for the medical ID and a doctor's papers; null before About you.
+  final String? lastName;
+
+  /// The birth month, when they gave one (an age alone has no month).
+  final int? birthYear, birthMonth;
 
   /// Their yes to care stands (taken back with a deletion request, kept or not: they agree again first, YOU-26).
   final bool careAgreed;
@@ -50,6 +66,7 @@ AccountView accountViewFrom({
 }) {
   final profile = launch is Map ? LaunchProfile.fromJson(launch.cast<String, Object?>()) : const LaunchProfile();
   final gender = profileRow is Map && profileRow['gender'] is String ? profileRow['gender'] as String : null;
+  Object? row(String k) => profileRow is Map ? profileRow[k] : null;
   SpaceKind? kind;
   if (space is Map) {
     for (final k in SpaceKind.values) {
@@ -65,6 +82,9 @@ AccountView accountViewFrom({
     national: parsed is PhoneOk ? parsed.national : null,
     // unknown (not asked) counts as agreed; asked and empty means taken back
     careAgreed: careConsent is! List || careConsent.isNotEmpty,
+    lastName: row('last_name') is String ? row('last_name')! as String : null,
+    birthYear: row('birth_estimated') == true ? null : (row('birth_year') is int ? row('birth_year')! as int : null),
+    birthMonth: row('birth_estimated') == true ? null : (row('birth_month') is int ? row('birth_month')! as int : null),
   );
 }
 
@@ -113,7 +133,11 @@ class SupabaseAccountService implements AccountService {
     try {
       final answers = await Future.wait<Object?>([
         client.rpc<dynamic>('my_launch_state'),
-        client.from('profiles').select('gender').eq('id', user.id).maybeSingle(),
+        client
+            .from('profiles')
+            .select('gender, last_name, birth_year, birth_month, birth_estimated')
+            .eq('id', user.id)
+            .maybeSingle(),
         client.rpc<dynamic>('my_space'),
         client.rpc<dynamic>('my_emergency_card'),
         client.from('consents').select('purpose').eq('purpose', 'care').isFilter('withdrawn_at', null),
@@ -265,8 +289,27 @@ Future<void> applyAccount(LaunchStore store, AccountView v) async {
   }
   final first = p.firstName;
   if (first != null && first.trim().isNotEmpty) {
+    // what this phone already knows from About you (the whole name, the birth month) stays unless the account says more
+    Map<Object?, Object?> had = const {};
+    try {
+      final j = jsonDecode(store.savedBasics ?? '{}');
+      if (j is Map) had = j;
+    } catch (_) {}
+    final last = v.lastName?.trim() ?? '';
+    final y = v.birthYear, m = v.birthMonth;
     await store.setSavedBasics(
-      jsonEncode({'first': first, 'gender': ?v.gender, 'teen': p.teen, if (v.space != null) 'space': v.space!.server}),
+      jsonEncode({
+        'first': first,
+        'gender': ?v.gender,
+        'teen': p.teen,
+        if (v.space != null) 'space': v.space!.server,
+        if (last.isNotEmpty) 'full': '${first.trim()} $last' else if (had['full'] is String) 'full': had['full'],
+        if (y != null && m != null)
+          'birth': '$y-${m.toString().padLeft(2, '0')}'
+        else if (had['birth'] is String)
+          'birth': had['birth'],
+        if (had['age'] is int) 'age': had['age'],
+      }),
     );
   }
   final card = v.card;
@@ -286,6 +329,7 @@ Future<void> clearPhone(LaunchStore store, [JournalStore? journal]) async {
   await store.setAssistantOff(false);
   await store.setProKind(null);
   await store.setCupAt(null);
+  await store.setSetupDraft(null);
 }
 
 // ---- the remembered account (Welcome back) --------------------------------------------------------------------
@@ -410,3 +454,13 @@ class AccountReachNotifier extends Notifier<bool?> {
 }
 
 final accountReachProvider = NotifierProvider<AccountReachNotifier, bool?>(AccountReachNotifier.new);
+
+/// Get started found an account already on this number, so it signed them in (GI-33): Today says so once.
+class AlreadyHadNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool had) => state = had;
+}
+
+final alreadyHadProvider = NotifierProvider<AlreadyHadNotifier, bool>(AlreadyHadNotifier.new);

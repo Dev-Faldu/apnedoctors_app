@@ -95,11 +95,52 @@ class _YourHealthState extends State<YourHealth> with SingleTickerProviderStateM
   /// The card leans in a little each time something lands on it.
   late final _bump = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
 
+  /// In the real app: what setup kept is where this starts, and Continue keeps it ([LiveWorld]).
+  var _fromSetup = false;
+  var _saving = false;
+  String? _note;
+
   @override
   void initState() {
     super.initState();
     _query.addListener(() => setState(() {}));
     _words.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final live = LiveWorld.maybeOf(context);
+    if (live == null || _fromSetup) return;
+    _fromSetup = true;
+    final s = live.setup;
+    _blood = s.blood;
+    _allergies
+      ..clear()
+      ..addAll(s.allergies);
+    _words.text = s.words;
+  }
+
+  /// Continue: kept for real (in the real app), then on to the strips.
+  Future<void> _continue({bool skip = false}) async {
+    final live = LiveWorld.read(context);
+    if (live == null) return to(context, 'G9');
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _note = null;
+    });
+    final wrong = await live.save(
+      skip
+          ? SaveHealth(blood: live.setup.blood, allergies: live.setup.allergies, words: live.setup.words)
+          : SaveHealth(blood: _blood, allergies: [..._allergies], words: _words.text.trim()),
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _note = wrong;
+    });
+    if (wrong == null) to(context, 'G9');
   }
 
   @override
@@ -171,11 +212,12 @@ class _YourHealthState extends State<YourHealth> with SingleTickerProviderStateM
       onBack: () => back(context),
       question: 'Your health',
       line: 'Your medical ID builds as you answer.',
-      action: dock('Continue', () => to(context, 'G9')),
+      action: dock('Continue', _saving ? null : _continue, busy: _saving),
       footer: Center(
-        child: TextLink(label: 'Skip for now', onPressed: () => to(context, 'G9')),
+        child: TextLink(label: 'Skip for now', onPressed: _saving ? null : () => _continue(skip: true)),
       ),
       body: Stacked([
+        if (_note != null) Text(_note!, style: PorcelainText.sub.copyWith(color: c.ink)),
         AnimatedBuilder(
           animation: _bump,
           builder: (context, child) => Transform.scale(scale: 1 + .018 * math.sin(math.pi * _bump.value), child: child),
@@ -253,6 +295,7 @@ class _IdCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final c = p.colors;
+    final live = LiveWorld.maybeOf(context);
     final motion = porcelainMotion(context);
     final quick = motion ? PorcelainTimes.quick : const Duration(microseconds: 1);
     final b = blood;
@@ -279,8 +322,9 @@ class _IdCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text(Sample.meFull, style: PorcelainText.headline.copyWith(color: c.ink)),
-            Text('Born March 2004', style: PorcelainText.sub.copyWith(color: c.muted)),
+            Text(live?.me.name ?? Sample.meFull, style: PorcelainText.headline.copyWith(color: c.ink)),
+            if (live == null || live.me.born.isNotEmpty)
+              Text('Born ${live?.me.born ?? 'March 2004'}', style: PorcelainText.sub.copyWith(color: c.muted)),
             const SizedBox(height: 14),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

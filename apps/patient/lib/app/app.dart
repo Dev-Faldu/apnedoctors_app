@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/backend/backend.dart';
 import '../core/porcelain/porcelain.dart';
 import '../screens/atlas.dart';
+import '../screens/live.dart' show LiveSetup;
 import '../screens/patient/p1_your_rules.dart';
 import '../features/account/account.dart';
 import '../features/account/account_screens.dart';
@@ -69,6 +70,7 @@ import '../features/launch/launch_gate.dart';
 import '../features/launch/launch_store.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart';
+import 'live_host.dart';
 import '../features/reminders/reminders.dart' show ReminderKeeper;
 import '../features/reminders/reminders_screen.dart';
 
@@ -205,7 +207,14 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: Routes.quit, pageBuilder: quitPage),
   GoRoute(path: Routes.card, pageBuilder: cardPage),
   GoRoute(path: Routes.notify, pageBuilder: notifyPage),
-  GoRoute(path: Routes.today, pageBuilder: todayPage),
+  // Today is the Porcelain TODAY on the account (the plan's home); the older Today stays only for the atlas build
+  GoRoute(
+    path: Routes.today,
+    redirect: (context, state) =>
+        atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : '/s/TODAY',
+    pageBuilder: todayPage,
+  ),
+  GoRoute(path: '/soon/:id', pageBuilder: (context, state) => _fadePage(state, LiveSoon(state.pathParameters['id']!))),
   GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
   GoRoute(path: Routes.you, pageBuilder: youPage),
   GoRoute(path: Routes.partners, pageBuilder: partnersPage),
@@ -244,11 +253,10 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (partner) return Routes.application;
   if (store.basicsDraft != null) return Routes.aboutYou;
   if (store.onboardingStep == 'data_consent') return Routes.consent;
-  if (store.onboardingStep == 'parent') return Routes.parent;
-  if (store.onboardingStep == 'space') return Routes.space;
-  if (store.onboardingStep == 'health') return Routes.card;
-  if (store.onboardingStep == 'notifications') return Routes.notify;
-  if (store.onboardingStep == 'done') return Routes.today;
+  // after your rules, setup follows the plan's screens and resumes where this phone got to (deep 01)
+  if (const ['parent', 'space', 'health', 'notifications', 'done'].contains(store.onboardingStep)) {
+    return liveResume(store.onboardingStep, LiveSetup.decode(store.setupDraft).at);
+  }
   // signed in, and this phone knows nothing about the account yet (a new phone, or the account couldn't be read after
   // the code): ask it (GI-114, GI-115)
   if (store.onboardingStep == null || store.onboardingStep == 'basics') return Routes.opening;
@@ -366,10 +374,7 @@ Page<void> aboutYouPage(BuildContext context, GoRouterState state) {
             }
             // a teen's parent says yes first (GS4); an adult goes on to their rules (GS5)
             if (saved.teen) {
-              context.go(
-                Routes.parent,
-                extra: ParentArrival(firstName: handOff.firstName, age: handOff.age),
-              );
+              context.go('/s/G11');
               return;
             }
             context.go(Routes.consent, extra: const ConsentArrival());
@@ -403,10 +408,15 @@ class ApneDoctorsApp extends StatelessWidget {
         DefaultCupertinoLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
-      builder: (context, child) => SessionWatch(
-        router: (routerConfig ?? router) is GoRouter ? (routerConfig ?? router) as GoRouter : null,
-        child: ColoredBox(color: AdColors.paper, child: child),
-      ),
+      builder: (context, child) {
+        final go = (routerConfig ?? router) is GoRouter ? (routerConfig ?? router) as GoRouter : null;
+        final page = ColoredBox(color: AdColors.paper, child: child);
+        return SessionWatch(
+          router: go,
+          // the real person and their saves around every drawn screen; the atlas build keeps its sample world
+          child: atlasOn ? page : LiveHost(router: go, child: page),
+        );
+      },
     );
   }
 }
@@ -451,7 +461,7 @@ class _LiveRulesState extends ConsumerState<_LiveRules> {
             await store.setOnboardingStep(nextStep);
             return null;
           case NeedsParent():
-            if (context.mounted) context.go(Routes.parent, extra: const ParentArrival(resume: true));
+            if (context.mounted) context.go('/s/G11');
             return ConsentCopy.parentFirst;
           case NeedsBasics():
             return ConsentCopy.basicsFirst;

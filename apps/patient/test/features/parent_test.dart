@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
@@ -19,8 +22,9 @@ import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/parent/parent_answer_screen.dart';
 import 'package:apnedoctors/features/parent/parent_parts.dart';
-import 'package:apnedoctors/features/parent/parent_screen.dart';
 import 'package:apnedoctors/shared/indian_phone.dart';
+import 'package:apnedoctors/screens/atlas.dart' show atlasRoutes;
+import 'package:apnedoctors/screens/patient/p1_parent_yes.dart' show ParentYes;
 
 import '../support/account_driver.dart';
 import '../support/about_driver.dart';
@@ -262,7 +266,7 @@ void main() {
   });
 
   group('getting here', () {
-    testWidgets('a teen: About you saved → a parent’s yes, with their first name for the message', (tester) async {
+    testWidgets('a teen: About you saved → their okay slip (G11), with their first name and age', (tester) async {
       setPhone(tester, const Size(390, 844));
       final y = istToday(DateTime.now()).year - 15;
       final store = MemoryLaunchStore()
@@ -274,6 +278,7 @@ void main() {
           GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
           GoRoute(path: Routes.parent, pageBuilder: parentPage),
           GoRoute(path: Routes.consent, pageBuilder: consentPage),
+          ...atlasRoutes(),
         ],
       );
       await tester.pumpWidget(
@@ -282,6 +287,7 @@ void main() {
           overrides: [
             onlineProvider.overrideWith((ref) => Stream.value(true)),
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             basicsSaverProvider.overrideWithValue(FakeSaver()),
             parentServiceProvider.overrideWithValue(FakeParentService()),
             consentSaverProvider.overrideWithValue(FakeConsentSaver()),
@@ -301,9 +307,8 @@ void main() {
       await tapText(PzAboutCopy.next);
       expect(store.onboardingStep, 'parent');
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(ParentScreen), findsOneWidget);
-      expect(tester.widget<ParentScreen>(find.byType(ParentScreen)).arrival.firstName, 'Aarav');
-      expect(tester.widget<ParentScreen>(find.byType(ParentScreen)).arrival.age, 15);
+      expect(find.byType(ParentYes), findsOneWidget, reason: 'the plan’s G11: their own okay slip');
+      expect(find.textContaining('Aarav, 15'), findsWidgets);
       await tester.pump(const Duration(seconds: 2));
     });
 
@@ -327,6 +332,7 @@ void main() {
           overrides: [
             onlineProvider.overrideWith((ref) => Stream.value(true)),
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             accountServiceProvider.overrideWithValue(FakeAccountService()),
             codeVerifierProvider.overrideWithValue(FakeVerifier()),
             phoneCodeSenderProvider.overrideWithValue(FakeSender(next: const CodeSent())),
@@ -357,15 +363,12 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('GI-05: a teen waiting for a parent reopens on the request', (tester) async {
+    testWidgets('GI-05: a teen waiting for a parent reopens on their slip, waiting (G11)', (tester) async {
       setPhone(tester, const Size(390, 844));
       resetLaunchRestore();
       final r = GoRouter(
         redirect: restoreOnLaunch,
-        routes: [
-          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-          GoRoute(path: Routes.parent, pageBuilder: parentPage),
-        ],
+        routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox()), ...atlasRoutes()],
       );
       await tester.pumpWidget(
         phone(
@@ -373,7 +376,11 @@ void main() {
           reducedMotion: true,
           overrides: [
             signedInProvider.overrideWithValue(true),
-            launchStoreProvider.overrideWithValue(MemoryLaunchStore()..onboardingStep = 'parent'),
+            launchStoreProvider.overrideWithValue(
+              MemoryLaunchStore()
+                ..onboardingStep = 'parent'
+                ..savedBasics = jsonEncode({'first': 'Aarav', 'gender': 'man', 'teen': true, 'age': 15}),
+            ),
             parentServiceProvider.overrideWithValue(
               FakeParentService(
                 statuses: [ParentStatus(state: ParentState.pending, parent: parentPhone)],
@@ -384,18 +391,19 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 900));
-      expect(find.byType(ParentScreen), findsOneWidget);
-      expect(findParagraph(ParentCopy.waitHeadline), findsOneWidget);
+      expect(find.byType(ParentYes), findsOneWidget);
+      expect(find.text('Waiting for their okay'), findsOneWidget);
+      expect(find.textContaining('Aarav, 15'), findsWidgets);
     });
 
-    testWidgets('your rules sends a teen without a parent’s yes here first', (tester) async {
+    testWidgets('your rules sends a teen without a parent’s yes to their slip first (G11)', (tester) async {
       setPhone(tester, const Size(390, 844));
       final r = GoRouter(
         initialLocation: Routes.consent,
         routes: [
           GoRoute(path: '/', builder: (context, state) => const SizedBox()),
           GoRoute(path: Routes.consent, pageBuilder: consentPage),
-          GoRoute(path: Routes.parent, pageBuilder: parentPage),
+          ...atlasRoutes(),
         ],
       );
       await tester.pumpWidget(
@@ -413,7 +421,7 @@ void main() {
       await tester.tap(find.text(ConsentCopy.agree));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 900));
-      expect(find.byType(ParentScreen), findsOneWidget);
+      expect(find.byType(ParentYes), findsOneWidget);
       expect(find.byType(ConsentScreen), findsNothing);
     });
   });

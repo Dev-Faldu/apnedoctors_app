@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/book/book.dart' show Department;
 import 'package:apnedoctors/features/her/her.dart' show herClockProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -154,6 +155,7 @@ Future<MindRun> pumpMindScreen(
           spaceHomeServiceProvider.overrideWithValue(s),
           journalStoreProvider.overrideWithValue(j),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           herClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 6)),
           openerProvider.overrideWithValue((uri) async {
             opened.add(uri);

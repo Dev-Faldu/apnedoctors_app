@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/card/card_screen.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -78,6 +79,7 @@ pumpCard(
         overrides: [
           cardServiceProvider.overrideWithValue(s),
           launchStoreProvider.overrideWithValue(st),
+          porcelainHomeProvider.overrideWithValue(false),
           cardReaderProvider.overrideWithValue(rd),
           openerProvider.overrideWithValue((uri) async {
             dialled.add(uri);

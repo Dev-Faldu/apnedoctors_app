@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
@@ -342,7 +343,16 @@ void main() {
       expect(r.done.single.$2.firstName, 'Priya');
       expect(r.store.onboardingStep, 'data_consent');
       expect(r.store.basicsDraft, isNull);
-      expect(jsonDecode(r.store.savedBasics!), {'first': 'Priya', 'gender': 'woman', 'teen': false});
+      // who they are, kept for the setup screens and Today: the short name, the whole name for the card, the birth
+      // month and the age it makes on the day it was saved
+      expect(jsonDecode(r.store.savedBasics!), {
+        'first': 'Priya',
+        'full': 'Priya K. Sharma',
+        'gender': 'woman',
+        'teen': false,
+        'birth': '1996-03',
+        'age': ageFrom(const BirthMonth(1996, 3), today),
+      });
     });
 
     testWidgets('a teen: the hand-off carries the age for the parent’s message', (tester) async {
@@ -478,6 +488,7 @@ void main() {
           overrides: [
             launchKindProvider.overrideWithValue(LaunchKind.returning),
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             doctorsOnlineProvider.overrideWith((ref) => Stream.value(null)),
           ],
         ),
@@ -540,6 +551,7 @@ void main() {
               overrides: [
                 signedInProvider.overrideWithValue(true),
                 launchStoreProvider.overrideWithValue(store),
+                porcelainHomeProvider.overrideWithValue(false),
                 basicsSaverProvider.overrideWithValue(FakeSaver()),
                 codeVerifierProvider.overrideWithValue(FakeVerifier()),
                 onlineProvider.overrideWith((ref) => Stream.value(true)),
@@ -590,6 +602,7 @@ void main() {
           ApneDoctorsApp(routerConfig: r),
           overrides: [
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             codeVerifierProvider.overrideWithValue(FakeVerifier()),
             phoneCodeSenderProvider.overrideWithValue(FakeSender(next: const CodeSent())),
             basicsSaverProvider.overrideWithValue(FakeSaver()),

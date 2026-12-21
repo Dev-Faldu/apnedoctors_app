@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/book/book.dart';
 import 'package:apnedoctors/features/her/her.dart' show herClockProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
@@ -141,6 +142,7 @@ Future<RecordsRun> pumpRecords(
           bookServiceProvider.overrideWithValue(book ?? FakeBookService()),
           docPickerProvider.overrideWithValue(picker),
           launchStoreProvider.overrideWithValue(MemoryLaunchStore()..emergencyCard = card),
+          porcelainHomeProvider.overrideWithValue(false),
           herClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 6)),
           openerProvider.overrideWithValue((uri) async {
             opened.add(uri);

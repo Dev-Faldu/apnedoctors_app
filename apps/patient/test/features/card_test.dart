@@ -4,9 +4,9 @@ import 'dart:ui' show Tristate;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/features/card/card.dart';
-import 'package:apnedoctors/features/card/card_screen.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/space/space.dart';
+import 'package:apnedoctors/screens/atlas.dart' show atlasRoutes;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -258,19 +258,18 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
-  testWidgets('GI-91 your space → your card; a reopened app with the card next opens it again', (tester) async {
+  testWidgets('GI-91 reopened with the medical ID next: back on the screen this phone reached (who to call)', (
+    tester,
+  ) async {
     setPhone(tester, const Size(390, 844));
     resetLaunchRestore();
     final store = MemoryLaunchStore()
       ..onboardingStep = 'health'
-      ..savedBasics = jsonEncode({'first': 'Arjun', 'gender': 'man', 'teen': false});
+      ..savedBasics = jsonEncode({'first': 'Arjun', 'gender': 'man', 'teen': false})
+      ..setupDraft = jsonEncode({'blood': 'O+', 'at': 'G9-call'});
     final r = GoRouter(
       redirect: restoreOnLaunch,
-      routes: [
-        GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-        GoRoute(path: Routes.space, pageBuilder: spacePage),
-        GoRoute(path: Routes.card, pageBuilder: cardPage),
-      ],
+      routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox()), ...atlasRoutes()],
     );
     await tester.pumpWidget(
       phone(
@@ -286,8 +285,8 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1500));
-    final screen = tester.widget<CardScreen>(find.byType(CardScreen));
-    expect([screen.kind, screen.firstName], [SpaceKind.his, 'Arjun']);
-    expect(find.bySemanticsLabel(RegExp('^Arjun’s emergency card')), findsOneWidget);
+    expect(r.state.matchedLocation, '/s/G9-call');
+    expect(find.text('Their name'), findsOneWidget);
+    expect(find.text('Their mobile number'), findsOneWidget);
   });
 }

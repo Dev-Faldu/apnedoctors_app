@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/parent/parent_answer_screen.dart';
@@ -78,6 +79,7 @@ Future<({MemoryLaunchStore store, FakeParentService service, List<Uri> opened, L
         overrides: [
           parentServiceProvider.overrideWithValue(s),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           openerProvider.overrideWithValue((uri) async {
             opened.add(uri);
             return opens;

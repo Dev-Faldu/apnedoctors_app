@@ -3,6 +3,7 @@
 // yes, and does. Sample people until the engine is wired.
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../agent/agent.dart';
@@ -10,7 +11,7 @@ import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
 import '../sample_agent.dart';
-import 'p1_entering.dart' show EnSetup, enBrief;
+import 'p1_entering.dart' show EnSetup, enBrief, liveEnSetup;
 import 'p1_first_today.dart';
 
 const _part = 'Home and Ask';
@@ -94,17 +95,32 @@ class TodayHome extends StatefulWidget {
 }
 
 class _TodayHomeState extends State<TodayHome> {
-  // The brief, decided by the agent's core from the sample world's signals (deep 19 §8). Worked out once when Today
-  // opens: what lands while it's open lands where it is, and Today re-ranks the next time it opens (AG-21).
-  late final Brief _brief = widget.mode == TodayMode.night
-      ? Brief.night(SampleAgent.evening, SampleAgent.night)
-      : Brief.day(widget.arriving ? SampleAgent.checking : SampleAgent.day, SampleAgent.morning);
+  /// The real app around Today ([LiveWorld]): the person, their world, now.
+  late final LiveWorld? _live = context.getInheritedWidgetOfExactType<LiveWorld>();
+  late final DateTime _now = clock.now();
+
+  /// G17's setup: what this person really gave (the real app), else the sample's.
+  late final EnSetup _setup = _live != null && identical(widget.setup, EnSetup.priya)
+      ? liveEnSetup(_live)
+      : widget.setup;
+
+  // The brief, decided by the agent's core from the world's signals (deep 19 §8): in the real app, this person's own;
+  // in the atlas, the sample world's. Worked out once when Today opens: what lands while it's open lands where it is,
+  // and Today re-ranks the next time it opens (AG-21).
+  late final Brief _brief = switch (_live) {
+    final live? when widget.mode == TodayMode.night => Brief.night(live.world, _now),
+    final live? => Brief.day(live.world, _now, adult: !live.me.teen),
+    _ when widget.mode == TodayMode.night => Brief.night(SampleAgent.evening, SampleAgent.night),
+    _ => Brief.day(widget.arriving ? SampleAgent.checking : SampleAgent.day, SampleAgent.morning),
+  };
 
   /// The same loops once the agent's check has come back (TODAY-arriving).
-  late final Map<String, Loop> _landed = {for (final l in SampleAgent.day.liveAt(SampleAgent.morning)) l.id: l};
+  late final Map<String, Loop> _landed = {
+    for (final l in (_live?.world ?? SampleAgent.day).liveAt(_live == null ? SampleAgent.morning : _now)) l.id: l,
+  };
 
-  /// G5: how many things are new since Priya last looked, counted by the agent's core. A count, never what.
-  late final int _away = widget.back
+  /// G5: how many things are new since they last looked, counted by the agent's core. A count, never what.
+  late final int _away = widget.back && _live == null
       ? Brief.away(SampleAgent.day, since: SampleAgent.lastSeen, at: SampleAgent.morning)
       : 0;
 
@@ -112,15 +128,32 @@ class _TodayHomeState extends State<TodayHome> {
   final _taken = <String>{};
 
   // G17: the first things, and where each stands (null open, true done, false put away).
-  late final List<FirstThing> _things = [for (final l in enBrief(widget.setup)) FirstThing.of(l, widget.setup)];
+  late final List<FirstThing> _things = [for (final l in enBrief(_setup)) FirstThing.of(l, _setup)];
   late final List<bool?> _marks = List.filled(_things.length, null);
   var _page = 0;
   var _allSet = false;
   Timer? _beat;
 
+  /// GI-33: said once as Today opens, then gone after a few seconds; never said again.
+  late String? _hello = _live?.hello;
+  Timer? _helloGone;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hello == null) return;
+      _live?.helloSeen?.call();
+      _helloGone = Timer(const Duration(seconds: 6), () {
+        if (mounted) setState(() => _hello = null);
+      });
+    });
+  }
+
   @override
   void dispose() {
     _beat?.cancel();
+    _helloGone?.cancel();
     super.dispose();
   }
 
@@ -162,7 +195,7 @@ class _TodayHomeState extends State<TodayHome> {
         for (var i = 0; i < _things.length; i++)
           FirstCard(
             thing: _things[i],
-            setup: widget.setup,
+            setup: _setup,
             index: i,
             total: _things.length,
             mark: _marks[i],
@@ -219,37 +252,40 @@ class _TodayHomeState extends State<TodayHome> {
     final c = p.colors;
     final night = widget.mode == TodayMode.night;
     final first = widget.mode == TodayMode.firstTime;
-    final name = first ? widget.setup.name : Sample.me;
+    final live = _live;
+    final name = first ? _setup.name : (live?.me.first ?? Sample.me);
     final settled = first && (_things.isEmpty || _allSet);
-    final his = first && widget.setup.gender == 'man';
+    final his = first ? _setup.gender == 'man' : (live?.me.man ?? false);
     return PorcelainHomeScaffold(
       topLeft: RotatingPill(
-        onTap: (i) => to(context, i == 1 ? 'T4' : 'T3'),
+        onTap: (i) => to(context, live != null || i == 1 ? 'T4' : 'T3'),
         faces: [
-          (
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RisoIcon(night ? RisoGlyph.moon : RisoGlyph.sun, size: 20, alive: true),
-                  const SizedBox(width: 10),
-                  Txt.sub(night ? '19°' : '24°', bold: true),
-                  const SizedBox(width: 10),
-                  Container(width: 1, height: 18, color: c.hairline),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: c.airModerate, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 8),
-                  const Txt.label('AQI 152'),
-                ],
+          // weather and air come with a weather service; the real app never shows a made-up number
+          if (live == null)
+            (
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RisoIcon(night ? RisoGlyph.moon : RisoGlyph.sun, size: 20, alive: true),
+                    const SizedBox(width: 10),
+                    Txt.sub(night ? '19°' : '24°', bold: true),
+                    const SizedBox(width: 10),
+                    Container(width: 1, height: 18, color: c.hairline),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: c.airModerate, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 8),
+                    const Txt.label('AQI 152'),
+                  ],
+                ),
               ),
+              'Weather and air quality',
             ),
-            'Weather and air quality',
-          ),
           (
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -258,7 +294,16 @@ class _TodayHomeState extends State<TodayHome> {
                 children: [
                   RisoIcon(RisoGlyph.search, size: 20, color: c.muted),
                   const SizedBox(width: 10),
-                  const Txt.sub('Search everything', muted: true),
+                  // in its pill on one line; at a large text size it fades at the pill's edge, never past it
+                  Flexible(
+                    child: Text(
+                      'Search everything',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
+                      style: PorcelainText.sub.copyWith(color: c.muted),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -287,7 +332,8 @@ class _TodayHomeState extends State<TodayHome> {
         children: [
           RisoIcon(night ? RisoGlyph.moon : RisoGlyph.today, size: 18),
           const SizedBox(width: 7),
-          const Txt.label(Sample.today, muted: true),
+          // a long real date (Wednesday, 16 September) wraps in its space, never past the edge
+          Flexible(child: Txt.label(live == null ? Sample.today : dayLine(_now), muted: true)),
         ],
       ),
       greeting: night
@@ -348,7 +394,7 @@ class _TodayHomeState extends State<TodayHome> {
               ],
             ),
           ),
-        if (!night && !first)
+        if (!night && !first && (live == null || _brief.news.isNotEmpty))
           Section(
             BriefWords.doneToday,
             child: ListCard(
@@ -361,13 +407,14 @@ class _TodayHomeState extends State<TodayHome> {
                     kind: PorcelainKind.fam,
                     onTap: () => to(context, 'FAMHOME'),
                   ),
-                kindRow(
-                  '2 things, done quietly',
-                  sub: '1 waiting for your yes',
-                  glyph: RisoGlyph.check,
-                  kind: PorcelainKind.later,
-                  onTap: () => to(context, 'DID'),
-                ),
+                if (live == null)
+                  kindRow(
+                    '2 things, done quietly',
+                    sub: '1 waiting for your yes',
+                    glyph: RisoGlyph.check,
+                    kind: PorcelainKind.later,
+                    onTap: () => to(context, 'DID'),
+                  ),
               ],
             ),
           ),
@@ -388,9 +435,9 @@ class _TodayHomeState extends State<TodayHome> {
                       : PastelTile(
                           label: 'Her space',
                           // The first day knows nothing of her cycle yet, so it says no day (never a number she didn't give).
-                          body: first ? 'Ready when you are. Yours only.' : 'Day 13. Yours only.',
+                          body: first || live != null ? 'Ready when you are. Yours only.' : 'Day 13. Yours only.',
                           palette: PorcelainRole.her.palette(c),
-                          onTap: () => to(context, first ? 'H2' : 'H1'),
+                          onTap: () => to(context, first || live != null ? 'H2' : 'H1'),
                         ),
                 ),
               ),
@@ -413,7 +460,7 @@ class _TodayHomeState extends State<TodayHome> {
       caughtUp: night ? 'That’s all for tonight.' : "That's everything for today.",
       bar: PorcelainBar(
         current: 0,
-        waiting: widget.waiting,
+        waiting: live == null ? widget.waiting : 0,
         enterDelay: widget.barDelay ?? const Duration(milliseconds: 500),
         onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAMHOME', 'CARE'][i]),
         onAsk: () => to(context, 'AI2'),
@@ -421,15 +468,34 @@ class _TodayHomeState extends State<TodayHome> {
     );
   }
 
-  /// The rolling line, and under it after Welcome back the count of what changed while you were away (G5).
+  /// The rolling line, and under it after Welcome back the count of what changed while you were away (G5); in the real
+  /// app, the account's own notes: signed in to the account already on this number (GI-33), and, when the account
+  /// can't be reached, that Today shows what's on this phone (GI-11).
   Widget _withAway(BuildContext context, Widget rolling) {
-    if (_away == 0) return rolling;
+    final offline = LiveWorld.maybeOf(context)?.offline;
+    final hello = _hello;
+    if (_away == 0 && offline == null && hello == null) return rolling;
+    final c = Porcelain.of(context).colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         rolling,
-        const SizedBox(height: 12),
-        AwayPill(count: _away, onTap: () => to(context, 'T3')),
+        if (_away > 0) ...[const SizedBox(height: 12), AwayPill(count: _away, onTap: () => to(context, 'T3'))],
+        AnimatedSize(
+          duration: PorcelainTimes.glide,
+          curve: const Cubic(.2, 1, .3, 1),
+          alignment: Alignment.topLeft,
+          child: hello == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(hello, style: PorcelainText.body.copyWith(color: c.ink, height: 22 / 16)),
+                  ),
+                ),
+        ),
+        if (offline != null) ...[const SizedBox(height: 12), OfflinePill(label: offline)],
       ],
     );
   }

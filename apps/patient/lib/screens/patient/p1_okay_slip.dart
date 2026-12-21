@@ -29,9 +29,19 @@ TextStyle slipBig(PorcelainColors c) => PorcelainText.headline.copyWith(
 /// The slip: what a yes opens above a tear line, [stub] below it. It arrives rising and turning straight. With [opens]
 /// false the list folds away (while a parent signs, so the code stays in view).
 class OkaySlip extends StatefulWidget {
-  const OkaySlip({super.key, required this.stub, required this.label, this.opens = true, this.okayed = false});
+  const OkaySlip({
+    super.key,
+    required this.stub,
+    required this.label,
+    this.opens = true,
+    this.okayed = false,
+    this.who = '$slipWho, $slipAge',
+  });
 
   final Widget stub;
+
+  /// Whose slip it is, as written at its top ("Rohan, 16").
+  final String who;
   final String label;
   final bool opens;
 
@@ -102,7 +112,7 @@ class _OkaySlipState extends State<OkaySlip> with SingleTickerProviderStateMixin
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _SlipTop(key: _topKey, opens: widget.opens),
+              _SlipTop(key: _topKey, opens: widget.opens, who: widget.who),
               const SizedBox(height: _tear),
               widget.stub,
             ],
@@ -192,9 +202,10 @@ class _SlipPainter extends CustomPainter {
 }
 
 class _SlipTop extends StatelessWidget {
-  const _SlipTop({super.key, required this.opens});
+  const _SlipTop({super.key, required this.opens, required this.who});
 
   final bool opens;
+  final String who;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +223,7 @@ class _SlipTop extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '$slipWho, $slipAge',
+            who,
             style: PorcelainText.title.copyWith(color: c.ink, fontWeight: FontWeight.w800),
           ),
           AnimatedSize(

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/notify/notify_screen.dart';
@@ -43,6 +44,7 @@ Future<({MemoryLaunchStore store, FakeNotifyService service, List<String> done, 
         overrides: [
           notifyServiceProvider.overrideWithValue(s),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           notifyClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 16, 11)),
           notifyAskerProvider.overrideWithValue(() async {
             asked.add(1);

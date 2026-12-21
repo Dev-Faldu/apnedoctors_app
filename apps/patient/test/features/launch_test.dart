@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/features/launch/launch_gate.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/welcome/pz_welcome.dart';
@@ -30,6 +31,7 @@ void main() {
     overrides: [
       launchKindProvider.overrideWithValue(kind),
       launchStoreProvider.overrideWithValue(MemoryLaunchStore()),
+      porcelainHomeProvider.overrideWithValue(false),
       // nobody online: what the live project answers today
       doctorsOnlineProvider.overrideWith((ref) => Stream.value(DoctorsOnline.fromJson({'count': 0, 'faces': []}))),
     ],
@@ -44,6 +46,7 @@ void main() {
         overrides: [
           launchKindProvider.overrideWithValue(LaunchKind.firstOpen),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           doctorsOnlineProvider.overrideWith((ref) => Stream.value(null)),
         ],
       ),

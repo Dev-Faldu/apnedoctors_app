@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/core/porcelain/porcelain.dart';
 import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
@@ -74,6 +75,7 @@ Future<({MemoryLaunchStore store, FakeSaver saver, List<String> calls, List<(Sav
         overrides: [
           basicsSaverProvider.overrideWithValue(s),
           launchStoreProvider.overrideWithValue(st),
+          porcelainHomeProvider.overrideWithValue(false),
           diallerProvider.overrideWithValue((n) async => calls.add(n)),
         ],
         reducedMotion: reduced,

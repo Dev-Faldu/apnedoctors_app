@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
+import 'package:apnedoctors/screens/atlas.dart' show atlasRoutes;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
@@ -91,6 +93,7 @@ Future<AppFlow> pumpFlow(
   String initial = '/',
   Object? extra,
   MemoryLaunchStore? store,
+  bool porcelainHome = false,
   FakeAccountService? account,
   Remembered? remembered,
   bool signedIn = false,
@@ -140,7 +143,7 @@ Future<AppFlow> pumpFlow(
     initialExtra: extra,
     redirect: restore ? restoreOnLaunch : null,
     // the real app's own pages, by the same routes (journey tests walk exactly the paths people do)
-    routes: appRoutes(),
+    routes: [...atlasRoutes(), ...appRoutes()],
   );
   late ProviderContainer container;
   await tester.pumpWidget(
@@ -157,6 +160,7 @@ Future<AppFlow> pumpFlow(
         textScale: textScale,
         overrides: [
           launchStoreProvider.overrideWithValue(s),
+          porcelainHomeProvider.overrideWithValue(porcelainHome),
           launchKindProvider.overrideWithValue(launch),
           doctorsOnlineProvider.overrideWith((ref) => Stream.value(null)),
           accountServiceProvider.overrideWithValue(server?.asAccount ?? a),

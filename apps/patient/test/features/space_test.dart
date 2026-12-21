@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
@@ -16,6 +17,8 @@ import 'package:apnedoctors/features/her/her_home_screen.dart';
 import 'package:apnedoctors/features/space/space.dart';
 import 'package:apnedoctors/features/space/space_art.dart';
 import 'package:apnedoctors/features/space/space_screen.dart';
+import 'package:apnedoctors/screens/atlas.dart' show atlasRoutes;
+import 'package:apnedoctors/screens/patient/p1_your_health.dart' show YourHealth;
 
 import '../support/about_driver.dart';
 import '../support/consent_driver.dart' hide tapAndSettle;
@@ -268,7 +271,7 @@ void main() {
   });
 
   group('getting here', () {
-    testWidgets('your rules → your space, the one About you chose (her space for a woman)', (tester) async {
+    testWidgets('your rules → your health (G8), the plan’s order; her space opens later, from Today', (tester) async {
       setPhone(tester, const Size(390, 844));
       final store = MemoryLaunchStore()..savedBasics = jsonEncode({'first': 'Priya', 'gender': 'woman', 'teen': false});
       final r = GoRouter(
@@ -276,7 +279,7 @@ void main() {
         routes: [
           GoRoute(path: '/', builder: (context, state) => const SizedBox()),
           GoRoute(path: Routes.consent, pageBuilder: consentPage),
-          GoRoute(path: Routes.space, pageBuilder: spacePage),
+          ...atlasRoutes(),
         ],
       );
       await tester.pumpWidget(
@@ -297,8 +300,9 @@ void main() {
       await tester.tap(find.text(ConsentCopy.next));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1500));
-      final screen = tester.widget<SpaceScreen>(find.byType(SpaceScreen));
-      expect([screen.kind, screen.teen, screen.firstName], [SpaceKind.her, false, 'Priya']);
+      expect(find.byType(YourHealth), findsOneWidget);
+      expect(find.byType(SpaceScreen), findsNothing);
+      expect(find.textContaining('Priya'), findsWidgets, reason: 'her medical ID carries the name she typed');
     });
 
     testWidgets('HS-39 her space is ready: Open my space opens the lotus, back returns, Later goes on', (tester) async {
@@ -318,6 +322,7 @@ void main() {
           reducedMotion: true,
           overrides: [
             launchStoreProvider.overrideWithValue(store),
+            porcelainHomeProvider.overrideWithValue(false),
             spaceServiceProvider.overrideWithValue(FakeSpaceService()),
             herServiceProvider.overrideWithValue(FakeHerService()),
             herClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 6)),
@@ -338,15 +343,12 @@ void main() {
       expect(findParagraph(SpaceCopy.readyHeadline), findsOneWidget);
     });
 
-    testWidgets('GI-05: reopened with the space next, its welcome opens again', (tester) async {
+    testWidgets('GI-05: reopened with the space step next, your health (G8) opens again', (tester) async {
       setPhone(tester, const Size(390, 844));
       resetLaunchRestore();
       final r = GoRouter(
         redirect: restoreOnLaunch,
-        routes: [
-          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
-          GoRoute(path: Routes.space, pageBuilder: spacePage),
-        ],
+        routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox()), ...atlasRoutes()],
       );
       await tester.pumpWidget(
         phone(
@@ -365,7 +367,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 900));
-      expect(tester.widget<SpaceScreen>(find.byType(SpaceScreen)).kind, SpaceKind.his);
+      expect(find.byType(YourHealth), findsOneWidget);
     });
   });
 

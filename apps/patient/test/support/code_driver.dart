@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/core/porcelain/porcelain.dart';
 import 'package:apnedoctors/features/get_started/pz_code.dart';
@@ -102,6 +103,7 @@ Future<MemoryLaunchStore> pumpCodeScreen(
           codeVerifierProvider.overrideWithValue(verifier ?? FakeVerifier()),
           phoneCodeSenderProvider.overrideWithValue(sender ?? FakeSender(next: const CodeSent())),
           launchStoreProvider.overrideWithValue(store),
+          porcelainHomeProvider.overrideWithValue(false),
           smsCodeReaderProvider.overrideWithValue(reader ?? FakeSmsReader()),
           onlineProvider.overrideWith((ref) => onlineStream ?? Stream.value(online)),
         ],

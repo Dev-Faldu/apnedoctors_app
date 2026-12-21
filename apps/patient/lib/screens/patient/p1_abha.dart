@@ -213,6 +213,12 @@ class _AbhaFlowState extends State<AbhaFlow> {
   final _code = TextEditingController();
   final _codeFocus = FocusNode();
   late bool _agreed = widget.agreed;
+
+  /// In the real app, tapped Find or Make: ABDM needs ApneDoctors registered first, so it says so (never a fake code).
+  var _soon = false;
+
+  /// Find or Make: in the real app it waits for ABDM, and says so.
+  void _choose(AbhaStep s) => LiveWorld.read(context) != null ? setState(() => _soon = true) : _go(s);
   var _codeLook = CodeLook.typing;
   var _check = _Check.none;
   var _stamped = false;
@@ -475,6 +481,7 @@ class _AbhaFlowState extends State<AbhaFlow> {
   }
 
   (String?, VoidCallback?) _dock() => switch (_step) {
+    AbhaStep.start when _soon => ('Go on', () => to(context, 'HT')),
     AbhaStep.start || AbhaStep.findCode || AbhaStep.aadhaarCode => (null, null),
     AbhaStep.pick => (
       'This is me',
@@ -517,15 +524,22 @@ class _AbhaFlowState extends State<AbhaFlow> {
             kind: PorcelainKind.visit,
             title: 'Find my ABHA',
             sub: 'Already have one',
-            onTap: () => _go(AbhaStep.findCode),
+            onTap: () => _choose(AbhaStep.findCode),
           ),
           _Choice(
             glyph: RisoGlyph.plus,
             kind: PorcelainKind.report,
             title: 'Make my ABHA',
             sub: 'With your Aadhaar, free',
-            onTap: () => _go(AbhaStep.aadhaar),
+            onTap: () => _choose(AbhaStep.aadhaar),
           ),
+          if (_soon)
+            const SoonCard(
+              title: 'ABHA switches on soon',
+              line:
+                  'It needs ApneDoctors to be registered with ABDM first. Go on for now: your records can come in later, '
+                  'and nothing you’ve told us is lost.',
+            ),
           const _Note(
             glyph: RisoGlyph.lock,
             text: 'Run by the Government of India. We never keep your Aadhaar number.',

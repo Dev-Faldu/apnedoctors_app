@@ -446,7 +446,11 @@ class PutTogetherState extends State<PutTogetherFlow> with TickerProviderStateMi
       _order[all[i].id] = i;
     }
     _total = all.length;
-    switch (widget.at) {
+    // in the real app nothing has come in through ABHA yet (it waits for ABDM): the timeline starts from your words
+    final at = context.getInheritedWidgetOfExactType<LiveWorld>() != null && widget.items == null
+        ? HtAt.none
+        : widget.at;
+    switch (at) {
       case HtAt.start:
         _deck = [...all];
       case HtAt.merge || HtAt.fix:
@@ -897,52 +901,70 @@ class PutTogetherState extends State<PutTogetherFlow> with TickerProviderStateMi
     ],
   );
 
-  /// Nothing came in (HT-05): the timeline starts from what the person told us in G8 and G9.
-  Widget _ownWords(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const _Label(HtWords.timeline),
-      const SizedBox(height: 14),
-      _Thread(
-        children: [
-          const _MonthLabel(HtWords.today),
-          const _Row(
-            title: 'Your medical ID',
-            caption: 'Blood group, allergies, what a doctor told you · from you',
-            bead: _Bead.kind(RisoGlyph.calendar, PorcelainKind.fam),
-          ),
-          const _Row(
-            title: 'Your medicines',
-            caption: '3 strips you showed us',
-            bead: _Bead.kind(RisoGlyph.capsule, PorcelainKind.now),
-          ),
-          const _Row(
-            title: 'Who to call',
-            caption: '${Sample.mumma} · first in an emergency',
-            bead: _Bead.kind(RisoGlyph.phone, PorcelainKind.fam),
-          ),
-          _Row(
-            title: HtWords.noneSlot,
-            bead: const _Bead.slot(),
-            quiet: true,
-            action: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                CapsuleButton(
-                  label: HtWords.snap,
-                  tone: CapsuleTone.white,
-                  icon: RisoGlyph.plus,
-                  onPressed: () => to(context, 'R4'),
-                ),
-                CapsuleButton(label: HtWords.sendIn, tone: CapsuleTone.white, onPressed: () => to(context, 'SEND')),
-              ],
+  /// Nothing came in (HT-05): the timeline starts from what the person told us in G8 and G9 (in the real app, what
+  /// they really told us; a part they skipped isn't on it).
+  Widget _ownWords(BuildContext context) {
+    final setup = LiveWorld.maybeOf(context)?.setup;
+    final idParts = setup == null
+        ? 'Blood group, allergies, what a doctor told you'
+        : [
+            if (setup.blood != null) 'Blood group ${setup.blood}',
+            if (setup.allergies.isNotEmpty) setup.allergies.join(', '),
+            if (setup.words.isNotEmpty) 'what a doctor told you',
+          ].join(' · ');
+    final strips = setup == null ? 3 : setup.strips.length;
+    final call = setup == null ? Sample.mumma : setup.call?.name;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Label(HtWords.timeline),
+        const SizedBox(height: 14),
+        _Thread(
+          children: [
+            const _MonthLabel(HtWords.today),
+            if (idParts.isNotEmpty)
+              _Row(
+                title: 'Your medical ID',
+                caption: '$idParts · from you',
+                bead: const _Bead.kind(RisoGlyph.calendar, PorcelainKind.fam),
+              ),
+            if (strips > 0)
+              _Row(
+                title: 'Your medicines',
+                caption: setup == null
+                    ? '3 strips you showed us'
+                    : '$strips you typed from ${strips == 1 ? 'its strip' : 'their strips'}',
+                bead: const _Bead.kind(RisoGlyph.capsule, PorcelainKind.now),
+              ),
+            if (call != null)
+              _Row(
+                title: 'Who to call',
+                caption: '$call · first in an emergency',
+                bead: const _Bead.kind(RisoGlyph.phone, PorcelainKind.fam),
+              ),
+            _Row(
+              title: HtWords.noneSlot,
+              bead: const _Bead.slot(),
+              quiet: true,
+              action: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  CapsuleButton(
+                    label: HtWords.snap,
+                    tone: CapsuleTone.white,
+                    icon: RisoGlyph.plus,
+                    onPressed: () => to(context, 'R4'),
+                  ),
+                  CapsuleButton(label: HtWords.sendIn, tone: CapsuleTone.white, onPressed: () => to(context, 'SEND')),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-    ],
-  );
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 // --------------------------------------------------------------------------------------------------------- the pieces

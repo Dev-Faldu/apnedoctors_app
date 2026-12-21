@@ -446,7 +446,16 @@ class _PzAboutScreenState extends ConsumerState<PzAboutScreen> with StepPace {
         final store = ref.read(launchStoreProvider);
         await store.setBasicsDraft(null);
         await store.setOnboardingStep(r.nextStep);
-        await store.setSavedBasics(jsonEncode({'first': short.called, 'gender': g.server, 'teen': r.teen}));
+        await store.setSavedBasics(
+          jsonEncode({
+            'first': short.called,
+            'full': [short.called, short.rest].where((p) => p.trim().isNotEmpty).join(' '),
+            'gender': g.server,
+            'teen': r.teen,
+            if (_birth case BirthMonth(:final year, :final month)) 'birth': '$year-${month.toString().padLeft(2, '0')}',
+            'age': _years,
+          }),
+        );
         // a beat of "Saved" on the capsule, then on
         await Future<void>.delayed(const Duration(milliseconds: 450));
         if (!mounted) return;

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Material, MaterialType, TextField, InputDecoration, InputBorder;
 
+import '../../shared/indian_phone.dart';
 import '../kit.dart';
 import '../sample.dart';
 
@@ -327,71 +328,73 @@ class _SnapStripsState extends State<SnapStrips> with SingleTickerProviderStateM
   }
 
   @override
-  Widget build(BuildContext context) => PorcelainScope(
-    mode: PorcelainMode.day,
-    child: Builder(
-      builder: (context) {
-        final mq = MediaQuery.of(context);
-        return ColoredBox(
-          color: _scene,
-          child: Padding(
-            padding: EdgeInsets.only(top: math.max(mq.padding.top, 16) + 4, bottom: mq.padding.bottom + 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: PorcelainSpace.s5),
-                  child: Row(
-                    children: [
-                      BackCircle(onPressed: () => back(context), label: 'Close', glyph: RisoGlyph.close),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text('Snap your strips', style: PorcelainText.headline.copyWith(color: _white)),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Semantics(
-                    label: 'Camera. Hold a strip flat and it snaps by itself.',
-                    child: AnimatedBuilder(animation: _clock, builder: (context, _) => _frame(context)),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: PorcelainSpace.s5),
+  Widget build(BuildContext context) => LiveWorld.maybeOf(context) != null
+      ? const TypedStrips()
+      : PorcelainScope(
+          mode: PorcelainMode.day,
+          child: Builder(
+            builder: (context) {
+              final mq = MediaQuery.of(context);
+              return ColoredBox(
+                color: _scene,
+                child: Padding(
+                  padding: EdgeInsets.only(top: math.max(mq.padding.top, 16) + 4, bottom: mq.padding.bottom + 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CapsuleButton(
-                        label: 'Done, read them',
-                        onPressed: () => to(context, 'G9-read'),
-                        tone: CapsuleTone.white,
-                        large: true,
-                        expand: true,
-                      ),
-                      const SizedBox(height: 6),
-                      Center(
-                        child: Pressable(
-                          onTap: () => to(context, 'G9-call'),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            child: Text(
-                              'I don’t take any',
-                              style: PorcelainText.sub.copyWith(color: _white, fontWeight: FontWeight.w600),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: PorcelainSpace.s5),
+                        child: Row(
+                          children: [
+                            BackCircle(onPressed: () => back(context), label: 'Close', glyph: RisoGlyph.close),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text('Snap your strips', style: PorcelainText.headline.copyWith(color: _white)),
                             ),
-                          ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          label: 'Camera. Hold a strip flat and it snaps by itself.',
+                          child: AnimatedBuilder(animation: _clock, builder: (context, _) => _frame(context)),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: PorcelainSpace.s5),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            CapsuleButton(
+                              label: 'Done, read them',
+                              onPressed: () => to(context, 'G9-read'),
+                              tone: CapsuleTone.white,
+                              large: true,
+                              expand: true,
+                            ),
+                            const SizedBox(height: 6),
+                            Center(
+                              child: Pressable(
+                                onTap: () => to(context, 'G9-call'),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  child: Text(
+                                    'I don’t take any',
+                                    style: PorcelainText.sub.copyWith(color: _white, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         );
-      },
-    ),
-  );
 
   /// Seconds into the loop: the clock, or the held frame.
   double get _t => porcelainMotion(context) ? _clock.value * _loop : (widget.strips.length - 1) * SnapStrips.turn + 1.5;
@@ -670,16 +673,18 @@ class StripsRead extends StatelessWidget {
   final List<ReadStrip> strips;
 
   @override
-  Widget build(BuildContext context) => FlowStepScaffold(
-    onBack: () => back(context),
-    question: 'Your strips',
-    line: 'Check what we read. Nothing’s saved yet.',
-    action: dock('These are right', () => to(context, 'G9-call')),
-    footer: Center(
-      child: TextLink(label: 'Snap another', onPressed: () => to(context, 'G9')),
-    ),
-    body: Stacked([for (final (i, s) in strips.indexed) Entrance(index: i, child: _StripCard(s))], gap: 14),
-  );
+  Widget build(BuildContext context) => LiveWorld.maybeOf(context) != null
+      ? const TypedStrips()
+      : FlowStepScaffold(
+          onBack: () => back(context),
+          question: 'Your strips',
+          line: 'Check what we read. Nothing’s saved yet.',
+          action: dock('These are right', () => to(context, 'G9-call')),
+          footer: Center(
+            child: TextLink(label: 'Snap another', onPressed: () => to(context, 'G9')),
+          ),
+          body: Stacked([for (final (i, s) in strips.indexed) Entrance(index: i, child: _StripCard(s))], gap: 14),
+        );
 }
 
 class _StripCard extends StatefulWidget {
@@ -792,6 +797,259 @@ class _StripCardState extends State<_StripCard> {
             Txt.caption('It stays off your day until your doctor says.', color: c.muted),
           ],
         ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------ typed, in the real app
+
+/// G9 in the real app: each strip typed as it's printed, drawn as you type, with how your doctor told you to take it.
+/// Reading strips with the camera waits for the private AI endpoint, and it says so. Strength only with its unit;
+/// never a dose from us (CP-03). Kept on this phone as your list until a doctor or you add how much to your day.
+class TypedStrips extends StatefulWidget {
+  const TypedStrips({super.key});
+
+  @override
+  State<TypedStrips> createState() => _TypedStripsState();
+}
+
+class _TypedStripsState extends State<TypedStrips> {
+  final _strips = <LiveStrip>[];
+  final _name = TextEditingController();
+  final _strength = TextEditingController();
+  var _started = false;
+  var _saving = false;
+  String? _note;
+
+  static const _kinds = [PorcelainKind.visit, PorcelainKind.now, PorcelainKind.later, PorcelainKind.report];
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(() => setState(() {}));
+    _strength.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _strips.addAll(LiveWorld.maybeOf(context)?.setup.strips ?? const []);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _strength.dispose();
+    super.dispose();
+  }
+
+  /// What's wrong with the strength as typed, or null: digits need their unit ("500 mg").
+  String? get _strengthIssue {
+    final t = _strength.text.trim();
+    if (t.isEmpty) return null;
+    return RegExp(r'^\d+(\.\d+)?\s*(mg|mcg|g|ml|iu|%|mg/ml|mg/5ml)$', caseSensitive: false).hasMatch(t)
+        ? null
+        : 'Write it with its unit, as printed: 500 mg.';
+  }
+
+  void _add() {
+    final name = _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.length < 2 || _strengthIssue != null) return;
+    if (_strips.any((x) => x.name.toLowerCase() == name.toLowerCase() && x.strength == _strength.text.trim())) {
+      setState(() => _note = '$name is on your list already.');
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() {
+      _strips.add(LiveStrip(name: name, strength: _strength.text.trim()));
+      _name.clear();
+      _strength.clear();
+      _note = null;
+    });
+  }
+
+  void _take(int i, String way) {
+    final s = _strips[i];
+    final now = {...s.how.split(', ').where((w) => w.isNotEmpty)};
+    if (way == notSureTake) {
+      now.clear();
+    } else if (!now.remove(way)) {
+      now.add(way);
+    }
+    setState(
+      () => _strips[i] = LiveStrip(
+        name: s.name,
+        strength: s.strength,
+        how: [
+          for (final w in _takeWays)
+            if (now.contains(w)) w,
+        ].join(', '),
+      ),
+    );
+  }
+
+  Future<void> _go(List<LiveStrip> strips) async {
+    final live = LiveWorld.read(context);
+    if (live == null || _saving) return;
+    setState(() {
+      _saving = true;
+      _note = null;
+    });
+    final wrong = await live.save(SaveStrips(strips));
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _note = wrong;
+    });
+    if (wrong == null) to(context, 'G9-call');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final typing = _name.text.trim().length >= 2;
+    final issue = _strengthIssue;
+    return FlowStepScaffold(
+      onBack: () => back(context),
+      question: 'Your medicines',
+      line: 'Type each as it’s printed on its strip. Reading strips with the camera switches on soon.',
+      action: dock(
+        _strips.isEmpty ? 'Continue' : 'These are right',
+        _saving ? null : () => _go(_strips),
+        busy: _saving,
+      ),
+      footer: Center(
+        child: TextLink(label: 'I don’t take any', onPressed: _saving ? null : () => _go(const [])),
+      ),
+      body: Stacked([
+        if (_note != null) Txt.sub(_note!),
+        for (final (i, s) in _strips.indexed)
+          Entrance(
+            index: i,
+            child: PorcelainCard(
+              padding: const EdgeInsets.all(PorcelainSpace.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      _StripSticker(StripMed(s.name, s.strength, kind: _kinds[i % _kinds.length]), width: 130),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [Txt.headline(s.name), if (s.strength.isNotEmpty) Txt.sub(s.strength, muted: true)],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Txt.label('How your doctor told you to take it'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final way in _takeWays)
+                        _TakeChip(way, on: s.how.split(', ').contains(way), onTap: () => _take(i, way)),
+                      _TakeChip(notSureTake, on: s.how.isEmpty, onTap: () => _take(i, notSureTake)),
+                    ],
+                  ),
+                  if (s.how.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    Txt.caption('It stays off your day until your doctor says.', color: c.muted),
+                  ],
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextLink(label: 'Take it off', onPressed: () => setState(() => _strips.removeAt(i))),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        PorcelainCard(
+          padding: const EdgeInsets.all(PorcelainSpace.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (typing) ...[
+                Center(
+                  child: _StripSticker(
+                    StripMed(_name.text.trim(), _strength.text.trim(), kind: _kinds[_strips.length % _kinds.length]),
+                    width: 180,
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Txt.label(_strips.isEmpty ? 'A medicine you take' : 'Another one'),
+              const SizedBox(height: 8),
+              _TypedField(controller: _name, hint: 'Name, as printed', words: true),
+              const SizedBox(height: 8),
+              _TypedField(controller: _strength, hint: 'Strength, like 500 mg (if it says)', onDone: _add),
+              if (issue != null) ...[const SizedBox(height: 6), Txt.caption(issue, color: c.ink)],
+              const SizedBox(height: 10),
+              CapsuleButton(
+                label: 'Add to my list',
+                tone: CapsuleTone.white,
+                onPressed: typing && issue == null ? _add : null,
+                expand: true,
+              ),
+            ],
+          ),
+        ),
+      ], gap: 14),
+    );
+  }
+}
+
+class _TypedField extends StatelessWidget {
+  const _TypedField({
+    required this.controller,
+    required this.hint,
+    this.words = false,
+    this.phone = false,
+    this.onDone,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final bool words;
+  final bool phone;
+  final VoidCallback? onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+        border: Border.all(color: c.hairline),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: TextField(
+          controller: controller,
+          textCapitalization: words ? TextCapitalization.words : TextCapitalization.none,
+          keyboardType: phone ? TextInputType.phone : TextInputType.text,
+          style: PorcelainText.row.copyWith(color: c.ink),
+          cursorColor: c.ink,
+          maxLength: phone ? 16 : 60,
+          onSubmitted: (_) => onDone?.call(),
+          decoration: InputDecoration(
+            isDense: true,
+            counterText: '',
+            hintText: hint,
+            hintStyle: PorcelainText.row.copyWith(color: c.faint),
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(vertical: 13),
+          ),
+        ),
       ),
     );
   }
@@ -1062,6 +1320,7 @@ class _WhoToCallState extends State<WhoToCall> {
 
   @override
   Widget build(BuildContext context) {
+    if (LiveWorld.maybeOf(context) != null) return const _LiveWhoToCall();
     final c = Porcelain.of(context).colors;
     final (name, number) = switch (_pick) {
       CallPick.none => ('', ''),
@@ -1122,6 +1381,166 @@ class _WhoToCallState extends State<WhoToCall> {
           ready
               ? 'Only their name and number go on your card. We never message them without you.'
               : 'We see only the one you pick.',
+          color: c.muted,
+          center: true,
+        ),
+      ], gap: 14),
+    );
+  }
+}
+
+/// The card's words for who someone is, as the server keeps them.
+const _cardRelations = [
+  ('mumma', 'Mumma'),
+  ('papa', 'Papa'),
+  ('didi', 'Didi'),
+  ('bhai', 'Bhai'),
+  ('partner', 'Partner'),
+  ('friend', 'Friend'),
+  ('other', 'Someone else'),
+];
+
+/// Who to call in the real app: their name and mobile typed (we see nothing else of the phone's contacts), who they are
+/// to you, the ring once it's a mobile; a landline (G9-04) or your own number (G9-05) asks again. Continue saves your
+/// medical ID to your account: blood group, allergies, what a doctor told you and who to call.
+class _LiveWhoToCall extends StatefulWidget {
+  const _LiveWhoToCall();
+
+  @override
+  State<_LiveWhoToCall> createState() => _LiveWhoToCallState();
+}
+
+class _LiveWhoToCallState extends State<_LiveWhoToCall> {
+  final _name = TextEditingController();
+  final _number = TextEditingController();
+  var _relation = 'mumma';
+  var _started = false;
+  var _saving = false;
+  String? _note;
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(() => setState(() {}));
+    _number.addListener(() => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final kept = LiveWorld.maybeOf(context)?.setup.call;
+    if (kept != null) {
+      _name.text = kept.name;
+      _number.text = '${kept.phone.substring(0, 5)} ${kept.phone.substring(5)}';
+      _relation = kept.relation;
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _number.dispose();
+    super.dispose();
+  }
+
+  /// The ten digits once it's a mobile, else null.
+  String? get _mobile => switch (parseIndianPhone(_number.text)) {
+    PhoneOk(:final national) => national,
+    _ => null,
+  };
+
+  String? _problem(LiveMe me) {
+    final t = _number.text.replaceAll(RegExp(r'\D'), '');
+    if (t.isEmpty) return null;
+    final m = _mobile;
+    if (m != null && m == me.ownDigits) return 'That’s your own number. Pick someone else.';
+    if (t.length >= 10 && m == null) {
+      return t.startsWith('0') || RegExp(r'^[1-5]').hasMatch(t)
+          ? 'That looks like a landline. Pick a mobile number, so a call or a text gets through.'
+          : 'That doesn’t look like an Indian mobile number.';
+    }
+    return null;
+  }
+
+  Future<void> _save({bool skip = false}) async {
+    final live = LiveWorld.read(context);
+    if (live == null || _saving) return;
+    final m = _mobile;
+    final name = _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    setState(() {
+      _saving = true;
+      _note = null;
+    });
+    final wrong = await live.save(
+      SaveCall(skip || m == null ? null : LiveContact(name: name, relation: _relation, phone: m)),
+    );
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _note = wrong;
+    });
+    if (wrong == null) to(context, 'MD17');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final live = LiveWorld.maybeOf(context)!;
+    final name = _name.text.trim();
+    final problem = _problem(live.me);
+    final ready = name.length >= 2 && _mobile != null && problem == null;
+    return FlowStepScaffold(
+      onBack: () => back(context),
+      question: 'Who should we call?',
+      line: 'First on your card in an emergency.',
+      action: dock('Continue', ready && !_saving ? () => _save() : null, busy: _saving),
+      footer: Center(
+        child: TextLink(label: 'Skip for now', onPressed: _saving ? null : () => _save(skip: true)),
+      ),
+      body: Stacked([
+        if (_note != null) Txt.sub(_note!),
+        Center(
+          child: _CallFirst(name: name, ringing: ready),
+        ),
+        if (ready)
+          Column(
+            children: [
+              Txt.caption('CALL FIRST', color: c.muted, center: true),
+              Txt.title(name, center: true),
+              Txt.sub(
+                '+91 ${_mobile!.substring(0, 5)} ${_mobile!.substring(5)}',
+                muted: true,
+                center: true,
+                tabular: true,
+              ),
+            ],
+          ),
+        _TypedField(controller: _name, hint: 'Their name', words: true),
+        _TypedField(controller: _number, hint: 'Their mobile number', phone: true),
+        if (problem case final p?)
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+            child: Txt.sub(p, color: c.warningDeep),
+          ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (key, label) in _cardRelations)
+              _TakeChip(
+                label,
+                on: _relation == key,
+                kind: PorcelainKind.fam,
+                onTap: () => setState(() => _relation = key),
+              ),
+          ],
+        ),
+        Txt.caption(
+          'Only their name and number go on your card. We never message them without you.',
           color: c.muted,
           center: true,
         ),

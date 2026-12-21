@@ -50,9 +50,13 @@ lib/
                        Today shows, day and night), `voice.dart` (when and how loudly it speaks), `tiers.dart` (run, ask,
                        needs a parent, never); `agent.dart` exports them all. Screens draw what it decides.
   screens/             the frontend layer: kit, sample world (`sample_agent.dart`: the same day as signals for the
-                       agent), atlas, one file per part (patient/p1_…)
+                       agent), atlas, one file per part (patient/p1_…); `live.dart`: `LiveWorld`, what a screen reads in
+                       the real app (none in the atlas and screen tests, which keep the sample world)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
-                       `SessionWatch` (the launch check, and sign-outs the system made, GI-10)
+                       `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
+                       through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
+                       screens the real app (the person, setup kept on the phone, each save to its real service, plan IDs
+                       to real places, `liveResume`)
   core/
     theme/             tokens.dart (every colour, type style, size); css_paragraph.dart (CSS line boxes)
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock

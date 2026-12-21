@@ -1,0 +1,646 @@
+// The real app around the drawn screens (memory: SHIP FAST, IN THE NEW SCREENS). The Porcelain screens in
+// `lib/screens/` are the product; this host gives them the real person (`LiveMe`, from what About you saved and the
+// account) and keeps each answer for real: on this phone (`LaunchStore.setupDraft`) and on the server through the
+// services that already exist (the card, the space step, your day, the assistant's settings, notifications, a parent's
+// okay). Screens decide nothing about the network; they ask `LiveWorld.save` and say what it answers.
+//
+// The plan's order after your rules (deep 01): G8 your health → G9 medicines → who to call → MD17 your day → G13 ABHA →
+// HT → G15 your apps → AP your assistant → G16 notifications → EN entering → G17 Today the first time → TODAY.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/about_you/basics.dart';
+import '../features/account/account.dart';
+import '../features/card/card.dart';
+import '../features/companion/agent.dart' show AgentLink;
+import '../features/companion/companion.dart';
+import '../features/companion/sos_sheet.dart';
+import '../features/consent/consent_screen.dart' show ConsentArrival;
+import '../features/launch/launch_store.dart';
+import '../features/meds/meds.dart' show MedDay, medsServiceProvider;
+import '../features/notify/notify.dart';
+import '../features/parent/parent.dart';
+import '../features/reminders/reminders.dart' show reminderSyncProvider;
+import '../features/space/space.dart';
+import '../features/today/ask_sheet.dart';
+import '../features/today/today.dart' show TodayCopy;
+import '../screens/kit.dart';
+import '../shared/indian_phone.dart';
+import 'account_flow.dart' show takeAccount;
+import 'app.dart' show Routes;
+
+/// Home is the Porcelain TODAY. The older Today stays only for the older screens' own tests, which reach those screens
+/// (still shipped behind TODAY's links) through it; they set this to false.
+final porcelainHomeProvider = Provider<bool>((ref) => true);
+
+/// The screens of setup after your rules, in the plan's order. Each opens on top of the last, so Back walks them.
+const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', 'G15', 'AP', 'G16'];
+
+/// Where the plan's IDs live in the real app while their Porcelain screen isn't on the account yet: the working screen
+/// that does the same job for real. Anything not here and not drawn live opens "switches on soon", never a sample.
+const liveRealRoutes = {
+  'YOU': Routes.you,
+  'FAMHOME': Routes.fam,
+  'CARE': Routes.visits,
+  'F1': Routes.find,
+  'F2': Routes.find,
+  'F3': Routes.find,
+  'MD1': Routes.medicines,
+  'R1': Routes.records,
+  'ID': Routes.cardView,
+  'H1': Routes.her,
+  'H2': Routes.her,
+  'HIS': Routes.spaceHome,
+};
+
+/// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
+const liveDrawn = {'G11', 'EN', 'G17', 'TODAY', 'NIGHT', 'MN1', ...liveSetupChain};
+
+/// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
+const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
+
+/// Where setup resumes when the app opens again, from the server's step and the screen this phone reached.
+String liveResume(String? step, String? at) => switch (step) {
+  'parent' => '/s/G11',
+  'space' || 'health' => '/s/${const ['G9', 'G9-read', 'G9-call'].contains(at) ? at : 'G8'}',
+  'notifications' => '/s/${const ['MD17', 'G13', 'HT', 'G15', 'AP', 'G16'].contains(at) ? at : 'MD17'}',
+  'done' => '/s/${const ['EN', 'G17'].contains(at) ? at : 'TODAY'}',
+  _ => '/',
+};
+
+class LiveHost extends ConsumerStatefulWidget {
+  const LiveHost({super.key, required this.child, this.router});
+
+  final Widget child;
+
+  /// Watched so the person is read again after each move (About you saves their name on the way).
+  final GoRouter? router;
+
+  @override
+  ConsumerState<LiveHost> createState() => _LiveHostState();
+}
+
+class _LiveHostState extends ConsumerState<LiveHost> {
+  late final LaunchStore _store = ref.read(launchStoreProvider);
+  late LiveSetup _setup = _load();
+  String? _draftSeen;
+
+  LiveSetup _load() {
+    _draftSeen = _store.setupDraft;
+    return LiveSetup.decode(_draftSeen)..addListener(_keep);
+  }
+
+  void _keep() {
+    _draftSeen = _setup.encode();
+    unawaited(_store.setSetupDraft(_draftSeen));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.router?.routerDelegate.addListener(_moved);
+  }
+
+  @override
+  void didUpdateWidget(LiveHost old) {
+    super.didUpdateWidget(old);
+    if (old.router != widget.router) {
+      old.router?.routerDelegate.removeListener(_moved);
+      widget.router?.routerDelegate.addListener(_moved);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.router?.routerDelegate.removeListener(_moved);
+    _setup.removeListener(_keep);
+    super.dispose();
+  }
+
+  /// After every move: the person may have changed (About you saved, signed out, another account).
+  void _moved() {
+    if (!mounted) return;
+    // the router tells us mid-build: wait for the frame to finish
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _moved());
+      return;
+    }
+    // signed out (the draft was cleared) or another phone's draft: read it again
+    if (_store.setupDraft != _draftSeen) {
+      _setup.removeListener(_keep);
+      _setup = _load();
+    }
+    setState(() {});
+  }
+
+  LiveMe _me() {
+    Map<Object?, Object?> j = const {};
+    try {
+      final d = jsonDecode(_store.savedBasics ?? '{}');
+      if (d is Map) j = d;
+    } catch (_) {}
+    String s(String k) => j[k] is String ? j[k]! as String : '';
+    final remembered = ref.watch(rememberedProvider);
+    final birth = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(s('birth'));
+    int? age = j['age'] is int ? j['age']! as int : null;
+    var born = '';
+    if (birth != null) {
+      final y = int.parse(birth[1]!), m = int.parse(birth[2]!);
+      age = ageFrom(BirthMonth(y, m), clock.now());
+      born = '${_months[m - 1]} $y';
+    }
+    return LiveMe(
+      first: s('first'),
+      full: s('full'),
+      born: born,
+      phone: remembered?.phone.masked ?? '',
+      ownDigits: remembered?.national ?? '',
+      gender: s('gender'),
+      teen: j['teen'] == true,
+      age: age,
+    );
+  }
+
+  static const _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  // ---- keeping things ------------------------------------------------------------------------------------------
+
+  /// The same save twice in a row counts once: a second quick tap while the first is on its way gets the same answer,
+  /// and one just after it saved changes nothing (J-13). A save that failed can always be tried again.
+  String? _onceKey;
+  Future<String?>? _onceRun;
+  DateTime? _onceSaved;
+
+  static String? _keyOf(LiveSave what) => switch (what) {
+    SaveCall(:final contact) => 'call ${contact?.name}|${contact?.relation}|${contact?.phone}',
+    SaveNotify(:final kinds, :final quietFrom, :final quietTo, :final lessOnLock) =>
+      'notify ${jsonEncode(kinds)}|$quietFrom|$quietTo|$lessOnLock',
+    SaveAssistant(:final levels) => 'assistant ${jsonEncode(levels)}',
+    AskParent(:final phone, :final whatsapp) => 'parent $phone|$whatsapp',
+    AskPhone() => 'phone',
+    _ => null,
+  };
+
+  Future<String?> _save(LiveSave what) async {
+    final key = _keyOf(what);
+    if (key != null && key == _onceKey) {
+      if (_onceRun case final running?) return running;
+      final at = _onceSaved;
+      if (at != null && clock.now().difference(at) < const Duration(seconds: 1)) return null;
+    }
+    if (key == null) return _saveNow(what);
+    final run = _saveNow(what);
+    _onceKey = key;
+    _onceRun = run;
+    _onceSaved = null;
+    final wrong = await run;
+    if (_onceKey == key && identical(_onceRun, run)) {
+      _onceRun = null;
+      if (wrong == null) _onceSaved = clock.now();
+    }
+    return wrong;
+  }
+
+  Future<String?> _saveNow(LiveSave what) async {
+    switch (what) {
+      case SaveHealth(:final blood, :final allergies, :final words):
+        _setup
+          ..blood = blood
+          ..allergies = [...allergies]
+          ..words = words.trim()
+          ..changed();
+        // the server's space step is passed here (her space opens later, from Today); tried again with the card
+        if (_store.onboardingStep == 'space') unawaited(_passSpace());
+        return null;
+      case SaveStrips(:final strips):
+        _setup
+          ..strips = [...strips]
+          ..changed();
+        return null;
+      case SaveCall(:final contact):
+        _setup
+          ..call = contact
+          ..changed();
+        return _saveCard();
+      case SaveDay(:final wake, :final breakfast, :final lunch, :final dinner, :final sleep):
+        _setup
+          ..day = {
+            'wake': wake,
+            'breakfast': ?breakfast,
+            'lunch': lunch,
+            'dinner': dinner,
+            'sleep': sleep,
+            'skips': breakfast == null,
+          }
+          ..changed();
+        unawaited(_saveDay()); // kept on the phone either way; EN tries again (EN-08)
+        return null;
+      case SaveAssistant(:final levels):
+        _setup
+          ..assist = {...levels}
+          ..changed();
+        unawaited(_saveAssistant());
+        return null;
+      case SaveNotify(:final kinds, :final quietFrom, :final quietTo, :final lessOnLock):
+        _setup
+          ..notify = {'kinds': kinds, 'quietFrom': quietFrom, 'quietTo': quietTo, 'lessOnLock': lessOnLock}
+          ..changed();
+        final r = await ref
+            .read(notifyServiceProvider)
+            .save(
+              NotifyChoices(
+                visits: kinds['visits'] ?? true,
+                medicines: kinds['medicines'] ?? true,
+                family: kinds['fam'] ?? true,
+                handled: kinds['handled'] ?? true,
+              ),
+              osAllowed: _setup.phoneYes ?? false,
+            );
+        switch (r) {
+          case NotifySaved(:final nextStep):
+            await _store.setOnboardingStep(nextStep);
+            return null;
+          case NotifyFailed(:final message):
+            return message;
+        }
+      case AskPhone():
+        final yes = await ref.read(notifyAskerProvider)();
+        _setup
+          ..phoneYes = yes
+          ..changed();
+        return yes ? null : 'no';
+      case AskParent(:final phone, :final whatsapp):
+        return _askParent(phone, whatsapp: whatsapp);
+      case SetupWork(:final what):
+        return _work(what);
+      case SetupAt(:final id):
+        _setup
+          ..at = id
+          ..changed();
+        return null;
+    }
+  }
+
+  Future<String?> _passSpace() async {
+    final r = await ref.read(spaceServiceProvider).skip();
+    switch (r) {
+      case SpaceSaved(:final nextStep):
+        await _store.setOnboardingStep(nextStep);
+        return null;
+      case SpaceRefused(:final word):
+        return word == 'consent_needed' ? 'Agree to your rules first, then try again.' : _cantSave;
+      case SpaceFailed(:final message):
+        return message;
+    }
+  }
+
+  static const _cantSave = 'That didn’t save. Check your connection and try again.';
+
+  /// The medical ID: blood group, allergies, what a doctor told you (in their words, in pieces the card can hold), and
+  /// who to call. Saving it moves setup on to your day (`save_emergency_card`).
+  Future<String?> _saveCard() async {
+    // on this phone first: SOS and the lock screen's medical ID work without the network, saved or not (GI-85)
+    final card = liveCard(_setup);
+    await _store.setEmergencyCard(card.encode());
+    if (_store.onboardingStep == 'space') {
+      final wrong = await _passSpace();
+      if (wrong != null) return wrong;
+    }
+    final r = await ref.read(cardServiceProvider).save(card);
+    switch (r) {
+      case CardSaved(:final nextStep):
+        await _store.setOnboardingStep(nextStep);
+        return null;
+      case CardRefused(:final word):
+        return word == 'consent_needed' ? 'Agree to your rules first, then try again.' : _cantSave;
+      case CardFailed(:final message):
+        return message;
+    }
+  }
+
+  Future<String?> _saveDay() async {
+    final d = _setup.day;
+    if (d == null) return null;
+    int? at(String k) => d[k] is int ? d[k]! as int : null;
+    final wake = at('wake'), lunch = at('lunch'), dinner = at('dinner'), sleep = at('sleep');
+    if (wake == null || lunch == null || dinner == null || sleep == null) return null;
+    // a skipped breakfast puts morning medicines at waking: the server's day needs a breakfast after waking
+    final day = MedDay(wake: wake, breakfast: at('breakfast') ?? wake + 15, lunch: lunch, dinner: dinner, sleep: sleep);
+    // a day that crosses midnight (a night shift, MD17-01) stays on this phone: the server's day is one calendar day
+    if (!day.valid) return null;
+    return ref.read(medsServiceProvider).saveDay(null, day);
+  }
+
+  Future<String?> _saveAssistant() async {
+    final levels = _setup.assist;
+    if (levels == null) return null;
+    return ref.read(companionServiceProvider).saveSettings(AiSettings(readCare: (levels['read'] ?? 1) != 0));
+  }
+
+  Future<String?> _askParent(String digits, {required bool whatsapp}) async {
+    final parsed = parseIndianPhone(digits);
+    if (parsed is! PhoneOk) return 'That doesn’t look like an Indian mobile number.';
+    final r = await ref.read(parentServiceProvider).ask(parsed);
+    switch (r) {
+      case Asked() || AskRefused(kind: AskRefusal.alreadyGranted):
+        break;
+      case AskRefused(:final kind):
+        return switch (kind) {
+          AskRefusal.ownNumber => ParentCopy.ownNumber,
+          AskRefusal.notTeen => 'You’re 18 or over, so you don’t need a parent’s okay.',
+          _ => 'That doesn’t look like an Indian mobile number.',
+        };
+      case AskWait(:final seconds):
+        return ParentCopy.wait(seconds);
+      case AskFailed(:final message):
+        return message;
+    }
+    final message = ParentCopy.message(firstName: _me().first, parent: parsed);
+    final opened = await ref.read(openerProvider)(whatsapp ? whatsappLink(parsed, message) : textLink(parsed, message));
+    return opened ? null : (whatsapp ? ParentCopy.noWhatsapp : ParentCopy.noTexts);
+  }
+
+  Future<LiveParent?> _parentNow() async {
+    final s = await ref.read(parentServiceProvider).status();
+    if (s == null) return null;
+    return LiveParent(switch (s.state) {
+      ParentState.needed => LiveParentState.none,
+      ParentState.pending => LiveParentState.waiting,
+      ParentState.granted => LiveParentState.okayed,
+      ParentState.declined => LiveParentState.notThisTime,
+      ParentState.expired => LiveParentState.ranOut,
+      ParentState.notNeeded => LiveParentState.notNeeded,
+    }, number: s.parent?.display ?? '');
+  }
+
+  /// EN's real work, piece by piece. Anything that can't finish says so and is kept to finish later (EN-08).
+  Future<String?> _work(String what) async {
+    switch (what) {
+      case 'reminders':
+        final wrong = await _saveDay();
+        await ref.read(reminderSyncProvider).sync();
+        return wrong;
+      case 'card':
+        if (_store.emergencyCard == null) await _store.setEmergencyCard(liveCard(_setup).encode());
+        return null;
+      case 'medicines':
+        // the strips stay on this phone, as printed, until a doctor (or they) add how much: we never fill in a dose
+        await _store.setSetupDraft(_setup.encode());
+        return null;
+      case 'sos':
+        final card = EmergencyCard.decode(_store.emergencyCard);
+        return card != null && card.contacts.isNotEmpty ? null : 'Who to call isn’t on your card yet.';
+      case 'today':
+        final container = ProviderScope.containerOf(context, listen: false);
+        final wrong = await _saveAssistant();
+        final load = await ref.read(accountServiceProvider).load();
+        if (load case AccountLoaded(:final view)) {
+          await takeAccount(container, view);
+          return wrong;
+        }
+        return 'Today will finish getting ready when you’re back online.';
+      case 'offline':
+        // SOS needs no internet: 112, 108 and the helplines dial from the phone, and the card is kept on it
+        return _store.emergencyCard == null && (_setup.call != null || _setup.blood != null)
+            ? 'Your card isn’t on this phone yet.'
+            : null;
+    }
+    return null;
+  }
+
+  // ---- moving ---------------------------------------------------------------------------------------------------
+
+  /// The last way on, and when: a second quick tap on the same button never opens its screen twice (J-13).
+  String? _lastId;
+  DateTime? _lastAt;
+
+  bool _go(BuildContext context, String id) {
+    final now = clock.now();
+    final last = _lastAt;
+    if (id == _lastId && last != null && now.difference(last) < const Duration(milliseconds: 700)) return true;
+    _lastId = id;
+    _lastAt = now;
+    if (liveSetupChain.contains(id)) {
+      _setup
+        ..at = id
+        ..changed();
+      context.push('/s/$id');
+      return true;
+    }
+    switch (id) {
+      case 'G10':
+        context.go(Routes.consent, extra: const ConsentArrival());
+        return true;
+      case 'G7':
+        context.go(Routes.aboutYou);
+        return true;
+      case 'G11':
+        context.go('/s/G11');
+        return true;
+      case 'G11-wait' || 'G11-yes':
+        context.push('/s/G11');
+        return true;
+      case 'EN' || 'G17' || 'TODAY' || 'NIGHT':
+        _setup
+          ..at = id
+          ..changed();
+        context.go('/s/$id');
+        return true;
+      case 'SOS':
+        _openSos(context);
+        return true;
+    }
+    if (_askIds.contains(id)) {
+      _openAsk(context);
+      return true;
+    }
+    if (liveRealRoutes[id] case final route?) {
+      context.push(route);
+      return true;
+    }
+    if (liveDrawn.contains(id)) return false;
+    context.push('/soon/$id');
+    return true;
+  }
+
+  void _openSos(BuildContext context) {
+    final card = EmergencyCard.decode(_store.emergencyCard);
+    final me = _me();
+    _bottom(
+      context,
+      (close) => SosSheet(
+        teen: me.teen,
+        contacts: card?.contacts ?? const [],
+        firstName: me.first,
+        bottomPad: 20,
+        onCall: (n) => ref.read(openerProvider)(Uri(scheme: 'tel', path: n)),
+        onCard: card == null
+            ? null
+            : () {
+                close();
+                context.push(Routes.cardView);
+              },
+        onClose: close,
+      ),
+    );
+  }
+
+  void _openAsk(BuildContext context) {
+    _bottom(
+      context,
+      (close) => _AskHost(
+        onClose: close,
+        onLink: (l) {
+          close();
+          if (l.route == 'sos') {
+            _openSos(context);
+          } else {
+            context.push(l.route, extra: l.extra);
+          }
+        },
+      ),
+    );
+  }
+
+  /// A sheet from the bottom over a soft scrim; a tap outside closes it.
+  void _bottom(BuildContext context, Widget Function(VoidCallback close) build) {
+    final nav = Navigator.of(context);
+    nav.push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: const Color(0x66000000),
+        transitionDuration: PorcelainTimes.glide,
+        reverseTransitionDuration: PorcelainTimes.quick,
+        pageBuilder: (context, _, _) => Align(
+          alignment: Alignment.bottomCenter,
+          child: build(() {
+            if (nav.canPop()) nav.pop();
+          }),
+        ),
+        transitionsBuilder: (context, a, _, child) => SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: a, curve: const Cubic(.2, 1, .3, 1), reverseCurve: Curves.easeInCubic)),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => LiveWorld(
+    me: _me(),
+    setup: _setup,
+    save: _save,
+    go: _go,
+    parentNow: _parentNow,
+    hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
+    offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
+    helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),
+    child: widget.child,
+  );
+}
+
+/// The card as setup made it: blood group, allergies, what a doctor told you in their own words (cut only between
+/// words, into pieces the card can hold), and who to call first.
+EmergencyCard liveCard(LiveSetup s) {
+  final words = <String>[];
+  for (final part in s.words.split(RegExp(r'[\n;,]+'))) {
+    var piece = '';
+    for (final w in part.trim().split(RegExp(r'\s+'))) {
+      if (w.isEmpty) continue;
+      final next = piece.isEmpty ? w : '$piece $w';
+      if (next.length > EmergencyCard.maxLength && piece.isNotEmpty) {
+        words.add(piece);
+        piece = w.length > EmergencyCard.maxLength ? w.substring(0, EmergencyCard.maxLength) : w;
+      } else {
+        piece = next.length > EmergencyCard.maxLength ? next.substring(0, EmergencyCard.maxLength) : next;
+      }
+    }
+    if (piece.isNotEmpty) words.add(piece);
+  }
+  final call = s.call;
+  return EmergencyCard(
+    // G8 draws the minus as a true minus sign (O−); the server's groups are written O-
+    blood: BloodGroup.from(s.blood?.replaceAll('−', '-')),
+    allergies: [
+      for (final a in s.allergies.take(EmergencyCard.maxItems))
+        a.length > EmergencyCard.maxLength ? a.substring(0, EmergencyCard.maxLength) : a,
+    ],
+    conditions: words.take(EmergencyCard.maxItems).toList(),
+    contacts: [
+      if (call != null)
+        CardContact(
+          name: call.name.length > EmergencyCard.maxLength
+              ? call.name.substring(0, EmergencyCard.maxLength)
+              : call.name,
+          relation: Relation.from(call.relation) ?? Relation.other,
+          phone: call.phone,
+        ),
+    ],
+  );
+}
+
+/// The assistant's sheet with its own clock (it breathes while it thinks).
+class _AskHost extends StatefulWidget {
+  const _AskHost({required this.onClose, required this.onLink});
+
+  final VoidCallback onClose;
+  final ValueChanged<AgentLink> onLink;
+
+  @override
+  State<_AskHost> createState() => _AskHostState();
+}
+
+class _AskHostState extends State<_AskHost> with SingleTickerProviderStateMixin {
+  final _time = ValueNotifier<double>(0);
+  late final Ticker _ticker = createTicker((e) => _time.value = e.inMicroseconds / 1e6)..start();
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _time.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AskSheet(time: _time, onClose: widget.onClose, onLink: widget.onLink);
+}
+
+/// A plan screen whose live version isn't on the account yet: said plainly, never filled with made-up people.
+class LiveSoon extends StatelessWidget {
+  const LiveSoon(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => PorcelainScope(
+    mode: PorcelainMode.day,
+    child: FullMoment(
+      hero: const ACircle(),
+      title: 'This part switches on soon',
+      line: 'It isn’t connected to your account yet, so it shows nothing rather than something made up.',
+      onClose: () => context.canPop() ? context.pop() : context.go('/s/TODAY'),
+    ),
+  );
+}

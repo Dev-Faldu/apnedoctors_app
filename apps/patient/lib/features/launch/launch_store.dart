@@ -85,6 +85,11 @@ abstract class LaunchStore {
   /// When she said a cup went in today (her space, HD-01), for its private 8-hour nudge on this phone. Null: none.
   DateTime? get cupAt;
   Future<void> setCupAt(DateTime? at);
+
+  /// Setup after your rules, as far as it got (JSON, see `LiveSetup`): what they told us on G8 and G9, their day, and
+  /// the screen they were on, so closing the app loses nothing. Cleared on sign out.
+  String? get setupDraft;
+  Future<void> setSetupDraft(String? json);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -180,6 +185,14 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setCupAt(DateTime? at) =>
       at == null ? _prefs.remove(cupKey) : _prefs.setString(cupKey, at.toUtc().toIso8601String());
+
+  static const setupKey = 'apnedoctors.setup-draft';
+
+  @override
+  String? get setupDraft => _prefs.getString(setupKey);
+
+  @override
+  Future<void> setSetupDraft(String? json) => json == null ? _prefs.remove(setupKey) : _prefs.setString(setupKey, json);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -244,6 +257,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setCupAt(DateTime? at) async => cupAt = at;
+
+  @override
+  String? setupDraft;
+
+  @override
+  Future<void> setSetupDraft(String? json) async => setupDraft = json;
 }
 
 final launchStoreProvider = Provider<LaunchStore>((ref) => MemoryLaunchStore());

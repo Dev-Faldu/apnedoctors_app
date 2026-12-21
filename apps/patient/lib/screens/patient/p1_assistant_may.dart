@@ -72,15 +72,20 @@ enum ApSay { told, asks, did }
 
 typedef ApLine = ({String words, ApSay say});
 
-ApLine apLine(ApJob job, ApLevel level) => switch ((job, level)) {
+/// In the real app ([live]) the examples name nobody who isn't theirs: "your doctor", and who they'd call.
+ApLine apLine(ApJob job, ApLevel level, {bool live = false, String? call}) => switch ((job, level)) {
   (ApJob.read, ApLevel.off) => (words: 'I won’t open your papers. Ask me anything else.', say: ApSay.told),
+  (ApJob.read, ApLevel.ask) when live => (words: 'Can I read your last report to answer this?', say: ApSay.asks),
   (ApJob.read, ApLevel.ask) => (words: 'Can I read your blood count from March to answer this?', say: ApSay.asks),
+  (ApJob.read, ApLevel.allowed) when live => (words: 'From your last report, as printed: …', say: ApSay.did),
   (ApJob.read, ApLevel.allowed) => (
     words: 'From your blood count, March 2026: haemoglobin 12.8 g/dL, as printed.',
     say: ApSay.did,
   ),
   (ApJob.book, ApLevel.off) => (words: 'I won’t book. I’ll show you who has time.', say: ApSay.told),
+  (ApJob.book, ApLevel.ask) when live => (words: 'Book your doctor, Tue 10:30?', say: ApSay.asks),
   (ApJob.book, ApLevel.ask) => (words: 'Book Dr Anjali Mehta, Tue 10:30?', say: ApSay.asks),
+  (ApJob.book, ApLevel.allowed) when live => (words: 'Booked your doctor, Tue 10:30.', say: ApSay.did),
   (ApJob.book, ApLevel.allowed) => (words: 'Booked Dr Anjali Mehta, Tue 10:30. Token 4.', say: ApSay.did),
   (ApJob.pay, ApLevel.off) => (words: 'I won’t touch payments.', say: ApSay.told),
   (ApJob.pay, ApLevel.ask) => (words: 'Draft ₹500 for Tuesday’s visit? You pay it yourself.', say: ApSay.asks),
@@ -89,11 +94,18 @@ ApLine apLine(ApJob job, ApLevel level) => switch ((job, level)) {
     say: ApSay.did,
   ),
   (ApJob.message, ApLevel.off) => (words: 'I won’t write to your doctors.', say: ApSay.told),
+  (ApJob.message, _) when live => (words: 'Send your doctor “It looks the same today”?', say: ApSay.asks),
   (ApJob.message, _) => (words: 'Send Dr Mehta “The rash looks the same today”?', say: ApSay.asks),
   (ApJob.call, ApLevel.off) => (words: 'I won’t call anyone. SOS still calls.', say: ApSay.told),
-  (ApJob.call, ApLevel.ask) => (words: 'Call Mumma now?', say: ApSay.asks),
-  (ApJob.call, ApLevel.allowed) => (words: 'Calling Mumma…', say: ApSay.did),
+  (ApJob.call, ApLevel.ask) => (words: 'Call ${live ? call ?? 'your person' : 'Mumma'} now?', say: ApSay.asks),
+  (ApJob.call, ApLevel.allowed) => (words: 'Calling ${live ? call ?? 'your person' : 'Mumma'}…', say: ApSay.did),
 };
+
+/// The line for [job] at [level], naming only the person's own people in the real app.
+ApLine _say(BuildContext context, ApJob job, ApLevel level) {
+  final live = LiveWorld.maybeOf(context);
+  return apLine(job, level, live: live != null, call: live?.setup.call?.name);
+}
 
 /// Every word on the screen.
 abstract final class ApWords {
@@ -134,7 +146,23 @@ class AssistantMayFlow extends StatefulWidget {
 }
 
 class AssistantMayState extends State<AssistantMayFlow> {
-  late final bool _teen = widget.at == ApAt.teen;
+  late final bool _teen =
+      widget.at == ApAt.teen || (context.getInheritedWidgetOfExactType<LiveWorld>()?.me.teen ?? false);
+  var _saving = false;
+
+  /// Continue: kept for real in the real app (what it may read goes to the server's assistant settings; the rest is
+  /// kept on this phone until the server's table checks each step), then on to notifications.
+  Future<void> _keep() async {
+    final live = LiveWorld.read(context);
+    if (live == null) return to(context, 'G16');
+    if (_saving) return;
+    setState(() => _saving = true);
+    final wrong = await live.save(SaveAssistant({for (final e in _levels.entries) e.key.name: e.value.index}));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (wrong == null) to(context, 'G16');
+  }
+
   final _levels = {for (final j in ApJob.values) j: apStart};
   ApJob _focus = ApJob.book;
   String? _locked;
@@ -248,7 +276,7 @@ class AssistantMayState extends State<AssistantMayFlow> {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 6, PorcelainSpace.s5, mq.padding.bottom + 16),
-            child: dock(ApWords.cont, () => to(context, 'G16')),
+            child: dock(ApWords.cont, _saving ? null : _keep, busy: _saving),
           ),
         ],
       ),
@@ -271,7 +299,8 @@ class _Preview extends StatelessWidget {
     final p = Porcelain.of(context);
     final c = p.colors;
     final motion = porcelainMotion(context);
-    final line = apLine(job, level);
+    final live = LiveWorld.maybeOf(context);
+    final line = apLine(job, level, live: live != null, call: live?.setup.call?.name);
     final mood = switch (level) {
       ApLevel.off => AMood.asleep,
       ApLevel.ask => AMood.listening,
@@ -300,13 +329,13 @@ class _Preview extends StatelessWidget {
                   Visibility.maintain(
                     visible: false,
                     child: ExcludeSemantics(
-                      child: _Bubble(heading: '${j.label} · ${l.label}', line: apLine(j, l), locked: null),
+                      child: _Bubble(heading: '${j.label} · ${l.label}', line: _say(context, j, l), locked: null),
                     ),
                   ),
               Visibility.maintain(
                 visible: false,
                 child: ExcludeSemantics(
-                  child: _Bubble(heading: job.label, line: apLine(job, level), locked: ApWords.teenBook),
+                  child: _Bubble(heading: job.label, line: _say(context, job, level), locked: ApWords.teenBook),
                 ),
               ),
               AnimatedSwitcher(
