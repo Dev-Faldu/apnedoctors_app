@@ -141,7 +141,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 
 ## Insurance ([plan](plan/deep/09-sos-insurance-mind-companion.md))
 - [~] **INS1 Cashless approval**: the request as a ticket, what goes and to whom, your yes, the insurer's hour as a dial, approved, past the hour, not approved *(atlas, sample world; the real app says it switches on soon until ApneOS admissions and NHCX; INS1-01–INS1-04)*
-- [ ] **INS2 Your claim, in progress**
+- [~] **INS2 Your claim, in progress**: the claim as a pack, six papers found or asked for, three yeses (the papers, the form line by line with the amount exactly the bill's, the send through NHCX or a pack you send), filed, two policies *(atlas, sample world; the real app says it switches on soon until NHCX and ApneOS; INS2-01–INS2-05)*
 - [ ] **INS3 Claim status**
 - [ ] **INS4 The insurer asks for something**
 

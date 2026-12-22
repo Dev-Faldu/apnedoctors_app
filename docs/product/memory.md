@@ -37,7 +37,11 @@ the whole app; ApneMind is coming soon)
   organ companion, Discover, Profile, Plans, System (the mind part waits). **INS1 cashless approval is drawn** (atlas,
   `p4_insurance.dart`; deep 09 INS1-01–INS1-04): the request as a ticket, one Send, the insurer's hour as a 60-tick dial
   (approved, past the hour, not approved, every reason in the insurer's words). The real app says it switches on soon
-  (it needs ApneOS admissions and NHCX). Shown to the founder before INS2.
+  (it needs ApneOS admissions and NHCX). Shown to the founder before INS2. **INS2 your claim is drawn** (founder: "Start
+  INS2"; deep 09 INS2-01–INS2-05): the claim as a pack of six papers, each found or asked for (the hospital through
+  ApneOS, or you), three yeses never skipped (the papers, the form line by line with the amount exactly the bill's, the
+  send through NHCX or a pack you send), two policies chosen in order; no settlement deadline of ours. INS1's sample
+  refusal now allows claiming back. Shown to the founder before INS3.
 
 ## DEC 31, TO THE WORLD (founder, 2026-12-22)
 - Founder: "i need to give to the world think it that in dec31st i need to deploy to wolrd soo make accrodinly", then

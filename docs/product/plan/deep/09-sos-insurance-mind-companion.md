@@ -158,6 +158,37 @@ amount is the insurer's, written as they wrote it.
 Each one is shown, each step waits for your yes, and it **files through NHCX**, or the insurer's own route where NHCX
 isn't live yet.
 
+**Built (atlas, 2026-12-22; `lib/screens/patient/p4_insurance.dart`; INS2, INS2-in, INS2-form, INS2-send, INS2-pack,
+INS2-sent, INS2-two):** the claim is a pack. A sky wallet, "BA'S CLAIM · STAR HEALTH", with the six papers standing up
+behind it as small sheets, each with its riso mark; a paper found rises into place, one still to come waits low as a
+dashed outline, and the wallet counts "4 of 6 papers in" with the final bill's amount. Under it, the three yeses as
+beads (Papers, The form, Send). Each paper is a row with where it came from (Shalby through ApneOS, Ba's records, the
+doctor's plan, Ba's card) and a mint check; tapped, it opens what it says as printed. Missing: the final bill "Asked
+Shalby's desk at 10:40" with a live dot (in the atlas the desk answers while you watch: the sheet rises, "just now", the
+new dot), and Ba's ID, which only you have, with Add. **The form** is filled from the papers, each line with the paper
+it came from and a circle you tick once it matches; the amount is the final bill's, exactly ("We never claim a different
+amount"), and the yes waits for every line ("6 of 6 checked"). **Send:** the pack sealed ("Ready"), a Through NHCX
+capsule and what NHCX is; on your yes the pack travels off and the page turns to **filed** (the wallet mint, the claim
+number, sent at, what happens next, Follow Ba's claim → INS3). Where NHCX can't take it, **the insurer's own route**: one
+PDF you share (the phone's share sheet in the real app), marked sent only when you say "I've sent it". **Two policies:**
+each with its cover left as you entered it, nothing chosen; the one you pick files first and the form says the second
+gets the rest. No settlement deadline is ours: the insurer's expected date is shown in INS3.
+
+INS1's sample refusal now leads here: their note says the claim may be filed for reimbursement after discharge (clause
+7.3, as they cite it), so Pay now, claim it back is a real road.
+
+**Edge cases (INS2):**
+- INS2-01: nothing goes without each of the three yeses, in order: the papers' yes waits for all six, the form's for
+  every line ticked, and the send is its own yes; Send moves on once, however many taps.
+- INS2-02 (INS-01): a missing paper is asked for from the hospital through ApneOS, with the time said, or from you
+  (Add); the papers' yes still waits for every one.
+- INS2-03: the amount is the final bill's total, exactly; every line names the paper it came from.
+- INS2-04: where NHCX can't take a claim yet, it goes as one pack that you send, and it's marked sent only when you say.
+- INS2-05 (INS-03): two policies, nothing chosen until you choose; the second gets the same papers and claims only what
+  the first didn't pay.
+
+**In the real app:** INS2 says it switches on soon (it needs NHCX registration and hospitals on ApneOS).
+
 ## INS3. Claim status (NEW)
 
 **You see:** live status from the exchange, with **the expected date** under the insurer's own timeline, and the

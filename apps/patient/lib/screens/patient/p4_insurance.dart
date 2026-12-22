@@ -1,5 +1,11 @@
 // Insurance (plan Part 4; deep 09, INS1–INS4; look 6d, insurance in sky). Built one screen at a time.
 //
+// INS2, your claim in progress (below INS1): the claim is a pack. A sky wallet with the six papers the insurer asks for
+// as tabs behind it; each one found rises into it and the count goes up, a missing one waits as a dashed place. The
+// agent finds them (the hospital's through ApneOS, Ba's records, her plan, her card) and asks the hospital or you for
+// what's missing. Three yeses, never skipped: the papers, the form (every line ticked against the paper it came from,
+// the amount exactly the bill's), then the send (through NHCX, or a pack you send yourself where NHCX can't take it).
+//
 // INS1, cashless approval: at admission the request is made from the admission details (the hospital's record, the
 // doctor's own words, the estimate, the policy on your card). You see exactly what goes and to whom, and nothing goes
 // without your yes. Sent, the insurer's hour is drawn as a dial of sixty minute ticks that light as the minutes pass,
@@ -29,6 +35,13 @@ final List<ScreenEntry> insuranceScreens = [
   _e('INS1-yes', 'Cashless approval: approved', (c) => const CashlessApproval(stage: Cashless.approved)),
   _e('INS1-late', 'Cashless approval: past the hour', (c) => const CashlessApproval(stage: Cashless.late)),
   _e('INS1-no', 'Cashless approval: not approved', (c) => const CashlessApproval(stage: Cashless.refused)),
+  _e('INS2', 'Your claim: the papers being gathered', (c) => const ClaimInProgress()),
+  _e('INS2-in', 'Your claim: all six papers in', (c) => const ClaimInProgress(stage: Claim.papersIn)),
+  _e('INS2-form', 'Your claim: the form, line by line', (c) => const ClaimInProgress(stage: Claim.form)),
+  _e('INS2-send', 'Your claim: send through NHCX', (c) => const ClaimInProgress(stage: Claim.send)),
+  _e('INS2-pack', 'Your claim: the insurer’s own route', (c) => const ClaimInProgress(stage: Claim.pack)),
+  _e('INS2-sent', 'Your claim: filed', (c) => const ClaimInProgress(stage: Claim.sent)),
+  _e('INS2-two', 'Your claim: two policies', (c) => const ClaimInProgress(stage: Claim.two)),
 ];
 
 /// Where a cashless request stands.
@@ -53,8 +66,10 @@ abstract final class InsSample {
 
   /// The insurer's words, as they wrote them.
   static const approvedNote = '“Approved as per policy terms. Room limited to the single private room in the plan.”';
-  static const refusedNote = '“Waiting period of 2 years for joint replacement not completed.”';
-  static const refusedClause = 'Policy clause 4.2, as they cite it';
+  static const refusedNote =
+      '“The papers sent don’t yet confirm the planned procedure. The claim may be filed for reimbursement after '
+      'discharge, with the full papers.”';
+  static const refusedClause = 'Policy clause 7.3, claims by reimbursement, as they cite it';
 }
 
 abstract final class InsWords {
@@ -763,6 +778,943 @@ class _Quote extends StatelessWidget {
       padding: const EdgeInsets.all(PorcelainSpace.s4),
       decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
       child: Txt.row(words),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------- INS2
+
+/// Where a claim stands: the papers gathered, your yes to them, the form checked line by line, then sent (through NHCX,
+/// or a pack you send), and filed. [two] asks which of two policies goes first (INS-03).
+enum Claim { gathering, papersIn, form, send, pack, sent, two }
+
+/// One paper the insurer asks for: what it is, where it came from, and what it says as printed.
+class ClaimPaper {
+  const ClaimPaper(this.name, this.glyph, this.from, this.says);
+
+  final String name;
+  final RisoGlyph glyph;
+  final String from;
+  final List<String> says;
+}
+
+/// The sample claim: Ba's knee operation at Shalby, paid at discharge and claimed back (INS1-no led here).
+abstract final class ClaimSample {
+  static const bill = '₹2,86,400';
+  static const inHospital = '18 Dec, 9:40 am to 21 Dec, 11:00 am';
+  static const number = 'CLM-2612-0938';
+  static const sentAt = '11:02 am';
+  static const policy = InsSample.policy;
+  static const second = 'ICICI Lombard';
+  static const secondPolicy = 'ICICI Lombard ••••2209';
+  static const coverFirst = '₹3,60,000';
+  static const coverSecond = '₹2,00,000';
+
+  /// The paper that the hospital is asked for, and the one only you have.
+  static const fromDesk = 1;
+  static const fromYou = 4;
+
+  static const papers = [
+    ClaimPaper('Discharge summary', RisoGlyph.records, 'From Shalby, through ApneOS · 3 pages', [
+      'Shalby Hospital · Discharge summary',
+      '${Sample.baFull}, 74 · 18 to 21 Dec',
+      InsSample.doctorWords,
+    ]),
+    ClaimPaper('Final bill and receipts', RisoGlyph.rupee, 'From Shalby, through ApneOS · 6 pages', [
+      'Shalby Hospital · Final bill',
+      'Total $bill · paid 21 Dec',
+    ]),
+    ClaimPaper('Reports', RisoGlyph.tube, 'From Ba’s records · 4 papers', [
+      'X-ray, right knee · 16 Dec',
+      'Blood tests · 17 Dec',
+    ]),
+    ClaimPaper('Prescriptions', RisoGlyph.capsule, '${InsSample.doctor}’s, from Ba’s plan', [
+      'Signed 21 Dec · 3 medicines, as he wrote them',
+    ]),
+    ClaimPaper('Ba’s ID', RisoGlyph.lock, 'A photo of the front, from you', ['The name and photo side only']),
+    ClaimPaper('The policy', RisoGlyph.ticket, 'From Ba’s card · $policy', ['$policy · Ba insured']),
+  ];
+}
+
+abstract final class ClaimWords {
+  static const gatherTitle = 'Getting Ba’s claim ready';
+  static String gatherLede(String ins) =>
+      '$ins asks for six papers. We’re finding them in Ba’s records and from Shalby. You check each one.';
+  static const inTitle = 'All six papers are in';
+  static const inLede = 'Tap one to see what it says. Then say yes.';
+  static String packLabel(String ins) => 'BA’S CLAIM · ${ins.toUpperCase()}';
+  static String ofSix(int n) => '$n of 6';
+  static const papersIn = 'papers in';
+  static const steps = ['Papers', 'The form', 'Send'];
+  static const askedDesk = 'Asked Shalby’s desk at 10:40';
+  static const waiting = 'Waiting';
+  static const justNow = 'From Shalby, through ApneOS · just now';
+  static const idNeeded = 'Only you have it. A photo of the front.';
+  static const add = 'Add';
+  static const addedNow = 'Added by you, just now';
+  static const found = 'Found';
+  static const asPrinted = 'As printed';
+  static String onlyFor(String ins) => 'Each paper goes only to $ins, and only for this claim.';
+  static const yesWhenAll = 'Your yes comes once all six are in.';
+  static const papersRight = 'These are right';
+
+  static const formTitle = 'Check the form, line by line';
+  static const formLede = 'Filled from the six papers. Tick each line that matches them.';
+  static String formLabel(String ins) => 'CLAIM FORM · ${ins.toUpperCase()}';
+  static String checked(int n, int of) => '$n of $of checked';
+  static const neverDifferent = 'The amount is the bill’s, exactly. We never claim a different amount.';
+  static String balance(String ins) => 'Then $ins, for what’s left.';
+  static const formRight = 'The form is right';
+
+  static String sendTitle(String ins) => 'Send Ba’s claim to $ins?';
+  static const sendLede = 'The form and the six papers. Nothing else of Ba’s.';
+  static const filed = 'Filed';
+  static const ready = 'Ready';
+  static const sealed = 'the form and 6 papers, sealed';
+  static const throughNhcx = 'Through NHCX';
+  static String nhcxLine(String ins) =>
+      'NHCX is the national claims exchange. $ins gets it at once, and each step is kept in Ba’s claim.';
+  static String sendIt(String ins) => 'Send to $ins';
+
+  static String packTitle(String ins) => 'Send it on $ins’s own route';
+  static const packLede = 'Where NHCX can’t take a claim yet, it goes as one pack that you send.';
+  static const packFile = 'One PDF · the form and 6 papers';
+  static String packTo(String ins) => 'To $ins’s claims desk, from you';
+  static const sharePack = 'Share the pack';
+  static String sharedAt(String t) => 'Shared at $t. Tell us once it’s sent.';
+  static const sharedTitle = 'Shared';
+  static const iSent = 'I’ve sent it';
+
+  static String sentTitle(String ins) => 'Ba’s claim is with $ins';
+  static const claimNo = 'Claim ${ClaimSample.number}';
+  static String sentVia(String t) => 'Sent $t through NHCX';
+  static String sentByYou(String t) => 'Sent by you at $t';
+  static const nextTitle = 'What happens next';
+  static String nextLine(String ins) =>
+      '$ins checks the papers. Their expected date and their answer land in Ba’s claim.';
+  static const follow = 'Follow Ba’s claim';
+  static String followSub(String ins) => 'Live, with $ins’s expected date';
+  static const asks = 'If they ask for something, we find the paper and draft a reply for your yes.';
+
+  static const twoTitle = 'Ba has two policies. Which goes first?';
+  static const twoLede = 'Your choice. The second gets the same papers and claims only what the first didn’t pay.';
+  static const firstSub = 'Ba’s own · cover left ${ClaimSample.coverFirst}, as you entered it';
+  static const secondSub =
+      'Papa’s office policy, Ba covered as his mother · cover left ${ClaimSample.coverSecond}, as you entered it';
+  static const pickOne = 'Pick one';
+  static String first(String ins) => '$ins first';
+}
+
+/// INS2: one claim, from the papers gathered to filed.
+class ClaimInProgress extends StatefulWidget {
+  const ClaimInProgress({super.key, this.stage = Claim.gathering});
+
+  final Claim stage;
+
+  @override
+  State<ClaimInProgress> createState() => _ClaimInProgressState();
+}
+
+class _ClaimInProgressState extends State<ClaimInProgress> with SingleTickerProviderStateMixin {
+  late Claim _stage = widget.stage;
+  late bool _billIn = widget.stage != Claim.gathering;
+  late bool _idIn = widget.stage != Claim.gathering;
+  bool _billJust = false;
+  bool _idJust = false;
+
+  /// The papers opened to read, and the form's lines ticked.
+  final _open = <int>{};
+  final _ticked = <int>{};
+
+  /// Two policies (INS-03): the one picked to go first, and the other for the balance.
+  String? _pick;
+  String _insurer = InsSample.insurer;
+  String? _second;
+
+  String? _sharedAt;
+  late String _sentAt = ClaimSample.sentAt;
+  bool _byYou = false;
+
+  Timer? _desk;
+
+  // the sealed pack's one trip, from you to the insurer, when you say yes
+  late final _trip = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void initState() {
+    super.initState();
+    // Shalby's desk answers while you look (in the real app, when ApneOS sends the bill)
+    if (_stage == Claim.gathering) {
+      _desk = Timer(const Duration(seconds: 4), () {
+        if (!mounted) return;
+        setState(() {
+          _billIn = true;
+          _billJust = true;
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _desk?.cancel();
+    _trip.dispose();
+    super.dispose();
+  }
+
+  bool _found(int i) => switch (i) {
+    ClaimSample.fromDesk => _billIn,
+    ClaimSample.fromYou => _idIn,
+    _ => true,
+  };
+
+  List<bool> get _all => [for (var i = 0; i < ClaimSample.papers.length; i++) _found(i)];
+
+  int get _count => _all.where((f) => f).length;
+
+  List<(String, String, String)> get _lines => [
+    ('Patient', InsSample.who, 'from the policy'),
+    ('Policy', _insurer == InsSample.insurer ? ClaimSample.policy : ClaimSample.secondPolicy, 'from Ba’s card'),
+    ('Hospital', 'Shalby Hospital, Ahmedabad', 'from the discharge summary'),
+    ('In hospital', ClaimSample.inHospital, 'from the discharge summary'),
+    ('${InsSample.doctor} wrote', InsSample.doctorWords, 'from the discharge summary, as written'),
+    ('Amount claimed', ClaimSample.bill, 'the final bill’s total, exactly'),
+  ];
+
+  String _now() {
+    final n = DateTime.now();
+    return _hm(n.hour, n.minute);
+  }
+
+  void _go(Claim to) => setState(() => _stage = to);
+
+  Future<void> _send() async {
+    if (_trip.isAnimating) return;
+    if (porcelainMotion(context)) await _trip.forward(from: 0);
+    if (!mounted) return;
+    setState(() {
+      _sentAt = _now();
+      _byYou = false;
+      _stage = Claim.sent;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final band = _ThroughYou(Sample.ba);
+    final ins = _insurer;
+    void done() => back(context);
+    final glyphs = [for (final p in ClaimSample.papers) p.glyph];
+    final sealedPack = _Pack(
+      glyphs: glyphs,
+      found: const [true, true, true, true, true, true],
+      label: ClaimWords.packLabel(ins),
+      big: ClaimWords.ready,
+      small: ClaimWords.sealed,
+      sealed: true,
+      trip: _trip,
+    );
+    return AnimatedSwitcher(
+      duration: porcelainMotion(context) ? PorcelainTimes.glide : Duration.zero,
+      child: KeyedSubtree(
+        key: ValueKey(_stage),
+        child: switch (_stage) {
+          Claim.gathering || Claim.papersIn => _papers(band, ins, glyphs, done),
+          Claim.form => DetailScaffold(
+            band: band,
+            title: ClaimWords.formTitle,
+            onBack: () => _go(Claim.papersIn),
+            sections: [
+              const Txt.sub(ClaimWords.formLede, muted: true),
+              const _Steps(current: 1),
+              _ClaimForm(
+                label: ClaimWords.formLabel(ins),
+                lines: _lines,
+                ticked: _ticked,
+                onTick: (i) => setState(() => _ticked.contains(i) ? _ticked.remove(i) : _ticked.add(i)),
+              ),
+              if (_second case final s?) Txt.sub(ClaimWords.balance(s), muted: true),
+              const Txt.caption(ClaimWords.neverDifferent),
+            ],
+            action: dock(ClaimWords.formRight, _ticked.length == _lines.length ? () => _go(Claim.send) : null),
+          ),
+          Claim.send => DetailScaffold(
+            band: band,
+            title: ClaimWords.sendTitle(ins),
+            onBack: () => _go(Claim.form),
+            sections: [
+              const Txt.sub(ClaimWords.sendLede, muted: true),
+              const _Steps(current: 2),
+              sealedPack,
+              Builder(
+                builder: (context) => Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: KindPill(
+                    label: ClaimWords.throughNhcx,
+                    palette: PorcelainKind.visit.palette(Porcelain.of(context).colors),
+                  ),
+                ),
+              ),
+              Txt.caption(ClaimWords.nhcxLine(ins)),
+            ],
+            action: dock(ClaimWords.sendIt(ins), _send),
+          ),
+          Claim.pack => DetailScaffold(
+            band: band,
+            title: ClaimWords.packTitle(ins),
+            onBack: () => _go(Claim.form),
+            sections: [
+              const Txt.sub(ClaimWords.packLede, muted: true),
+              const _Steps(current: 2),
+              sealedPack,
+              InfoCard(
+                leading: IconCircle(glyph: RisoGlyph.records, kind: PorcelainKind.visit),
+                title: ClaimWords.packFile,
+                lines: [ClaimWords.packTo(ins)],
+              ),
+              if (_sharedAt case final t?)
+                InfoCard(
+                  leading: IconCircle(glyph: RisoGlyph.check, kind: PorcelainKind.report),
+                  title: ClaimWords.sharedTitle,
+                  lines: [ClaimWords.sharedAt(t)],
+                ),
+            ],
+            // the real app opens the phone's share sheet with the PDF; the atlas only notes the moment
+            action: _sharedAt == null
+                ? dock(ClaimWords.sharePack, () => setState(() => _sharedAt = _now()))
+                : dock(
+                    ClaimWords.iSent,
+                    () => setState(() {
+                      _sentAt = _now();
+                      _byYou = true;
+                      _stage = Claim.sent;
+                    }),
+                  ),
+          ),
+          Claim.sent => DetailScaffold(
+            band: band,
+            title: ClaimWords.sentTitle(ins),
+            onBack: done,
+            sections: [
+              const _Steps(current: 3),
+              _Pack(
+                glyphs: glyphs,
+                found: const [true, true, true, true, true, true],
+                label: ClaimWords.packLabel(ins),
+                big: ClaimWords.filed,
+                small: ClaimWords.claimNo,
+                sealed: true,
+                filed: true,
+              ),
+              Txt.sub(_byYou ? ClaimWords.sentByYou(_sentAt) : ClaimWords.sentVia(_sentAt), muted: true, tabular: true),
+              InfoCard(
+                leading: IconCircle(glyph: RisoGlyph.clock, kind: PorcelainKind.visit),
+                title: ClaimWords.nextTitle,
+                lines: [ClaimWords.nextLine(ins)],
+              ),
+              ListCard(
+                children: [
+                  ListRow(
+                    leading: IconCircle(glyph: RisoGlyph.search, kind: PorcelainKind.visit),
+                    title: ClaimWords.follow,
+                    subtitle: ClaimWords.followSub(ins),
+                    onTap: () => to(context, 'INS3'),
+                  ),
+                ],
+              ),
+              const Txt.caption(ClaimWords.asks),
+            ],
+            action: dock(InsWords.done, done),
+          ),
+          Claim.two => DetailScaffold(
+            band: band,
+            title: ClaimWords.twoTitle,
+            onBack: done,
+            sections: [
+              const Txt.sub(ClaimWords.twoLede, muted: true),
+              ListCard(
+                children: [
+                  for (final (name, policy, sub) in [
+                    (InsSample.insurer, ClaimSample.policy, ClaimWords.firstSub),
+                    (ClaimSample.second, ClaimSample.secondPolicy, ClaimWords.secondSub),
+                  ])
+                    _PickRow(
+                      title: policy,
+                      subtitle: sub,
+                      picked: _pick == name,
+                      onTap: () => setState(() => _pick = name),
+                    ),
+                ],
+              ),
+            ],
+            action: dock(
+              _pick == null ? ClaimWords.pickOne : ClaimWords.first(_pick!),
+              _pick == null
+                  ? null
+                  : () => setState(() {
+                      _insurer = _pick!;
+                      _second = _pick == InsSample.insurer ? ClaimSample.second : InsSample.insurer;
+                      _stage = Claim.form;
+                    }),
+            ),
+          ),
+        },
+      ),
+    );
+  }
+
+  Widget _papers(Widget band, String ins, List<RisoGlyph> glyphs, VoidCallback done) {
+    final c = Porcelain.of(context).colors;
+    final all = _count == ClaimSample.papers.length;
+    return DetailScaffold(
+      band: band,
+      title: all ? ClaimWords.inTitle : ClaimWords.gatherTitle,
+      onBack: done,
+      sections: [
+        Txt.sub(all ? ClaimWords.inLede : ClaimWords.gatherLede(ins), muted: true),
+        _Pack(
+          glyphs: glyphs,
+          found: _all,
+          label: ClaimWords.packLabel(ins),
+          big: ClaimWords.ofSix(_count),
+          small: '${ClaimWords.papersIn} · ${ClaimSample.bill}, the final bill',
+        ),
+        const _Steps(current: 0),
+        ListCard(children: [for (var i = 0; i < ClaimSample.papers.length; i++) _paperRow(c, i)]),
+        Txt.caption(all ? ClaimWords.onlyFor(ins) : ClaimWords.yesWhenAll),
+      ],
+      action: dock(ClaimWords.papersRight, all ? () => _go(Claim.form) : null),
+    );
+  }
+
+  Widget _paperRow(PorcelainColors c, int i) {
+    final p = ClaimSample.papers[i];
+    final found = _found(i);
+    final waitingDesk = i == ClaimSample.fromDesk && !found;
+    final needsYou = i == ClaimSample.fromYou && !found;
+    final just = (i == ClaimSample.fromDesk && _billJust) || (i == ClaimSample.fromYou && _idJust);
+    final sub = switch (i) {
+      _ when waitingDesk => ClaimWords.askedDesk,
+      _ when needsYou => ClaimWords.idNeeded,
+      ClaimSample.fromDesk when _billJust => ClaimWords.justNow,
+      ClaimSample.fromYou when _idJust => ClaimWords.addedNow,
+      _ => p.from,
+    };
+    final Widget trailing = switch ((waitingDesk, needsYou)) {
+      (true, _) => const Txt.caption(ClaimWords.waiting),
+      (_, true) => CapsuleButton(
+        label: ClaimWords.add,
+        tone: CapsuleTone.white,
+        // the real app opens the camera or a photo you took; the atlas takes it as added
+        onPressed: () => setState(() {
+          _idIn = true;
+          _idJust = true;
+        }),
+      ),
+      _ => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (just) ...[const NewDot(), const SizedBox(width: 8)],
+          const _Tick(),
+        ],
+      ),
+    };
+    return ListRow(
+      leading: IconCircle(glyph: p.glyph, print: c.skyPrint),
+      title: p.name,
+      subtitle: sub,
+      live: waitingDesk,
+      chevron: false,
+      trailing: trailing,
+      below: found && _open.contains(i) ? _Peek(p.says) : null,
+      onTap: found ? () => setState(() => _open.contains(i) ? _open.remove(i) : _open.add(i)) : null,
+    );
+  }
+}
+
+/// A paper found: a mint circle with a check.
+class _Tick extends StatelessWidget {
+  const _Tick();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Semantics(
+      label: ClaimWords.found,
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(color: c.mint, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: RisoIcon(RisoGlyph.check, size: 16, color: c.mintDeep, printed: false),
+      ),
+    );
+  }
+}
+
+/// What a paper says, as printed, opened under its row.
+class _Peek extends StatelessWidget {
+  const _Peek(this.says);
+
+  final List<String> says;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 3,
+        children: [
+          Txt.caption(ClaimWords.asPrinted.toUpperCase(), bold: true),
+          for (final l in says) Txt.label(l, color: c.ink),
+        ],
+      ),
+    );
+  }
+}
+
+/// The three yeses, as beads on a line: the papers, the form, the send. Done ones mint with a check, the one now in
+/// ink, the rest a ring.
+class _Steps extends StatelessWidget {
+  const _Steps({required this.current});
+
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    const names = ClaimWords.steps;
+    final said = current >= names.length
+        ? 'All three steps done'
+        : 'Step ${current + 1} of ${names.length}: ${names[current]}';
+    return Semantics(
+      label: said,
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < names.length; i++)
+            Expanded(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 26,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: i == 0
+                              ? const SizedBox()
+                              : Container(height: 1.5, color: i <= current ? c.ink : c.hairlineStrong),
+                        ),
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < current ? c.mint : (i == current ? c.ink : c.card),
+                            border: i > current ? Border.all(color: c.hairlineStrong, width: 1.5) : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: i < current
+                              ? RisoIcon(RisoGlyph.check, size: 14, color: c.mintDeep, printed: false)
+                              : Text(
+                                  '${i + 1}',
+                                  style: PorcelainText.caption.copyWith(
+                                    color: i == current ? c.inkOn : c.muted,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                        Expanded(
+                          child: i == names.length - 1
+                              ? const SizedBox()
+                              : Container(height: 1.5, color: i < current ? c.ink : c.hairlineStrong),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Txt.label(names[i], center: true, color: i <= current ? c.ink : c.muted, bold: i == current),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The claim as a pack: a sky wallet holding the papers, each a small sheet standing up behind it with its riso mark;
+/// a paper found rises into place, one still to come waits as a dashed outline. Sealed, the wallet turns mint and the
+/// papers tuck down into it; on your yes it travels off to the insurer.
+class _Pack extends StatelessWidget {
+  const _Pack({
+    required this.glyphs,
+    required this.found,
+    required this.label,
+    required this.big,
+    required this.small,
+    this.sealed = false,
+    this.filed = false,
+    this.trip,
+  });
+
+  final List<RisoGlyph> glyphs;
+  final List<bool> found;
+  final String label;
+  final String big;
+  final String small;
+  final bool sealed;
+
+  /// With the insurer: the wallet turns mint.
+  final bool filed;
+  final Animation<double>? trip;
+
+  static const _tabH = 96.0;
+  static const _lift = 46.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final (fill, deep, ink) = filed ? (c.mint, c.mintDeep, c.mintPrint) : (c.sky, c.skyDeep, c.skyPrint);
+    final pocket = Container(
+      decoration: ShapeDecoration(
+        color: fill,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PorcelainRadius.hero)),
+        shadows: p.shadows.floatHero,
+      ),
+      padding: const EdgeInsets.fromLTRB(PorcelainSpace.s5, 18, PorcelainSpace.s5, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              RisoIcon(filed ? RisoGlyph.check : RisoGlyph.records, size: 20, color: deep, print: ink),
+              const SizedBox(width: 8),
+              Expanded(child: Txt.label(label, color: deep, bold: true)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Txt.display(big, color: deep, tabular: true),
+          ),
+          Txt.sub(small, color: deep, tabular: true),
+        ],
+      ),
+    );
+    final n = found.where((f) => f).length;
+    final body = Semantics(
+      label: '$label: ${sealed ? '$big, $small' : '$n of ${found.length} papers in'}',
+      excludeSemantics: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: _tabH,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final w = box.maxWidth;
+                final tw = math.min(80.0, w / 4.6);
+                final step = (w - 36 - tw) / (glyphs.length - 1);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = 0; i < glyphs.length; i++)
+                      Positioned(
+                        left: 18 + i * step,
+                        // a pack, not a row: every other paper stands a little lower
+                        top: i.isOdd ? 9 : 0,
+                        width: tw,
+                        height: _tabH,
+                        child: _Tab(
+                          glyph: glyphs[i],
+                          found: found[i],
+                          sealed: sealed,
+                          index: i,
+                          tilt: (i.isEven ? -1 : 1) * (.06 + .02 * (i % 3)),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: _lift),
+            child: pocket,
+          ),
+        ],
+      ),
+    );
+    final t = trip;
+    if (t == null) return body;
+    return AnimatedBuilder(
+      animation: t,
+      child: body,
+      builder: (context, child) {
+        final k = Curves.easeInCubic.transform(t.value);
+        return Opacity(
+          opacity: 1 - k,
+          child: Transform.translate(
+            offset: Offset(k * 140, -k * 16),
+            child: Transform.rotate(angle: k * .07, child: child),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One paper standing up behind the wallet: a small white sheet with its riso mark and two faint lines of print; or,
+/// not found yet, a dashed outline sitting low.
+class _Tab extends StatelessWidget {
+  const _Tab({required this.glyph, required this.found, required this.sealed, required this.index, required this.tilt});
+
+  final RisoGlyph glyph;
+  final bool found;
+  final bool sealed;
+  final int index;
+  final double tilt;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final motion = porcelainMotion(context);
+    final Widget sheet = found
+        ? Container(
+            decoration: ShapeDecoration(
+              color: c.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                side: BorderSide(color: c.hairline),
+              ),
+              shadows: p.shadows.floatChrome,
+            ),
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+            child: Column(
+              spacing: 6,
+              children: [
+                RisoIcon(glyph, size: 22, print: c.skyPrint),
+                for (final f in [.7, .5])
+                  FractionallySizedBox(
+                    widthFactor: f,
+                    child: Container(
+                      height: 3,
+                      decoration: BoxDecoration(color: c.hairlineStrong, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : CustomPaint(painter: _DashedSheet(c.hairlineStrong));
+    // found papers stand up; still to come they sit low; sealed, they tuck into the wallet
+    final end = !found ? .5 : (sealed ? .55 : 1.0);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: motion ? 0 : end, end: end),
+      duration: motion ? Duration(milliseconds: 520 + index * 70) : Duration.zero,
+      curve: Curves.easeOutBack,
+      child: sheet,
+      builder: (context, v, child) => Transform.translate(
+        offset: Offset(0, (1 - v) * 34),
+        child: Transform.rotate(angle: tilt * v.clamp(0, 1), child: child),
+      ),
+    );
+  }
+}
+
+class _DashedSheet extends CustomPainter {
+  _DashedSheet(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(PorcelainRadius.chip)));
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 9) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 5, m.length)), pen);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedSheet old) => old.color != color;
+}
+
+/// The claim form, filled from the papers: each line with the paper it came from and a circle you tick once it
+/// matches. The amount is the bill's, exactly.
+class _ClaimForm extends StatelessWidget {
+  const _ClaimForm({required this.label, required this.lines, required this.ticked, required this.onTick});
+
+  final String label;
+  final List<(String, String, String)> lines;
+  final Set<int> ticked;
+  final ValueChanged<int> onTick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: ShapeDecoration(
+        color: c.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PorcelainRadius.hero)),
+        shadows: p.shadows.floatHero,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: c.sky,
+            padding: const EdgeInsets.fromLTRB(PorcelainSpace.s5, 14, PorcelainSpace.s5, 14),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Txt.label(label, color: c.skyDeep, bold: true),
+                Txt.label(ClaimWords.checked(ticked.length, lines.length), color: c.skyDeep, tabular: true),
+              ],
+            ),
+          ),
+          for (var i = 0; i < lines.length; i++) ...[
+            if (i > 0) Container(height: 1, margin: const EdgeInsets.only(left: 64), color: c.hairline),
+            _FormLine(
+              label: lines[i].$1,
+              value: lines[i].$2,
+              from: lines[i].$3,
+              big: i == lines.length - 1,
+              ticked: ticked.contains(i),
+              onTap: () => onTick(i),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FormLine extends StatelessWidget {
+  const _FormLine({
+    required this.label,
+    required this.value,
+    required this.from,
+    required this.big,
+    required this.ticked,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final String from;
+  final bool big;
+  final bool ticked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final quick = porcelainMotion(context) ? PorcelainTimes.quick : Duration.zero;
+    return MergeSemantics(
+      child: Semantics(
+        checked: ticked,
+        child: Pressable(
+          onTap: onTap,
+          semanticLabel: '$label: $value, $from',
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(PorcelainSpace.s4, 14, PorcelainSpace.s5, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedContainer(
+                  duration: quick,
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ticked ? c.mint : c.card,
+                    border: Border.all(color: ticked ? c.mint : c.hairlineStrong, width: 1.5),
+                  ),
+                  alignment: Alignment.center,
+                  child: AnimatedOpacity(
+                    duration: quick,
+                    opacity: ticked ? 1 : 0,
+                    child: RisoIcon(RisoGlyph.check, size: 16, color: c.mintDeep, printed: false),
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Txt.caption(label),
+                      if (big) Txt.title(value, tabular: true) else Txt.row(value),
+                      Txt.caption(from),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One policy to choose (INS-03): nothing chosen until you choose.
+class _PickRow extends StatelessWidget {
+  const _PickRow({required this.title, required this.subtitle, required this.picked, required this.onTap});
+
+  final String title;
+  final String subtitle;
+  final bool picked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return MergeSemantics(
+      child: Semantics(
+        selected: picked,
+        inMutuallyExclusiveGroup: true,
+        child: ListRow(
+          leading: IconCircle(glyph: RisoGlyph.ticket, kind: PorcelainKind.visit),
+          title: title,
+          subtitle: subtitle,
+          chevron: false,
+          onTap: onTap,
+          trailing: Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: picked ? c.ink : c.card,
+              border: Border.all(color: picked ? c.ink : c.hairlineStrong, width: 1.5),
+            ),
+            alignment: Alignment.center,
+            child: picked ? RisoIcon(RisoGlyph.check, size: 14, color: c.inkOn, printed: false) : null,
+          ),
+        ),
+      ),
     );
   }
 }
