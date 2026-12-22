@@ -178,11 +178,11 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **X16 Account on hold**: Reason and how to appeal
 
 ## Pro mode and partners (34 screens)
-- [x] **P1 Pro mode welcome**: The switch into ink: the a gets its stethoscope and verified tick
-- [x] **P2 Who are you?**: Doctor, pharmacy, lab, hospital or clinic
-- [x] **P3 Verify registration**: NMC or state council number, documents, selfie
-- [x] **P4 Under review**: Status, what happens next
-- [~] **P5 Pro home**: Today's patients, questions, earnings at a glance *(Today: the day as a mala, next patient with their words, call in → start → seen, didn’t come, pause new bookings, desk code; questions and earnings later)*
+- [x] **P1 Pro mode welcome**: The switch into ink: the a gets its stethoscope and verified tick *(Porcelain on the live desk, 2026-12-22: an indigo ring draws round the a, then where they stand; P0 when the desk can't be reached)*
+- [x] **P2 Who are you?**: Doctor, pharmacy, lab, hospital or clinic *(Porcelain: what they practise, as a profession: doctor, dentist, the AYUSH systems, physio, psychologist, optometrist; a pharmacy, lab or other service goes to Partners)*
+- [x] **P3 Verify registration**: NMC or state council number, documents, selfie *(Porcelain: P3 the council (a state council asks the state), number, year, name and degrees with the specialty read from them; P3b what a person checks; P3c certificate, degree and ID; P3d the selfie, deleted once decided)*
+- [x] **P4 Under review**: Status, what happens next *(Porcelain: beads with a live dot, how long checking takes only from real decisions, Check again; P4b only what was named opens, then back to the list; not approved with the reason and the grievance contact; S1–S3 once approved: what was read, how they practise, their tools and the brief's time)*
+- [~] **P5 Pro home**: Today's patients, questions, earnings at a glance *(Porcelain on the live desk: the next patient on top (call in → start → seen, brief, write prescription, didn't come), the morning brief (MBRIEF, worse first), the queue, here for patients, the desk code (L13), pause new bookings, schedule (SCHED); read every 20 s and at once after a change; the bar Today, Patients, Inbox, Studio; questions and earnings later)*
 - [x] **Your practice and hours (PR9)**: Fee, clinic, kind of doctor, languages, visit length, free follow-up, room, what’s on site, the clinic on the map, the desk code; each day closed or one or two times
 - [x] **Today's patients (P5)**: The day's tokens with their words, checked in, running late; call them in, start, seen, didn't come
 - [ ] **P6 Question inbox**: Patients' free questions to answer
@@ -192,8 +192,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **P10 Insights**: Views, followers, questions answered
 - [ ] **P11 Earnings**: Consults and payouts
 - [x] **P12 Pad home**: The prescription pad *(in your room now, your templates, signed today)*
-- [ ] **P13 Find patient**: By phone or name
-- [ ] **P14 Scan patient QR**: Open a patient who shared with you
+- [x] **P13 Find patient**: By phone or name *(by name, the letters as typed; their patients only)*
+- [ ] **P14 Scan patient QR**: Open a patient who shared with you *(drawn, says it switches on soon: the patient's QR comes with records sharing)*
 - [x] **P15 Patient summary**: The brief in the patient's own words, and the history they shared *(allergies and conditions shared for today, the last visit with you and the day after)*
 - [~] **P16 New prescription**: Repeat the last one, dictate in Gujarati, Hindi or English, or type *(repeat last, templates, type; dictation waits for a transcriber)*
 - [~] **P17 Add medicine**: Search the formulary *(the doctor's own often-written names; no formulary yet, so nothing is looked up)*
@@ -205,6 +205,10 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **P23 Sent**: Done, with what happens next
 - [x] **P24 Templates**: The doctor's own reusable advice
 - [x] **P25 History**: Past prescriptions *(opened or not)*
+- [x] **PLIST Your patients**: Who needs you first (worse the day after, a review past its day), then everyone, newest first *(Porcelain, live)*
+- [x] **PPAGE A patient's page**: Only what they share, each look in their who looked; visits, signed plans, the day after; ask them back once *(Porcelain, live)*
+- [x] **INBOX and WATCH**: Red flags first (never drafted), the day-after answers; messages switch on soon *(Porcelain, live)*
+- [x] **STUDIO, PROSET, PRONOTE**: Their Pro: how they practise, tools, schedule, what reaches them (red flags always, the brief's time) *(Porcelain, live; letterhead, eSign, a linked pharmacy and money soon)*
 - [ ] **B1 Add a business**: Switcher: work profiles plus add a business
 - [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneOS on the web
 - [x] **Q1 Partner welcome**: Pharmacy joins

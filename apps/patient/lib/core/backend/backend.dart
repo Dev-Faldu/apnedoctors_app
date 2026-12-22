@@ -20,3 +20,14 @@ final signedInProvider = Provider<bool>((ref) {
     return false;
   }
 });
+
+/// Who is signed in on this phone right now (null when nobody, or the backend hasn't started: tests).
+final userIdReaderProvider = Provider<String? Function()>(
+  (ref) => () {
+    try {
+      return ref.read(supabaseProvider).auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  },
+);

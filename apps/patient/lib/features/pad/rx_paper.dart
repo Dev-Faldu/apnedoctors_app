@@ -317,7 +317,7 @@ class RxPaper extends StatelessWidget {
                       style: KpType.helpBad.copyWith(color: AdColors.vermilion),
                     ),
                   const SizedBox(height: 14),
-                  const _RxMark(),
+                  const RxMark(),
                   const SizedBox(height: 4),
                   for (final i in rx.items) ...[
                     Text(i.name, style: big ? KpType.tileTitle : KpType.rowTitle),
@@ -390,23 +390,33 @@ class _DotRow extends CustomPainter {
   bool shouldRepaint(_DotRow old) => false;
 }
 
-/// The prescription mark, drawn: an R whose leg is crossed (the font has no ℞).
-class _RxMark extends StatelessWidget {
-  const _RxMark();
+/// The prescription mark, drawn: an R whose leg is crossed (neither font has ℞). Vermilion on the older pad; Pro's
+/// Porcelain paper draws it in its own indigo.
+class RxMark extends StatelessWidget {
+  const RxMark({super.key, this.color = AdColors.vermilion, this.size = 30});
+  final Color color;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Prescription',
-    child: SizedBox(width: 30, height: 30, child: CustomPaint(painter: _RxPainter())),
+    child: SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _RxPainter(color)),
+    ),
   );
 }
 
 class _RxPainter extends CustomPainter {
+  _RxPainter(this.color);
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final u = size.width / 24;
     final p = Paint()
-      ..color = AdColors.vermilion
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4 * u
       ..strokeCap = StrokeCap.round
@@ -426,5 +436,5 @@ class _RxPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RxPainter old) => false;
+  bool shouldRepaint(_RxPainter old) => old.color != color;
 }

@@ -266,6 +266,10 @@ bool _restoreChecked = false;
 /// - a partner's kind chosen on this phone: their application if signed in, else "join as a partner." (PR-02, PR-18);
 /// - signed in, with nothing known on this phone: Opening your account asks the account (GI-114, GI-115).
 /// An under-13 lock on this phone wins over both (GI-16): the launch gate shows See you at 13.
+/// Where a signed-in partner goes: a doctor's Pro in Porcelain on the live desk (deep 11: the switch, where it stands,
+/// then their own Pro); a pharmacy, lab or hospital's application (Partners comes later, deep 14).
+String partnerHome(String? proKind) => ProKind.from(proKind) == ProKind.doctor ? '/s/P1' : Routes.application;
+
 String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (_restoreChecked) return null;
   _restoreChecked = true;
@@ -277,7 +281,7 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
   if (_pendingArrival(context) != null) return Routes.code;
   final partner = ProKind.from(store.proKind) != null;
   if (!container.read(signedInProvider)) return partner ? Routes.partnersJoin : null;
-  if (partner) return Routes.application;
+  if (partner) return partnerHome(store.proKind);
   if (store.basicsDraft != null) return Routes.aboutYou;
   if (store.onboardingStep == 'data_consent') return Routes.consent;
   // after your rules, setup follows the plan's screens and resumes where this phone got to (deep 01)
@@ -1108,7 +1112,7 @@ Page<void> partnersJoinPage(BuildContext context, GoRouterState state) {
         onChosen: (kind) async {
           await c.read(launchStoreProvider).setProKind(kind.server);
           if (!context.mounted) return;
-          c.read(signedInProvider) ? context.go(Routes.application) : context.push(Routes.partnersSignIn);
+          c.read(signedInProvider) ? context.go(partnerHome(kind.server)) : context.push(Routes.partnersSignIn);
         },
         onBack: () async {
           if (context.canPop()) {
@@ -1135,7 +1139,7 @@ Page<void> applicationPage(BuildContext context, GoRouterState state) {
           ? PartnerJoinScreen(
               onChosen: (k) async {
                 await c.read(launchStoreProvider).setProKind(k.server);
-                if (context.mounted) context.go(Routes.application);
+                if (context.mounted) context.go(partnerHome(k.server));
               },
               onBack: () => context.go(Routes.opening),
             )

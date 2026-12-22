@@ -105,6 +105,21 @@ const proFields = <ProKind, List<ProField>>{
     ),
     ProField('speciality', 'Speciality', r'^.{2,80}$', 'Your speciality, for example general medicine.'),
     ProField('hpr_id', 'HPR ID (optional)', r'^[0-9]{14}$', 'An HPR ID is 14 digits.', required: false, digits: true),
+    ProField(
+      'profession',
+      'What you are',
+      r'^(doctor|dentist|ayurveda|homoeopathy|unani|siddha|physiotherapist|psychologist|optometrist)$',
+      'Choose one.',
+      required: false,
+    ),
+    ProField(
+      'qualifications',
+      'Degrees, as on your registration',
+      r'^.{2,160}$',
+      'Your degrees as your registration lists them, like MBBS, MD (Medicine).',
+      required: false,
+      hint: 'MBBS, MD (Medicine)',
+    ),
   ],
   ProKind.pharmacy: [
     ProField('store_name', 'Store name', r'^.{2,120}$', 'The name on your licence.'),
@@ -140,6 +155,7 @@ const proFields = <ProKind, List<ProField>>{
 /// The three documents every partner sends.
 enum ProDoc {
   certificate('certificate', 'Your registration certificate', 'Or licence, for a pharmacy, lab or hospital.'),
+  degree('degree', 'Your degree', 'The degree your registration lists, like MBBS, BDS or BAMS.'),
   governmentId('government_id', 'A government ID', 'Aadhaar, PAN, passport or voter ID.'),
   selfie('selfie', 'A selfie', 'A clear photo of your face, so a person can match it to your ID.');
 
@@ -147,6 +163,11 @@ enum ProDoc {
   final String server;
   final String label;
   final String why;
+
+  /// What a kind sends: a clinician their degree too (PRO-02); a pharmacy, lab or hospital never.
+  static List<ProDoc> forKind(ProKind k) => k == ProKind.doctor
+      ? const [certificate, degree, governmentId, selfie]
+      : const [certificate, governmentId, selfie];
 
   static ProDoc? from(Object? s) {
     for (final d in values) {
@@ -188,7 +209,7 @@ class ProApplication {
 
   /// Every required field filled, by the server's rules.
   bool get detailsDone => proFields[kind]!.every((f) => f.check(details[f.key]) == null);
-  bool get documentsDone => ProDoc.values.every(documents.contains);
+  bool get documentsDone => ProDoc.forKind(kind).every(documents.contains);
 
   ProApplication copyWith({
     Map<String, String>? details,

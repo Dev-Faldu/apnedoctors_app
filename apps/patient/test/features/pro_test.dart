@@ -19,6 +19,7 @@ import 'package:apnedoctors/features/pro/application_screen.dart';
 import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
 import 'package:apnedoctors/features/pro/pro_art.dart';
+import 'package:apnedoctors/screens/pro/pro_sample.dart' show ProStage, SampleProDesk;
 
 import '../support/code_driver.dart' show codeInput;
 import '../support/fonts.dart';
@@ -90,9 +91,10 @@ void main() {
 
   group('rules', () {
     test('PR-04 the app checks every field with the server\'s own rule, character for character', () {
-      final sql = File('../../supabase/migrations/20261124210100_pro_applications.sql').readAsStringSync();
+      // the newest definition of the fields (PRO-01 added a doctor's profession and degrees)
+      final sql = File('../../supabase/migrations/20261209090000_pro_in_depth.sql').readAsStringSync();
       final rows = RegExp(r"\('(\w+)',\s+'(\w+)',\s+(true|false),\s+'([^']+)'\)").allMatches(sql).toList();
-      expect(rows, hasLength(18), reason: 'every field the server knows');
+      expect(rows, hasLength(20), reason: 'every field the server knows');
       for (final r in rows) {
         final kind = ProKind.from(r[1])!;
         final f = proFields[kind]!.singleWhere((x) => x.key == r[2], orElse: () => fail('${r[2]} missing'));
@@ -208,7 +210,9 @@ void main() {
       expect(lab.flagsCollection.isSelected, Tristate.isTrue);
     });
 
-    testWidgets('PR-03 a partner\'s number can make an account; after the code, the application', (tester) async {
+    testWidgets('PR-03 PRO-15 a partner\'s number can make an account; after the code, a doctor\'s Pro', (
+      tester,
+    ) async {
       final store = partnerStore()
         ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), door: 'partner');
       final f = await pumpFlow(
@@ -222,11 +226,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1700));
       await play(tester, 5);
-      expect(where(f), Routes.application, reason: 'not About you');
-      expect(find.bySemanticsLabel('your registration.'), findsOneWidget);
+      // a doctor's Pro (deep 11): the switch, then where they stand (nothing yet: what they practise)
+      expect(where(f), '/s/P2', reason: 'not About you');
+      expect(find.text('What do you practise?'), findsOneWidget);
     });
 
-    testWidgets('PR-03 a number that already has a patient account: the same account, the application', (tester) async {
+    testWidgets('PR-03 PRO-15 a number that already has a patient account: the same account, their Pro', (
+      tester,
+    ) async {
       final store = partnerStore()
         ..pendingCode = PendingCode(e164: '+919876543210', sentAt: clock.now(), door: 'partner');
       final f = await pumpFlow(
@@ -240,7 +247,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1700));
       await play(tester, 5);
-      expect(where(f), Routes.application);
+      expect(where(f), '/s/P2');
       expect(f.store.onboardingStep, 'done', reason: 'their patient side is kept as it is');
     });
 
@@ -278,14 +285,16 @@ void main() {
     testWidgets('PR-18 reopened, signed in, with an application on its way: where it stands, from the server', (
       tester,
     ) async {
-      final pro = FakeProService(
-        app: doctorApp(status: ProStatus.submitted, documents: ProDoc.values.toSet()),
-      );
-      final f = await pumpFlow(tester, store: partnerStore(), signedIn: true, restore: true, pro: pro);
+      final desk = SampleProDesk(ProStage.review);
+      final f = await pumpFlow(tester, store: partnerStore(), signedIn: true, restore: true, proDesk: desk);
       await play(tester, 3);
-      expect(where(f), Routes.application);
-      expect(pro.loads, 1);
-      expect(find.bySemanticsLabel('Sent. Checking comes next.'), findsOneWidget);
+      // reopened: the switch into Pro, then where it stands, read from the server
+      expect(where(f), '/s/P4');
+      expect(desk.calls, contains('application'));
+      expect(find.text('With a person now'), findsOneWidget);
+      // let the last reads land before the page goes
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 
@@ -317,7 +326,7 @@ void main() {
       }
       expect(find.text('Asha Rao'), findsWidgets, reason: 'it lands on the card as you type');
       await tapText(tester, ProCopy.next);
-      expect(pro.saves.single, {...asha, 'hpr_id': null});
+      expect(pro.saves.single, {...asha, 'hpr_id': null, 'profession': null, 'qualifications': null});
       expect(find.bySemanticsLabel('three documents.'), findsOneWidget);
     });
 
@@ -407,7 +416,7 @@ void main() {
 
     testWidgets('a selfie is taken with the front camera', (tester) async {
       final picker = FakePicker(photo: jpg);
-      final pro = FakeProService(app: doctorApp(documents: {ProDoc.certificate, ProDoc.governmentId}));
+      final pro = FakeProService(app: doctorApp(documents: {ProDoc.certificate, ProDoc.degree, ProDoc.governmentId}));
       await openApplication(tester, pro: pro, picker: picker);
       await tapText(tester, ProCopy.takePhoto);
       expect(picker.fronts, [true]);
@@ -415,7 +424,7 @@ void main() {
     });
 
     testWidgets('PR-11 Send for checking with something missing: it says which; nothing is sent', (tester) async {
-      final pro = FakeProService(app: doctorApp(documents: {ProDoc.certificate, ProDoc.governmentId}));
+      final pro = FakeProService(app: doctorApp(documents: {ProDoc.certificate, ProDoc.degree, ProDoc.governmentId}));
       await openApplication(tester, pro: pro);
       await tapText(tester, ProCopy.send);
       expect(find.text('Still needed: a selfie.'), findsOneWidget);

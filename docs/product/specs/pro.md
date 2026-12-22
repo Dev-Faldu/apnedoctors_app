@@ -156,6 +156,26 @@ look in Porcelain 6e.
 | PRO-13 | The morning brief (MBRIEF) | Today's tokens in order, each with their words, whether it's a follow-up, the last visit, worse since, an unopened plan, and doses kept over the 14 days before (from their own prescriptions only). Nothing invented, nothing from another doctor. |
 | PRO-14 | Nobody else | The public and patients are refused every Pro function; the setup, the looks and the erase queue can't be read by anyone signed in. |
 
+## Pro in Porcelain, the app (PRO-15–PRO-25, 2026-12-22)
+
+The screens in `apps/patient/lib/screens/pro/` (getting in, the day, the pad, patients and you) on the live desk
+(`SupabaseProDesk`); the journeys in `test/journeys/pro_journey_test.dart` run them through the real router on the
+stand-in desk that keeps the server's rules (`SampleProDesk`).
+
+| ID | Case | What happens |
+|---|---|---|
+| PRO-15 | A doctor signs in (J-80) | Signed in with the doctor kind, or reopened, they land in Pro (`partnerHome`: P1, then where they stand), never the older application. Nothing yet: what they practise; nothing chosen says so and saves nothing. A state council asks the state and keeps the council's own name; the specialty is read from the degrees and shown, never chosen. Three papers, then the selfie, then Send for checking, sent once. |
+| PRO-16 | Approved (J-81) | What was read from the register (S1), how they practise (S2, at least one), their tools and the brief's time (S3), then Today. Saved together; a doctor with their setup goes straight to Today next time. |
+| PRO-17 | The day (J-82) | The next patient on top; Write prescription opens the pad with their shared allergy as a band; Check it once with nothing written says what to add; a medicine needs a time of day; how they'll read it shows live; sign once; sent; Seen marks the visit done and Today reads again at once (its page is kept under the pad, so it listens for the change instead of waiting 20 s). |
+| PRO-18 | A medicine with their stated allergy word (J-83) | P19 asks: Choose another takes it off the pad; Keep it, I've checked keeps it, noted on the prescription. Nothing blocks the doctor. |
+| PRO-19 | Fixing what a person named (J-84) | Only what was named opens; the rest says "Kept as you sent it."; Send it again before a new document names it and sends nothing; each fix returns to the list (never on through the whole sign-up). |
+| PRO-20 | A red flag in the inbox (J-85) | Worse the day after shows first, never with a drafted reply; Ask them to come back sooner sends once (the server refuses a second). |
+| PRO-21 | The desk out of reach, nothing read (J-86) | P0 says so with Try again; the patient side is one tap away. |
+| PRO-22 | Out of reach after a read (J-87) | Today keeps what was read and says "Showing what was read last". |
+| PRO-23 | A small phone at 200% (J-88) | Today, the pad, a medicine and Check it once all work at 360×640 with text at 200%. |
+| PRO-24 | Back to the patient side (J-89) | The choice of kind is forgotten on this phone; the Pro side stays on the server; the account decides where the patient side starts. |
+| PRO-25 | Patients (J-90) | Who needs them first; a patient's page shows only what they share, with a band saying so, and the look is logged once. |
+
 ## Not yet
 - A replaced document stays in the person's private folder (only Storage can delete it, and there is no tool for that
   yet) until the account is deleted. The newest one is what's checked.

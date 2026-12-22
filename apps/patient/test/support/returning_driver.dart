@@ -61,6 +61,10 @@ import 'her_driver.dart';
 import 'notify_driver.dart';
 import 'meds_driver.dart';
 import 'pad_driver.dart';
+
+import 'package:apnedoctors/features/pro/pro_desk.dart' show ProDesk, proDeskProvider;
+import 'package:apnedoctors/screens/pro/pro_sample.dart' show ProStage, SampleProDesk;
+
 import 'parent_driver.dart';
 import 'pro_driver.dart';
 import 'review_driver.dart';
@@ -119,6 +123,7 @@ Future<AppFlow> pumpFlow(
   DateTime? bookClock,
   FakeLocation? location,
   FakePadService? pad,
+  ProDesk? proDesk,
   FakePlanService? plan,
   FakeMedsService? meds,
   FakeRecordsService? records,
@@ -209,6 +214,7 @@ Future<AppFlow> pumpFlow(
           locationSourceProvider.overrideWithValue(location ?? FakeLocation()),
           visitRefreshProvider.overrideWithValue(const Duration(seconds: 10)),
           padServiceProvider.overrideWithValue(pad ?? FakePadService()),
+          proDeskProvider.overrideWithValue(proDesk ?? SampleProDesk(ProStage.fresh)),
           planServiceProvider.overrideWithValue(plan ?? FakePlanService()),
           medsServiceProvider.overrideWithValue(meds ?? FakeMedsService()),
           textSharerProvider.overrideWithValue((text) async {

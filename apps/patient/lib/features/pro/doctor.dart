@@ -16,15 +16,71 @@ import 'pro_art.dart' show ProType;
 /// A verified doctor's own entry.
 @immutable
 class MyDoctor {
-  const MyDoctor({required this.fullName, this.online = false});
+  const MyDoctor({
+    required this.fullName,
+    this.online = false,
+    this.id,
+    this.council,
+    this.registrationNumber,
+    this.registrationYear,
+    this.speciality,
+    this.profession = 'doctor',
+    this.qualifications,
+    this.setup,
+  });
   final String fullName;
   final bool online;
+  final String? id;
+  final String? council;
+  final String? registrationNumber;
+  final String? registrationYear;
+  final String? speciality;
+
+  /// doctor, dentist, ayurveda, homoeopathy, unani, siddha, physiotherapist, psychologist, optometrist (PRO-01).
+  final String profession;
+
+  /// The degrees as on their registration ("MBBS, MD (Medicine)").
+  final String? qualifications;
+
+  /// How they practise and the tools they turned off (S2, S3); null until they set it.
+  final ProSetup? setup;
+}
+
+/// S2 and S3, as kept: how they practise, the tools turned off, the brief's time ("08:30").
+@immutable
+class ProSetup {
+  const ProSetup({this.practises = const ['opd'], this.toolsOff = const {}, this.briefAt, this.setUpAt});
+  final List<String> practises;
+  final Set<String> toolsOff;
+  final String? briefAt;
+  final DateTime? setUpAt;
 }
 
 /// Reads `my_doctor()`. Pure.
-MyDoctor? myDoctorFrom(Object? raw) => raw is Map && raw['full_name'] is String
-    ? MyDoctor(fullName: raw['full_name'] as String, online: raw['online'] == true)
-    : null;
+MyDoctor? myDoctorFrom(Object? raw) {
+  if (raw is! Map || raw['full_name'] is! String) return null;
+  String? text(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+  final s = raw['setup'];
+  return MyDoctor(
+    fullName: raw['full_name'] as String,
+    online: raw['online'] == true,
+    id: text(raw['id']),
+    council: text(raw['council']),
+    registrationNumber: text(raw['registration_number']),
+    registrationYear: text(raw['registration_year']),
+    speciality: text(raw['speciality']),
+    profession: text(raw['profession']) ?? 'doctor',
+    qualifications: text(raw['qualifications']),
+    setup: s is Map
+        ? ProSetup(
+            practises: [for (final p in (s['practises'] is List ? s['practises'] as List : const [])) ?text(p)],
+            toolsOff: {for (final t in (s['tools_off'] is List ? s['tools_off'] as List : const [])) ?text(t)},
+            briefAt: text(s['brief_at']),
+            setUpAt: s['set_up_at'] is String ? DateTime.tryParse(s['set_up_at'] as String) : null,
+          )
+        : null,
+  );
+}
 
 abstract class DoctorService {
   /// The signed-in person's verified entry, or null (not verified, or unreachable).

@@ -69,7 +69,14 @@ lib/
                        `patient/p3_her_live.dart`: her space (H2 turn on or why it doesn't open, H1 her ring with Undo,
                        H3–H6, H8–H14; H7 and H15 soon) on the live `HerService`, `HerDeepService`, the door
                        (`my_gender_check`: `opens`, `needs_check`) and the `improve` opt-in (when a LiveWorld carries
-                       `her`, `LiveHer`); kept private in her account, never "never leaves your phone"
+                       `her`, `LiveHer`); kept private in her account, never "never leaves your phone";
+                       `pro/`: a doctor's Pro (deep 11 and 13) in Porcelain, one set of screens for the real app and the
+                       atlas: `pro_in.dart` (P1 P0 P2 P3 P3b P3c P3d P4 P4b S1 S2 S3), `pro_day.dart` (the bar, P5,
+                       MBRIEF, PBRIEF, SCHED), `pro_pad.dart` (PAD, ROOM, P12–P25), `pro_people.dart` (PLIST, PPAGE,
+                       INBOX, WATCH, STUDIO, PROSET, PRONOTE, L13), `pro_kit.dart` (`proEntry`, `proOf`, navigation that
+                       works outside a router, `ProBand`, `proAskText`), `pro_sample.dart` (`SampleProDesk`, the
+                       stand-in desk per stage with the server's rules); the real app's `LivePro` reads
+                       `SupabaseProDesk` (`features/pro/pro_desk.dart`) and re-reads Today on `LivePro.changes`
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

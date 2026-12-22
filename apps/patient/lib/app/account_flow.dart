@@ -169,7 +169,7 @@ Future<void> landAfterSignIn(BuildContext context, {required Door door, double c
       (app != null && load.view.profile.onboardingStep == OnboardingStep.basics)) {
     if (store.proKind == null && app != null) await store.setProKind(app.kind);
     if (!context.mounted) return;
-    context.go(store.proKind == null ? Routes.partnersJoin : Routes.application);
+    context.go(store.proKind == null ? Routes.partnersJoin : partnerHome(store.proKind));
     return;
   }
   await goLanding(context, landing, clockAt: clockAt);

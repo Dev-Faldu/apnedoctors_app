@@ -135,7 +135,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
         final v = app?.details[f.key] ?? '';
         if (_ctrl[f.key]!.text != v) _ctrl[f.key]!.text = v;
       }
-      for (final d in ProDoc.values) {
+      for (final d in ProDoc.forKind(widget.kind)) {
         _docs[d] = (app?.documents.contains(d) ?? false) ? DocLoad.attached : DocLoad.idle;
         _docErrors[d] = null;
       }
@@ -277,7 +277,9 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
     final app = _app;
     if (_sending || app == null) return; // PR-12: one at a time
     final missingField = _fields.where((f) => f.required && (app.details[f.key] ?? '').trim().isEmpty).firstOrNull;
-    final missingDoc = ProDoc.values.where((d) => !app.documents.contains(d) || _docAskedAgain(d)).firstOrNull;
+    final missingDoc = ProDoc.forKind(app.kind)
+        .where((d) => !app.documents.contains(d) || _docAskedAgain(d))
+        .firstOrNull;
     if (missingField != null || missingDoc != null) {
       HapticFeedback.lightImpact();
       setState(() {
@@ -513,7 +515,7 @@ class _ApplicationScreenState extends ConsumerState<ApplicationScreen> with Widg
       const SizedBox(height: 12),
       Text(fixing ? _fixLine() : ProCopy.documentsLede, style: ProType.lede),
       const SizedBox(height: 20),
-      for (final d in ProDoc.values) ...[
+      for (final d in ProDoc.forKind(widget.kind)) ...[
         DocRow(
           doc: d,
           accent: AdColors.proIndigo,

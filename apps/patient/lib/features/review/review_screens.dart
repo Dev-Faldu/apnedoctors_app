@@ -374,7 +374,7 @@ class _ReviewApplicationScreenState extends ConsumerState<ReviewApplicationScree
   /// What can be asked about: every field of their kind, then the three documents.
   List<({String key, String label})> _fixable(OpenedApplication app) => [
     for (final f in proFields[app.kind]!) (key: f.key, label: f.label.replaceAll(' (optional)', '')),
-    for (final d in ProDoc.values) (key: d.server, label: d.label),
+    for (final d in ProDoc.forKind(app.kind)) (key: d.server, label: d.label),
   ];
 
   String _labelFor(OpenedApplication app, String key) =>
@@ -466,7 +466,7 @@ class _ReviewApplicationScreenState extends ConsumerState<ReviewApplicationScree
             const SizedBox(height: 22),
             _Label(ReviewCopy.documents),
             const SizedBox(height: 10),
-            _Card(children: [for (final d in ProDoc.values) _docRow(app, d)]),
+            _Card(children: [for (final d in ProDoc.forKind(app.kind)) _docRow(app, d)]),
             const SizedBox(height: 12),
           ],
         );
