@@ -31,6 +31,7 @@ import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProv
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
 import '../features/pro/pro.dart' show docPickerProvider;
+import '../features/fam/fam.dart' show famServiceProvider;
 import '../features/records/records.dart' show recordsServiceProvider;
 import '../features/reminders/reminders.dart' show reminderSyncProvider;
 import '../features/space/space.dart';
@@ -53,8 +54,6 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 /// that does the same job for real. Anything not here and not drawn live opens "switches on soon", never a sample.
 const liveRealRoutes = {
   'YOU': Routes.you,
-  'FAMHOME': Routes.fam,
-  'MEMBER': Routes.fam,
   'R11': Routes.you,
   'ID': Routes.cardView,
   'H1': Routes.her,
@@ -79,6 +78,11 @@ const liveMeds = ['MD1', 'MD4', 'MD5', 'MD6-words', 'MD10', 'MD13', 'MD15', 'MD1
 /// paper as printed, a paper as printed, vaccines, your health ID from your card, readings, one test over the years.
 const liveRecords = ['R1', 'X9', 'R2', 'R3', 'R4', 'R4-read', 'REPORT-self', 'R5', 'R9', 'M9', 'R12'];
 
+/// Fam, drawn and on the live fam service, booking and medicines: your fam ranked by what needs you (FAMHOME), someone
+/// who shares with you or someone you manage (MEMBER), add with a code (ADDFAM, ADDFAM-code), join with a code or change
+/// what someone sees of you (INVITE), their papers as printed (FAMREC, FAMREP), stop looking out for them (Y5c).
+const liveFam = ['FAMHOME', 'MEMBER', 'ADDFAM', 'ADDFAM-code', 'INVITE', 'FAMREC', 'FAMREP', 'Y5c'];
+
 /// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
 const liveDrawn = {
   'G11',
@@ -92,6 +96,7 @@ const liveDrawn = {
   ...liveVisit,
   ...liveMeds,
   ...liveRecords,
+  ...liveFam,
 };
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -193,6 +198,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         ..prescriptionId = null
         ..done = null;
       _records.clear();
+      _fam.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -343,6 +349,15 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     cardOnPhone: () => EmergencyCard.decode(_store.emergencyCard),
     loadCard: () => ref.read(cardServiceProvider).load(),
     onChanged: () => unawaited(ref.read(reminderSyncProvider).sync()),
+  );
+
+  // ---- fam --------------------------------------------------------------------------------------------------------
+
+  late final LiveFam _fam = LiveFam(
+    service: () => ref.read(famServiceProvider),
+    book: () => ref.read(bookServiceProvider),
+    meds: () => ref.read(medsServiceProvider),
+    onChanged: () => unawaited(_readAgent(force: true)),
   );
 
   LiveMe _me() {
@@ -699,6 +714,11 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         // Taken, Later, someone's day and a missed one happen on your day itself
         context.push('/s/MD1');
         return true;
+      case 'FAMSCAN' when _fam.personId != null:
+        // an old paper of someone you manage goes into their records, through you, as printed
+        _records.personId = _fam.personId;
+        context.push('/s/R4');
+        return true;
       case 'MD6':
         // the camera's reading waits for its private endpoint: typed, in your doctor's words
         context.push('/s/MD6-words');
@@ -802,6 +822,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     book: _book,
     meds: _meds,
     records: _records,
+    fam: _fam,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

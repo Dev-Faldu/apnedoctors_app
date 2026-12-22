@@ -424,12 +424,18 @@ class ToggleRow extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context) => ListRow(
-    title: title,
-    subtitle: subtitle,
-    leading: glyph == null ? null : IconCircle(glyph: glyph!, kind: kind),
-    trailing: PzToggle(on: on, label: title, onChanged: onChanged),
-  );
+  Widget build(BuildContext context) {
+    final change = onChanged;
+    return ListRow(
+      title: title,
+      subtitle: subtitle,
+      leading: glyph == null ? null : IconCircle(glyph: glyph!, kind: kind),
+      trailing: PzToggle(on: on, label: title, onChanged: change),
+      // the whole row flips it, as a person taps the words (the switch stays its own node for a screen reader)
+      onTap: change == null ? null : () => change(!on),
+      chevron: false,
+    );
+  }
 }
 
 /// A pastel chip that can be chosen (allergies peach, kinds sky).

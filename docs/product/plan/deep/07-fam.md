@@ -18,7 +18,7 @@ Two kinds of person in Fam, kept apart everywhere:
 
 ## FAMHOME. Fam home
 
-**Now:** built (your fam, invites still open, who looks out for you, the Fam tab on Today).
+**Now:** live in Porcelain (2026-12-22, `p3_fam_live.dart`): one stack ranked by what needs you (someone who shares "I'm okay" hasn't said it by 11; a dose of someone you manage still open, through you; your own "I'm okay"; a code that ran out), then the people you look out for, the people you manage and who looks out for you, I have a code, who looked. Home opens nobody's things. Says "Fam switches on soon" while the fam migration isn't deployed; the people you manage are there already.
 
 **Change:** **one thread showing what matters for each person, and quiet otherwise**:
 - Ba's 9 am dose not marked
@@ -31,7 +31,7 @@ It's ordered by urgency (the same ranking as Today), and a person with nothing h
 
 ## MEMBER. A member's page
 
-**Now:** built (only what they share; the doses of today; opening it is logged in their who looked).
+**Now:** live in Porcelain: someone who shares with you, read once per opening (logged in their who looked) with a band that says so: I'm okay, their day on the arc (read only), appointments, papers, stop looking out (Y5c). Someone you manage, in a lilac band ("in your account, you act for them"): their day on the arc and Open their day (MD1), their next visit (V6) or Book for them, their records (R1) and Add an old paper (R4), through you.
 
 **Change:** **their next dose, next visit and latest report** at the top, as far as they share each.
 
@@ -39,7 +39,7 @@ It's ordered by urgency (the same ranking as Today), and a person with nothing h
 
 ## ADDFAM. Add to your fam
 
-**Now:** built (the code as tiles, sent on WhatsApp or as a text, 7 days).
+**Now:** live in Porcelain: starts with an adult you booked for ("Invite Kamla? You booked 2 visits for them."), name and who they are, 18 and over; ADDFAM-code shows the code as two rows of four, sent by you on WhatsApp or as a text; one tap makes one code.
 
 **Change:** **it suggests people you've already booked for**: someone you booked a visit for, with their name and
 relation. "Invite Papa? You booked for him twice."
@@ -48,7 +48,7 @@ relation. "Invite Papa? You booked for him twice."
 
 ## INVITE. The invite, on their phone
 
-**Now:** built (join with a code: who asks, every share off until they turn it on).
+**Now:** live in Porcelain: the code typed as it arrived (any case, dashes), who asks, every share off until you turn it on (tapping a share's words flips it). Also what someone already looking out for you sees: change it at once, or stop sharing (asked first).
 
 **Change:** the invite also arrives as **a link** (deep layer 1, links) that opens the join page with the code filled in.
 
@@ -59,6 +59,8 @@ relation. "Invite Papa? You booked for him twice."
 **You see:** **only what they choose to share**, as their records thread (R1), read-only. Each look is in their who
 looked.
 
+**Now:** live in Porcelain (by month, from the page just opened, so no second look).
+
 ---
 
 ## FAMREP. A report, as the lab wrote it
@@ -66,12 +68,18 @@ looked.
 **You see:** their report exactly as printed, with the lab's ranges and marks, the doctor's note if released, and no
 words of ours. The release rule is the same: you never see it before they could.
 
+**Now:** live in Porcelain: every value as printed with the lab's range and mark; photos open only on their phone (the
+records bucket is theirs).
+
 ---
 
 ## FAMSCAN. Scan an old paper
 
 **You see:** snap a paper for someone **you manage** (Ba's old reports), filed in their records. For someone with their
 own account, you can't add to their records; you can **send it to them** to add.
+
+**Now:** for someone you manage, Add an old paper opens R4 in their records (typed as printed; the camera's reading
+waits for its private endpoint). For someone with their own account: switches on soon.
 
 ---
 

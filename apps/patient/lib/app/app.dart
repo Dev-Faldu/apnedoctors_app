@@ -211,11 +211,20 @@ List<RouteBase> appRoutes() => [
   ),
   GoRoute(path: Routes.readings, pageBuilder: readingsPage),
   GoRoute(path: Routes.healthId, pageBuilder: healthIdPage),
-  GoRoute(path: Routes.fam, pageBuilder: famPage),
-  GoRoute(path: Routes.famAdd, pageBuilder: famAddPage),
-  GoRoute(path: Routes.famJoin, pageBuilder: famJoinPage),
-  GoRoute(path: Routes.famMember, pageBuilder: famMemberPage),
-  GoRoute(path: Routes.famLooked, pageBuilder: famLookedPage),
+  // the real app's fam is Porcelain on the live service (the Fam tab, a fam note tapped, a code sent to you)
+  GoRoute(path: Routes.fam, redirect: (context, state) => _famLive(context, '/s/FAMHOME'), pageBuilder: famPage),
+  GoRoute(path: Routes.famAdd, redirect: (context, state) => _famLive(context, '/s/ADDFAM'), pageBuilder: famAddPage),
+  GoRoute(path: Routes.famJoin, redirect: (context, state) => _famLive(context, '/s/INVITE'), pageBuilder: famJoinPage),
+  GoRoute(
+    path: Routes.famMember,
+    redirect: (context, state) => _famLive(context, '/s/FAMHOME'),
+    pageBuilder: famMemberPage,
+  ),
+  GoRoute(
+    path: Routes.famLooked,
+    redirect: (context, state) => _famLive(context, '/s/FAMHOME'),
+    pageBuilder: famLookedPage,
+  ),
   GoRoute(path: Routes.spaceHome, pageBuilder: spaceHomePage),
   GoRoute(path: Routes.quit, pageBuilder: quitPage),
   GoRoute(path: Routes.card, pageBuilder: cardPage),
@@ -718,6 +727,10 @@ Page<void> famAddPage(BuildContext context, GoRouterState state) => _fadePage(
         AddFamScreen(onBack: () => _back(context, Routes.fam), onDone: () => _back(context, Routes.fam)),
   ),
 );
+
+/// Where an older fam route goes in the real app: its Porcelain screen (the older screens stay for their own tests).
+String? _famLive(BuildContext context, String to) =>
+    atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : to;
 
 Page<void> famJoinPage(BuildContext context, GoRouterState state) =>
     _fadePage(state, Builder(builder: (context) => JoinFamScreen(onBack: () => _back(context, Routes.fam))));

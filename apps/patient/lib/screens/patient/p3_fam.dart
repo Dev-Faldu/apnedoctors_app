@@ -7,19 +7,23 @@ import 'package:flutter/widgets.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
+import 'p3_fam_live.dart';
 
 const _part = 'Fam';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
+/// In the real app (a LiveWorld carrying your fam) the screen runs on the live services; the atlas keeps the sample.
+Widget _live(BuildContext context, Widget live, Widget drawn) => LiveWorld.maybeOf(context)?.fam != null ? live : drawn;
+
 final List<ScreenEntry> famScreens = [
-  _e('FAMHOME', 'Fam home', (c) => const _FamHome()),
-  _e('MEMBER', 'A member’s page', (c) => const _Member()),
-  _e('ADDFAM', 'Add to your fam', (c) => const _AddFam()),
-  _e('ADDFAM-code', 'Add to your fam: the code', (c) => const _AddFamCode()),
-  _e('INVITE', 'The invite, on their phone', (c) => const _Invite()),
-  _e('FAMREC', 'Their records', (c) => const _TheirRecords()),
-  _e('FAMREP', 'A report, as the lab wrote it', (c) => const _TheirReport()),
+  _e('FAMHOME', 'Fam home', (c) => _live(c, const LiveFamHome(), const _FamHome())),
+  _e('MEMBER', 'A member’s page', (c) => _live(c, const LiveMember(), const _Member())),
+  _e('ADDFAM', 'Add to your fam', (c) => _live(c, const LiveAddFam(), const _AddFam())),
+  _e('ADDFAM-code', 'Add to your fam: the code', (c) => _live(c, const LiveAddFamCode(), const _AddFamCode())),
+  _e('INVITE', 'The invite, on their phone', (c) => _live(c, const LiveInvite(), const _Invite())),
+  _e('FAMREC', 'Their records', (c) => _live(c, const LiveTheirRecords(), const _TheirRecords())),
+  _e('FAMREP', 'A report, as the lab wrote it', (c) => _live(c, const LiveTheirPaper(), const _TheirReport())),
   _e('FAMSCAN', 'Scan an old paper', (c) => const _FamScan()),
   _e('WEEKLY', 'The weekly fam brief', (c) => const _Weekly()),
   _e('MISSED', 'A dose not taken', (c) => const _DoseNotTaken()),
@@ -31,7 +35,7 @@ final List<ScreenEntry> famScreens = [
   _e('Y5a', 'Act for someone', (c) => const _ActFor()),
   _e('Y5a-wait', 'Act for someone: waiting for her yes', (c) => const _ActForWait()),
   _e('Y5b', 'A guardian for a teen', (c) => const _Guardian()),
-  _e('Y5c', 'Untie it', (c) => const _Untie()),
+  _e('Y5c', 'Untie it', (c) => _live(c, const LiveUntie(), const _Untie())),
 ];
 
 /// The blush band over someone else's things: whose they are, and that the look is kept.

@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../agent/agent.dart';
 import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
 import '../features/card/card.dart' show EmergencyCard;
+import '../features/fam/fam.dart' show FamMember, FamService, FamView;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/pad/rx.dart' show PlanService;
 import '../features/pro/pro.dart' show DocPicker;
@@ -432,6 +433,60 @@ class LiveRecords {
   }
 }
 
+/// Fam on the live service (FAMHOME →): two kinds of person, kept apart everywhere. Someone with their own account
+/// shares by their own choice ([FamService]: every look of yours is in their "who looked"); someone you manage lives
+/// inside your account, and you act for them (their day and records, through you). The last good reads are kept
+/// (cache-first); fam says when it isn't switched on in the account yet ([FamView.on]).
+class LiveFam {
+  LiveFam({required this._service, required this._book, required this._meds, this.onChanged});
+
+  final FamService Function() _service;
+  final BookService Function() _book;
+  final MedsService Function() _meds;
+  FamService get service => _service();
+  BookService get book => _book();
+  MedsService get meds => _meds();
+
+  /// Something changed that Today shows ("I'm okay" said, someone joined or stopped): Today reads again.
+  final VoidCallback? onChanged;
+
+  /// Your fam as last read, and the people you manage, the visits you booked and their days (all inside your account).
+  FamView? kept;
+  List<Person>? people;
+  List<Visit>? visits;
+  final Map<String, MedsView> days = {};
+
+  /// Who a member's page (MEMBER) shows: someone who shares with you ([linkId]) or someone you manage ([personId]).
+  String? linkId;
+  String? personId;
+
+  /// What they share, as last opened (each opening is written in their "who looked"), per link.
+  final Map<String, FamMember> members = {};
+
+  /// The paper of theirs FAMREP shows.
+  String? paperId;
+
+  /// INVITE: what [watcherId] may see of you; null joins with a code instead.
+  String? watcherId;
+
+  /// ADDFAM → ADDFAM-code: who the code was made for, and the code.
+  ({String name, String code})? made;
+
+  /// The person ADDFAM starts with (one you booked for), by name.
+  String? suggest;
+
+  /// Everything of anyone's goes (signing out).
+  void clear() {
+    kept = null;
+    people = null;
+    visits = null;
+    days.clear();
+    members.clear();
+    linkId = personId = paperId = watcherId = suggest = null;
+    made = null;
+  }
+}
+
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -457,6 +512,7 @@ class LiveWorld extends InheritedWidget {
     this.book,
     this.meds,
     this.records,
+    this.fam,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -493,6 +549,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Your records on the live service (R1 →); null in the atlas, which keeps the sample records.
   final LiveRecords? records;
+
+  /// Fam on the live service (FAMHOME →); null in the atlas, which keeps the sample fam.
+  final LiveFam? fam;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;

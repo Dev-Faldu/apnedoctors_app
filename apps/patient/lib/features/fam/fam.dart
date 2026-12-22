@@ -111,8 +111,12 @@ class FamView {
     this.lookOutForMe = const [],
     this.okayToday,
     this.sharesOkay = false,
+    this.on = true,
   });
   final DateTime today;
+
+  /// False while the account can't keep fam yet (its migration isn't deployed): every fam screen says so.
+  final bool on;
   final bool teen;
   final List<FamLink> lookOutFor;
   final List<FamWatcher> lookOutForMe;
@@ -216,6 +220,12 @@ String famInviteMessage(String code) =>
 
 abstract final class FamCopy {
   static const label = 'FAM';
+
+  /// While the account can't keep fam yet: said plainly, never a sample and never an error.
+  static const soonTitle = 'Fam switches on soon';
+  static const soonLine =
+      'Inviting someone, joining with a code and sharing with each other switch on soon. The people you manage are '
+      'here already, through you.';
   static const couldNotLoad = 'Your fam couldn’t load. Check your connection, then try again.';
   static const notSaved = 'That didn’t go through. Check your connection, then try again.';
   static const tryAgain = 'Try again';
@@ -318,6 +328,9 @@ abstract final class FamCopy {
 // the server
 
 abstract class FamService {
+  /// What a write answers while the account can't keep fam yet ([FamView.on] is false).
+  static const off = 'fam_off';
+
   Future<FamView?> view();
 
   /// The code, or null with the refusal's word in [FamResult.word].
@@ -340,6 +353,11 @@ class SupabaseFamService implements FamService {
   Future<Object?> _rpc(String fn, [Map<String, Object?>? params]) =>
       client.rpc<dynamic>(fn, params: params).timeout(_limit);
 
+  /// The account doesn't have this function yet (PostgREST's "not in the schema cache"): switched on later.
+  static bool _missing(PostgrestException e) => e.code == 'PGRST202' || e.code == '42883';
+
+  static String _word(PostgrestException e) => _missing(e) ? FamService.off : e.message;
+
   List<String> _shares(Set<FamShare> s) => [
     for (final x in FamShare.values)
       if (s.contains(x)) x.server,
@@ -350,7 +368,7 @@ class SupabaseFamService implements FamService {
       await _rpc(fn, params);
       return null;
     } on PostgrestException catch (e) {
-      return e.message;
+      return _word(e);
     } catch (_) {
       return 'failed';
     }
@@ -360,6 +378,8 @@ class SupabaseFamService implements FamService {
   Future<FamView?> view() async {
     try {
       return FamView.fromReply(await _rpc('my_fam'), fallbackToday: herToday(now()));
+    } on PostgrestException catch (e) {
+      return _missing(e) ? FamView(today: herToday(now()), on: false) : null;
     } catch (_) {
       return null;
     }
@@ -371,7 +391,7 @@ class SupabaseFamService implements FamService {
       final r = await _rpc('fam_invite', {'name': name, 'relation': relation.server});
       return (code: r is Map ? r['code'] as String? : null, word: null);
     } on PostgrestException catch (e) {
-      return (code: null, word: e.message);
+      return (code: null, word: _word(e));
     } catch (_) {
       return (code: null, word: 'failed');
     }
@@ -383,7 +403,7 @@ class SupabaseFamService implements FamService {
       final r = await _rpc('fam_preview', {'code': code});
       return (from: r is Map ? r['from'] as String? : null, word: null);
     } on PostgrestException catch (e) {
-      return (from: null, word: e.message);
+      return (from: null, word: _word(e));
     } catch (_) {
       return (from: null, word: 'failed');
     }
@@ -444,5 +464,6 @@ String famRefusal(String? word) => switch (word) {
   'already' => FamCopy.already,
   'not_for_age' => FamCopy.notForAge,
   'too_many' => FamCopy.tooMany,
+  FamService.off => FamCopy.soonLine,
   _ => FamCopy.notSaved,
 };

@@ -3,7 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (smooth and clear of the island on every screen; before that, your records run on the live
+Last updated: 2026-12-22 (fam in Porcelain on the live service, J-54–J-64, waiting for its migration's yes; before
+that, smooth and clear of the island on every screen; before that, your records run on the live
 services in Porcelain: R1 the thread by month for you or
 someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
 photos, REPORT-self a paper as printed, R12 one test over the years, R5 vaccines as set, M9 readings as measured, R9 your
@@ -14,7 +15,36 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## SMOOTH, AND CLEAR OF THE ISLAND (founder: "island and cameras … whole app is not smooth … not lagging", 2026-12-22, newest)
+## FAM IN PORCELAIN, ON THE LIVE SERVICE (founder: "Start fam next", 2026-12-22, newest)
+- **The real Fam** (`lib/screens/patient/p3_fam_live.dart`, `LiveFam` in `live.dart`): the Fam tab, a fam note tapped
+  and every older fam route open FAMHOME in Porcelain. Two kinds of person, kept apart everywhere: someone with their own
+  account (shares by their own choice; every look is in their who looked) and someone you manage (in your account; you
+  act for them, through you, in a lilac band).
+- **FAMHOME** ranks what needs you in the float stack: someone who shares "I'm okay" hasn't said it by 11 (when their
+  note goes out); a dose of someone you manage still open (their day, through you); your own "I'm okay" in one tap; a
+  code that ran out (Invite again). Then the people you look out for (I'm okay or what they share, or "Invited · code"),
+  the people you manage ("Through you · 1 of 2 done today"), who looks out for you, I have a code, who looked (a sheet).
+  Home opens nobody's things: a look happens only on their page.
+- **MEMBER:** someone who shares is read once per opening (logged; a blush band says "they see that you looked"): I'm
+  okay, their day on the arc (read only), appointments, papers (FAMREC, FAMREP as printed with the lab's range and
+  mark; their photos open only on their phone), stop looking out (Y5c, big type, at once). Someone you manage: their day
+  (Open their day → MD1 for them), their next visit (V6) or Book for them, their records (R1) and Add an old paper (R4).
+- **ADDFAM** starts with an adult you booked for ("Invite Kamla? You booked 2 visits for them."), 18 and over; the code
+  as two rows of four, sent by you on WhatsApp or as a text. **INVITE:** the code as it arrived (any case, dashes), who
+  asks, nothing pre-ticked; or what someone already looking out for you sees, changed at once or stopped (asked first).
+- **Not deployed (waits for the founder's yes):** `20261207090000_fam`. Until then `FamView.on` is false (PGRST202, the
+  function isn't there): every fam screen says "Fam switches on soon", writes answer `fam_off`, the people you manage
+  stay. Nothing is faked.
+- **Found and fixed by the journeys and the 2x renders:** a fast second tap on Make their code could make two codes
+  (busy now holds until the code's page closes); tapping a share's words didn't flip it, only the switch (every
+  `ToggleRow` in the app now flips from its whole row); the code drawn as a tall column; "Mummy / Waiting" squeezed at
+  200% (the state is in words under the name now, never a pill beside it); long dates wrapping.
+- **Journeys J-54–J-64** (`test/journeys/fam_journey_test.dart`, the stand-in `test/support/fam_driver.dart` with `off`).
+- **Said honestly:** the invite's deep link (a link domain), the 11 am push (Firebase), calling from someone's page
+  (their number isn't shared), WEEKLY, MISSED's voice call, Y7/Y8/HOME (hospitals), Y6, Y5a/Y5b (a lawyer) and a scan
+  for someone with their own account still wait; they say "switches on soon".
+
+## SMOOTH, AND CLEAR OF THE ISLAND (founder: "island and cameras … whole app is not smooth … not lagging", 2026-12-22)
 - **Why it felt slow, found by measuring every screen:** most loops (an icon's one move, the Now dot, a floating card, a
   caret, the a breathing) rebuilt their widget every frame inside a `LayoutBuilder`, which lays the page out again and
   repaints all of it, 60 to 120 times a second, forever: 149 of 292 screens redrew something in frames where nothing new

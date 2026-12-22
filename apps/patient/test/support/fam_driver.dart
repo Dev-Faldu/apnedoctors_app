@@ -20,8 +20,11 @@ class FakeFamService implements FamService {
     this.teen = false,
     this.loads = true,
     this.member_,
+    Map<String, FamMember>? members,
     List<Looked>? looked,
-  }) : lookOutFor = [...?lookOutFor],
+    this.off = false,
+  }) : members = {...?members},
+       lookOutFor = [...?lookOutFor],
        lookOutForMe = [...?lookOutForMe],
        looked = [...?looked];
   List<FamLink> lookOutFor;
@@ -31,8 +34,16 @@ class FakeFamService implements FamService {
   bool teen;
   bool loads;
   FamMember? member_;
+
+  /// What each link shares, when a test has more than one person ([member_] answers for any other).
+  final Map<String, FamMember> members;
   List<Looked> looked;
   String? refuse;
+
+  /// The account can't keep fam yet (the migration isn't deployed): the view says so, writes answer [FamService.off].
+  bool off;
+
+  String? get _no => off ? FamService.off : refuse;
 
   /// What a code answers: who asks, or a refusal word.
   Map<String, String> codes = {'ABCD2345': 'Priya'};
@@ -41,6 +52,7 @@ class FakeFamService implements FamService {
   @override
   Future<FamView?> view() async {
     calls.add('view');
+    if (loads && off) return FamView(today: herDay, on: false);
     return loads
         ? FamView(
             today: herDay,
@@ -56,7 +68,7 @@ class FakeFamService implements FamService {
   @override
   Future<({String? code, String? word})> invite(String name, FamRelation relation) async {
     calls.add('invite $name ${relation.server}');
-    if (refuse != null) return (code: null, word: refuse);
+    if (_no != null) return (code: null, word: _no);
     lookOutFor = [
       ...lookOutFor,
       FamLink(id: 'l${lookOutFor.length}', name: name, relation: relation, active: false, code: 'WXYZ6789'),
@@ -67,6 +79,7 @@ class FakeFamService implements FamService {
   @override
   Future<({String? from, String? word})> preview(String code) async {
     calls.add('preview $code');
+    if (_no != null) return (from: null, word: _no);
     final from = codes[code];
     return from == null ? (from: null, word: 'not_found') : (from: from, word: null);
   }
@@ -77,7 +90,7 @@ class FakeFamService implements FamService {
       'join $code ${[for (final s in FamShare.values)
         if (shares.contains(s)) s.server].join(',')}',
     );
-    return refuse;
+    return _no;
   }
 
   @override
@@ -86,7 +99,7 @@ class FakeFamService implements FamService {
       'shares $linkId ${[for (final s in FamShare.values)
         if (shares.contains(s)) s.server].join(',')}',
     );
-    if (refuse != null) return refuse;
+    if (_no != null) return _no;
     lookOutForMe = [
       for (final w in lookOutForMe)
         w.id == linkId ? FamWatcher(id: w.id, name: w.name, relation: w.relation, shares: shares) : w,
@@ -97,7 +110,7 @@ class FakeFamService implements FamService {
   @override
   Future<String?> leave(String linkId) async {
     calls.add('leave $linkId');
-    if (refuse != null) return refuse;
+    if (_no != null) return _no;
     lookOutFor = lookOutFor.where((l) => l.id != linkId).toList();
     lookOutForMe = lookOutForMe.where((l) => l.id != linkId).toList();
     return null;
@@ -106,13 +119,14 @@ class FakeFamService implements FamService {
   @override
   Future<FamMember?> member(String linkId) async {
     calls.add('member $linkId');
-    return member_;
+    if (!loads) return null;
+    return members[linkId] ?? member_;
   }
 
   @override
   Future<DateTime?> okayToday() async {
     calls.add('okay');
-    if (refuse != null) return null;
+    if (_no != null) return null;
     return okayAt ??= DateTime.utc(2026, 11, 29, 3, 10);
   }
 

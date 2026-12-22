@@ -61,7 +61,11 @@ lib/
                        `patient/p3_records_live.dart`: your records (R1 the thread, R2, R3, R4 add a paper as printed,
                        REPORT-self, R12 over the years, R5, M9, R9) on the live `RecordsService` and booking (when a
                        LiveWorld carries `records`, `LiveRecords`: whose records, the paper, visit and test open, the
-                       last read kept per person; `RecordsView.on` false until the records migration is deployed)
+                       last read kept per person; `RecordsView.on` false until the records migration is deployed);
+                       `patient/p3_fam_live.dart`: fam (FAMHOME ranked by what needs you, MEMBER for someone who shares
+                       or someone you manage, ADDFAM and its code, INVITE to join or change what someone sees, FAMREC,
+                       FAMREP, Y5c) on the live `FamService`, booking and medicines (when a LiveWorld carries `fam`,
+                       `LiveFam`; `FamView.on` false until the fam migration is deployed)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

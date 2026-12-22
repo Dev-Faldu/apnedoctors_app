@@ -36,7 +36,14 @@ with their yes. People you manage (a child, or someone without a phone) stay as 
 **App:** `lib/features/fam/` (`fam.dart`, `fam_screens.dart`), routes under `/fam`, the Fam tab on Today's bar, "I'm
 okay" on Today, the two notes in the inbox.
 
+## In Porcelain on the live service (2026-12-22)
+`lib/screens/patient/p3_fam_live.dart` (`LiveFam` in `live.dart`): FAMHOME, MEMBER (someone who shares, someone you
+manage), ADDFAM, ADDFAM-code, INVITE (join, or what someone sees of you), FAMREC, FAMREP, Y5c. The Fam tab and every
+older fam route open them. `FamView.on` is false (and writes answer `fam_off`) while `20261207090000_fam` isn't deployed:
+every fam screen says "Fam switches on soon" and the people you manage stay. Journeys J-54–J-64
+(`test/journeys/fam_journey_test.dart`).
+
 ## Still to build
-A deep link for the invite (needs the app's link domain), push for the 11 am note (Firebase), Ba's page with call and
-book for people you manage on the same thread, a guardian's page for a teen (Y5), the family in hospital and discharge
+A deep link for the invite (needs the app's link domain), push for the 11 am note (Firebase), a call button on someone's
+page (their number isn't shared with you), a guardian's page for a teen (Y5), the family in hospital and discharge
 (Y7, Y8; hospitals), one bill for the family (payments), kids' vaccines on India's schedule (a paediatrician).
