@@ -90,6 +90,14 @@ status, body = public('POST', '/rest/v1/rpc/my_fam', {})
 check('the public cannot read anyone’s fam', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/access_log?select=*')
 check('the public cannot read who looked', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/my_patients', {})
+check('the public cannot read a doctor’s patients', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/my_watchlist', {})
+check('the public cannot read a doctor’s watchlist', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/files_due_for_erasing', {})
+check('the public cannot read the files waiting to be erased', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/doctor_setup?select=*')
+check('the public cannot read how doctors practise', status in (401, 403, 404), f'{status} {body}')
 
 if TOKEN:
     def query(sql):

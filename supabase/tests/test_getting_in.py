@@ -507,7 +507,10 @@ class Pro(GettingIn):
         return self.call('select public.save_pro_application(%s, %s)', kind, json.dumps(details))['id']
 
     def with_documents(self, uid, app):
-        for kind in ('certificate', 'government_id', 'selfie'):
+        self.as_owner()
+        clinician = self.one('select kind from public.pro_applications where id = %s', app) == 'doctor'
+        for kind in ('certificate', 'degree', 'government_id', 'selfie') if clinician else (
+                'certificate', 'government_id', 'selfie'):
             path = self.upload(uid, f'{uid}/{kind}.pdf')
             self.as_user(uid)
             self.q('select public.attach_pro_document(%s, %s, %s)', app, kind, path)

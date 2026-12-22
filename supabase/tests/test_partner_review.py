@@ -77,7 +77,7 @@ class PartnerReview(GettingIn):
         got = self.call('select public.open_application(%s)', app)
         self.assertEqual((got['status'], got['details']['council'], got['registration_taken']),
                          ('checking', 'Gujarat Medical Council', False))
-        self.assertEqual(sorted(d['kind'] for d in got['documents']), ['certificate', 'government_id', 'selfie'])
+        self.assertEqual(sorted(d['kind'] for d in got['documents']), ['certificate', 'degree', 'government_id', 'selfie'])
         self.assertEqual(self.status(app), ('checking', r))
         self.as_user(r)
         self.call('select public.open_application(%s)', app)

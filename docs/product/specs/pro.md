@@ -133,6 +133,29 @@ never makes anyone a reviewer. Migration `20261130140000_partner_review`, deploy
 | PR-39 | Can't reach the server | the switch goes back, "Couldn't change that. Try again."; the queue says it couldn't load, with Try again |
 | PR-40 | 360×640, 390×844, text 100% and 200%, reduced motion, screen reader | nothing overflows; every row and decision labelled |
 
+## Pro in depth, for Dec 31 (PRO-01–PRO-14, 2026-12-22)
+
+Founder: "go for all the other screens extremely in depth"; Pro first, since nobody can book without doctors. Server:
+migration `20261209090000_pro_in_depth` (tests `supabase/tests/test_pro_in_depth.py`). Screens: deep 11 and 13, the
+look in Porcelain 6e.
+
+| ID | Case | What happens |
+|---|---|---|
+| PRO-01 | A clinician says what they are and the degrees they hold (P2, P3) | `profession` (doctor, dentist, the AYUSH systems, physiotherapist, psychologist, optometrist) and `qualifications` (2–160 letters, as on the degree) are saved with the application and checked with the server's own patterns. Never chosen from a list of specialties: the specialty is read from the degree. |
+| PRO-02 | The degree is its own document (P3c) | A clinician sends their registration certificate, their degree, an ID and a selfie; Send for checking names the first one missing. A pharmacy, lab or hospital never sends a degree. |
+| PRO-03 | Approved | The verified entry carries the profession (an older application: a doctor) and the degrees; `my_doctor` gives them back with the registration year, and how they practise once set. A reviewer can ask for the degree again; only what was named opens. |
+| PRO-04 | The selfie is deleted once a person decides (P3d) | Approved or not approved puts the selfie's file in a queue (never while they fix something); the daily erase removes it through Storage and marks it gone. Storage down: it waits for tomorrow, never marked gone. Only the service role reads or empties the queue. |
+| PRO-05 | How long checking takes (P4) | The middle of the last 30 decisions in hours, only when there are at least 5; otherwise nothing (never a made-up "about 2 days"). |
+| PRO-06 | How they practise (S2) and their tools (S3) | At least one of OPD, procedures, OT, rounds, video, home; tools they turn off by name; the morning brief's time between 5 am and noon. Only a verified doctor. |
+| PRO-07 | Their patients (PLIST) | Only people they saw or will see, one row per person (or per person someone manages), the newest name, cancelled visits never count. |
+| PRO-08 | Who needs them first | Worse the day after (in 14 days, not seen since) first, then a review past its day (from their own signed "see again in", nothing booked or seen after), then the most recent. Each says why in words. |
+| PRO-09 | Search | By name, the letters as typed (no wildcards); over 60 letters refused. |
+| PRO-10 | A patient's page (PPAGE) | Each visit with them, its signed plan (a draft is never shown), the day-after answer and how they felt heard. The card's allergies and conditions only when shared for that day's visit. Every look is kept for the patient (at most one line an hour), who sees it in who looked. Another doctor can't open it. |
+| PRO-11 | The watchlist (WATCH) | Day-after check-ins due in the last 14 days: worse first, then not answered, then same, then better. Only their own. |
+| PRO-12 | Ask them to come back sooner | Only after a visit was seen, once per visit: a note in the patient's inbox with the doctor's words (or "Book a time that works for you"), never a booking made for them. |
+| PRO-13 | The morning brief (MBRIEF) | Today's tokens in order, each with their words, whether it's a follow-up, the last visit, worse since, an unopened plan, and doses kept over the 14 days before (from their own prescriptions only). Nothing invented, nothing from another doctor. |
+| PRO-14 | Nobody else | The public and patients are refused every Pro function; the setup, the looks and the erase queue can't be read by anyone signed in. |
+
 ## Not yet
 - A replaced document stays in the person's private folder (only Storage can delete it, and there is no tool for that
   yet) until the account is deleted. The newest one is what's checked.

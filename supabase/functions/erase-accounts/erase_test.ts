@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
-import { eraseDue, type EraseStore } from './erase.ts';
+import { eraseDue, eraseQueued, type EraseStore } from './erase.ts';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -59,4 +59,42 @@ Deno.test('PR-22 only real account ids are folders; nothing outside a person\'s 
   const r = await eraseDue(w.store);
   assertEquals(r.files, 1);
   assertEquals([...w.left], ['other/x.pdf']);
+});
+
+Deno.test('PRO-04 a selfie queued after the decision is removed and marked; a stranger path is never touched', async () => {
+  const gone: string[] = [];
+  const marked: string[] = [];
+  const r = await eraseQueued({
+    queued: () =>
+      Promise.resolve([
+        { bucket: 'pro-docs', path: `${A}/selfie-1.jpg` },
+        { bucket: 'pro-docs', path: '../etc/passwd' },
+        { bucket: 'avatars', path: `${A}/x.jpg` },
+      ]),
+    remove: (bucket, paths) => {
+      gone.push(...paths.map((p) => `${bucket}:${p}`));
+      return Promise.resolve();
+    },
+    erased: (bucket, path) => {
+      marked.push(`${bucket}:${path}`);
+      return Promise.resolve();
+    },
+  });
+  assertEquals(r, { removed: 1, waiting: 0 });
+  assertEquals(gone, [`pro-docs:${A}/selfie-1.jpg`]);
+  assertEquals(marked, gone);
+});
+
+Deno.test('PRO-04 Storage down: the selfie stays queued for tomorrow, never marked gone', async () => {
+  const marked: string[] = [];
+  const r = await eraseQueued({
+    queued: () => Promise.resolve([{ bucket: 'pro-docs', path: `${B}/selfie-2.jpg` }]),
+    remove: () => Promise.reject(new Error('storage down')),
+    erased: (_b, path) => {
+      marked.push(path);
+      return Promise.resolve();
+    },
+  });
+  assertEquals(r, { removed: 0, waiting: 1 });
+  assertEquals(marked, []);
 });
