@@ -11,6 +11,13 @@
 // expected, may move, was due, paid or decided. Anything cut or refused is in the insurer's words, with the clause they
 // cite; anything to the insurer is a draft that goes only with your yes.
 //
+// INS4, the insurer asks for something (below INS3): their question big, in their words, with when and through what.
+// Under it Ba's reply, written for your yes, as a letter with the papers it needs clipped on: one found in Ba's
+// records at once, the other asked of the hospital through ApneOS while you were away (or, where the hospital isn't on
+// ApneOS, their desk asked by you or the pages added by you). Each paper says what it is in plain words and where it
+// came from, and opens as printed. The words are yours to change; nothing sends mid-change, and nothing sends at all
+// without your yes. Sent, the letter is stamped.
+//
 // INS1, cashless approval: at admission the request is made from the admission details (the hospital's record, the
 // doctor's own words, the estimate, the policy on your card). You see exactly what goes and to whom, and nothing goes
 // without your yes. Sent, the insurer's hour is drawn as a dial of sixty minute ticks that light as the minutes pass,
@@ -53,6 +60,10 @@ final List<ScreenEntry> insuranceScreens = [
   _e('INS3-paid', 'Claim status: paid in full', (c) => const ClaimStatus(now: ClaimNow.paid)),
   _e('INS3-cut', 'Claim status: paid, less what they cut', (c) => const ClaimStatus(now: ClaimNow.cut)),
   _e('INS3-no', 'Claim status: not paid', (c) => const ClaimStatus(now: ClaimNow.refused)),
+  _e('INS4', 'The insurer asks: finding the papers', (c) => const InsurerAsks()),
+  _e('INS4-ready', 'The insurer asks: the reply ready for your yes', (c) => const InsurerAsks(reply: Reply.ready)),
+  _e('INS4-desk', 'The insurer asks: a paper only the hospital has', (c) => const InsurerAsks(reply: Reply.desk)),
+  _e('INS4-sent', 'The insurer asks: the reply sent', (c) => const InsurerAsks(reply: Reply.sent)),
 ];
 
 /// Where a cashless request stands.
@@ -1748,7 +1759,8 @@ abstract final class StatusSample {
   static const account = '••••3310';
   static const reference = 'N0062601451188';
   static const askedAt = '28 Dec, 3:15 pm';
-  static const question = '“Please send the indoor case papers for the stay of 18 to 21 Dec.”';
+  static const question =
+      '“Please send the indoor case papers for the stay of 18 to 21 Dec, and the first consultation paper for the knee.”';
   static const cuts = [
     ('Non-payable items: gloves, masks, the admission kit', '₹4,250'),
     ('Room rent above the policy’s limit; charges linked to it reduced in proportion', '₹8,000'),
@@ -1762,7 +1774,7 @@ abstract final class StatusSample {
 abstract final class StatusWords {
   static String title(ClaimNow n) => switch (n) {
     ClaimNow.deciding => 'Being decided',
-    ClaimNow.asked => '${InsSample.insurer} asked for a paper',
+    ClaimNow.asked => '${InsSample.insurer} asked for two papers',
     ClaimNow.late => 'Past ${InsSample.insurer}’s date',
     ClaimNow.paid => 'Paid in full',
     ClaimNow.cut => 'Paid, less ${StatusSample.less}',
@@ -1813,7 +1825,7 @@ abstract final class StatusWords {
   static const deciding = 'Being decided';
   static const since = 'since 24 Dec';
   static const lateSince = 'since 24 Dec · 3 days past their date';
-  static const askedStop = 'They asked for a paper';
+  static const askedStop = 'They asked for two papers';
   static const askedSub = '${StatusSample.askedAt} · your answer is next';
   static const decided = 'Decided';
   static const decidedAt = '6 Jan · from ${InsSample.insurer}';
@@ -2451,4 +2463,728 @@ class _Draft extends StatelessWidget {
       ),
     );
   }
+}
+
+// ------------------------------------------------------------------------------------------------------------- INS4
+
+/// Where Ba's reply to the insurer stands: a paper still being found (asked of the hospital through ApneOS), both in,
+/// the hospital not on ApneOS (their desk asked by you, or the pages added by you: INS-01), or sent with your yes.
+enum Reply { finding, ready, desk, sent }
+
+/// One paper the insurer asked for: their name for it, what it is in plain words, where it came from, and what it
+/// says as printed.
+class AskedPaper {
+  const AskedPaper(this.name, this.what, this.glyph, this.from, this.says);
+
+  final String name;
+  final String what;
+  final RisoGlyph glyph;
+  final String from;
+  final List<String> says;
+}
+
+/// The sample question: Star Health, on Ba's claim, asking for two papers (INS3-asked led here).
+abstract final class AskSample {
+  static const askedShalby = '3:16 pm';
+  static const sentAt = '3:41 pm';
+
+  /// The paper only Shalby has, asked of their desk through ApneOS.
+  static const casePapers = AskedPaper(
+    'Indoor case papers',
+    'Shalby’s own notes from each day of Ba’s stay',
+    RisoGlyph.records,
+    'From Shalby, through ApneOS · 14 pages · 18 to 21 Dec, as asked',
+    [
+      '${InsSample.hospital} · Indoor case papers',
+      '${Sample.baFull} · 18 to 21 Dec',
+      'The doctors’ and nurses’ notes, day by day · 14 pages',
+    ],
+  );
+
+  /// The paper already in Ba's records.
+  static const firstPaper = AskedPaper(
+    'First consultation paper',
+    'The paper from Ba’s first visit about the knee',
+    RisoGlyph.care,
+    'Found in Ba’s records · ${InsSample.doctor}, 2 Dec',
+    ['${InsSample.doctor} · Shalby outpatients · 2 Dec 2026', 'Seen for the right knee', 'X-ray advised'],
+  );
+
+  static const papers = [casePapers, firstPaper];
+}
+
+abstract final class AskWords {
+  static String title(Reply r) => switch (r) {
+    Reply.finding => '${InsSample.insurer} asked for two papers',
+    Reply.ready => 'Ba’s reply is ready',
+    Reply.desk => 'Only Shalby has one of them',
+    Reply.sent => 'Ba’s reply is with ${InsSample.insurer}',
+  };
+
+  static final asked = '${InsSample.insurer.toUpperCase()} ASKED';
+  static const askedWhen = '${StatusSample.askedAt} · through NHCX';
+  static const onClaim = 'On Ba’s claim ${ClaimSample.number}';
+  static String answered(String t) => 'Answered 28 Dec, $t';
+
+  static const whileAway =
+      'One was in Ba’s records. We asked Shalby for the other at ${AskSample.askedShalby}, a minute after the question '
+      'came.';
+  static const readyLede = 'Both papers are in. Read the reply, then say yes.';
+  static const deskLede =
+      'Shalby isn’t on ApneOS yet, so we can’t ask them from here. Ask their desk, or add the pages yourself.';
+  static String sentLede(String t) => 'Sent at $t through NHCX. Nothing else of Ba’s went.';
+
+  static const draft = 'BA’S REPLY · DRAFT, GOES ONLY WITH YOUR YES';
+  static String sentLabel(String t) => 'BA’S REPLY · SENT $t';
+  static const words =
+      'For claim ${ClaimSample.number}: attached are the indoor case papers from ${InsSample.hospital} for 18 to 21 '
+      'Dec, and ${InsSample.doctor}’s first consultation paper of 2 Dec.';
+  static const change = 'Change the words';
+  static const keep = 'Keep these words';
+  static const changing = 'Your words go as you leave them. The two papers stay attached.';
+
+  static const asking = 'Asked Shalby’s desk through ApneOS at ${AskSample.askedShalby}';
+  static const notOnApneOs = 'Shalby isn’t on ApneOS yet';
+  static const askDesk = 'Ask Shalby’s desk';
+  static String askedDeskAt(String t) => 'You asked Shalby’s desk at $t. Add the pages once they send them.';
+  static const addPages = 'Add the pages';
+  static const addedByYou = 'Added by you, just now · 14 pages';
+  static const deskMessage =
+      'Hello, this is about ${Sample.baFull}’s stay of 18 to 21 Dec. ${InsSample.insurer} asks for the indoor case '
+      'papers for claim ${ClaimSample.number}. Could you share them? Thank you.';
+
+  static const onlyThese = 'Only these two papers go, only to ${InsSample.insurer}, for this claim.';
+  static const yesWhenBoth = 'Your yes comes once both are in.';
+  static const send = 'Send to ${InsSample.insurer}';
+  static const nextTitle = 'What happens next';
+  static const nextLines = [
+    'Their answer lands in Ba’s thread and on your Today.',
+    'Their next date shows on Ba’s claim, as theirs.',
+  ];
+  static const follow = 'Follow Ba’s claim';
+}
+
+/// INS4: the insurer's question, and Ba's reply with the papers it needs, for your yes.
+class InsurerAsks extends StatefulWidget {
+  const InsurerAsks({super.key, this.reply = Reply.finding});
+
+  final Reply reply;
+
+  @override
+  State<InsurerAsks> createState() => _InsurerAsksState();
+}
+
+class _InsurerAsksState extends State<InsurerAsks> {
+  /// The case papers: in from Shalby through ApneOS, or added by you; [_just] while one drops onto the letter.
+  bool _arrived = false;
+  bool _added = false;
+  bool _just = false;
+  String? _deskAt;
+
+  /// When the reply went with your yes; [_stamp] while its stamp comes down.
+  String? _sentAt;
+  bool _stamp = false;
+
+  /// Your words for the reply, and whether you're changing them.
+  late final _words = TextEditingController(text: AskWords.words);
+  late String _kept = AskWords.words;
+  bool _changing = false;
+
+  final _open = <int>{};
+  Timer? _desk;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reply == Reply.sent) _sentAt = AskSample.sentAt;
+    // Shalby's desk sends the pages while you look (in the real app, when ApneOS sends them)
+    if (widget.reply == Reply.finding) {
+      _desk = Timer(const Duration(seconds: 4), () {
+        if (!mounted) return;
+        setState(() {
+          _arrived = true;
+          _just = true;
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _desk?.cancel();
+    _words.dispose();
+    super.dispose();
+  }
+
+  String _clock() {
+    final n = DateTime.now();
+    return _hm(n.hour, n.minute);
+  }
+
+  bool get _caseIn => switch (widget.reply) {
+    Reply.finding => _arrived,
+    Reply.desk => _added,
+    Reply.ready || Reply.sent => true,
+  };
+
+  Reply get _now => switch (widget.reply) {
+    _ when _sentAt != null => Reply.sent,
+    _ when _caseIn => Reply.ready,
+    final r => r,
+  };
+
+  void _keep() => setState(() {
+    final w = _words.text.trim().replaceAll(RegExp('[“”]'), '');
+    // left empty, the drafted words come back: the papers never go without a line saying what they are
+    _kept = w.isEmpty ? AskWords.words : w;
+    _words.text = _kept;
+    _changing = false;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final now = _now;
+    final sent = _sentAt;
+    final lede = switch (now) {
+      Reply.sent => AskWords.sentLede(sent ?? AskSample.sentAt),
+      Reply.ready => AskWords.readyLede,
+      Reply.desk => AskWords.deskLede,
+      Reply.finding => AskWords.whileAway,
+    };
+
+    // the case papers: where they are, and (on the desk's route) what you can do
+    final (String caseFrom, bool live) = switch (widget.reply) {
+      _ when _caseIn && widget.reply == Reply.desk => (AskWords.addedByYou, false),
+      _ when _caseIn => (AskSample.casePapers.from, false),
+      Reply.desk => (_deskAt == null ? AskWords.notOnApneOs : AskWords.askedDeskAt(_deskAt!), false),
+      _ => (AskWords.asking, true),
+    };
+
+    final rows = [
+      _Attached(
+        paper: AskSample.casePapers,
+        from: caseFrom,
+        inHand: _caseIn,
+        live: live,
+        tilt: -.05,
+        arriving: _just,
+        open: _open.contains(0),
+        onTap: _caseIn ? () => setState(() => _open.contains(0) ? _open.remove(0) : _open.add(0)) : null,
+        actions: widget.reply == Reply.desk && !_caseIn
+            ? [
+                if (_deskAt == null)
+                  CapsuleButton(
+                    label: AskWords.askDesk,
+                    tone: CapsuleTone.white,
+                    onPressed: () => setState(() => _deskAt = _clock()),
+                  ),
+                CapsuleButton(
+                  label: AskWords.addPages,
+                  tone: CapsuleTone.white,
+                  onPressed: () => setState(() {
+                    _added = true;
+                    _just = true;
+                  }),
+                ),
+              ]
+            : const [],
+      ),
+      _Attached(
+        paper: AskSample.firstPaper,
+        from: AskSample.firstPaper.from,
+        inHand: true,
+        tilt: .04,
+        open: _open.contains(1),
+        onTap: () => setState(() => _open.contains(1) ? _open.remove(1) : _open.add(1)),
+      ),
+    ];
+
+    return DetailScaffold(
+      band: _ThroughYou(Sample.ba),
+      title: AskWords.title(now),
+      onBack: () => back(context),
+      hero: _Question(answeredAt: sent),
+      sections: [
+        Txt.sub(lede, muted: true),
+        _Letter(
+          sentAt: sent,
+          stamp: _stamp,
+          words: _changing ? PzInput(controller: _words, lines: 3) : Txt.row('“$_kept”'),
+          change: sent != null
+              ? null
+              : _changing
+              ? TextLink(label: AskWords.keep, onPressed: _keep)
+              : TextLink(label: AskWords.change, onPressed: () => setState(() => _changing = true)),
+          changing: _changing,
+          papers: rows,
+        ),
+        if (sent == null) ...[
+          const Txt.caption(AskWords.onlyThese),
+          if (!_caseIn) const Txt.caption(AskWords.yesWhenBoth),
+        ] else
+          InfoCard(
+            leading: IconCircle(glyph: RisoGlyph.bell, kind: PorcelainKind.later),
+            title: AskWords.nextTitle,
+            lines: AskWords.nextLines,
+          ),
+      ],
+      action: sent != null
+          ? dock(AskWords.follow, () => to(context, 'INS3'))
+          // your yes: only once both papers are in, and never while the words are being changed
+          : dock(
+              AskWords.send,
+              _caseIn && !_changing
+                  ? () => setState(() {
+                      _sentAt = _clock();
+                      _stamp = true;
+                      _open.clear();
+                    })
+                  : null,
+            ),
+    );
+  }
+}
+
+/// The insurer's question, big and in their words, under a riso quote mark: who asked, when, and through what.
+class _Question extends StatelessWidget {
+  const _Question({this.answeredAt});
+
+  final String? answeredAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final at = answeredAt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconCircle(glyph: RisoGlyph.chat, kind: PorcelainKind.visit),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Txt.label(AskWords.asked, color: c.skyDeep, bold: true),
+                  const Txt.caption(AskWords.askedWhen, tabular: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        const ExcludeSemantics(child: _RisoQuote()),
+        // big, but at large text no bigger than the page's body words, so a small phone still sees the reply
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: Txt.title(StatusSample.question.replaceAll(RegExp('[“”]'), '')),
+        ),
+        const SizedBox(height: 10),
+        const Txt.caption(AskWords.onClaim, tabular: true),
+        if (at != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const _Tick(),
+              const SizedBox(width: 10),
+              Expanded(child: Txt.label(AskWords.answered(at), color: c.mintDeep, bold: true)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A big opening quote mark, riso style: the ink mark over its sky print, a little off.
+class _RisoQuote extends StatelessWidget {
+  const _RisoQuote();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    TextStyle mark(Color color) => PorcelainText.display.copyWith(fontSize: 60, height: 1, color: color);
+    return MediaQuery.withNoTextScaling(
+      child: SizedBox(
+        height: 34,
+        child: OverflowBox(
+          alignment: AlignmentDirectional.topStart,
+          maxHeight: 80,
+          child: Stack(
+            children: [
+              Transform.translate(
+                offset: const Offset(3, 3),
+                child: Text('“', style: mark(c.skyPrint)),
+              ),
+              Text('“', style: mark(c.ink)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ba's reply as a letter: what it says (yours to change until it goes), the papers clipped on, where it goes. Sent,
+/// a mint stamp comes down on it once.
+class _Letter extends StatelessWidget {
+  const _Letter({
+    required this.sentAt,
+    required this.stamp,
+    required this.words,
+    required this.change,
+    required this.changing,
+    required this.papers,
+  });
+
+  final String? sentAt;
+  final bool stamp;
+  final Widget words;
+  final Widget? change;
+  final bool changing;
+  final List<Widget> papers;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final at = sentAt;
+    final link = change;
+    final letter = PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Padding(
+            // clear of the stamp once it's down
+            padding: EdgeInsetsDirectional.only(end: at == null ? 0 : 74),
+            child: Txt.label(
+              at == null ? AskWords.draft : AskWords.sentLabel(at),
+              color: at == null ? c.lilacDeep : c.mintDeep,
+              bold: true,
+              tabular: true,
+            ),
+          ),
+          words,
+          if (changing) const Txt.caption(AskWords.changing),
+          if (link != null) Align(alignment: AlignmentDirectional.centerStart, child: link),
+          Container(height: 1, color: c.hairline),
+          ...papers,
+          const Txt.caption(StatusWords.draftTo),
+        ],
+      ),
+    );
+    if (at == null) return letter;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        letter,
+        // on the letter's corner, clear of its words
+        PositionedDirectional(
+          top: -16,
+          end: 12,
+          child: ExcludeSemantics(child: _Stamp(at, land: stamp)),
+        ),
+      ],
+    );
+  }
+}
+
+/// SENT and the time, in mint, a little crooked like a real stamp; it comes down once when you say yes.
+class _Stamp extends StatelessWidget {
+  const _Stamp(this.at, {required this.land});
+
+  final String at;
+  final bool land;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final motion = porcelainMotion(context) && land;
+    final mark = Transform.rotate(
+      angle: -.14,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.mint,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: c.mintDeep, width: 2),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: MediaQuery.withNoTextScaling(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Txt.label('SENT', color: c.mintDeep, bold: true),
+                Txt.caption(at, color: c.mintDeep, tabular: true),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!motion) return mark;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutBack,
+      child: mark,
+      builder: (context, v, child) => Opacity(
+        opacity: v.clamp(0, 1),
+        child: Transform.scale(scale: 1.7 - .7 * v, child: child),
+      ),
+    );
+  }
+}
+
+/// One paper on the letter: a small sheet clipped on (dashed while it's still on its way), its name, what it is, and
+/// where it came from; tapped, what it says as printed.
+class _Attached extends StatelessWidget {
+  const _Attached({
+    required this.paper,
+    required this.from,
+    required this.inHand,
+    required this.tilt,
+    required this.open,
+    this.live = false,
+    this.arriving = false,
+    this.onTap,
+    this.actions = const [],
+  });
+
+  final AskedPaper paper;
+  final String from;
+  final bool inHand;
+  final bool live;
+  final double tilt;
+  final bool arriving;
+  final bool open;
+  final VoidCallback? onTap;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = _Sheet(glyph: paper.glyph, inHand: inHand, tilt: tilt, arriving: arriving);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 3,
+      children: [
+        Txt.row(paper.name),
+        Txt.sub(paper.what, muted: true),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (live) ...[
+              Padding(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.textScalerOf(context).scale(PorcelainText.caption.fontSize ?? 12) * .55,
+                ),
+                child: const LiveDot(),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(child: Txt.caption(from, tabular: true)),
+          ],
+        ),
+      ],
+    );
+    final row = LayoutBuilder(
+      builder: (context, box) {
+        // beside the paper while its longest word fits; at large text on a small phone, under it
+        final room = box.maxWidth - 54 - (inHand ? 38 : 0);
+        if (room < MediaQuery.textScalerOf(context).scale(16) * 9) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Row(children: [sheet, const Spacer(), if (inHand) const _Tick()]),
+              words,
+              if (actions.isNotEmpty) Wrap(spacing: 10, runSpacing: 10, children: actions),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                sheet,
+                const SizedBox(width: 14),
+                Expanded(child: words),
+                if (inHand) ...[const SizedBox(width: 10), const _Tick()],
+              ],
+            ),
+            if (actions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 54),
+                child: Wrap(spacing: 10, runSpacing: 10, children: actions),
+              ),
+          ],
+        );
+      },
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        // each paper is its own stop for a screen reader: whether it's in, then its name, what it is and where from
+        Semantics(
+          container: true,
+          button: onTap != null,
+          label: inHand ? null : 'Still on its way',
+          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: row),
+        ),
+        if (open) _Peek(paper.says),
+      ],
+    );
+  }
+}
+
+/// A small paper, clipped on: white with a folded corner and its riso mark, or a dashed place while it's on its way.
+/// It drops onto the letter once when it arrives.
+class _Sheet extends StatelessWidget {
+  const _Sheet({required this.glyph, required this.inHand, required this.tilt, this.arriving = false});
+
+  final RisoGlyph glyph;
+  final bool inHand;
+  final double tilt;
+  final bool arriving;
+
+  static const _w = 40.0;
+  static const _h = 50.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final Widget sheet = inHand
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: _w,
+                height: _h,
+                decoration: BoxDecoration(
+                  color: c.card,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: c.hairlineStrong),
+                  boxShadow: p.shadows.floatChrome,
+                ),
+                alignment: Alignment.center,
+                child: RisoIcon(glyph, size: 20, color: c.ink, print: c.skyPrint),
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: CustomPaint(size: const Size(11, 11), painter: _Fold(c.stack2, c.hairlineStrong)),
+              ),
+              Positioned(
+                top: -7,
+                left: 9,
+                child: CustomPaint(size: const Size(8, 20), painter: _Clip(c.muted)),
+              ),
+            ],
+          )
+        : CustomPaint(size: const Size(_w, _h), painter: _DashedPaper(c.hairlineStrong));
+    final tilted = ExcludeSemantics(
+      child: Transform.rotate(angle: tilt, child: sheet),
+    );
+    if (!arriving || !porcelainMotion(context)) return tilted;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeOutBack,
+      child: tilted,
+      builder: (context, v, child) => Opacity(
+        opacity: v.clamp(0, 1),
+        child: Transform.translate(offset: Offset(0, (1 - v) * -28), child: child),
+      ),
+    );
+  }
+}
+
+/// The folded top corner of a small paper.
+class _Fold extends CustomPainter {
+  _Fold(this.fill, this.line);
+
+  final Color fill;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fold = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(fold, Paint()..color = fill);
+    canvas.drawPath(
+      fold,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Fold old) => old.fill != fill || old.line != line;
+}
+
+/// A paper clip, one line with round ends.
+class _Clip extends CustomPainter {
+  _Clip(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final clip = Path()
+      ..moveTo(1, h - 3)
+      ..lineTo(1, w / 2)
+      ..arcToPoint(Offset(w - 1, w / 2), radius: Radius.circular(w / 2 - 1))
+      ..lineTo(w - 1, h - 4)
+      ..arcToPoint(Offset(2.6, h - 4), radius: Radius.circular((w - 3.6) / 2))
+      ..lineTo(2.6, w / 2 + 2);
+    canvas.drawPath(
+      clip,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Clip old) => old.color != color;
+}
+
+/// A dashed place for a paper still on its way.
+class _DashedPaper extends CustomPainter {
+  _DashedPaper(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(5)));
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 7) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 4, m.length)), pen);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedPaper old) => old.color != color;
 }

@@ -45,7 +45,12 @@ the whole app; ApneMind is coming soon)
   INS3"; deep 09 INS3-01–INS3-06): the insurer's date on a tear-off calendar page (expected, may move, was due, paid,
   decided), the claim's line of stops with when and where each piece of news came from, a question from them leading
   to INS4, past their date, paid, paid less and not paid with every reason and clause in their words; anything to the
-  insurer is a draft that goes only with your yes. Shown to the founder before INS4.
+  insurer is a draft that goes only with your yes. Shown to the founder before INS4. **INS4 the insurer asks is drawn**
+  (founder: "Start INS4"; deep 09 INS4-01–INS4-05): their question big in their words; Ba's reply as a letter with the
+  two papers clipped on (one found in Ba's records, one asked of Shalby through ApneOS while you were away, or where
+  the hospital isn't on ApneOS, its desk asked by you or the pages added by you); the words yours to change; Send waits
+  for both papers and your yes, then the letter is stamped SENT. INS3's question now asks for those two papers. Shown to
+  the founder before the organ companion (the next part in the plan's order).
 
 ## DEC 31, TO THE WORLD (founder, 2026-12-22)
 - Founder: "i need to give to the world think it that in dec31st i need to deploy to wolrd soo make accrodinly", then

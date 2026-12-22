@@ -143,7 +143,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **INS1 Cashless approval**: the request as a ticket, what goes and to whom, your yes, the insurer's hour as a dial, approved, past the hour, not approved *(atlas, sample world; the real app says it switches on soon until ApneOS admissions and NHCX; INS1-01–INS1-04)*
 - [~] **INS2 Your claim, in progress**: the claim as a pack, six papers found or asked for, three yeses (the papers, the form line by line with the amount exactly the bill's, the send through NHCX or a pack you send), filed, two policies *(atlas, sample world; the real app says it switches on soon until NHCX and ApneOS; INS2-01–INS2-05)*
 - [~] **INS3 Claim status**: the insurer's date on a tear-off calendar page, the claim's line of stops with when and where each came from, asked, past their date, paid, paid less (their reasons in their words), not paid *(atlas, sample world; the real app says it switches on soon until NHCX; INS3-01–INS3-06)*
-- [ ] **INS4 The insurer asks for something**
+- [~] **INS4 The insurer asks for something**: their question big in their words, Ba's reply as a letter with the papers clipped on (one from records, one asked of the hospital through ApneOS, or its desk asked by you, or the pages added by you), the words yours to change, stamped SENT only with your yes *(atlas, sample world; the real app says it switches on soon until NHCX; INS4-01–INS4-05)*
 
 ## You, settings, lock screen and widgets (18 screens)
 - [x] **S1 You and settings**: Profile, health ID, family, emergency card, privacy, help *(You)*

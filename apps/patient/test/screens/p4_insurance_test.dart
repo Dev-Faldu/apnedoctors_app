@@ -7,6 +7,9 @@
 // INS3, claim status: every stop with when and where its news came from, the insurer's date said as theirs, a question
 // from them leading to INS4, past their date, paid, paid less what they cut, and not paid (INS-02), each reason in their
 // words; anything to the insurer only with your yes.
+// INS4, the insurer asks: their question in their words, the papers found (Ba's records) or asked for (the hospital
+// through ApneOS, its desk by you, or the pages added by you: INS-01), the reply drafted and yours to change, and
+// nothing sent without your yes.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -413,5 +416,136 @@ void main() {
     expect(find.text(InsWords.wrongNoSub), findsOneWidget);
     await _tap(tester, InsWords.wrongNo);
     expect(find.text(StatusWords.wrongSteps), findsOneWidget);
+  });
+
+  // ---------------------------------------------------------------------------------------------------------- INS4
+
+  testWidgets('INS4-01: their question in their words; one paper found in records, the other asked of the hospital', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks()));
+    await tester.pumpAndSettle();
+    expect(find.text(AskWords.title(Reply.finding)), findsOneWidget);
+    expect(find.text(StatusSample.question.replaceAll(RegExp('[“”]'), '')), findsOneWidget);
+    expect(find.text(AskWords.askedWhen), findsOneWidget);
+    expect(find.text(AskWords.whileAway), findsOneWidget);
+    for (final p in AskSample.papers) {
+      expect(find.text(p.name), findsOneWidget, reason: p.name);
+      expect(find.text(p.what), findsOneWidget, reason: p.what);
+    }
+    // found in Ba's records at once; the hospital's asked for, with the time
+    expect(find.text(AskSample.firstPaper.from), findsOneWidget);
+    expect(find.text(AskWords.asking), findsOneWidget);
+    // a screen reader hears that it's still on its way before its name
+    expect(find.bySemanticsLabel(RegExp('^Still on its way')), findsOneWidget);
+    // no yes until both are in
+    expect(enabled(tester, AskWords.send), isFalse);
+    expect(find.text(AskWords.yesWhenBoth), findsOneWidget);
+
+    // Shalby sends them, covering the dates asked; the reply is ready for the yes
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(AskSample.casePapers.from), findsOneWidget);
+    expect(find.textContaining('18 to 21 Dec, as asked'), findsOneWidget);
+    expect(find.text(AskWords.title(Reply.ready)), findsOneWidget);
+    expect(find.text(AskWords.yesWhenBoth), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Still on its way')), findsNothing);
+    expect(enabled(tester, AskWords.send), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('INS4-02 (INS-01): a hospital not on ApneOS: ask its desk yourself, or add the pages', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.desk)));
+    await tester.pumpAndSettle();
+    expect(find.text(AskWords.title(Reply.desk)), findsOneWidget);
+    expect(find.text(AskWords.notOnApneOs), findsOneWidget);
+    expect(enabled(tester, AskWords.send), isFalse);
+
+    // asking their desk is yours to send; the paper still waits
+    await _tap(tester, AskWords.askDesk);
+    expect(find.textContaining('You asked Shalby’s desk at'), findsOneWidget);
+    expect(find.text(AskWords.askDesk), findsNothing);
+    expect(enabled(tester, AskWords.send), isFalse);
+
+    // the pages, added by you
+    await _tap(tester, AskWords.addPages);
+    expect(find.text(AskWords.addedByYou), findsOneWidget);
+    expect(find.text(AskWords.title(Reply.ready)), findsOneWidget);
+    expect(enabled(tester, AskWords.send), isTrue);
+  });
+
+  testWidgets('INS4-03: nothing goes without your yes; then the letter is stamped and the question answered', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.ready)));
+    await tester.pumpAndSettle();
+    expect(find.text(AskWords.draft), findsOneWidget);
+    expect(find.textContaining('Answered'), findsNothing);
+    expect(find.text('SENT'), findsNothing);
+
+    await _tap(tester, AskWords.send);
+    expect(find.text('SENT'), findsOneWidget);
+    expect(find.textContaining('BA’S REPLY · SENT'), findsOneWidget);
+    expect(find.textContaining('Answered 28 Dec'), findsOneWidget);
+    expect(find.textContaining('Nothing else of Ba’s went'), findsOneWidget);
+    expect(find.text(AskWords.title(Reply.sent)), findsOneWidget);
+    // sent words can't change, and there's no second send
+    expect(find.text(AskWords.change), findsNothing);
+    expect(find.text(AskWords.send), findsNothing);
+    expect(find.text(AskWords.follow), findsOneWidget);
+  });
+
+  testWidgets('INS4-04: the words are yours to change; what you keep is what goes, never mid-change', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.ready)));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, AskWords.change);
+    expect(find.text(AskWords.changing), findsOneWidget);
+    expect(enabled(tester, AskWords.send), isFalse);
+    await tester.enterText(find.byType(EditableText), 'Both papers attached, as asked.');
+    await _tap(tester, AskWords.keep);
+    expect(find.text('“Both papers attached, as asked.”'), findsOneWidget);
+    expect(enabled(tester, AskWords.send), isTrue);
+
+    await _tap(tester, AskWords.send);
+    expect(find.text('“Both papers attached, as asked.”'), findsOneWidget);
+  });
+
+  testWidgets('INS4-04: words left empty bring the drafted ones back; the papers never go without a line', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.ready)));
+    await tester.pumpAndSettle();
+    await _tap(tester, AskWords.change);
+    await tester.enterText(find.byType(EditableText), '   ');
+    await _tap(tester, AskWords.keep);
+    expect(find.text('“${AskWords.words}”'), findsOneWidget);
+  });
+
+  testWidgets('INS4-05: only these two papers go, and each opens as printed', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.ready)));
+    await tester.pumpAndSettle();
+    expect(find.text(AskWords.onlyThese), findsOneWidget);
+    expect(find.text(StatusWords.draftTo), findsOneWidget);
+    await _tap(tester, AskSample.firstPaper.name);
+    expect(find.text(ClaimWords.asPrinted.toUpperCase()), findsOneWidget);
+    for (final l in AskSample.firstPaper.says) {
+      expect(find.text(l), findsOneWidget, reason: l);
+    }
+  });
+
+  testWidgets('INS4-05: a paper still on its way doesn’t open', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.desk)));
+    await tester.pumpAndSettle();
+    await _tap(tester, AskSample.casePapers.name);
+    expect(find.text(ClaimWords.asPrinted.toUpperCase()), findsNothing);
   });
 }

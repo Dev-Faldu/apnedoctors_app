@@ -195,7 +195,7 @@ INS1's sample refusal now leads here: their note says the claim may be filed for
 reason for any amount cut, in the insurer's words.
 
 **Built (atlas, 2026-12-22; `lib/screens/patient/p4_insurance.dart`; INS3, INS3-asked, INS3-late, INS3-paid, INS3-cut,
-INS3-no):** the headline says the news (Being decided, Star Health asked for a paper, Past Star Health's date, Paid in
+INS3-no):** the headline says the news (Being decided, Star Health asked for two papers, Past Star Health's date, Paid in
 full, Paid less ₹12,250, Not paid). Beside it the insurer's date hangs on **a tear-off calendar page** that swings onto
 its nail as the page opens: the month on a band, the day big, and what the date is at its foot (EXPECTED in sky, MAY
 MOVE in peach once they ask for something, WAS DUE in amber, PAID in mint, DECIDED in grey), next to the claim, its
@@ -229,6 +229,34 @@ appeal route. No date or deadline is ours.
 
 **You see:** the insurer's question, the documents it needs (found in your records where possible), and **a reply drafted
 for your yes**.
+
+**Built (atlas, 2026-12-22; `lib/screens/patient/p4_insurance.dart`; INS4, INS4-ready, INS4-desk, INS4-sent):** the
+question is the hero, big under a riso quote mark, in their words, with who asked, when and through what (Star Health,
+28 Dec, 3:15 pm, through NHCX) and the claim it's on. Under it **Ba's reply as a letter**, written for your yes, with the
+papers it needs clipped on as small sheets: each with their name for it, what it is in plain words, and where it came
+from; tapped, it opens as printed. The agent worked while you were away: "One was in Ba's records. We asked Shalby for
+the other at 3:16 pm, a minute after the question came." The paper asked of the hospital waits as a dashed sheet with a
+live dot, then drops onto the letter when Shalby sends it through ApneOS, checked against what was asked ("18 to 21 Dec,
+as asked"), and the title turns to "Ba's reply is ready". Where the hospital isn't on ApneOS, you ask their desk (a
+message you send) or add the pages yourself. The words are yours to change; nothing sends mid-change, and left empty
+the drafted words come back. Send waits until both papers are in. Sent, the letter is stamped SENT with the time, the
+question reads "Answered", and Follow Ba's claim goes back to INS3. Only these two papers go, only to Star Health, for
+this claim.
+
+**Edge cases (INS4):**
+- INS4-01: their question in their words, with when and through what; a paper in Ba's records is found at once, one
+  only the hospital has is asked of it through ApneOS with the time; no yes until both are in; a paper that arrives is
+  checked against the dates asked.
+- INS4-02 (INS-01): a hospital not on ApneOS: you ask its desk (yours to send) or add the pages; still no yes until
+  they're in.
+- INS4-03: nothing goes without your yes; sent, the letter is stamped, the question answered, the words can't change
+  and there's no second send.
+- INS4-04: the words are yours to change; what you keep is what goes, never mid-change; left empty, the drafted words
+  come back, so the papers never go without a line saying what they are.
+- INS4-05: only the papers asked for go, only to the insurer, for this claim; each opens as printed; one still on its
+  way doesn't open, and a screen reader hears that it's on its way.
+
+**In the real app:** INS4 says it switches on soon (it needs NHCX registration and hospitals on ApneOS).
 
 **Edge cases (insurance):**
 - INS-01: a document missing. Asks the hospital through ApneOS, or you.
