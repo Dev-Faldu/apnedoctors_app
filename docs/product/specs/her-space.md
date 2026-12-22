@@ -9,7 +9,10 @@
 Her space is the private place for girls and women, from the first period to menopause (the plan: Claude Doc
 "ApneDoctors: the whole app, decided", section "Her space"). It feels like an elder sister who knows things, never a
 tracker that judges. The canvas boards (`HerSpace`, `HerLog`, `HerPrivate`, `HerFirst`, `HerDoctor`, `HerSafe` …) are
-references only. Only confirmed women open it (Aadhaar offline check, `verify-woman`, see `getting-in.md` GS6).
+references only. **Who opens it (founder, 2026-12-22, "Woman now, Aadhaar soon"):** anyone who chose Woman in About you,
+until the Aadhaar offline check (`verify-woman`, see `getting-in.md` GS6) is put at the door with one switch; an Aadhaar
+answer on file always wins. **Where it lives:** private in her account; only she can open it; it helps make ApneDoctors
+better only through her opt-in (`improve`, name taken off). The real app's screens: `p3_her_live.dart` (Porcelain).
 
 Built so far: **HS1 the lotus (home)**, with her safe circle as a sheet. Next, in the plan's order: log today in full
 (flow, pain, what she uses), first period, ask privately, worth a doctor's look (needs a gynaecologist's approval of
@@ -115,3 +118,15 @@ App (`test/features/her_rhythm_test.dart`, `her_home_test.dart`, `space_test.dar
 - [ ] HS-40 The day changes while her space is open (midnight in India): today moves on its own (not yet; it reads the
   day when it opens).
 - [ ] HS-41 Lock screen reminders read "A note for you", never the topic (with notifications, GS8).
+
+## Who opens it (HO, migration `20261208090000_her_space_open`)
+
+- [x] HO-01 A woman from About you opens her space while the Aadhaar check isn't at the door; a teen girl gets only her
+  age's stages (first period waiting, not trying). `supabase/tests/test_her_open.py`; journey J-66.
+- [x] HO-02 A man, Transgender or "I'd rather not say" don't open it on About you alone; Today shows a man his space and
+  the others their own space, never a "for women" door; opened anyway, it says plainly it's for women. J-67, J-68.
+- [x] HO-03 An Aadhaar answer on file wins both ways (F or T opens, M doesn't, whatever About you says). Test HO-03.
+- [x] HO-04 The switch puts the check at the door: About you alone no longer opens it, an F check reopens it and her
+  logs waited. The app says "Her space opens with Aadhaar" and that confirming switches on soon. J-69.
+- [x] HO-05 A missing switch fails closed (the check is at the door).
+- [x] HO-06 The switch and its helpers can't be read or run by anyone signed in or not.

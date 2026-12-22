@@ -7,13 +7,27 @@ Under the plan's "Her space (runs on her phone)", 15 screens. Much is built (her
 - where you are now, trying, pregnant week by week, after the birth, gentle days after a loss, her changes
 - yours only yours, the safe circle
 
-**The plan changes two foundations,** both to confirm with the founder before code changes:
-1. **It runs on her phone.** Her logs and predictions live on the phone, not our server.
-2. **Anyone can turn it on, with its own lock**, instead of women-only with an Aadhaar check.
+**Decided by the founder (2026-12-22), replacing the two foundations below:**
+1. **Kept private in her account, on our server** (founder: "for training ai and automations i need some data from all
+   the her space right soo make it like that"). Only she can open it; never in the fam view; never her parent's under
+   18; never sold or used for ads; the assistant doesn't read it. Her data helps make ApneDoctors better only through
+   the opt-in "Help make ApneDoctors better" (consent purpose `improve`, her name taken off, off unless she turns it on,
+   the same switch in her rules and in H13). DPDP needs specific consent for each purpose, so nothing trains on it
+   without that yes; nothing trains on anything yet. The screens say "Only you can see this", never "This never leaves
+   your phone".
+2. **Woman now, Aadhaar soon** (founder's choice). Anyone who chose Woman in About you opens it now; the Aadhaar check
+   goes at the door once UIDAI's certificate is in (one switch: `update private.switches set is_on = true, changed_at
+   = now() where name = 'her_needs_aadhaar';`). An Aadhaar answer on file always wins (F or T opens, M doesn't).
+   Wherever women meet other women (none built yet) always needs the check. Migration `20261208090000_her_space_open`
+   (HO-01–HO-06 in `specs/her-space.md`). Someone who chose Transgender or "I'd rather not say" gets their own space on
+   Today, never a door that says "for women".
 
----
+Built in Porcelain on the live service: `apps/patient/lib/screens/patient/p3_her_live.dart` (H2, H1, H3–H14; H7 and H15
+say they switch on soon; journeys J-66–J-78).
 
-## How "runs on her phone" works
+**The plan's earlier proposal, kept for history (not built):**
+
+## How "runs on her phone" would have worked
 
 - **Storage:** an encrypted database on the phone (SQLite with SQLCipher), with the key in the Keychain or Keystore,
   released by her space's own lock.
@@ -185,10 +199,10 @@ sends herself.
 
 | Screen | Now | Work |
 |---|---|---|
-| Foundation | on the server; women-only (Aadhaar) | **on her phone; anyone with its own lock** (founder to confirm) |
-| H2 Turn on | new | the lock, the backup |
-| H1 Rhythm | built | predictions on the phone |
-| H3 Log today | built | on the phone |
+| Foundation | **in her account, private; Woman now, Aadhaar at the door later** (founder, 2026-12-22) | deploy `20261208090000_her_space_open` (waits for the founder's yes); the Aadhaar switch once UIDAI's certificate is in |
+| H2 Turn on | built (Porcelain, live) | its own lock with face or fingerprint: soon |
+| H1 Rhythm | built (Porcelain, live) | |
+| H3 Log today | built (Porcelain, live) | |
 | H4 First period | built | gynaecologist review |
 | H5 Tell someone | built | |
 | H6 Worth a look | built | gynaecologists' rules on the phone |

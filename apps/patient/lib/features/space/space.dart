@@ -154,12 +154,32 @@ abstract final class SpaceCopy {
   };
 }
 
-/// Whether the signed-in person has confirmed with Aadhaar, and whether her space is theirs.
+/// Whether the signed-in person has confirmed with Aadhaar, whether her space opens for them now, and whether the
+/// Aadhaar check is at its door (founder, 2026-12-22: "Woman now, Aadhaar soon").
 @immutable
 class GenderCheck {
-  const GenderCheck({required this.checked, required this.woman});
+  const GenderCheck({required this.checked, required this.woman, bool? opens, this.needsCheck = true})
+    : opens = opens ?? woman;
   final bool checked;
+
+  /// Aadhaar said woman (F, or T).
   final bool woman;
+
+  /// Her space opens for them now: Aadhaar said woman, or About you said woman while the check isn't at the door.
+  final bool opens;
+
+  /// The Aadhaar check is at the door (true from a server that doesn't say: it was before 2026-12-22).
+  final bool needsCheck;
+
+  /// The server's reply, read carefully: a server that doesn't know "opens" answers as it did, Aadhaar only.
+  static GenderCheck? fromReply(Object? r) => r is Map
+      ? GenderCheck(
+          checked: r['checked'] == true,
+          woman: r['woman'] == true,
+          opens: r['opens'] is bool ? r['opens'] as bool : null,
+          needsCheck: r['needs_check'] is bool ? r['needs_check'] as bool : true,
+        )
+      : null;
 }
 
 /// What the server made of an Aadhaar offline file (the verify-woman edge function).
@@ -230,8 +250,7 @@ class SupabaseSpaceService implements SpaceService {
   @override
   Future<GenderCheck?> genderCheck() async {
     try {
-      final r = await client.rpc<dynamic>('my_gender_check').timeout(timeout);
-      return r is Map ? GenderCheck(checked: r['checked'] == true, woman: r['woman'] == true) : null;
+      return GenderCheck.fromReply(await client.rpc<dynamic>('my_gender_check').timeout(timeout));
     } catch (_) {
       return null;
     }

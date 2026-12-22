@@ -22,6 +22,7 @@ import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/get_started/phone_hint.dart';
 import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
+import 'package:apnedoctors/features/her/her_deep.dart' show herDeepServiceProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
 import 'package:apnedoctors/features/fam/fam.dart' show famServiceProvider;
@@ -55,6 +56,7 @@ import 'space_driver.dart' show FakeSpaceService;
 import 'code_driver.dart';
 import 'get_started_driver.dart';
 import 'harness.dart';
+import 'her_deep_driver.dart' show FakeHerDeepService;
 import 'her_driver.dart';
 import 'notify_driver.dart';
 import 'meds_driver.dart';
@@ -121,6 +123,9 @@ Future<AppFlow> pumpFlow(
   FakeMedsService? meds,
   FakeRecordsService? records,
   FakeFamService? fam,
+  FakeHerService? her,
+  FakeHerDeepService? herDeep,
+  FakeSpaceService? space,
   FakeCompanionService? companion,
   FakeAskService? ask,
   FakeReminderScheduler? reminders,
@@ -179,11 +184,12 @@ Future<AppFlow> pumpFlow(
           cardServiceProvider.overrideWithValue(server?.asCard ?? card ?? FakeCardService()),
           notifyServiceProvider.overrideWithValue(server?.asNotify ?? FakeNotifyService()),
           consentSaverProvider.overrideWithValue(server?.asConsent ?? FakeConsentSaver()),
-          spaceServiceProvider.overrideWithValue(server?.asSpace ?? FakeSpaceService()),
+          spaceServiceProvider.overrideWithValue(server?.asSpace ?? space ?? FakeSpaceService()),
           notifyAskerProvider.overrideWithValue(() async => phoneSaysYes),
           kycPickerProvider.overrideWithValue(() async => (name: 'offlineaadhaar.zip', bytes: Uint8List(1200))),
           diallerProvider.overrideWithValue((n) async => dialled?.add(n)),
-          herServiceProvider.overrideWithValue(herWithCycles()),
+          herServiceProvider.overrideWithValue(her ?? herWithCycles()),
+          herDeepServiceProvider.overrideWithValue(herDeep ?? FakeHerDeepService()),
           askServiceProvider.overrideWithValue(ask ?? FakeAskService()),
           companionServiceProvider.overrideWithValue(companion ?? FakeCompanionService()),
           reminderSchedulerProvider.overrideWithValue(reminders ?? FakeReminderScheduler()),

@@ -65,7 +65,11 @@ lib/
                        `patient/p3_fam_live.dart`: fam (FAMHOME ranked by what needs you, MEMBER for someone who shares
                        or someone you manage, ADDFAM and its code, INVITE to join or change what someone sees, FAMREC,
                        FAMREP, Y5c) on the live `FamService`, booking and medicines (when a LiveWorld carries `fam`,
-                       `LiveFam`; `FamView.on` false only for an account that can't reach fam's functions)
+                       `LiveFam`; `FamView.on` false only for an account that can't reach fam's functions);
+                       `patient/p3_her_live.dart`: her space (H2 turn on or why it doesn't open, H1 her ring with Undo,
+                       H3–H6, H8–H14; H7 and H15 soon) on the live `HerService`, `HerDeepService`, the door
+                       (`my_gender_check`: `opens`, `needs_check`) and the `improve` opt-in (when a LiveWorld carries
+                       `her`, `LiveHer`); kept private in her account, never "never leaves your phone"
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

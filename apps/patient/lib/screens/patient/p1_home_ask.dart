@@ -7,6 +7,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../agent/agent.dart';
+import '../../features/her/her.dart' show HerRhythm;
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
@@ -301,6 +302,9 @@ class _TodayHomeState extends State<TodayHome> {
     final name = first ? _setup.name : (live?.me.first ?? Sample.me);
     final settled = first && (_things.isEmpty || _allSet);
     final his = first ? _setup.gender == 'man' : (live?.me.man ?? false);
+    // Transgender or "I'd rather not say": their own space (topics they pick), never a door that says "for women".
+    final gender = first ? _setup.gender : (live?.me.gender ?? '');
+    final yours = gender == 'another' || gender == 'undisclosed';
     return PorcelainHomeScaffold(
       topLeft: RotatingPill(
         onTap: (i) => to(context, live != null || i == 1 ? 'T4' : 'T3'),
@@ -499,12 +503,20 @@ class _TodayHomeState extends State<TodayHome> {
                           palette: PorcelainKind.visit.palette(c),
                           onTap: () => to(context, 'HIS'),
                         )
+                      : yours
+                      ? PastelTile(
+                          label: 'Your space',
+                          body: 'The topics you pick. Yours only.',
+                          palette: PorcelainKind.now.palette(c),
+                          onTap: () => to(context, 'HIS'),
+                        )
                       : PastelTile(
                           label: 'Her space',
-                          // The first day knows nothing of her cycle yet, so it says no day (never a number she didn't give).
-                          body: first || live != null ? 'Ready when you are. Yours only.' : 'Day 13. Yours only.',
+                          // Her day only from her own logs, as last read (never a number she didn't give); the first day
+                          // knows nothing of her cycle yet.
+                          body: _herLine(live, first: first),
                           palette: PorcelainRole.her.palette(c),
-                          onTap: () => to(context, first || live != null ? 'H2' : 'H1'),
+                          onTap: () => to(context, _herOn(live, first: first) ? 'H1' : 'H2'),
                         ),
                 ),
               ),
@@ -1579,4 +1591,16 @@ class _BriefSkeleton extends StatelessWidget {
       ], gap: 10),
     ),
   );
+}
+
+/// Her space is on: in the real app, once her space has been read with a stage; in the atlas after the first day.
+bool _herOn(LiveWorld? live, {required bool first}) => live == null ? !first : live.her?.kept?.stage != null;
+
+/// Today's her tile: her day from her own logs as last read, else an invitation. Never a made-up day.
+String _herLine(LiveWorld? live, {required bool first}) {
+  if (live == null) return first ? 'Ready when you are. Yours only.' : 'Day 13. Yours only.';
+  final kept = live.her?.kept;
+  if (kept == null || kept.stage == null) return 'Ready when you are. Yours only.';
+  final day = HerRhythm.of(kept).day;
+  return day == null ? 'Open it when you like. Yours only.' : 'Day $day. Yours only.';
 }

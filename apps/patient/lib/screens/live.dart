@@ -10,10 +10,14 @@ import '../agent/agent.dart';
 import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
 import '../features/card/card.dart' show EmergencyCard;
 import '../features/fam/fam.dart' show FamMember, FamService, FamView;
+import '../features/her/her.dart' show HerService, HerSpaceData;
+import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/pad/rx.dart' show PlanService;
 import '../features/pro/pro.dart' show DocPicker;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
+import '../features/space/space.dart' show GenderCheck, SpaceService;
+import '../features/you/you.dart' show YouService;
 
 /// Who is using the app, as the screens need them.
 @immutable
@@ -487,6 +491,57 @@ class LiveFam {
   }
 }
 
+/// Her space on the live service (H2 →): her rhythm and logs, kept private in her account and read by her alone
+/// (founder, 2026-12-22). Who opens it is the server's to say ([GenderCheck.opens]: Woman in About you now, the Aadhaar
+/// check at the door later). The last good reads are kept (cache-first), and go when she signs out.
+class LiveHer {
+  LiveHer({
+    required this._service,
+    required this._deep,
+    required this._space,
+    required this._you,
+    required this.cup,
+    this.onChanged,
+  });
+
+  final HerService Function() _service;
+  final HerDeepService Function() _deep;
+  final SpaceService Function() _space;
+  final YouService Function() _you;
+  HerService get service => _service();
+  HerDeepService get deep => _deep();
+  SpaceService get space => _space();
+  YouService get you => _you();
+
+  /// Her cup's nudge, 8 hours on, set on this phone in private words (null takes it away).
+  final Future<void> Function(DateTime? at) cup;
+
+  /// Something Today shows changed (her day): Today reads again.
+  final VoidCallback? onChanged;
+
+  /// Whether her space opens for her, as last read.
+  GenderCheck? door;
+
+  /// Her ring and her logs, as last read.
+  HerSpaceData? kept;
+  HerMore? more;
+
+  /// "Help make ApneDoctors better" (with her name taken off), as last read; null until read.
+  bool? improve;
+
+  /// Tell someone (H5) drafts the message after a loss.
+  bool tellLoss = false;
+
+  /// Everything of hers goes (signing out).
+  void clear() {
+    door = null;
+    kept = null;
+    more = null;
+    improve = null;
+    tellLoss = false;
+  }
+}
+
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -513,6 +568,7 @@ class LiveWorld extends InheritedWidget {
     this.meds,
     this.records,
     this.fam,
+    this.her,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -552,6 +608,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Fam on the live service (FAMHOME →); null in the atlas, which keeps the sample fam.
   final LiveFam? fam;
+
+  /// Her space on the live service (H2 →); null in the atlas, which keeps the sample rhythm.
+  final LiveHer? her;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;

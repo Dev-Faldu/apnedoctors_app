@@ -29,9 +29,12 @@ class HerSpaceHome(GettingIn):
         self.as_user(u)
         self.assertEqual(self.error('select public.my_her_space()'), ('consent_needed', None))
         self.agreed(u, gender=None)
+        self.door(True)  # with the Aadhaar check at the door
+        self.as_user(u)
         for sql in ('select public.my_her_space()', 'select public.her_period_started(current_date)',
                     "select public.her_log_day(current_date, array['calm'])"):
             self.assertEqual(self.error(sql), ('her_needs_check', None))
+        self.door(False)  # and without it: an Aadhaar check that says otherwise still wins
         self.assertEqual(self.checked(u, 'M'), {'result': 'not_woman'})
         self.as_user(u)
         self.assertEqual(self.error('select public.my_her_space()'), ('her_needs_check', None))

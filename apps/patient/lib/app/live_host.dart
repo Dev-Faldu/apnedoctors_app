@@ -32,11 +32,14 @@ import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
 import '../features/pro/pro.dart' show docPickerProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
+import '../features/her/her.dart' show herServiceProvider;
+import '../features/her/her_deep.dart' show herDeepServiceProvider;
 import '../features/records/records.dart' show recordsServiceProvider;
 import '../features/reminders/reminders.dart' show reminderSyncProvider;
 import '../features/space/space.dart';
 import '../features/today/ask_sheet.dart';
 import '../features/today/today.dart' show TodayCopy;
+import '../features/you/you.dart' show youServiceProvider;
 import '../screens/kit.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart' show takeAccount;
@@ -52,14 +55,7 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 
 /// Where the plan's IDs live in the real app while their Porcelain screen isn't on the account yet: the working screen
 /// that does the same job for real. Anything not here and not drawn live opens "switches on soon", never a sample.
-const liveRealRoutes = {
-  'YOU': Routes.you,
-  'R11': Routes.you,
-  'ID': Routes.cardView,
-  'H1': Routes.her,
-  'H2': Routes.her,
-  'HIS': Routes.spaceHome,
-};
+const liveRealRoutes = {'YOU': Routes.you, 'R11': Routes.you, 'ID': Routes.cardView, 'HIS': Routes.spaceHome};
 
 /// Booking a token, drawn and on the live booking service (F3 → F8). The map (F1) waits for a map service, so it opens
 /// the same places as a list.
@@ -83,6 +79,29 @@ const liveRecords = ['R1', 'X9', 'R2', 'R3', 'R4', 'R4-read', 'REPORT-self', 'R5
 /// what someone sees of you (INVITE), their papers as printed (FAMREC, FAMREP), stop looking out for them (Y5c).
 const liveFam = ['FAMHOME', 'MEMBER', 'ADDFAM', 'ADDFAM-code', 'INVITE', 'FAMREC', 'FAMREP', 'Y5c'];
 
+/// Her space, drawn and on the live her-space service, kept private in her account (founder, 2026-12-22): turn it on
+/// (H2, or why it doesn't open yet), her rhythm (H1), log today, her first period, tell someone, worth a doctor's look,
+/// where she is, fertile days, after the birth, gentle days after a loss, her changes and the page for her doctor, yours
+/// only yours, her safe circle; asking anonymously (H7) and the plain-box kit (H15) say they switch on soon.
+const liveHer = [
+  'H2',
+  'H1',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'H7',
+  'H8',
+  'H9',
+  'H10',
+  'H11',
+  'H12',
+  'H12-sum',
+  'H13',
+  'H14',
+  'H15',
+];
+
 /// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
 const liveDrawn = {
   'G11',
@@ -97,6 +116,7 @@ const liveDrawn = {
   ...liveMeds,
   ...liveRecords,
   ...liveFam,
+  ...liveHer,
 };
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -199,6 +219,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         ..done = null;
       _records.clear();
       _fam.clear();
+      _her.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -357,6 +378,22 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     service: () => ref.read(famServiceProvider),
     book: () => ref.read(bookServiceProvider),
     meds: () => ref.read(medsServiceProvider),
+    onChanged: () => unawaited(_readAgent(force: true)),
+  );
+
+  // ---- her space ----------------------------------------------------------------------------------------------------
+
+  late final LiveHer _her = LiveHer(
+    service: () => ref.read(herServiceProvider),
+    deep: () => ref.read(herDeepServiceProvider),
+    space: () => ref.read(spaceServiceProvider),
+    you: () => ref.read(youServiceProvider),
+    // her cup's nudge lives on this phone, 8 hours on, in private words ("A note for you.")
+    cup: (at) async {
+      if (_store.cupAt == at) return;
+      await _store.setCupAt(at);
+      await ref.read(reminderSyncProvider).sync();
+    },
     onChanged: () => unawaited(_readAgent(force: true)),
   );
 
@@ -823,6 +860,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     meds: _meds,
     records: _records,
     fam: _fam,
+    her: _her,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

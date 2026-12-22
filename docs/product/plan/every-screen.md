@@ -282,6 +282,8 @@ signed out, signed in, deep link, notification). Then it picks the right opening
 - **Untie it (Y5).** In big type.
 
 ### Her space (runs on her phone)
+*Founder, 2026-12-22: kept private in her account instead (so it can help make ApneDoctors better when she turns that
+on, her name taken off), and Woman in About you opens it now, the Aadhaar check later. Deep layer 8 has the details.*
 - **Turn on her space (H2, NEW).** Its own lock. Everything stays on her phone.
 - **The lotus (H1).** Cycle predictions are worked out on the phone. "This never leaves your phone."
 - **Log today (H3).**

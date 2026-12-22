@@ -1,6 +1,7 @@
 // Patient app, part 3: her space (plan/deep/08-her-space.md; look: porcelain/system/6c, board HerSpace). Rose touches
-// only. It runs on her phone: her logs and guesses stay there, behind a lock of its own; nothing leaves unless she
-// sends it. Never in the fam view; reminders never say "period". Every guess is said as a guess, from her own logs.
+// only. Kept private in her account (founder, 2026-12-22): only she can open it, never in the fam view, never sold; it
+// helps make ApneDoctors better only when she turns that on, with her name taken off. Reminders never say "period".
+// Every guess is said as a guess, from her own logs. The real app's screens are in `p3_her_live.dart`.
 // Lines kept from `features/her/her_deep.dart` still wait for a gynaecologist's review (gynaeReview there).
 import 'package:flutter/widgets.dart';
 
@@ -8,31 +9,35 @@ import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
 import 'p2_find_book.dart' show Slots;
+import 'p3_her_live.dart';
 
 const _part = 'Her space';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
+/// In the real app (a LiveWorld carrying her space) the live screen, with her own rhythm; in the atlas the drawn one.
+Widget _live(BuildContext context, Widget live, Widget drawn) => LiveWorld.maybeOf(context)?.her != null ? live : drawn;
+
 final List<ScreenEntry> herScreens = [
-  _e('H2', 'Turn on her space', (c) => const _TurnOn()),
+  _e('H2', 'Turn on her space', (c) => _live(c, const LiveHerTurnOn(), const _TurnOn())),
   _e('H2-lock', 'Turn on her space: its own lock', (c) => const _OwnLock()),
-  _e('H2-backup', 'Turn on her space: the backup', (c) => const _Backup()),
-  _e('H1', 'Her rhythm', (c) => const _Rhythm()),
-  _e('H3', 'Log today', (c) => const _LogToday()),
-  _e('H4', 'First period', (c) => const _FirstPeriod()),
-  _e('H5', 'Tell someone', (c) => const _TellSomeone()),
-  _e('H6', 'Worth a doctor’s look', (c) => const _WorthALook()),
-  _e('H7', 'Ask anonymously', (c) => const _AskAnon()),
+  _e('H2-backup', 'Turn on her space: on a new phone', (c) => const _Backup()),
+  _e('H1', 'Her rhythm', (c) => _live(c, const LiveHerHome(), const _Rhythm())),
+  _e('H3', 'Log today', (c) => _live(c, const LiveHerLog(), const _LogToday())),
+  _e('H4', 'First period', (c) => _live(c, const LiveHerFirst(), const _FirstPeriod())),
+  _e('H5', 'Tell someone', (c) => _live(c, const LiveHerTell(), const _TellSomeone())),
+  _e('H6', 'Worth a doctor’s look', (c) => _live(c, const LiveHerWorth(), const _WorthALook())),
+  _e('H7', 'Ask anonymously', (c) => _live(c, const LiveHerAsk(), const _AskAnon())),
   _e('H7-check', 'Ask anonymously: what the doctor will see', (c) => const _AskAnonCheck()),
-  _e('H8', 'Where are you right now?', (c) => const _WhereNow()),
-  _e('H9', 'Fertile days', (c) => const _FertileDays()),
-  _e('H10', 'After the birth', (c) => const _AfterBirth()),
-  _e('H11', 'Quiet mode, after a loss', (c) => const _Quiet()),
-  _e('H12', 'Your changes', (c) => const _Changes()),
-  _e('H12-sum', 'Your changes, for a doctor', (c) => const _ChangesSummary()),
-  _e('H13', 'Yours, only yours', (c) => const _YoursOnly()),
-  _e('H14', 'Your safe circle', (c) => const _SafeCircle()),
-  _e('H15', 'The period kit', (c) => const _Kit()),
+  _e('H8', 'Where are you right now?', (c) => _live(c, const LiveHerWhere(), const _WhereNow())),
+  _e('H9', 'Fertile days', (c) => _live(c, const LiveHerFertile(), const _FertileDays())),
+  _e('H10', 'After the birth', (c) => _live(c, const LiveHerAfter(), const _AfterBirth())),
+  _e('H11', 'Quiet mode, after a loss', (c) => _live(c, const LiveHerGentle(), const _Quiet())),
+  _e('H12', 'Your changes', (c) => _live(c, const LiveHerChanges(), const _Changes())),
+  _e('H12-sum', 'Your changes, for a doctor', (c) => _live(c, const LiveHerForDoctor(), const _ChangesSummary())),
+  _e('H13', 'Yours, only yours', (c) => _live(c, const LiveHerYours(), const _YoursOnly())),
+  _e('H14', 'Your safe circle', (c) => _live(c, const LiveHerCircle(), const _SafeCircle())),
+  _e('H15', 'The period kit', (c) => _live(c, const LiveHerKit(), const _Kit())),
 ];
 
 RolePalette _rose(PorcelainColors c) => RolePalette(fill: c.her, deep: c.herDeep, print: c.herDeep);
@@ -102,7 +107,7 @@ class _TurnOn extends StatelessWidget {
     step: 1,
     total: 3,
     question: 'A space that’s only yours',
-    line: 'Your rhythm, your days, your questions. Kept on this phone, behind a lock of its own.',
+    line: 'Your rhythm, your days, your questions. Only you can open it.',
     onBack: () => back(context),
     body: Stacked([
       PorcelainCard(
@@ -112,8 +117,8 @@ class _TurnOn extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: Stacked([
-                const Txt.row('This never leaves your phone.'),
-                Txt.sub('Not to us, not to your fam, not to a doctor, unless you send it.', muted: true),
+                const Txt.row('Only you can see this.'),
+                Txt.sub('Not your fam, not anyone who acts for you, not a doctor unless you send it.', muted: true),
               ], gap: 4),
             ),
           ],
@@ -122,8 +127,8 @@ class _TurnOn extends StatelessWidget {
       ListCard(
         children: [
           ListRow(
-            title: 'Its own lock',
-            subtitle: 'Your face, your fingerprint or a PIN of its own',
+            title: 'Kept private in your account',
+            subtitle: 'There on a new phone too. Delete it all any time.',
             leading: const RisoIcon(RisoGlyph.lock, size: 28),
           ),
           ListRow(
@@ -188,21 +193,19 @@ class _Backup extends StatelessWidget {
   Widget build(BuildContext context) => FlowStepScaffold(
     step: 3,
     total: 3,
-    question: 'A backup only you can open?',
-    line: 'Locked on this phone with a passphrase before it leaves. We can’t read it.',
+    question: 'It goes where you go',
+    line: 'Kept private in your account, so a new phone has it too. Only you can open it.',
     onBack: () => back(context),
-    body: Stacked([
-      CapsuleButton(label: 'Back it up, encrypted', onPressed: () => to(context, 'H8'), expand: true),
-      CapsuleButton(
-        label: 'Keep it on this phone only',
-        tone: CapsuleTone.white,
-        onPressed: () => to(context, 'H8'),
-        expand: true,
+    body: const Stacked([
+      PorcelainCard(
+        child: Stacked([
+          Txt.row('Help make ApneDoctors better?'),
+          Txt.sub('Your logs with your name taken off. Off unless you turn it on, here or in your rules.', muted: true),
+        ], gap: 4),
       ),
-      const Txt.caption(
-        'Without a backup, a new phone starts empty, and a forgotten PIN can’t be undone. That’s what keeps it yours.',
-      ),
+      Txt.caption('Delete it all any time, from Yours, only yours.'),
     ], gap: 12),
+    action: dock('Continue', () => to(context, 'H8')),
   );
 }
 
@@ -219,7 +222,7 @@ class _Rhythm extends StatelessWidget {
       topRight: KindPill(label: 'Locks when you leave', palette: rose),
       hero: Stacked([
         const _Ring(),
-        const Txt.caption('This never leaves your phone.', center: true),
+        const Txt.caption('Only you can see this.', center: true),
         const Txt.sub('Next one in about 16 days, a guess from your last 4 cycles.', muted: true, center: true),
         Wrapped([
           CapsuleButton(label: 'It started today', onPressed: () => to(context, 'H3')),
@@ -273,7 +276,7 @@ class _LogToday extends StatelessWidget {
       _chips(context, const ['None', 'A little', 'A lot'], on: {1}),
       const Txt.label('What you used', muted: true),
       _chips(context, const ['Pad', 'Cup', 'Period underwear', 'Tampon'], on: {0}),
-      dock('Save on my phone', () => back(context)),
+      dock('Save today', () => back(context)),
     ], gap: 10),
   );
 }
@@ -360,7 +363,7 @@ class _WorthALook extends StatelessWidget {
           ], gap: 10),
         ),
         const SizedBox(height: 10),
-        const Txt.caption('From rules gynaecologists wrote, run on your phone. It never names a condition.'),
+        const Txt.caption('From rules gynaecologists wrote. It never names a condition.'),
       ],
     );
   }
@@ -647,23 +650,23 @@ class _YoursOnly extends StatelessWidget {
     return DetailScaffold(
       title: 'Yours, only yours',
       onBack: () => back(context),
-      hero: const Txt.sub('Where your space lives, and everything that has ever left it.', muted: true),
+      hero: const Txt.sub('Where your space lives, and who can see it.', muted: true),
       sections: [
         ListCard(
           children: [
             const ListRow(
-              title: 'On this phone',
-              subtitle: 'Your logs and guesses, behind your space’s own lock',
+              title: 'Private, in your account',
+              subtitle: 'Only you can open it. It’s there on a new phone too.',
               leading: RisoIcon(RisoGlyph.lock, size: 28),
             ),
             const ListRow(
-              title: 'Backed up, encrypted',
-              subtitle: 'Only your passphrase opens it. We can’t.',
+              title: 'Never sold, never for ads',
+              subtitle: 'Better ApneDoctors only if you turn it on, your name taken off',
               leading: RisoIcon(RisoGlyph.records, size: 28),
             ),
             const ListRow(
-              title: 'Ever left this phone',
-              subtitle: 'Nothing. One anonymous question, stripped, on 2 Dec',
+              title: 'Ever sent from it',
+              subtitle: 'One anonymous question, stripped, on 2 Dec',
               leading: RisoIcon(RisoGlyph.forward, size: 28),
             ),
             Pressable(
@@ -672,7 +675,7 @@ class _YoursOnly extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Stacked([
                   Txt.row('Delete everything', color: c.errorDeep),
-                  Txt.sub('From this phone and the backup. It can’t be undone.', muted: true),
+                  Txt.sub('From your account, for good. It can’t be undone.', muted: true),
                 ], gap: 2),
               ),
             ),

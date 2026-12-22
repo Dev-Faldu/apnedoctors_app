@@ -114,7 +114,8 @@ class HerDeep(test_her_space.HerSpaceHome.__bases__[0]):
     def test_hd_11_only_a_confirmed_woman_and_nobody_else_reads_it(self):
         self.woman()
         self.call("select public.her_log_body(%s, 'light', null, null)", today())
-        other = self.adult()
+        other = self.new_user()
+        self.basics(other, *self.years_ago(30), first='Rohan', gender='man')
         self.agreed(other, gender=None)
         self.as_user(other)
         self.assertEqual(self.error('select public.my_her_more()')[0], 'her_needs_check')

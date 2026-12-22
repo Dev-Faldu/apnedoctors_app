@@ -189,8 +189,13 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: Routes.parent, pageBuilder: parentPage),
   GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
   GoRoute(path: Routes.space, pageBuilder: spacePage),
-  GoRoute(path: Routes.her, pageBuilder: herPage),
-  GoRoute(path: '${Routes.her}/:part', pageBuilder: herPartPage),
+  // her space in Porcelain on the live service (founder, 2026-12-22); the older screens stay for the atlas build
+  GoRoute(path: Routes.her, redirect: (context, state) => _famLive(context, '/s/H1'), pageBuilder: herPage),
+  GoRoute(
+    path: '${Routes.her}/:part',
+    redirect: (context, state) => _famLive(context, '/s/${_herPlanId[state.pathParameters['part']] ?? 'H1'}'),
+    pageBuilder: herPartPage,
+  ),
   GoRoute(path: Routes.mind, pageBuilder: mindPage),
   GoRoute(path: '${Routes.mind}/:part', pageBuilder: mindPage),
   GoRoute(
@@ -729,6 +734,22 @@ Page<void> famAddPage(BuildContext context, GoRouterState state) => _fadePage(
 );
 
 /// Where an older fam route goes in the real app: its Porcelain screen (the older screens stay for their own tests).
+/// The older her-space parts (`/her-space/<part>`) as the plan's screens: a reminder or link still lands in its place.
+const _herPlanId = {
+  'log': 'H3',
+  'first-period': 'H4',
+  'tell': 'H5',
+  'tell-for-me': 'H5',
+  'worth-a-look': 'H6',
+  'where': 'H8',
+  'trying': 'H9',
+  'pregnant': 'H1',
+  'after-birth': 'H10',
+  'gentle': 'H11',
+  'changes': 'H12',
+  'private': 'H13',
+};
+
 String? _famLive(BuildContext context, String to) =>
     atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : to;
 

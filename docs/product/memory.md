@@ -3,8 +3,9 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (fam in Porcelain on the live service, J-54–J-64, deployed and proved live the same day; before
-that, smooth and clear of the island on every screen; before that, your records run on the live
+Last updated: 2026-12-22 (her space in Porcelain on the live service, kept private in her account, Woman now and
+Aadhaar soon, J-66–J-78, its migration waiting for the founder's yes; before that, fam in Porcelain on the live service,
+J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
 services in Porcelain: R1 the thread by month for you or
 someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
 photos, REPORT-self a paper as printed, R12 one test over the years, R5 vaccines as set, M9 readings as measured, R9 your
@@ -15,7 +16,47 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## FAM IN PORCELAIN, ON THE LIVE SERVICE (founder: "Start fam next", 2026-12-22, newest)
+## HER SPACE IN PORCELAIN, ON THE LIVE SERVICE (founder: "Start her space", 2026-12-22, newest)
+- **Two decisions, the founder's (asked first):** (1) **where her data lives**: "for training ai and automations i need
+  some data from all the her space right soo make it like that". Decided: **kept private in her account** (as built and
+  deployed), not only on her phone. Only she can open it; never in the fam view; never her parent's under 18; never sold
+  or for ads; the assistant doesn't read it. It helps make ApneDoctors better **only through her opt-in** "Help make
+  ApneDoctors better" (consent purpose `improve`, her name taken off, off unless she turns it on; the same switch in her
+  rules and in H13). Said honestly to the founder: DPDP needs specific consent per purpose; nothing trains on anything
+  yet. The screens say "Only you can see this", never "This never leaves your phone" (the atlas changed too). (2) **Who
+  opens it: "Woman now, Aadhaar soon"**: anyone who chose Woman in About you opens it now; the Aadhaar check goes at the
+  door once UIDAI's certificate is in, with one switch:
+  `update private.switches set is_on = true, changed_at = now() where name = 'her_needs_aadhaar';`. An Aadhaar answer
+  on file always wins (F or T opens, M doesn't). Where women meet other women (none built yet) always needs the check.
+- **Migration `20261208090000_her_space_open`** (`private.switches`, `private.her_needs_aadhaar()` failing closed,
+  `private.her_opens()`, `her_me`, `set_my_space` and `my_gender_check` now answering `opens` and `needs_check`). 267
+  database tests pass (`test_her_open.py`, HO-01–HO-06; older tests put the check at the door where they test it).
+  **Not deployed: waits for the founder's yes.** Until it is, the live server keeps her space behind the Aadhaar check,
+  and the app says "Her space opens with Aadhaar … switches on soon" (an older server's answer reads as Aadhaar only).
+- **The real her space** (`lib/screens/patient/p3_her_live.dart`, `LiveHer` in `live.dart`): Today's her tile, the her
+  routes and every older `/her-space/<part>` open it in Porcelain. **H2** the promise in true words, then where she is
+  (H8), then her ring; or why it doesn't open (for women; Aadhaar soon; her rules first). **H1** her ring from her own
+  logs (her day in the middle, a screen reader hears it), the lede in words ("about 16 days", never "late"), started or
+  ended today or earlier on a wheel, Undo for 10 seconds, how today feels, the parts for where she is, ask anonymously
+  and the period kit (both soon), her safe circle. Pregnant: her week from her doctor's date on forty beads. **H3** log
+  today (flow, cramps, what she used, an ovulation test when trying); a cup sets its 8-hour nudge on this phone, in
+  private words, and goes when she stops. **H4** first period; **H5** her draft, sent by her on WhatsApp or as a text
+  (after a loss, one message so she needn't repeat it); **H6** the signs, a women's doctor, Call 108; **H8** age-right
+  stages; "I lost my pregnancy" asks first, then **H11** gentle days; **H9** fertile days, a guess from two cycles, never
+  birth control, never for a teen; **H10** after the birth, her week, how she is, 14416 and 112 always; **H12** her
+  changes in four taps, the week as dots, **H12-sum** one page from her own logs (90 days, no words of ours), shared by
+  her; **H13** where it lives and who sees it, the opt-in, delete it all after asking (the cup nudge goes too); **H14**
+  her safe circle (Childline first under 18). Today's tile says her real day once her space has been read ("Day 13.
+  Yours only."), never a made-up one. A man sees his space on Today; Transgender or "I'd rather not say" see their own
+  space, never a door that says "for women".
+- **Found and fixed by the journeys:** her ring's words overflowed at 200% text (now they shrink to fit inside the
+  ring); "1 days of 90".
+- **Journeys J-66–J-78** (`test/journeys/her_journey_test.dart`; the driver now takes her, her-deep and space stand-ins).
+- **Said honestly:** asking a woman doctor anonymously (verified women doctors), the plain-box kit (a pharmacy partner
+  and payments), its own lock with face or fingerprint, your own people in her safe circle, and the Aadhaar check itself
+  (UIDAI's certificate) still wait; they say "switches on soon". A gynaecologist still reviews every `gynaeReview` line.
+
+## FAM IN PORCELAIN, ON THE LIVE SERVICE (founder: "Start fam next", 2026-12-22)
 - **The real Fam** (`lib/screens/patient/p3_fam_live.dart`, `LiveFam` in `live.dart`): the Fam tab, a fam note tapped
   and every older fam route open FAMHOME in Porcelain. Two kinds of person, kept apart everywhere: someone with their own
   account (shares by their own choice; every look is in their who looked) and someone you manage (in your account; you
@@ -1775,7 +1816,7 @@ the whole app; ApneMind is coming soon)
 - A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
 - About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
   new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
-- Gender (GN): read from the 2026-12-14 message as "her space stays behind the check"; confirm in one line.
+- Her space: the yes to deploy `20261208090000_her_space_open` (Woman now, Aadhaar soon; decided 2026-12-22).
 - A lawyer: the gender step (Woman and Man first, Transgender and "I'd rather not say" under Other options) against
   the Transgender Persons Act 2019, the Mental Healthcare Act 2017 and the stores' policies.
 - Prove it's you (before care starts, decided): a registered company for DigiLocker and ABDM (ABHA, HPR, HFR); a paid

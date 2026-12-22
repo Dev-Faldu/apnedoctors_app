@@ -84,6 +84,12 @@ class GettingIn(Db):
         self.as_user(uid)
         self.call("select public.agree_to_care('privacy-v2')")
 
+    def door(self, on):
+        """Puts the Aadhaar check at her space's door, or takes it away: the one switch, as SQL would."""
+        self.as_owner()
+        self.cur.execute("update private.switches set is_on = %s, changed_at = now() where name = 'her_needs_aadhaar'",
+                         (on,))
+
     def checked(self, uid, gender, identity=None):
         """What the verify-woman edge function records, as the service role, after checking UIDAI's signature."""
         self.as_owner()
@@ -707,13 +713,17 @@ class Spaces(GettingIn):
 
 
 class WomenOnly(GettingIn):
-    """Her space is only for women: the server refuses it until UIDAI's file has said so (founder, 2026-11-29)."""
+    """Her space is only for women (founder, 2026-11-29). Until UIDAI's certificate is in, About you's Woman opens it;
+    an Aadhaar check on file always wins; with the check at the door, only a confirmed woman (founder, 2026-12-22)."""
 
-    def test_her_space_waits_for_a_confirmed_woman(self):
+    def test_with_the_check_at_the_door_her_space_waits_for_a_confirmed_woman(self):
         u = self.adult()
         self.agreed(u, gender=None)
+        self.door(True)
+        self.as_user(u)
         self.assertEqual(self.error("select public.set_my_space('her')"), ('her_needs_check', None))
-        self.assertEqual(self.call('select public.my_gender_check()'), {'checked': False, 'woman': False})
+        self.assertEqual(self.call('select public.my_gender_check()'),
+                         {'checked': False, 'woman': False, 'opens': False, 'needs_check': True})
         # his space and your space need no check
         self.assertEqual(self.call("select public.set_my_space('your', null, array['mind'])")['kind'], 'your')
 
@@ -722,7 +732,8 @@ class WomenOnly(GettingIn):
         self.agreed(u, gender=None)
         self.assertEqual(self.checked(u, 'M'), {'result': 'not_woman'})
         self.as_user(u)
-        self.assertEqual(self.call('select public.my_gender_check()'), {'checked': True, 'woman': False})
+        self.assertEqual(self.call('select public.my_gender_check()'),
+                         {'checked': True, 'woman': False, 'opens': False, 'needs_check': False})
         self.assertEqual(self.error("select public.set_my_space('her')"), ('her_needs_check', None))
 
     def test_a_confirmed_woman_opens_it_and_t_is_welcome(self):
@@ -731,7 +742,8 @@ class WomenOnly(GettingIn):
             self.agreed(u, gender=None)
             self.assertEqual(self.checked(u, g), {'result': 'woman'})
             self.as_user(u)
-            self.assertEqual(self.call('select public.my_gender_check()'), {'checked': True, 'woman': True})
+            self.assertEqual(self.call('select public.my_gender_check()'),
+                             {'checked': True, 'woman': True, 'opens': True, 'needs_check': False})
             self.assertEqual(self.call("select public.set_my_space('her', 'periods')")['kind'], 'her')
 
     def test_one_aadhaar_confirms_one_account(self):
@@ -739,8 +751,9 @@ class WomenOnly(GettingIn):
         same = 'x' * 64
         self.assertEqual(self.checked(a, 'F', same), {'result': 'woman'})
         self.assertEqual(self.checked(b, 'F', same), {'result': 'identity_in_use'})
-        self.as_user(b)
-        self.assertEqual(self.call('select public.my_gender_check()'), {'checked': False, 'woman': False})
+        self.as_user(b)  # not confirmed; About you said woman, and the check isn't at the door yet
+        self.assertEqual(self.call('select public.my_gender_check()'),
+                         {'checked': False, 'woman': False, 'opens': True, 'needs_check': False})
 
     def test_nobody_but_the_server_records_a_check(self):
         u = self.adult()
