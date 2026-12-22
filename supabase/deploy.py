@@ -2,6 +2,7 @@
 
     SUPABASE_ACCESS_TOKEN=<token> python3 supabase/deploy.py            # apply what is new
     SUPABASE_ACCESS_TOKEN=<token> python3 supabase/deploy.py --dry-run  # list what would run
+    SUPABASE_ACCESS_TOKEN=<token> python3 supabase/deploy.py --until 20261206090000  # stop after this version
 
 - Migrations are tracked in supabase_migrations.schema_migrations, the table the Supabase CLI uses.
 - Each migration runs in one transaction with its tracking row: all of it applies, or none of it.
@@ -42,6 +43,8 @@ def main():
     if not TOKEN:
         raise SystemExit('Set SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens). Never commit it.')
     dry = '--dry-run' in sys.argv
+    # --until VERSION: apply what is new up to and including VERSION, in order (one approved migration at a time)
+    until = sys.argv[sys.argv.index('--until') + 1] if '--until' in sys.argv else None
     query("""create schema if not exists supabase_migrations;
              create table if not exists supabase_migrations.schema_migrations (version text primary key);
              alter table supabase_migrations.schema_migrations add column if not exists statements text[];
@@ -57,6 +60,8 @@ def main():
             stored = shipped[version].get('statements') or []
             if stored and stored != [sql]:
                 raise SystemExit(f'{f.name} shipped already and has been edited since. Add a new migration instead.')
+            continue
+        if until is not None and version > until:
             continue
         pending.append((version, name, sql, f.name))
 

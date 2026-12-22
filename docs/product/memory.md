@@ -6,9 +6,8 @@ Keep it current: when a decision changes, change it here in the same commit.
 Last updated: 2026-12-22 (your records run on the live services in Porcelain: R1 the thread by month for you or
 someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
 photos, REPORT-self a paper as printed, R12 one test over the years, R5 vaccines as set, M9 readings as measured, R9 your
-health ID from your card; until the records migration is deployed the account says "switches on soon" and visits still
-show; journeys J-42–J-53. Earlier, 2026-12-21: medicines on the live service (J-32–J-41); the visit day and Care
-(J-25–J-31); Today reads the real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain
+health ID from your card; journeys J-42–J-53; deployed and proved live the same day. Earlier, 2026-12-21: medicines
+on the live service (J-32–J-41); the visit day and Care (J-25–J-31); Today reads the real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain
 screens in the plan's order, getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole
 app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
@@ -35,10 +34,14 @@ the whole app; ApneMind is coming soon)
   India's schedule waits for a paediatrician). **M9** readings typed as measured (blood pressure as two dots joined,
   sugar with when, pulse), no defaults, wrong numbers asked again, no verdicts. **R9** your health ID from the card on
   this phone, then the account; no card offers to make one; ABHA "links here once ApneDoctors is registered with ABDM".
-- **Not deployed yet, said honestly:** papers, vaccines and readings need `20261206090000_records`, which waits for the
-  founder's yes. Until then the live account answers that `my_records` doesn't exist, and the page says "Papers, vaccines
-  and readings switch on soon" with your visits still there; adding says "Keeping papers switches on soon. Nothing was
-  saved." (`RecordsView.on`, `RecordsService.off`).
+- **Deployed (founder: "okay deploy", 2026-12-22):** `20261206090000_records` is live (23 of 24; fam still waits for its
+  yes, applied alone with `deploy.py --until 20261206090000`), then `erase-accounts` with the records bucket (a real
+  call: done, 0 due). 260 database tests and 33 function tests passed first; every live check passes but "every
+  migration applied" (fam). `test/live/records_live_test.dart` ran the app's own `SupabaseRecordsService` on test number
+  3: a paper with its photo and values as printed, a vaccine, a reading, read back exactly, a mistyped 1180 refused,
+  the photo opening for a minute, everything deleted with the photo (0 objects left); the test account deleted. Before
+  the deploy the app said "Papers, vaccines and readings switch on soon" (`RecordsView.on`, `RecordsService.off`), kept
+  for any account that can't reach them.
 - **Found and fixed by the journeys and the 2x renders:** the kind chips showed while records were off; R4's error sat
   under a long form, off screen (now above Save); a detail page's title broke "Haemogl / obin" at 200% on a small phone
   (`DetailScaffold` now grows a title only until its longest word fills the line, like Home's greeting).
@@ -1714,8 +1717,7 @@ the whole app; ApneMind is coming soon)
   the Transgender Persons Act 2019, the Mental Healthcare Act 2017 and the stores' policies.
 - Prove it's you (before care starts, decided): a registered company for DigiLocker and ABDM (ABHA, HPR, HFR); a paid
   NMC lookup before HPR, or a person checking by hand.
-- The yes to deploy `20261206090000_records` and `20261207090000_fam` (your records and fam), and the updated
-  `erase-accounts` function after them.
+- The yes to deploy `20261207090000_fam` (fam; records went live 2026-12-22).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase
