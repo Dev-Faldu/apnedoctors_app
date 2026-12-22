@@ -44,6 +44,7 @@ const proTabIds = ['P5', 'PLIST', 'INBOX', 'P6'];
 /// is hers to write.
 abstract final class ProSample {
   static const doctor = 'Dr Anjali Mehta';
+  static const name = 'Anjali Mehta';
   static const short = 'Dr Mehta';
   static const first = 'Anjali';
   static const initials = 'AM';
@@ -95,6 +96,80 @@ class ProIconCircle extends StatelessWidget {
         color: own == null ? pro.deep : c.ink,
         print: own?.print ?? PorcelainKind.visit.palette(c).print,
         alive: true,
+      ),
+    );
+  }
+}
+
+/// A note in a Pro screen: plain (white), or `warning` for something to fix or check. Never a verdict colour.
+class ProNote extends StatelessWidget {
+  const ProNote({
+    super.key,
+    required this.title,
+    this.body,
+    this.glyph = RisoGlyph.records,
+    this.warning = false,
+    this.footer,
+  });
+
+  final String title;
+  final String? body;
+  final RisoGlyph glyph;
+  final bool warning;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final ink = warning ? c.warningDeep : c.ink;
+    final b = body;
+    final f = footer;
+    return Semantics(
+      container: true,
+      liveRegion: warning,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: warning ? c.warning : c.card,
+          borderRadius: BorderRadius.circular(PorcelainRadius.card),
+          border: Border.all(color: warning ? c.warning : c.hairline),
+          boxShadow: warning ? const [] : p.shadows.floatCard,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (warning)
+                  Container(
+                    width: PorcelainSize.iconCircle,
+                    height: PorcelainSize.iconCircle,
+                    decoration: BoxDecoration(color: c.card.withValues(alpha: .6), shape: BoxShape.circle),
+                    alignment: Alignment.center,
+                    child: RisoIcon(glyph, size: 22, color: c.warningDeep, printed: false),
+                  )
+                else
+                  ProIconCircle(glyph),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: PorcelainText.row.copyWith(color: ink)),
+                      if (b != null) ...[
+                        const SizedBox(height: 4),
+                        Text(b, style: PorcelainText.body.copyWith(color: warning ? c.warningDeep : c.muted)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (f != null) ...[const SizedBox(height: 14), f],
+          ],
+        ),
       ),
     );
   }

@@ -558,7 +558,23 @@ class FlowStepScaffold extends StatelessWidget {
                           index: 1,
                           child: Semantics(
                             header: true,
-                            child: Text(question, style: PorcelainText.greeting.copyWith(color: c.ink)),
+                            // large text grows the question only until its longest word fills the line, so a long
+                            // word ("registration") never breaks in two on a small phone
+                            child: LayoutBuilder(
+                              builder: (context, box) {
+                                final style = PorcelainText.greeting.copyWith(color: c.ink);
+                                final most = HeadlineFit.grow(
+                                  style,
+                                  HeadlineFit.longestWord(style, question),
+                                  box.maxWidth,
+                                );
+                                return Text(
+                                  question,
+                                  style: style,
+                                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
+                                );
+                              },
+                            ),
                           ),
                         ),
                         if (lc != null || l != null) ...[

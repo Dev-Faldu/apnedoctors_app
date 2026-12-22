@@ -93,6 +93,21 @@ register by hand.
 
 **Needs:** ABDM registration (a company) for HPR.
 
+**Built (Porcelain, atlas P3, P3-typed, P3-wrong, P3-looking, P3-two, P3-suspended, P3-taken):** "Your registration",
+step 2 of 4. The registration builds on a certificate card as it's typed (REGISTRATION · DOCTOR, the register, the number
+in tabular digits, her name from her account, a dashed seal with a faint a waiting for the register). Which register:
+her state's medical council (a state picked in a sheet) or NMC. The number follows the server's own rule (3 to 24
+letters, numbers and / . -), with a character it never uses named in words. Look it up sends a band of light across the
+card and says which register it's looking in, then opens P3b. "Registered in another state too?" adds a second council
+and number, shown on the card as ALSO REGISTERED. Refused: suspended or lapsed in the register's own words; verified on
+another account, with "Tell us it's mine" (a person checks, S6) and "Use another number".
+
+**Edge cases (as built):**
+- P3-01: registered in two states, both are kept on the card and Look it up waits for both.
+- P3-02: a registration the register lists as suspended or lapsed is refused, in the register's own words; nothing else
+  is asked of her.
+- P3-03: one already verified on another account is refused; "Tell us it's mine" goes to a person.
+
 ---
 
 ## P3b. Found in the register

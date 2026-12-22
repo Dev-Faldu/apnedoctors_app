@@ -5,6 +5,7 @@
 // place (Today, Patients, the orb, Inbox, Studio). Then one promise, said plainly: her own health never shows in Pro,
 // and her patients never show in her own app. Switching back is the same moment in reverse, one tap away.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -29,6 +30,21 @@ final List<ScreenEntry> proGettingInScreens = [
     'Who are you? An Ayurveda doctor',
     (c) => const ProWho(chosen: Profession.ayush, system: AyushSystem.ayurveda),
   ),
+  _e('P3', 'Your registration', (c) => const ProRegistration()),
+  _e('P3-typed', 'Your registration: typed in', (c) => const ProRegistration(stage: Reg.typed)),
+  _e(
+    'P3-wrong',
+    'Your registration: a character the register never uses',
+    (c) => const ProRegistration(stage: Reg.wrong),
+  ),
+  _e('P3-looking', 'Your registration: looking in the register', (c) => const ProRegistration(stage: Reg.looking)),
+  _e('P3-two', 'Your registration: registered in two states', (c) => const ProRegistration(stage: Reg.two)),
+  _e(
+    'P3-suspended',
+    'Your registration: suspended in the register',
+    (c) => const ProRegistration(stage: Reg.suspended),
+  ),
+  _e('P3-taken', 'Your registration: verified on another account', (c) => const ProRegistration(stage: Reg.taken)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -550,4 +566,512 @@ class _Choice extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------- P3 your registration
+
+/// P3's states in the atlas.
+enum Reg { empty, typed, wrong, looking, two, suspended, taken }
+
+/// The states and union territories with their own medical council, for "which state's council".
+const councilStates = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
+abstract final class RegWords {
+  static const question = 'Your registration';
+  static const line = 'We look it up in the register for you, so there’s nothing to send twice.';
+  static const header = 'REGISTRATION · DOCTOR';
+  static const which = 'Which register?';
+  static const state = 'My state’s medical council';
+  static const national = 'NMC, the national register';
+  static const pickState = 'Which state?';
+  static String stateCouncil(String s) => '$s state medical council';
+  static const nmc = 'National Medical Commission';
+  static const number = 'Registration number, as printed';
+  static const numberLabel = 'NUMBER';
+  static const nameLabel = 'NAME';
+  static const asOnAccount = 'From your account';
+  static const change = 'Change';
+  static const yourName = 'Your name, as registered';
+  static const wrong = 'Use letters, numbers and / . - only, as on your certificate.';
+  static const another = 'Registered in another state too?';
+  static const addAnother = 'Add another council';
+  static const both = 'We keep both. Either one verifies you.';
+  static const look = 'Look it up';
+  static String looking(String where) => 'Looking in the $where register…';
+  static const alsoLabel = 'ALSO REGISTERED';
+  static const suspendedTitle = 'The register lists this as suspended';
+  static const suspended =
+      'The Gujarat state medical council’s register says: “Suspended from 3 October 2026.” Pro opens once the council '
+      'restores it. Nothing else is needed from you now.';
+  static const takenTitle = 'This registration is verified on another account';
+  static const taken =
+      'One registration opens one Pro account. If it’s yours and you didn’t make that account, tell us and a person '
+      'checks.';
+  static const tellUs = 'Tell us it’s mine';
+  static const other = 'Use another number';
+}
+
+/// The server's own rule for a registration number (save_pro_application): 3 to 24 letters, numbers and / . -.
+final _regNumber = RegExp(r'^[A-Za-z0-9/ .-]{3,24}$');
+
+/// P3. Your registration, built on a certificate card as it's typed; then looked up in the register.
+class ProRegistration extends StatefulWidget {
+  const ProRegistration({super.key, this.stage = Reg.empty});
+
+  final Reg stage;
+
+  /// How long the sample register takes to answer.
+  static const lookup = Duration(milliseconds: 2400);
+
+  @override
+  State<ProRegistration> createState() => _ProRegistrationState();
+}
+
+class _ProRegistrationState extends State<ProRegistration> {
+  late final _number = TextEditingController(
+    text: switch (widget.stage) {
+      Reg.empty => '',
+      Reg.wrong => 'G#24518',
+      _ => ProSample.number,
+    },
+  );
+  late final _second = TextEditingController(text: widget.stage == Reg.two ? 'MMC-2011-08812' : '');
+  late bool _national = false;
+  late String? _state = widget.stage == Reg.empty ? null : 'Gujarat';
+  late bool _two = widget.stage == Reg.two;
+  late String? _secondState = widget.stage == Reg.two ? 'Maharashtra' : null;
+  late bool _looking = widget.stage == Reg.looking;
+  Timer? _answer;
+
+  @override
+  void initState() {
+    super.initState();
+    _number.addListener(() => setState(() {}));
+    _second.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _answer?.cancel();
+    _number.dispose();
+    _second.dispose();
+    super.dispose();
+  }
+
+  String? get _where => _national ? RegWords.nmc : (_state == null ? null : RegWords.stateCouncil(_state!));
+  bool get _numberOk => _regNumber.hasMatch(_number.text.trim());
+  bool get _wrongChars => _number.text.trim().isNotEmpty && !RegExp(r'^[A-Za-z0-9/ .-]*$').hasMatch(_number.text);
+  bool get _ready =>
+      _where != null && _numberOk && (!_two || (_secondState != null && _regNumber.hasMatch(_second.text.trim())));
+
+  void _look() {
+    setState(() => _looking = true);
+    _answer = Timer(ProRegistration.lookup, () {
+      if (!mounted) return;
+      setState(() => _looking = false);
+      to(context, 'P3b');
+    });
+  }
+
+  Future<void> _pickState({required bool second}) async {
+    final chosen = await showPorcelainSheet<String>(
+      context,
+      title: RegWords.pickState,
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final st in councilStates)
+            if (!second || st != _state)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ChoiceCapsule(
+                  label: st,
+                  selected: (second ? _secondState : _state) == st,
+                  onTap: () => Navigator.of(context).pop(st),
+                ),
+              ),
+        ],
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() => second ? _secondState = chosen : _state = chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final motion = porcelainMotion(context);
+    final stage = widget.stage;
+    final refused = stage == Reg.suspended || stage == Reg.taken;
+    final where = _where;
+    return FlowStepScaffold(
+      question: RegWords.question,
+      line: RegWords.line,
+      onBack: () => back(context),
+      step: 1,
+      total: 4,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Certificate(
+            where: where,
+            number: _number.text.trim(),
+            looking: _looking,
+            refused: refused,
+            also: _two && _secondState != null && _second.text.trim().isNotEmpty
+                ? '${RegWords.stateCouncil(_secondState!)} · ${_second.text.trim()}'
+                : null,
+          ),
+          const SizedBox(height: 22),
+          if (stage == Reg.suspended)
+            const ProNote(
+              title: RegWords.suspendedTitle,
+              body: RegWords.suspended,
+              glyph: RisoGlyph.allergy,
+              warning: true,
+            )
+          else if (stage == Reg.taken)
+            ProNote(
+              title: RegWords.takenTitle,
+              body: RegWords.taken,
+              glyph: RisoGlyph.lock,
+              warning: true,
+              footer: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  CapsuleButton(label: RegWords.tellUs, onPressed: () => to(context, 'S6')),
+                  CapsuleButton(label: RegWords.other, tone: CapsuleTone.white, onPressed: () => to(context, 'P3')),
+                ],
+              ),
+            )
+          else ...[
+            Text(RegWords.which, style: PorcelainText.row.copyWith(color: c.ink)),
+            const SizedBox(height: 10),
+            ChoiceCapsule(
+              label: RegWords.state,
+              selected: !_national,
+              onTap: _looking ? null : () => setState(() => _national = false),
+            ),
+            const SizedBox(height: 8),
+            ChoiceCapsule(
+              label: RegWords.national,
+              selected: _national,
+              onTap: _looking ? null : () => setState(() => _national = true),
+            ),
+            AnimatedSize(
+              duration: motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
+              curve: PorcelainCurves.easeOutSoft,
+              alignment: Alignment.topCenter,
+              child: _national
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: FieldCapsule(
+                        label: RegWords.pickState,
+                        icon: RisoGlyph.pin,
+                        value: _state,
+                        onTap: _looking ? null : () => _pickState(second: false),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 18),
+            PzInput(hint: RegWords.number, controller: _number, keyboardType: TextInputType.visiblePassword),
+            if (_wrongChars) ...[
+              const SizedBox(height: 10),
+              Semantics(
+                liveRegion: true,
+                child: Text(RegWords.wrong, style: PorcelainText.body.copyWith(color: c.warningDeep)),
+              ),
+            ],
+            const SizedBox(height: 18),
+            if (!_two)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(RegWords.another, style: PorcelainText.body.copyWith(color: c.muted)),
+                  ),
+                  TextLink(
+                    label: RegWords.addAnother,
+                    onPressed: _looking || _national ? null : () => setState(() => _two = true),
+                  ),
+                ],
+              )
+            else ...[
+              Text(RegWords.both, style: PorcelainText.body.copyWith(color: c.muted)),
+              const SizedBox(height: 10),
+              FieldCapsule(
+                label: RegWords.pickState,
+                icon: RisoGlyph.pin,
+                value: _secondState,
+                onTap: _looking ? null : () => _pickState(second: true),
+              ),
+              const SizedBox(height: 10),
+              PzInput(hint: RegWords.number, controller: _second, keyboardType: TextInputType.visiblePassword),
+            ],
+          ],
+        ],
+      ),
+      action: refused
+          ? null
+          : CapsuleButton(
+              label: RegWords.look,
+              expand: true,
+              large: true,
+              busy: _looking,
+              onPressed: _ready && !_looking ? _look : null,
+            ),
+    );
+  }
+}
+
+/// The registration as a certificate: which register, the number, her name; a dashed seal waits for the register.
+class _Certificate extends StatefulWidget {
+  const _Certificate({
+    required this.where,
+    required this.number,
+    required this.looking,
+    required this.refused,
+    this.also,
+  });
+
+  final String? where;
+  final String number;
+
+  /// A second registration in another state: kept with the first (P3-01).
+  final String? also;
+  final bool looking;
+  final bool refused;
+
+  @override
+  State<_Certificate> createState() => _CertificateState();
+}
+
+class _CertificateState extends State<_Certificate> with SingleTickerProviderStateMixin {
+  late final AnimationController _light = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Certificate old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final want = widget.looking && porcelainMotion(context);
+    if (want && !_light.isAnimating) _light.repeat();
+    if (!want && _light.isAnimating) _light.stop();
+  }
+
+  @override
+  void dispose() {
+    _light.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final pro = p.palette;
+    final where = widget.where;
+    final number = widget.number;
+    Widget line(String label, Widget value) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: PorcelainText.caption.copyWith(color: c.muted, letterSpacing: 1.2)),
+          const SizedBox(height: 3),
+          value,
+        ],
+      ),
+    );
+    Widget dashes(double w) =>
+        Container(width: w, height: 2, margin: const EdgeInsets.symmetric(vertical: 11), color: c.dotIdle);
+    final card = Container(
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.hero),
+        border: Border.all(color: c.hairline),
+        boxShadow: p.shadows.floatHero,
+      ),
+      padding: const EdgeInsets.all(7),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(PorcelainRadius.hero - 6),
+          border: Border.all(color: pro.deep.withValues(alpha: .28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(18, 16, 16, 18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      RegWords.header,
+                      style: PorcelainText.caption.copyWith(color: pro.deep, letterSpacing: 1.4),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (where == null) dashes(150) else Text(where, style: PorcelainText.row.copyWith(color: c.ink)),
+                  line(
+                    RegWords.numberLabel,
+                    number.isEmpty
+                        ? dashes(110)
+                        : Text(
+                            number,
+                            style: PorcelainText.title.copyWith(
+                              color: c.ink,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                  ),
+                  line(RegWords.nameLabel, Text(ProSample.name, style: PorcelainText.row.copyWith(color: c.ink))),
+                  if (widget.also case final a?)
+                    line(RegWords.alsoLabel, Text(a, style: PorcelainText.row.copyWith(color: c.ink))),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            ExcludeSemantics(
+              child: CustomPaint(
+                size: const Size.square(64),
+                painter: _SealWaiting(widget.refused ? c.warningDeep : pro.deep.withValues(alpha: .45)),
+                child: const SizedBox.square(
+                  dimension: 64,
+                  child: Center(child: Opacity(opacity: .22, child: AMark(size: 30))),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final w = where;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            card,
+            if (widget.looking)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(child: CustomPaint(painter: _LightBand(_light, c.card))),
+                ),
+              ),
+          ],
+        ),
+        if (widget.looking && w != null) ...[
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              children: [
+                const LiveDot(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(RegWords.looking(w), style: PorcelainText.body.copyWith(color: c.muted)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The dashed seal waiting for the register's answer.
+class _SealWaiting extends CustomPainter {
+  _SealWaiting(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final r = size.width / 2 - 2;
+    const n = 28;
+    for (var i = 0; i < n; i++) {
+      final a = 2 * math.pi * i / n;
+      canvas.drawArc(Rect.fromCircle(center: size.center(Offset.zero), radius: r), a, math.pi / n, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SealWaiting old) => old.colour != colour;
+}
+
+/// A soft band of light crossing the card while the register is searched, drawn at paint time.
+class _LightBand extends CustomPainter {
+  _LightBand(this.t, this.colour) : super(repaint: t);
+  final Animation<double> t;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = -size.width * .4 + size.width * 1.8 * Curves.easeInOut.transform(t.value);
+    final rect = Rect.fromLTWH(x - size.width * .25, 0, size.width * .5, size.height);
+    final paint = Paint()
+      ..shader = LinearGradient(
+        colors: [colour.withValues(alpha: 0), colour.withValues(alpha: .75), colour.withValues(alpha: 0)],
+      ).createShader(rect);
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(PorcelainRadius.hero)));
+    canvas.drawRect(rect, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LightBand old) => old.colour != colour;
 }

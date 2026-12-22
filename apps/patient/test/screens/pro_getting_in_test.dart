@@ -4,6 +4,9 @@
 // reverse (P1-03).
 // P2, who are you: Next waits for a clinician (and an AYUSH doctor's system), and the chosen one says which council's
 // registration comes next (P2-01); each system's own commission (P2-02); partners go to the Partners app (P2-03).
+// P3, your registration: the server's own rule for the number, the register looked up, then P3b; registered in two
+// states, both kept (P3-01); suspended or lapsed, refused in the register's words (P3-02); verified on another
+// account, refused, and a person checks if it's hers (P3-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -114,5 +117,68 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, WhoWords.partners);
     expect(find.text('opened PT1'), findsOneWidget);
+  });
+
+  testWidgets('P3: the number follows the register’s own rule; Look it up searches, then shows what it found', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProRegistration(stage: Reg.wrong)));
+    await tester.pumpAndSettle();
+
+    Finder look() => find.widgetWithText(CapsuleButton, RegWords.look);
+    expect(find.text(RegWords.wrong), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(look()).onPressed, isNull);
+    await tester.enterText(find.byType(EditableText).first, 'G-24518');
+    await tester.pumpAndSettle();
+    expect(find.text(RegWords.wrong), findsNothing);
+    expect(find.text('G-24518'), findsNWidgets(2), reason: 'typed, and written on the certificate');
+
+    await tester.tap(look());
+    await tester.pump();
+    expect(find.text(RegWords.looking(RegWords.stateCouncil('Gujarat'))), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(look()).busy, isTrue);
+    await tester.pump(ProRegistration.lookup);
+    await tester.pumpAndSettle();
+    expect(find.text('opened P3b'), findsOneWidget);
+  });
+
+  testWidgets('P3-01: registered in two states, both are kept and Look it up waits for both', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProRegistration(stage: Reg.typed)));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, RegWords.addAnother);
+    expect(find.text(RegWords.both), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, RegWords.look)).onPressed, isNull);
+
+    await tester.pumpWidget(proPage(const ProRegistration(stage: Reg.two)));
+    await tester.pumpAndSettle();
+    expect(find.text(RegWords.alsoLabel), findsOneWidget);
+    expect(find.text('${RegWords.stateCouncil('Maharashtra')} · MMC-2011-08812'), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, RegWords.look)).onPressed, isNotNull);
+  });
+
+  testWidgets('P3-02: a registration the register lists as suspended is refused, in its own words', (tester) async {
+    setPhone(tester, const Size(390, 1000));
+    await tester.pumpWidget(proPage(const ProRegistration(stage: Reg.suspended)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RegWords.suspendedTitle), findsOneWidget);
+    expect(find.textContaining('“Suspended from 3 October 2026.”'), findsOneWidget);
+    expect(find.text(RegWords.look), findsNothing);
+  });
+
+  testWidgets('P3-03: one already verified on another account is refused; a person checks if it’s hers', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1000));
+    await tester.pumpWidget(proPage(const ProRegistration(stage: Reg.taken)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(RegWords.takenTitle), findsOneWidget);
+    expect(find.text(RegWords.look), findsNothing);
+    await _tap(tester, RegWords.tellUs);
+    expect(find.text('opened S6'), findsOneWidget);
   });
 }
