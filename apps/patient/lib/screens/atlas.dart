@@ -15,6 +15,7 @@ import 'patient/p3_medicines.dart';
 import 'patient/p3_records.dart';
 import 'patient/p3_fam.dart';
 import 'patient/p3_her.dart';
+import 'patient/p4_insurance.dart';
 import 'patient/p4_mind.dart';
 
 /// The test build opens on the atlas.
@@ -44,6 +45,7 @@ final List<ScreenEntry> allScreens = [
   ...recordsScreens,
   ...famScreens,
   ...herScreens,
+  ...insuranceScreens,
   ...mindScreens,
 ];
 

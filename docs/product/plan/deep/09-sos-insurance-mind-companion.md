@@ -122,6 +122,29 @@ asks insurers to decide cashless requests within 1 hour and the final discharge 
 diagnosis written by the doctor, the planned procedure, the estimate, the policy). You see what's being sent and to
 whom. **Your yes.** Then the status, with the 1-hour clock.
 
+**Built (atlas, 2026-12-22; `lib/screens/patient/p4_insurance.dart`; INS1, INS1-sent, INS1-yes, INS1-late, INS1-no):**
+the request is a ticket. On its sky stub: what it asks for (the hospital's estimate, big) and the route, Shalby to Star
+Health, as a dotted line. Below a torn line: who (Ba, through you, in the lilac band), admitted, the doctor's own words
+in quotes, and the policy from Ba's card. "Only these five go to Star Health. Nothing else of Ba's." and how it goes
+(the hospital's insurance desk, through NHCX). One ink capsule, Send to Star Health: the dot runs the route, the ticket
+follows it off, then their hour. **The hour is a 60-tick dial**: the minutes left stay lit in sky and go out one a
+minute, the Now dot at the current one, "38 min left", "Sent 10:12 am · answer due by 11:12 am", and IRDAI's rule in
+words. **Approved:** the dial turns mint with a check, the amount approved of the estimate, their words as written, and
+the 3-hour rule for discharge. **Past the hour:** the dial in amber, minutes since it went, "Ask Shalby's desk to chase
+it" and "Complain to Star Health" (their grievance team, then Bima Bharosa, IRDAI's complaints site, after 2 weeks).
+**Not approved:** the dial goes quiet, their words and the clause they cite, Pay now and claim it back (INS2), and
+Think it's wrong? (the insurer's grievance team, then the Insurance Ombudsman). Nothing here is ours: every reason and
+amount is the insurer's, written as they wrote it.
+
+**Edge cases (INS1):**
+- INS1-01: nothing goes without the yes. Something's wrong holds the request ("Held. Nothing has gone.") until it's
+  checked again; Send moves to the hour once, however many taps.
+- INS1-02: the hour counts down a minute at a time; at 60 it is past the hour, never a made-up answer.
+- INS1-03: past the hour, the desk chases it and the complaint route is plain; Done once both are on their way.
+- INS1-04 (INS-02): not approved shows their words, the clause, claiming it back and how to appeal.
+
+**In the real app:** INS1 says it switches on soon (it needs an admission from ApneOS and NHCX registration).
+
 ## INS2. Your claim, in progress (NEW)
 
 **You see:** for a claim (reimbursement, or the final bill), **the Care agent gathers the documents**:

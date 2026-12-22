@@ -33,6 +33,11 @@ the whole app; ApneMind is coming soon)
   one is drawn (built exactly), shown to the founder before the next. Pro comes back only when the founder says, one
   screen at a time from their own idea of a doctor's day, starting from ProToday's board. Never pick an order ourselves:
   the plan's order, or ask.
+- **The founder chose "Plan's strict order"** (2026-12-22): Part 4 after SOS (which waits), so insurance first, then the
+  organ companion, Discover, Profile, Plans, System (the mind part waits). **INS1 cashless approval is drawn** (atlas,
+  `p4_insurance.dart`; deep 09 INS1-01–INS1-04): the request as a ticket, one Send, the insurer's hour as a 60-tick dial
+  (approved, past the hour, not approved, every reason in the insurer's words). The real app says it switches on soon
+  (it needs ApneOS admissions and NHCX). Shown to the founder before INS2.
 
 ## DEC 31, TO THE WORLD (founder, 2026-12-22)
 - Founder: "i need to give to the world think it that in dec31st i need to deploy to wolrd soo make accrodinly", then

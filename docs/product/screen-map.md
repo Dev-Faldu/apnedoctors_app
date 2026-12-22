@@ -139,6 +139,12 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **C2 Crisis support**: Helplines first, before any reply *(the assistant screens crisis words first)*
 - [ ] **C3 Talk to a doctor**: The companion hands you to a real doctor
 
+## Insurance ([plan](plan/deep/09-sos-insurance-mind-companion.md))
+- [~] **INS1 Cashless approval**: the request as a ticket, what goes and to whom, your yes, the insurer's hour as a dial, approved, past the hour, not approved *(atlas, sample world; the real app says it switches on soon until ApneOS admissions and NHCX; INS1-01–INS1-04)*
+- [ ] **INS2 Your claim, in progress**
+- [ ] **INS3 Claim status**
+- [ ] **INS4 The insurer asks for something**
+
 ## You, settings, lock screen and widgets (18 screens)
 - [x] **S1 You and settings**: Profile, health ID, family, emergency card, privacy, help *(You)*
 - [ ] **S2 Switch account**: Personal, pro and work profiles in one switcher
