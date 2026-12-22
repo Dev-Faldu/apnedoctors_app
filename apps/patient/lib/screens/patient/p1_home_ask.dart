@@ -520,18 +520,6 @@ class _TodayHomeState extends State<TodayHome> {
                         ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Drift(
-                  phase: .7,
-                  child: PastelTile(
-                    label: 'ApneMind',
-                    body: 'Coming soon. Help now: 14416',
-                    palette: PorcelainRole.mind.palette(c),
-                    onTap: () => to(context, 'MN1'),
-                  ),
-                ),
-              ),
             ],
           ),
         SosStrip(onTap: () => to(context, 'SOS')),

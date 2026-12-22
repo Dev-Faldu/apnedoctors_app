@@ -1,7 +1,8 @@
-// ApneMind, coming soon (MN1). The founder, 2026-12-16: "apnedoctors mind … we will do in future, coming soon … not
-// now, cause i need to focus more on this". So ApneMind is one screen for now: the a asleep in its white disc inside
-// lavender rings that breathe slowly in and out, "ApneMind is on its way", and one tap to be told when it opens (once,
-// nothing else). Help in a hard moment is never coming soon: Tele-MANAS 14416 and 112 are on this screen, one tap each,
+// Care for your mind, coming soon (MN1). The founder, 2026-12-16: "apnedoctors mind … we will do in future, coming soon
+// … not now, cause i need to focus more on this"; 2026-12-22: "its not ApneMind what the heck is that name", so it has
+// no name of its own and isn't linked from the real app for launch. One screen for now: the a asleep in its white disc
+// inside lavender rings that breathe slowly in and out, "Care for your mind is on its way", and one tap to be told when
+// it opens (once, nothing else). Help in a hard moment is never coming soon: Tele-MANAS 14416 and 112 are on this screen, one tap each,
 // as they are in SOS and behind every crisis screen (MN3's promise). Nothing here names a condition.
 
 import 'dart:math' as math;
@@ -14,18 +15,18 @@ import '../../shared/widgets/living_a.dart';
 import '../atlas.dart';
 import '../kit.dart';
 
-const _part = 'ApneMind';
+const _part = 'Mind (coming soon)';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
 final List<ScreenEntry> mindScreens = [
-  _e('MN1', 'ApneMind, coming soon', (c) => const MindSoon()),
-  _e('MN1-joined', 'ApneMind, coming soon: on the list', (c) => const MindSoon(joined: true)),
+  _e('MN1', 'Care for your mind, coming soon', (c) => const MindSoon()),
+  _e('MN1-joined', 'Care for your mind, coming soon: on the list', (c) => const MindSoon(joined: true)),
 ];
 
 abstract final class MindWords {
   static const soon = 'Coming soon';
-  static const title = 'ApneMind is on its way';
+  static const title = 'Care for your mind is on its way';
   static const line = 'A calm place for your mind, with verified psychologists. We’re taking the time to get it right.';
   static const tell = 'Tell me when it opens';
   static const onList = 'You’re on the list';

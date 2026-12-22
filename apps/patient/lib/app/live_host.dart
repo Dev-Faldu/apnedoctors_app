@@ -109,7 +109,6 @@ const liveDrawn = {
   'G17',
   'TODAY',
   'NIGHT',
-  'MN1',
   ...liveSetupChain,
   ...liveBooking,
   ...liveVisit,

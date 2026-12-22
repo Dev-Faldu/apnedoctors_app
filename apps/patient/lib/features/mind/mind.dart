@@ -117,13 +117,13 @@ class JournalEntry {
 
 abstract final class MindCopy {
   static const label = 'APNE MIND';
-  static const couldNotLoad = 'Apne Mind couldn’t load. Check your connection, then try again.';
+  static const couldNotLoad = 'This couldn’t load. Check your connection, then try again.';
   static const notSaved = 'That didn’t save. Check your connection, then try again.';
   static const tryAgain = 'Try again';
   static const saved = 'Saved. Only you see it.';
 
   // MN-00 the tile on Today
-  static const tileTitle = 'Apne Mind';
+  static const tileTitle = 'Your mind';
   static const tileLine = 'How are you, really? One tap.';
 
   // MN-01 home

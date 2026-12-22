@@ -38,7 +38,7 @@ void main() {
     await tester.pumpWidget(_page(const MindSoon(), called));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Coming soon'), findsOneWidget);
-    expect(find.text('ApneMind is on its way'), findsOneWidget);
+    expect(find.text('Care for your mind is on its way'), findsOneWidget);
     expect(find.text('Help in a hard moment is never coming soon.'), findsOneWidget);
 
     await tester.tap(find.text('Tell me when it opens'));
@@ -65,16 +65,13 @@ void main() {
     expect(words, isNot(matches(RegExp(r'\b(depress\w*|anxiety|disorder|diagnos\w*|therapy for)\b'))));
   });
 
-  testWidgets('Today’s ApneMind tile says coming soon, with help now', (tester) async {
+  testWidgets('Today has no mind tile for launch, and no made-up name anywhere (founder, 2026-12-22)', (tester) async {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(_page(const TodayHome(mode: TodayMode.firstTime, waiting: 0), [], reduced: true));
     await tester.pump(const Duration(seconds: 1));
-    // Below G17's first cards on the first day: scrolled to, as a person would.
-    await tester.scrollUntilVisible(
-      find.text('Coming soon. Help now: 14416'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Coming soon. Help now: 14416'), findsOneWidget);
+    expect(find.text('Coming soon. Help now: 14416'), findsNothing);
+    final words = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').join(' ');
+    expect(words, isNot(contains('ApneMind')));
+    expect(words, isNot(contains('Apne Mind')));
   });
 }

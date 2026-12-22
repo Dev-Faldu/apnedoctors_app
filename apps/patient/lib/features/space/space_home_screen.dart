@@ -165,8 +165,6 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
 
     // the parts for him, those his topics ask for first
     final parts = <(AdGlyph, String, String, VoidCallback?)>[
-      if (h.topics.contains(SpaceTopic.mind))
-        (AdGlyph.spiral, SpaceHomeCopy.mindTile, SpaceHomeCopy.mindTileLine, () => widget.onMind?.call(MindPart.home)),
       if (h.topics.contains(SpaceTopic.periods) || h.topics.contains(SpaceTopic.pregnancy))
         (
           AdGlyph.stethoscope,
@@ -180,8 +178,6 @@ class _SpaceHomeScreenState extends ConsumerState<SpaceHomeScreen> {
         h.quit == null ? SpaceHomeCopy.quitTileLine : SpaceHomeCopy.quitTileDays(quitStatus(h.quit!, h.today)),
         widget.onQuit,
       ),
-      if (!h.topics.contains(SpaceTopic.mind))
-        (AdGlyph.spiral, SpaceHomeCopy.mindTile, SpaceHomeCopy.mindTileLine, () => widget.onMind?.call(MindPart.home)),
       (AdGlyph.stethoscope, SpaceHomeCopy.doctorTile, SpaceHomeCopy.doctorTileLine, () => widget.onFind?.call(null)),
     ];
 

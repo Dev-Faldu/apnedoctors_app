@@ -3,7 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (her space in Porcelain on the live service, kept private in her account, Woman now and
+Last updated: 2026-12-22 (Dec 31 to the world: every other screen in depth, Pro first, SOS waits, the made-up mind
+name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
 J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
 services in Porcelain: R1 the thread by month for you or
@@ -16,7 +17,24 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## HER SPACE IN PORCELAIN, ON THE LIVE SERVICE (founder: "Start her space", 2026-12-22, newest)
+## DEC 31, TO THE WORLD (founder, 2026-12-22, newest)
+- Founder: "i need to give to the world think it that in dec31st i need to deploy to wolrd soo make accrodinly", then
+  "sos is not importat right now go for all the other scrend extre,e in depth". **Decided: every screen still to come is
+  built in full depth (Porcelain, on the live services, every state, journeys), Pro (the doctors' app) first, since
+  nobody can book on Dec 31 without doctors; then profile and the system screens, his space, then the rest in the plan's
+  order. SOS waits (the older SOS sheet stays as it is).**
+- **The name "ApneMind" is wrong** (founder: "its not ApneMind what the heck is that name and for now i told you not to
+  focus on it"). It had come from us, not the founder. It's off every screen people see; Today has no mind tile, his
+  space no longer links there, and MN1 isn't reachable in the real app. That part has no name until the founder gives
+  one. Never suggest building it until the founder asks.
+- **Said honestly about Dec 31 (outside the code):** Google Play makes a personal developer account created after 13 Nov
+  2023 run a closed test with 12 testers for 14 days before production (company accounts are exempt); OTP texts in
+  India need DLT registration (entity, sender ID, template) on the domestic route, so only the three test numbers can
+  sign in until it's done; 0 verified doctors are live; Play needs a privacy policy link, a web page to ask for account
+  deletion, the data safety form and the health apps declaration; iPhone needs an Apple Developer account; the assistant
+  runs on NVIDIA's trial, which isn't for real people's health questions. The founder answers these; the code doesn't.
+
+## HER SPACE IN PORCELAIN, ON THE LIVE SERVICE (founder: "Start her space", 2026-12-22)
 - **Two decisions, the founder's (asked first):** (1) **where her data lives**: "for training ai and automations i need
   some data from all the her space right soo make it like that". Decided: **kept private in her account** (as built and
   deployed), not only on her phone. Only she can open it; never in the fam view; never her parent's under 18; never sold

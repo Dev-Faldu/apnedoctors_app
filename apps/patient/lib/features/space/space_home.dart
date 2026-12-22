@@ -171,7 +171,7 @@ abstract final class SpaceHomeCopy {
   static String quitTileDays(({int? since, int? until}) s) => s.since != null
       ? (s.since == 0 ? 'Your quit day is today' : '${s.since} ${s.since == 1 ? 'day' : 'days'} since your quit day')
       : 'Your quit day is in ${s.until} ${s.until == 1 ? 'day' : 'days'}';
-  static const mindTile = 'Apne Mind';
+  static const mindTile = 'Your mind';
   static const mindTileLine = 'How are you, really? One tap';
   static const doctorTile = 'Find a doctor';
   static const doctorTileLine = 'Verified doctors near you, no stars';

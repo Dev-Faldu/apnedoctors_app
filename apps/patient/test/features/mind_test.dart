@@ -189,12 +189,12 @@ void main() {
 
   test('MN-08 Download it all carries the check-ins, his days and her space in depth; the journal never', () {
     final doc = exportDocument(now: DateTime.utc(2026, 12, 1), mind: {'checkins': []}, spaceHome: {'days': []});
-    expect(doc.keys, containsAll(['apne_mind_check_ins', 'your_space_days']));
+    expect(doc.keys, containsAll(['mind_check_ins', 'your_space_days']));
     expect((doc['not_in_this_file']! as List).join(' '), contains('journal'));
   });
 
   // ---- Today ------------------------------------------------------------------------------------------------------
-  testWidgets('MN-00 HM-00 his Today: his space and Apne Mind as tiles', (tester) async {
+  testWidgets('MN-00 HM-00 his Today (older): his space and the mind tile', (tester) async {
     final r = await pumpToday(tester, kind: SpaceKind.his, spaces: true);
     await tester.ensureVisible(find.bySemanticsLabel('his space. ${SpaceHomeCopy.tileLine}'));
     await tester.tap(find.bySemanticsLabel('his space. ${SpaceHomeCopy.tileLine}'));
@@ -217,16 +217,19 @@ void main() {
     expect(r.went, ['mind breathe']);
   });
 
-  testWidgets('HM-02 your space puts your topics first: your mind, women’s health doctors', (tester) async {
+  testWidgets('HM-02 your space puts your topics first: women’s health doctors; the mind part is hidden for launch', (
+    tester,
+  ) async {
     final r = await pumpMindScreen(
       tester,
       spaceHomeScreen,
       space: FakeSpaceHomeService(kind: SpaceKind.your, topics: {SpaceTopic.mind, SpaceTopic.periods}),
     );
     expect(find.text('YOUR SPACE'), findsOneWidget);
-    final mind = tester.getTopLeft(find.text(SpaceHomeCopy.mindTile)).dy;
+    expect(find.text(SpaceHomeCopy.mindTile), findsNothing);
+    final women = tester.getTopLeft(find.text(SpaceHomeCopy.womenTile)).dy;
     final quit = tester.getTopLeft(find.text(SpaceHomeCopy.quitTile)).dy;
-    expect(mind < quit, isTrue);
+    expect(women < quit, isTrue);
     await mindTap(tester, find.text(SpaceHomeCopy.womenTile));
     expect(r.went, ['find women']);
   });

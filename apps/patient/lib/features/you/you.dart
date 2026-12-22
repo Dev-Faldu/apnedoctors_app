@@ -403,11 +403,11 @@ Map<String, Object?> exportDocument({
   'women_only_check': ?womenOnlyCheck,
   'parent_status': ?parentStatus,
   'her_space_in_depth': ?herSpaceMore,
-  'apne_mind_check_ins': ?mind,
+  'mind_check_ins': ?mind,
   'your_space_days': ?spaceHome,
   'not_in_this_file': [
     'The assistant log: one line per question (when, and how it ended), never your words. It stays on our server.',
-    'Your Apne Mind journal: it lives only on your phone, never on our server.',
+    'Your journal: it lives only on your phone, never on our server.',
   ],
 };
 
