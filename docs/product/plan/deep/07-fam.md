@@ -18,7 +18,7 @@ Two kinds of person in Fam, kept apart everywhere:
 
 ## FAMHOME. Fam home
 
-**Now:** live in Porcelain (2026-12-22, `p3_fam_live.dart`): one stack ranked by what needs you (someone who shares "I'm okay" hasn't said it by 11; a dose of someone you manage still open, through you; your own "I'm okay"; a code that ran out), then the people you look out for, the people you manage and who looks out for you, I have a code, who looked. Home opens nobody's things. Says "Fam switches on soon" while the fam migration isn't deployed; the people you manage are there already.
+**Now:** live in Porcelain (2026-12-22, `p3_fam_live.dart`): one stack ranked by what needs you (someone who shares "I'm okay" hasn't said it by 11; a dose of someone you manage still open, through you; your own "I'm okay"; a code that ran out), then the people you look out for, the people you manage and who looks out for you, I have a code, who looked. Home opens nobody's things. Live on the account since 2026-12-22 (proved on two test numbers, J-65); an account that can't reach fam says "Fam switches on soon", and the people you manage are there already.
 
 **Change:** **one thread showing what matters for each person, and quiet otherwise**:
 - Ba's 9 am dose not marked

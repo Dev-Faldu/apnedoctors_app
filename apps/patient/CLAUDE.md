@@ -65,7 +65,7 @@ lib/
                        `patient/p3_fam_live.dart`: fam (FAMHOME ranked by what needs you, MEMBER for someone who shares
                        or someone you manage, ADDFAM and its code, INVITE to join or change what someone sees, FAMREC,
                        FAMREP, Y5c) on the live `FamService`, booking and medicines (when a LiveWorld carries `fam`,
-                       `LiveFam`; `FamView.on` false until the fam migration is deployed)
+                       `LiveFam`; `FamView.on` false only for an account that can't reach fam's functions)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

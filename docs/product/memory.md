@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (fam in Porcelain on the live service, J-54–J-64, waiting for its migration's yes; before
+Last updated: 2026-12-22 (fam in Porcelain on the live service, J-54–J-64, deployed and proved live the same day; before
 that, smooth and clear of the island on every screen; before that, your records run on the live
 services in Porcelain: R1 the thread by month for you or
 someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
@@ -32,9 +32,15 @@ the whole app; ApneMind is coming soon)
 - **ADDFAM** starts with an adult you booked for ("Invite Kamla? You booked 2 visits for them."), 18 and over; the code
   as two rows of four, sent by you on WhatsApp or as a text. **INVITE:** the code as it arrived (any case, dashes), who
   asks, nothing pre-ticked; or what someone already looking out for you sees, changed at once or stopped (asked first).
-- **Not deployed (waits for the founder's yes):** `20261207090000_fam`. Until then `FamView.on` is false (PGRST202, the
-  function isn't there): every fam screen says "Fam switches on soon", writes answer `fam_off`, the people you manage
-  stay. Nothing is faked.
+- **Deployed (founder: "Deploy fam", 2026-12-22):** `20261207090000_fam` is live (24 of 24, every live check passes,
+  "every migration applied" included; 260 database tests passed first). The 11 am job `fam-okay-check` runs daily (05:30
+  UTC); a live run made 0 notes (no one shares "I'm okay" yet). `test/live/fam_live_test.dart` (J-65) ran the app's own
+  `SupabaseFamService` on test numbers 2 and 3, each on its own client: Priya invited Papa (one code, 8 letters and
+  numbers), her own code and a wrong one refused, his yes typed in lower case with a dash, to two things only, the code
+  used once; her home opened nothing of his; his page showed only those two, each look in his who looked; I'm okay
+  once (a second tap kept the first time); he took appointments away and her next look had none; she stopped and it
+  ended for both. Both accounts deleted, with their link, I'm okay and looks (0 left). An account that can't reach fam
+  still gets "Fam switches on soon" (`FamView.on` false, writes answer `fam_off`); nothing is faked.
 - **Found and fixed by the journeys and the 2x renders:** a fast second tap on Make their code could make two codes
   (busy now holds until the code's page closes); tapping a share's words didn't flip it, only the switch (every
   `ToggleRow` in the app now flips from its whole row); the code drawn as a tall column; "Mummy / Waiting" squeezed at
@@ -1774,7 +1780,6 @@ the whole app; ApneMind is coming soon)
   the Transgender Persons Act 2019, the Mental Healthcare Act 2017 and the stores' policies.
 - Prove it's you (before care starts, decided): a registered company for DigiLocker and ABDM (ABHA, HPR, HFR); a paid
   NMC lookup before HPR, or a person checking by hand.
-- The yes to deploy `20261207090000_fam` (fam; records went live 2026-12-22).
 - The emergency card (GS7) approved ("okay perfect"); the assistant fills it from your own words once the Claude key
   arrives. Approve notifications (GS8). Next: the doors open onto Today.
 - The notice's legal blanks still open: legal entity name, city/state, grievance officer name and email (days to erase
