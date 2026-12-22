@@ -119,7 +119,7 @@ App (`test/features/her_rhythm_test.dart`, `her_home_test.dart`, `space_test.dar
   day when it opens).
 - [ ] HS-41 Lock screen reminders read "A note for you", never the topic (with notifications, GS8).
 
-## Who opens it (HO, migration `20261208090000_her_space_open`)
+## Who opens it (HO, migration `20261208090000_her_space_open`, live since 2026-12-22; proved live, J-79)
 
 - [x] HO-01 A woman from About you opens her space while the Aadhaar check isn't at the door; a teen girl gets only her
   age's stages (first period waiting, not trying). `supabase/tests/test_her_open.py`; journey J-66.

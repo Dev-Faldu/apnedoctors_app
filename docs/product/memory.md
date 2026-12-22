@@ -4,7 +4,7 @@ Read this at the start of every session. Newest sections first; they win over an
 Keep it current: when a decision changes, change it here in the same commit.
 
 Last updated: 2026-12-22 (her space in Porcelain on the live service, kept private in her account, Woman now and
-Aadhaar soon, J-66–J-78, its migration waiting for the founder's yes; before that, fam in Porcelain on the live service,
+Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
 J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
 services in Porcelain: R1 the thread by month for you or
 someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
@@ -31,8 +31,13 @@ the whole app; ApneMind is coming soon)
 - **Migration `20261208090000_her_space_open`** (`private.switches`, `private.her_needs_aadhaar()` failing closed,
   `private.her_opens()`, `her_me`, `set_my_space` and `my_gender_check` now answering `opens` and `needs_check`). 267
   database tests pass (`test_her_open.py`, HO-01–HO-06; older tests put the check at the door where they test it).
-  **Not deployed: waits for the founder's yes.** Until it is, the live server keeps her space behind the Aadhaar check,
-  and the app says "Her space opens with Aadhaar … switches on soon" (an older server's answer reads as Aadhaar only).
+  **Deployed (founder: "Deploy her space", 2026-12-22):** 25 of 25 live, every live check passes ("every migration
+  applied" included); the live switch `her_needs_aadhaar` is off; signed-in users can't run the private helpers.
+  `test/live/her_live_test.dart` (J-79) ran the app's own services on test numbers 2 and 3: Priya (Woman in About you,
+  no Aadhaar) opened her space, set where she is, a start three days ago, Undo, the start again (her ring said day 4),
+  how today feels, a log with a cup, the opt-in on and off through her rules, delete it all (her space stayed, empty);
+  Rohan (Man) was refused at the server (`her_needs_check`) whatever the app asked. Both accounts deleted (0 left, and
+  no her-space rows anywhere). An older server's answer still reads as Aadhaar only.
 - **The real her space** (`lib/screens/patient/p3_her_live.dart`, `LiveHer` in `live.dart`): Today's her tile, the her
   routes and every older `/her-space/<part>` open it in Porcelain. **H2** the promise in true words, then where she is
   (H8), then her ring; or why it doesn't open (for women; Aadhaar soon; her rules first). **H1** her ring from her own
@@ -1816,7 +1821,6 @@ the whole app; ApneMind is coming soon)
 - A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
 - About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
   new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
-- Her space: the yes to deploy `20261208090000_her_space_open` (Woman now, Aadhaar soon; decided 2026-12-22).
 - A lawyer: the gender step (Woman and Man first, Transgender and "I'd rather not say" under Other options) against
   the Transgender Persons Act 2019, the Mental Healthcare Act 2017 and the stores' policies.
 - Prove it's you (before care starts, decided): a registered company for DigiLocker and ABDM (ABHA, HPR, HFR); a paid

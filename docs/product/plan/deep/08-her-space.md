@@ -199,7 +199,7 @@ sends herself.
 
 | Screen | Now | Work |
 |---|---|---|
-| Foundation | **in her account, private; Woman now, Aadhaar at the door later** (founder, 2026-12-22) | deploy `20261208090000_her_space_open` (waits for the founder's yes); the Aadhaar switch once UIDAI's certificate is in |
+| Foundation | **in her account, private; Woman now, Aadhaar at the door later** (founder, 2026-12-22; `20261208090000_her_space_open` live, J-79) | the Aadhaar switch once UIDAI's certificate is in |
 | H2 Turn on | built (Porcelain, live) | its own lock with face or fingerprint: soon |
 | H1 Rhythm | built (Porcelain, live) | |
 | H3 Log today | built (Porcelain, live) | |
