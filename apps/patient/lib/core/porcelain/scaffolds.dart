@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../shared/headline_fit.dart';
@@ -12,6 +13,21 @@ import 'widgets.dart';
 
 /// The page shapes every Porcelain screen is built from (4-screens.md, 6-every-screen.md, 5-flutter.md): the page,
 /// the bar and the orb, Home, Flow step, Detail, Sheet and Full moment. Screens only fill their slots.
+
+/// The system bars over a page of [ground]: see-through, with icons that read on it (Android reads the icon
+/// brightness; iOS the brightness of what's behind the status bar).
+SystemUiOverlayStyle statusBarFor(Color ground) {
+  final dark = ground.computeLuminance() < .4;
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: const Color(0x00000000),
+    systemNavigationBarDividerColor: const Color(0x00000000),
+    systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 /// A white page: the ground, safe areas, 20 px margins. With a [bar], content scrolls under it behind a white fade.
 class PorcelainPage extends StatelessWidget {
@@ -27,33 +43,39 @@ class PorcelainPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final b = bar;
-    return ColoredBox(
-      color: ground ?? p.colors.surface,
-      child: Stack(
-        children: [
-          Positioned.fill(child: body),
-          if (b != null) ...[
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 160,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0, .66],
-                      colors: [p.colors.surface.withValues(alpha: 0), p.colors.surface],
+    final colour = ground ?? p.colors.surface;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The phone's clock, battery and signal round the island, notch or camera stay readable on this page's ground:
+      // dark by day, light at night and on dark grounds; the gesture bar the same at the bottom.
+      value: statusBarFor(colour),
+      child: ColoredBox(
+        color: colour,
+        child: Stack(
+          children: [
+            Positioned.fill(child: body),
+            if (b != null) ...[
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 160,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, .66],
+                        colors: [p.colors.surface.withValues(alpha: 0), p.colors.surface],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Positioned(left: 18, right: 18, bottom: 28 + MediaQuery.paddingOf(context).bottom * .5, child: b),
+              Positioned(left: 18, right: 18, bottom: 28 + MediaQuery.paddingOf(context).bottom * .5, child: b),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -299,10 +321,10 @@ class _WaitRingState extends State<_WaitRing> with SingleTickerProviderStateMixi
     super.dispose();
   }
 
+  // Still: the ring as it rests. Moving: painted from the clock on its own layer (no rebuild or layout a frame).
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, _) {
+  Widget build(BuildContext context) {
+    if (!_c.isAnimating) {
       final t = Curves.easeOut.transform(_c.value);
       return Container(
         width: widget.size + 28 * t,
@@ -312,8 +334,32 @@ class _WaitRingState extends State<_WaitRing> with SingleTickerProviderStateMixi
           color: widget.color.withValues(alpha: .16 * (1 - t)),
         ),
       );
-    },
-  );
+    }
+    return RepaintBoundary(
+      child: CustomPaint(size: Size.square(widget.size + 28), painter: _WaitRingPainter(widget.size, widget.color, _c)),
+    );
+  }
+}
+
+class _WaitRingPainter extends CustomPainter {
+  _WaitRingPainter(this.size, this.color, this.clock) : super(repaint: clock);
+
+  final double size;
+  final Color color;
+  final Animation<double> clock;
+
+  @override
+  void paint(Canvas canvas, Size box) {
+    final t = Curves.easeOut.transform(clock.value);
+    canvas.drawCircle(
+      box.center(Offset.zero),
+      (size + 28 * t) / 2,
+      Paint()..color = color.withValues(alpha: color.a * .16 * (1 - t)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WaitRingPainter old) => old.size != size || old.color != color || old.clock != clock;
 }
 
 // ---------------------------------------------------------------------------------------------------------------- home

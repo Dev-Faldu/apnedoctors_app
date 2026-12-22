@@ -366,18 +366,20 @@ class NotificationsState extends State<NotificationsFlow> with TickerProviderSta
                 const SizedBox(height: 18),
                 Entrance(
                   index: 3,
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_play, ..._kinds.values]),
-                    builder: (context, _) => _LockScreen(
-                      day: _day,
-                      notes: _notes,
-                      t: _play.value,
-                      on: {for (final e in _kinds.entries) e.key: e.value.value},
-                      sayLess: _sayLess,
-                      taken: _taken,
-                      onTake: _take,
-                      onReplay: _replay,
-                      onScrub: _scrub,
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_play, ..._kinds.values]),
+                      builder: (context, _) => _LockScreen(
+                        day: _day,
+                        notes: _notes,
+                        t: _play.value,
+                        on: {for (final e in _kinds.entries) e.key: e.value.value},
+                        sayLess: _sayLess,
+                        taken: _taken,
+                        onTake: _take,
+                        onReplay: _replay,
+                        onScrub: _scrub,
+                      ),
                     ),
                   ),
                 ),

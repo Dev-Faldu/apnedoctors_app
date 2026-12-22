@@ -3,7 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (your records run on the live services in Porcelain: R1 the thread by month for you or
+Last updated: 2026-12-22 (smooth and clear of the island on every screen; before that, your records run on the live
+services in Porcelain: R1 the thread by month for you or
 someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
 photos, REPORT-self a paper as printed, R12 one test over the years, R5 vaccines as set, M9 readings as measured, R9 your
 health ID from your card; journeys J-42–J-53; deployed and proved live the same day. Earlier, 2026-12-21: medicines
@@ -12,6 +13,32 @@ screens in the plan's order, getting in from Welcome to the first Today (J-01–
 app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
+
+## SMOOTH, AND CLEAR OF THE ISLAND (founder: "island and cameras … whole app is not smooth … not lagging", 2026-12-22, newest)
+- **Why it felt slow, found by measuring every screen:** most loops (an icon's one move, the Now dot, a floating card, a
+  caret, the a breathing) rebuilt their widget every frame inside a `LayoutBuilder`, which lays the page out again and
+  repaints all of it, 60 to 120 times a second, forever: 149 of 292 screens redrew something in frames where nothing new
+  happened, 52 of them a lot (Today about 400 pieces in two still frames, Welcome over 300).
+- **Fixed:** loops now move at paint time on their own layers (`Drift`, `LiveDot`, `NowDot`, `BlinkCaret`, the riso
+  icon, the wait ring, the skeleton's shimmer, the a), and what they move is drawn once and cached. Now 150 screens draw
+  nothing in a still frame and every other screen outside getting in's one-time moments stays under 60 small pieces
+  (Today 20 in two still frames, a code screen 0). Welcome's floating objects are drawn once each (316 → 232; the rest is its rolling word
+  and the sheet's light, playing on purpose).
+- **Nothing looks simpler (founder: "i dont want anything cheaper … like apple … superb animations"):** every effect,
+  glass, blur, shadow and motion stays exactly as drawn; the phone only stops redrawing what didn't change. Checked: all
+  1,017 golden images are the same pixel for pixel, except three of Welcome where 11 pixels moved by at most 2 of 255 at
+  the cached objects' edges (accepted). Speed is never bought by taking an effect away.
+- **On the phone:** Android asks for its fastest refresh rate (90/120 Hz phones ran apps at 60 Hz unless asked); iOS
+  already had ProMotion on. The APK is a release build (debug builds are slow by design). The "Every screen" APK has a
+  frame meter (Show the frame meter): refresh rate, frames on time, the slowest, from the phone's own timings.
+- **The island, notch and camera:** every screen tested on an iPhone with the island and an Android with a camera hole
+  and three buttons at 200% text (SM-02). Found and fixed: the camera screen's hint grew over its close button into the
+  status bar on a small Android at 200% (now it scrolls above the shutter). The status bar now follows each page's ground
+  (light icons by night and on dark pages; they were always dark, so they vanished at night). Android keeps drawing under
+  the camera after the splash (no jump); iPhones stay in portrait like Android.
+- **Said honestly:** this is measured on Flutter's renderer here, not on the founder's phone; the frame meter on a real
+  phone is the proof. Getting in's moments (TI, ABHA's papers, G16's lock screen) still redraw while they play, on
+  purpose; they're next if the meter shows them dropping frames.
 
 ## YOUR RECORDS ARE REAL (founder: "Start records", 2026-12-22, newest)
 - **The thread on the account** (`lib/screens/patient/p3_records_live.dart`, `LiveRecords` in `live.dart`): R1 is the

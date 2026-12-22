@@ -68,7 +68,8 @@ lib/
                        screens the real app (the person, setup kept on the phone, each save to its real service, plan IDs
                        to real places, `liveResume`; Today's agent read from the account, cache-first, and the
                        `LiveBook` booking state); `live_agent.dart`: `liveAgentFrom`, the account (visits, today's doses,
-                       signed plans) as the agent's signals, in India's time
+                       signed plans) as the agent's signals, in India's time; `frame_meter.dart`: the frame meter in the
+                       "Every screen" build (refresh rate, frames on time, the slowest)
   core/
     theme/             tokens.dart (every colour, type style, size); css_paragraph.dart (CSS line boxes)
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock
@@ -301,6 +302,28 @@ scrolls.
 Notifications → Today: the page clears to soft white and two rings of dots arrive round the a (vermilion, then haldi),
 turning slowly; then it opens from its heart like a portal, a ring growing outwards, and Today rises inside it (`AuraEntrance`, started by
 `TodayArrival(doors: true)`; a tap skips it). Later launches go straight to Today with a soft rise.
+
+## Smooth, and clear of the island (founder, 2026-12-22)
+
+**A loop never rebuilds the page.** A widget rebuilt by an `AnimatedBuilder` inside a `LayoutBuilder` (which most of our
+pages are) makes the LayoutBuilder lay out again, and every parent up to the page repaints with it, whatever
+`RepaintBoundary`s sit between. So anything that moves forever (an icon's one move, the Now and live dots, a floating
+card, a ring, a caret) moves at paint time: `CustomPaint(painter: …, repaint: clock)`, `FadeTransition`, `BlinkCaret`
+for carets, `Drift` (a paint-time shift), each in its own `RepaintBoundary`, with what it moves cached in another. A
+one-time moment may rebuild while it plays; once it has played, nothing rebuilds. `test/screens/smooth_test.dart` holds
+every screen to it (SM-01: two still frames redraw no words and at most 60 small pieces; getting in's one-time moments
+and the arriving demos are left out on purpose).
+
+**Clear of the phone's edges.** Pages draw under the island, notch or camera and the gesture bar, and keep their words
+and buttons out of them from `MediaQuery.padding` (never a fixed number). SM-02 opens every screen on an iPhone with the
+island (59/34) and an Android with a camera hole and three buttons (32/48) at 200% text: nothing readable or tappable
+under the top, nothing fixed under the bottom. `PorcelainPage` sets the status bar for its ground (`statusBarFor`: dark
+icons on light, light on night and dark grounds, SM-04). Phones stay in portrait (`main.dart`; iPhone's Info.plist).
+
+**On the phone:** Android asks for the screen's fastest refresh rate (`MainActivity.kt`), iOS has ProMotion on
+(`CADisableMinimumFrameDurationOnPhone`). The "Every screen" build has a frame meter (Every screen → Show the frame
+meter): the refresh rate, the share of frames drawn in time and the slowest, from the phone's own timings (SM-03).
+Measure smoothness only in a release build; a debug build is always slow.
 
 ## Large text (GI-60)
 

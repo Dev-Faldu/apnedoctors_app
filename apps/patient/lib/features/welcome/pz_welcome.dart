@@ -206,7 +206,9 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                       opacity: (_T.under.lerp(t, 0, 1) ?? 1.0).clamp(0, 1),
                       child: Transform.translate(
                         offset: Offset(0, 90 * (1 - (_T.under.lerp(t, 0, 1) ?? 1.0))),
-                        child: _UnderObjects(t: t, still: _still, scale: scale),
+                        child: RepaintBoundary(
+                          child: _UnderObjects(t: t, still: _still, scale: scale),
+                        ),
                       ),
                     ),
                   ),
@@ -216,13 +218,15 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                       offset: Offset(0, pushY),
                       child: ValueListenableBuilder<double>(
                         valueListenable: _sheetH,
-                        builder: (context, sheetH, _) => _Page(
-                          t: t,
-                          still: _still,
-                          scale: scale,
-                          top: top,
-                          bottomSpace: sheetH,
-                          doctorsOnline: widget.doctorsOnline,
+                        builder: (context, sheetH, _) => RepaintBoundary(
+                          child: _Page(
+                            t: t,
+                            still: _still,
+                            scale: scale,
+                            top: top,
+                            bottomSpace: sheetH,
+                            doctorsOnline: widget.doctorsOnline,
+                          ),
                         ),
                       ),
                     ),
@@ -233,7 +237,9 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                   Positioned(
                     left: 22,
                     top: top + 24,
-                    child: _Lockup(t: t, full: !_still, onA: null),
+                    child: RepaintBoundary(
+                      child: _Lockup(t: t, full: !_still, onA: null),
+                    ),
                   ),
                   Positioned(
                     right: 22,
@@ -254,7 +260,8 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                   ),
                   // The a, flying from its disc to the lockup on the first open; sitting in the lockup after.
                   _flyingA(t, w, box.maxHeight, top),
-                  // The glass sheet.
+                  // The glass sheet. Each part above and this one sit on their own layers: the clock redraws only
+                  // what moves on a frame, never the whole page.
                   Positioned(
                     left: 0,
                     right: 0,
@@ -263,14 +270,16 @@ class _PzWelcomeState extends State<PzWelcome> with SingleTickerProviderStateMix
                       translation: Offset(0, 1.05 * (1 - (_T.sheet.lerp(t, 0, 1) ?? 1.0))),
                       child: _MeasureHeight(
                         onHeight: (h) => _sheetH.value = h,
-                        child: _GlassSheet(
-                          t: t,
-                          still: _still,
-                          bottomInset: mq.padding.bottom,
-                          onGetStarted: widget.onGetStarted,
-                          onSignIn: widget.onSignIn,
-                          terms: widget.onTerms == null ? null : _terms,
-                          privacy: _privacy,
+                        child: RepaintBoundary(
+                          child: _GlassSheet(
+                            t: t,
+                            still: _still,
+                            bottomInset: mq.padding.bottom,
+                            onGetStarted: widget.onGetStarted,
+                            onSignIn: widget.onSignIn,
+                            terms: widget.onTerms == null ? null : _terms,
+                            privacy: _privacy,
+                          ),
                         ),
                       ),
                     ),
@@ -515,7 +524,9 @@ class _Page extends StatelessWidget {
                       child: SizedBox(
                         width: 390,
                         height: 250,
-                        child: _Objects(t: t, still: still),
+                        child: RepaintBoundary(
+                          child: _Objects(t: t, still: still),
+                        ),
                       ),
                     ),
                   ),
@@ -708,7 +719,8 @@ double _float(double t, double period, double phase, bool still) {
   return cssEaseInOut.transform(half);
 }
 
-/// The porcelain objects above the headline, in the board's own 390 × 250 space (board y 100–350).
+/// The porcelain objects above the headline, in the board's own 390 × 250 space (board y 100–350). Each is drawn once
+/// on its own layer; floating only moves it.
 class _Objects extends StatelessWidget {
   const _Objects({required this.t, required this.still});
   final double t;
@@ -744,9 +756,25 @@ class _Objects extends StatelessWidget {
           pop(0, 48, 344, _TableShadow(width: 134, height: 18, alpha: .2, k: f1)),
           pop(0, 206, 342, _TableShadow(width: 120, height: 16, alpha: .18, k: f2)),
           // the arch
-          pop(1, 212, 190, Transform.translate(offset: Offset(0, -6 * f2), child: const _Arch())),
+          pop(
+            1,
+            212,
+            190,
+            Transform.translate(
+              offset: Offset(0, -6 * f2),
+              child: const RepaintBoundary(child: _Arch()),
+            ),
+          ),
           // the big sphere
-          pop(2, 44, 206, Transform.translate(offset: Offset(0, -9 * f1), child: const _Sphere())),
+          pop(
+            2,
+            44,
+            206,
+            Transform.translate(
+              offset: Offset(0, -9 * f1),
+              child: const RepaintBoundary(child: _Sphere()),
+            ),
+          ),
           // the lilac capsule
           pop(
             3,
@@ -754,22 +782,49 @@ class _Objects extends StatelessWidget {
             110,
             Transform.translate(
               offset: Offset(0, -11 * f3),
-              child: Transform.rotate(angle: (32 + 6 * f3) * math.pi / 180, child: const _Capsule()),
+              child: Transform.rotate(
+                angle: (32 + 6 * f3) * math.pi / 180,
+                child: const RepaintBoundary(child: _Capsule()),
+              ),
             ),
           ),
           // the peach ball
-          pop(4, 316, 290, Transform.translate(offset: Offset(0, -6 * f5), child: const _Ball.peach(52))),
+          pop(
+            4,
+            316,
+            290,
+            Transform.translate(
+              offset: Offset(0, -6 * f5),
+              child: const RepaintBoundary(child: _Ball.peach(52)),
+            ),
+          ),
           // the vermilion bead
-          pop(5, 120, 150, Transform.translate(offset: Offset(0, -9 * f4), child: const _Ball.bead(24))),
+          pop(
+            5,
+            120,
+            150,
+            Transform.translate(
+              offset: Offset(0, -9 * f4),
+              child: const RepaintBoundary(child: _Ball.bead(24)),
+            ),
+          ),
           // the white ring
-          pop(4, 26, 118, Transform.translate(offset: Offset(0, -6 * f2), child: const _Ring())),
+          pop(
+            4,
+            26,
+            118,
+            Transform.translate(
+              offset: Offset(0, -6 * f2),
+              child: const RepaintBoundary(child: _Ring()),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// What floats under the glass sheet, in the board's 390 × 254 space (board y 590–844).
+/// What floats under the glass sheet (each object drawn once on its own layer and only moved), in the board's 390 × 254 space (board y 590–844).
 class _UnderObjects extends StatelessWidget {
   const _UnderObjects({required this.t, required this.still, required this.scale});
   final double t;
@@ -798,7 +853,7 @@ class _UnderObjects extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              at(34, 54, f1, 9, const _Ball.peachBig(104)),
+              at(34, 54, f1, 9, const RepaintBoundary(child: _Ball.peachBig(104))),
               at(
                 236,
                 22,
@@ -808,13 +863,13 @@ class _UnderObjects extends StatelessWidget {
                   offset: Offset(0, -11 * f3),
                   child: Transform.rotate(
                     angle: (32 + 6 * f3) * math.pi / 180,
-                    child: const _Capsule(width: 64, height: 160, shadow: false),
+                    child: const RepaintBoundary(child: _Capsule(width: 64, height: 160, shadow: false)),
                   ),
                 ),
               ),
-              at(152, 128, f5, 6, const _Ball.sky(70)),
-              at(182, 44, f4, 9, const _Ball.bead(26, shadow: false)),
-              at(318, 150, f2, 6, const _Ball.mint(52)),
+              at(152, 128, f5, 6, const RepaintBoundary(child: _Ball.sky(70))),
+              at(182, 44, f4, 9, const RepaintBoundary(child: _Ball.bead(26, shadow: false))),
+              at(318, 150, f2, 6, const RepaintBoundary(child: _Ball.mint(52))),
             ],
           ),
         ),

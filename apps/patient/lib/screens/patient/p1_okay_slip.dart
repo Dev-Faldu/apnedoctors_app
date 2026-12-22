@@ -329,27 +329,29 @@ class _StampSpotState extends State<StampSpot> with SingleTickerProviderStateMix
     final declined = look == StampLook.declined;
     return SizedBox.square(
       dimension: StampSpot.size,
-      child: AnimatedBuilder(
-        animation: _turn,
-        builder: (context, _) => CustomPaint(
-          painter: _DashedRing(
-            turn: _turn.value,
-            colour: waiting ? c.lilacDeep : c.hairlineStrong,
-            glow: waiting ? c.lilac : null,
-          ),
-          child: Center(
-            child: Text(
-              widget.words,
-              textAlign: TextAlign.center,
-              textScaler: TextScaler.noScaling,
-              style: PorcelainText.caption.copyWith(
-                color: waiting
-                    ? c.lilacDeep
-                    : declined
-                    ? c.muted.withValues(alpha: .55)
-                    : c.muted,
-                height: 1.15,
-                fontSize: widget.words.split('\n').length > 2 ? 11 : 13,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _turn,
+          builder: (context, _) => CustomPaint(
+            painter: _DashedRing(
+              turn: _turn.value,
+              colour: waiting ? c.lilacDeep : c.hairlineStrong,
+              glow: waiting ? c.lilac : null,
+            ),
+            child: Center(
+              child: Text(
+                widget.words,
+                textAlign: TextAlign.center,
+                textScaler: TextScaler.noScaling,
+                style: PorcelainText.caption.copyWith(
+                  color: waiting
+                      ? c.lilacDeep
+                      : declined
+                      ? c.muted.withValues(alpha: .55)
+                      : c.muted,
+                  height: 1.15,
+                  fontSize: widget.words.split('\n').length > 2 ? 11 : 13,
+                ),
               ),
             ),
           ),

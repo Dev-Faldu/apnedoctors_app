@@ -408,11 +408,13 @@ class _RisoIconState extends State<RisoIcon> with TickerProviderStateMixin {
     final p = Porcelain.of(context);
     final data = widget.glyph._data;
     final print = widget.printed ? (widget.print ?? data.printKind?.palette(p.colors).print) : null;
-    Widget paint(double t) => CustomPaint(
+    // Moving, the painter repaints itself from the clock (no rebuild a frame) on its own layer, so an icon's one move
+    // never redraws the card or the page it sits on.
+    final painter = CustomPaint(
       size: Size.square(widget.size),
-      painter: _RisoPainter(widget.glyph, widget.color ?? p.colors.ink, print, t),
+      painter: _RisoPainter(widget.glyph, widget.color ?? p.colors.ink, print, _move),
     );
-    final child = _move == null ? paint(0) : AnimatedBuilder(animation: _move!, builder: (_, _) => paint(_move!.value));
+    final child = _move == null ? painter : RepaintBoundary(child: painter);
     return Semantics(
       label: widget.semanticLabel,
       excludeSemantics: widget.semanticLabel == null,
@@ -422,17 +424,18 @@ class _RisoIconState extends State<RisoIcon> with TickerProviderStateMixin {
 }
 
 class _RisoPainter extends CustomPainter {
-  _RisoPainter(this.glyph, this.ink, this.print, this.t);
+  _RisoPainter(this.glyph, this.ink, this.print, this.move) : super(repaint: move);
 
   final RisoGlyph glyph;
   final Color ink;
   final Color? print;
 
-  /// 0..1 through the icon's one move.
-  final double t;
+  /// The icon's one move, 0..1 through it; null when still.
+  final Animation<double>? move;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final t = move?.value ?? 0;
     final d = glyph._data;
     canvas.save();
     canvas.scale(size.width / 24);
@@ -564,5 +567,6 @@ class _RisoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RisoPainter old) => old.t != t || old.ink != ink || old.print != print || old.glyph != glyph;
+  bool shouldRepaint(_RisoPainter old) =>
+      old.move != move || old.ink != ink || old.print != print || old.glyph != glyph;
 }

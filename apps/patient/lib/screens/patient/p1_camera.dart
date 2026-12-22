@@ -259,62 +259,66 @@ class _Viewfinder extends StatelessWidget {
               border: Border.all(color: c.hairline),
               boxShadow: p.shadows.floatCard,
             ),
-            child: AnimatedBuilder(
-              animation: cycle,
-              builder: (context, _) {
-                final phase = cycle.value * 3;
-                final i = phase.floor().clamp(0, 2);
-                final t = phase - i;
-                final enter = Curves.easeOutCubic.transform(_ease(t, 0, .16));
-                final leave = Curves.easeInCubic.transform(_ease(t, .9, 1));
-                final sweep = t < .16 || t > .62 ? null : _ease(t, .18, .6);
-                final locked = t >= .62;
-                final got = Curves.easeOutBack.transform(_ease(t, .64, .78));
-                final (what, gotText) = switch (i) {
-                  0 => (CpWords.strip, CpWords.gotStrip),
-                  1 => (CpWords.paper, CpWords.gotPaper),
-                  _ => (CpWords.desk, CpWords.gotDesk),
-                };
-                final subject = switch (i) {
-                  0 => StripArt(
-                    sampleStrips.first,
-                    sweep: sweep,
-                    boxed: t < .42 ? 0 : (t < .54 ? 1 : 2),
-                    locked: locked,
-                  ),
-                  1 => _PaperArt(sweep: sweep, read: t >= .48, locked: locked),
-                  _ => _DeskArt(sweep: sweep, locked: locked),
-                };
-                return Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(34, 42, 34, 44),
-                        child: Opacity(
-                          opacity: enter * (1 - leave),
-                          child: Transform.translate(
-                            offset: Offset(40 * (1 - enter) - 40 * leave, 0),
-                            child: FittedBox(child: subject),
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: cycle,
+                builder: (context, _) {
+                  final phase = cycle.value * 3;
+                  final i = phase.floor().clamp(0, 2);
+                  final t = phase - i;
+                  final enter = Curves.easeOutCubic.transform(_ease(t, 0, .16));
+                  final leave = Curves.easeInCubic.transform(_ease(t, .9, 1));
+                  final sweep = t < .16 || t > .62 ? null : _ease(t, .18, .6);
+                  final locked = t >= .62;
+                  final got = Curves.easeOutBack.transform(_ease(t, .64, .78));
+                  final (what, gotText) = switch (i) {
+                    0 => (CpWords.strip, CpWords.gotStrip),
+                    1 => (CpWords.paper, CpWords.gotPaper),
+                    _ => (CpWords.desk, CpWords.gotDesk),
+                  };
+                  final subject = switch (i) {
+                    0 => StripArt(
+                      sampleStrips.first,
+                      sweep: sweep,
+                      boxed: t < .42 ? 0 : (t < .54 ? 1 : 2),
+                      locked: locked,
+                    ),
+                    1 => _PaperArt(sweep: sweep, read: t >= .48, locked: locked),
+                    _ => _DeskArt(sweep: sweep, locked: locked),
+                  };
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(34, 42, 34, 44),
+                          child: Opacity(
+                            opacity: enter * (1 - leave),
+                            child: Transform.translate(
+                              offset: Offset(40 * (1 - enter) - 40 * leave, 0),
+                              child: FittedBox(child: subject),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    Positioned.fill(child: CustomPaint(painter: _Corners(locked ? c.mintDeep : c.ink, locked ? 1 : 0))),
-                    Positioned(left: 12, top: 10, child: _Tag(what)),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 10,
-                      child: Center(
-                        child: Opacity(
-                          opacity: got.clamp(0.0, 1.0) * (1 - leave),
-                          child: Transform.scale(scale: .8 + .2 * got, child: _Got(gotText)),
+                      Positioned.fill(
+                        child: CustomPaint(painter: _Corners(locked ? c.mintDeep : c.ink, locked ? 1 : 0)),
+                      ),
+                      Positioned(left: 12, top: 10, child: _Tag(what)),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 10,
+                        child: Center(
+                          child: Opacity(
+                            opacity: got.clamp(0.0, 1.0) * (1 - leave),
+                            child: Transform.scale(scale: .8 + .2 * got, child: _Got(gotText)),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

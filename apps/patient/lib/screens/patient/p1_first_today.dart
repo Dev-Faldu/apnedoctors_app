@@ -349,27 +349,29 @@ class _CallArtState extends State<_CallArt> with SingleTickerProviderStateMixin 
         SizedBox(
           width: 96,
           height: 96,
-          child: AnimatedBuilder(
-            animation: _rings,
-            builder: (context, _) => Stack(
-              alignment: Alignment.center,
-              children: [
-                for (final lag in const [0.0, .5])
-                  Builder(
-                    builder: (context) {
-                      final u = (_rings.value + lag) % 1;
-                      return Container(
-                        width: 56 + 40 * u,
-                        height: 56 + 40 * u,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: pal.print.withValues(alpha: (1 - u) * .9), width: 2),
-                        ),
-                      );
-                    },
-                  ),
-                Initial(widget.name, size: 56),
-              ],
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _rings,
+              builder: (context, _) => Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final lag in const [0.0, .5])
+                    Builder(
+                      builder: (context) {
+                        final u = (_rings.value + lag) % 1;
+                        return Container(
+                          width: 56 + 40 * u,
+                          height: 56 + 40 * u,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: pal.print.withValues(alpha: (1 - u) * .9), width: 2),
+                          ),
+                        );
+                      },
+                    ),
+                  Initial(widget.name, size: 56),
+                ],
+              ),
             ),
           ),
         ),

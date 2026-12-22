@@ -1329,38 +1329,47 @@ class CameraScaffold extends StatelessWidget {
               ],
             ),
           ),
+          // Held below the close row: with large text on a small phone the hint, the chat and the shutter scroll
+          // from the bottom instead of growing up over the close button and under the status bar.
           Positioned(
             left: PorcelainSpace.s5,
             right: PorcelainSpace.s5,
+            top: math.max(mq.padding.top, 16) + 4 + 48 + 12,
             bottom: mq.padding.bottom + 24,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (found case final f?) ...[
-                  CapsuleButton(label: f, onPressed: () {}, tone: CapsuleTone.white, icon: RisoGlyph.check),
-                  const SizedBox(height: 14),
-                ] else ...[
-                  _GlassPill(hint),
-                  const SizedBox(height: 14),
-                ],
-                ?bottom,
-                Semantics(
-                  button: true,
-                  label: 'Take the photo',
-                  child: Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFFFFFFF), width: 4),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SingleChildScrollView(
+                reverse: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (found case final f?) ...[
+                      CapsuleButton(label: f, onPressed: () {}, tone: CapsuleTone.white, icon: RisoGlyph.check),
+                      const SizedBox(height: 14),
+                    ] else ...[
+                      _GlassPill(hint),
+                      const SizedBox(height: 14),
+                    ],
+                    ?bottom,
+                    Semantics(
+                      button: true,
+                      label: 'Take the photo',
+                      child: Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFFFFFFF), width: 4),
+                        ),
+                        padding: const EdgeInsets.all(5),
+                        child: Container(
+                          decoration: const BoxDecoration(color: Color(0xFFFFFFFF), shape: BoxShape.circle),
+                        ),
+                      ),
                     ),
-                    padding: const EdgeInsets.all(5),
-                    child: Container(
-                      decoration: const BoxDecoration(color: Color(0xFFFFFFFF), shape: BoxShape.circle),
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],

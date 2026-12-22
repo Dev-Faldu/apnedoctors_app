@@ -754,15 +754,12 @@ class _Cells extends StatelessWidget {
                   child: has
                       ? _Print(key: ValueKey('$k${digits[k]}'), digit: digits[k], color: ink, size: d * .48)
                       : current
-                      ? AnimatedBuilder(
-                          animation: caret,
-                          builder: (context, _) => Opacity(
-                            opacity: caret.value < .5 ? 1 : 0,
-                            child: Container(
-                              width: 2,
-                              height: d * .36,
-                              decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(1)),
-                            ),
+                      ? BlinkCaret(
+                          clock: caret,
+                          child: Container(
+                            width: 2,
+                            height: d * .36,
+                            decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(1)),
                           ),
                         )
                       : null,

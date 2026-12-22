@@ -222,97 +222,102 @@ class _Pass extends StatelessWidget {
     return Semantics(
       label: 'Your number, +91 ${phone.display}, checked. Name and born still to fill in.',
       excludeSemantics: true,
-      child: AnimatedBuilder(
-        animation: Listenable.merge([write, caret]),
-        builder: (context, _) {
-          final t = write.value;
-          // 0–.45 the number writes itself; .45–.62 Checked comes down; .62–1 the a peeks over the edge.
-          final shown = (number.length * (t / .45)).clamp(0, number.length).floor();
-          final stamp = ((t - .45) / .17).clamp(0.0, 1.0);
-          final peek = Curves.easeOutBack.transform(((t - .62) / .38).clamp(0.0, 1.0));
-          final on = caret.value < .55;
-          return Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.topCenter,
-            children: [
-              // The a, behind the pass's top edge, rising to look over it.
-              Positioned(
-                top: 8 - 50 * peek,
-                right: 40,
-                child: Opacity(
-                  opacity: peek.clamp(0.0, 1.0),
-                  child: LivingA(mood: AMood.listening, size: 52, lookAt: .15, eyes: c.brandEyes),
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(maxWidth: 360),
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                decoration: ShapeDecoration(
-                  color: c.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(PorcelainRadius.hero),
-                    side: BorderSide(color: c.hairline),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: write,
+          builder: (context, _) {
+            final t = write.value;
+            // 0–.45 the number writes itself; .45–.62 Checked comes down; .62–1 the a peeks over the edge.
+            final shown = (number.length * (t / .45)).clamp(0, number.length).floor();
+            final stamp = ((t - .45) / .17).clamp(0.0, 1.0);
+            final peek = Curves.easeOutBack.transform(((t - .62) / .38).clamp(0.0, 1.0));
+            return Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
+              children: [
+                // The a, behind the pass's top edge, rising to look over it.
+                Positioned(
+                  top: 8 - 50 * peek,
+                  right: 40,
+                  child: Opacity(
+                    opacity: peek.clamp(0.0, 1.0),
+                    child: LivingA(mood: AMood.listening, size: 52, lookAt: .15, eyes: c.brandEyes),
                   ),
-                  shadows: p.shadows.floatHero,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _Dashed(size: const Size(52, 52), circle: true, colour: c.hairlineStrong),
-                        const Spacer(),
-                        Transform.scale(
-                          scale: 1 + .5 * (1 - Curves.easeOutCubic.transform(stamp)),
-                          child: Opacity(opacity: stamp, child: const _Checked()),
-                        ),
-                      ],
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                  decoration: ShapeDecoration(
+                    color: c.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(PorcelainRadius.hero),
+                      side: BorderSide(color: c.hairline),
                     ),
-                    const SizedBox(height: 18),
-                    _Label(NoAccountWords.mobile),
-                    const SizedBox(height: 4),
-                    // Large text: the number shrinks to fit its line rather than lose a digit.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        number.substring(0, shown),
-                        maxLines: 1,
-                        style: PorcelainText.title.copyWith(
-                          color: c.ink,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                    shadows: p.shadows.floatHero,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _Dashed(size: const Size(52, 52), circle: true, colour: c.hairlineStrong),
+                          const Spacer(),
+                          Transform.scale(
+                            scale: 1 + .5 * (1 - Curves.easeOutCubic.transform(stamp)),
+                            child: Opacity(opacity: stamp, child: const _Checked()),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      _Label(NoAccountWords.mobile),
+                      const SizedBox(height: 4),
+                      // Large text: the number shrinks to fit its line rather than lose a digit.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          number.substring(0, shown),
+                          maxLines: 1,
+                          style: PorcelainText.title.copyWith(
+                            color: c.ink,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    _Label(NoAccountWords.name),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Opacity(
-                          opacity: on && t >= 1 ? 1 : 0,
-                          child: Container(width: 2, height: 22, color: c.ink),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _Dashed(size: const Size(double.infinity, 2), colour: c.hairlineStrong),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _Label(NoAccountWords.born),
-                    const SizedBox(height: 8),
-                    FractionallySizedBox(
-                      widthFactor: .5,
-                      child: _Dashed(size: const Size(double.infinity, 2), colour: c.hairlineStrong),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      _Label(NoAccountWords.name),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Opacity(
+                            opacity: t >= 1 ? 1 : 0,
+                            child: BlinkCaret(
+                              clock: caret,
+                              on: .55,
+                              child: Container(width: 2, height: 22, color: c.ink),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _Dashed(size: const Size(double.infinity, 2), colour: c.hairlineStrong),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _Label(NoAccountWords.born),
+                      const SizedBox(height: 8),
+                      FractionallySizedBox(
+                        widthFactor: .5,
+                        child: _Dashed(size: const Size(double.infinity, 2), colour: c.hairlineStrong),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

@@ -357,7 +357,9 @@ class _SnapStripsState extends State<SnapStrips> with SingleTickerProviderStateM
                       Expanded(
                         child: Semantics(
                           label: 'Camera. Hold a strip flat and it snaps by itself.',
-                          child: AnimatedBuilder(animation: _clock, builder: (context, _) => _frame(context)),
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(animation: _clock, builder: (context, _) => _frame(context)),
+                          ),
                         ),
                       ),
                       Padding(
@@ -1613,23 +1615,25 @@ class _CallFirstState extends State<_CallFirst> with SingleTickerProviderStateMi
     }
     return SizedBox.square(
       dimension: size,
-      child: AnimatedBuilder(
-        animation: _ring,
-        builder: (context, child) => CustomPaint(
-          painter: _RingsPainter(
-            widget.ringing ? (porcelainMotion(context) ? _ring.value : .35) : null,
-            pal.print,
-            disc / 2,
-            size / 2,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _ring,
+          builder: (context, child) => CustomPaint(
+            painter: _RingsPainter(
+              widget.ringing ? (porcelainMotion(context) ? _ring.value : .35) : null,
+              pal.print,
+              disc / 2,
+              size / 2,
+            ),
+            child: child,
           ),
-          child: child,
-        ),
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: porcelainMotion(context) ? PorcelainTimes.glide : const Duration(microseconds: 1),
-            switchInCurve: Curves.easeOutBack,
-            transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
-            child: Initial(widget.name, key: ValueKey(widget.name), size: disc),
+          child: Center(
+            child: AnimatedSwitcher(
+              duration: porcelainMotion(context) ? PorcelainTimes.glide : const Duration(microseconds: 1),
+              switchInCurve: Curves.easeOutBack,
+              transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+              child: Initial(widget.name, key: ValueKey(widget.name), size: disc),
+            ),
           ),
         ),
       ),

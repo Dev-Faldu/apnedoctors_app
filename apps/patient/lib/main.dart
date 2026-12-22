@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'core/backend/backend.dart';
-import 'core/theme/tokens.dart';
+import 'core/porcelain/scaffolds.dart' show statusBarFor;
 import 'features/account/account.dart';
 import 'features/launch/launch_store.dart';
 import 'features/mind/mind.dart' show SecureJournalStore, journalStoreProvider;
@@ -16,17 +16,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _registerFontLicences();
 
-  // Paper all the way to the edges, dark status bar icons, like the native splash.
+  // White all the way to the edges, under the island, notch or camera and the gesture bar, with dark icons like the
+  // native splash; each Porcelain page then sets the icons for its own ground (light ones at night).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Color(0x00000000),
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: AdColors.paper,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
+  SystemChrome.setSystemUIOverlayStyle(statusBarFor(const Color(0xFFFFFFFF)));
   // Phones stay portrait; tablets may rotate (EC-LAUNCH-16).
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
   if (view.physicalSize.shortestSide / view.devicePixelRatio < 600) {

@@ -4,6 +4,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/frame_meter.dart' show frameMeterOn;
+
 import 'kit.dart';
 import 'patient/p1_getting_in.dart';
 import 'patient/p1_home_ask.dart';
@@ -135,6 +137,15 @@ class _AtlasPage extends StatelessWidget {
             label: night ? 'Day' : 'Night',
             onPressed: () => atlasNight.value = !night,
             tone: CapsuleTone.white,
+          ),
+          // how smoothly it runs on this phone: refresh rate, frames on time, the slowest (from the phone's own timings)
+          ValueListenableBuilder(
+            valueListenable: frameMeterOn,
+            builder: (context, on, _) => CapsuleButton(
+              label: on ? 'Hide the frame meter' : 'Show the frame meter',
+              onPressed: () => frameMeterOn.value = !on,
+              tone: CapsuleTone.white,
+            ),
           ),
         ],
       ),

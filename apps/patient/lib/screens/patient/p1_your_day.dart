@@ -521,34 +521,36 @@ class _DaySkyCardState extends State<DaySkyCard> with TickerProviderStateMixin {
                   builder: (context, at, _) => TweenAnimationBuilder<double>(
                     tween: Tween(end: moon),
                     duration: porcelainMotion(context) ? PorcelainTimes.glide : Duration.zero,
-                    builder: (context, m, _) => AnimatedBuilder(
-                      animation: Listenable.merge([_spin, _draw, _play]),
-                      builder: (context, _) {
-                        final play = Curves.easeInOutCubic.transform(_play.value);
-                        final sunAt = done ? play : at;
-                        final moonness = done ? ((play - .8) / .2).clamp(0.0, 1.0) : m;
-                        return CustomPaint(
-                          painter: _SkyPainter(
-                            day: d,
-                            colours: c,
-                            dawn: PorcelainKind.now.palette(c),
-                            noon: PorcelainKind.visit.palette(c),
-                            dusk: PorcelainKind.later.palette(c),
-                            draw: Curves.easeOutCubic.transform(_draw.value),
-                            sun: sunAt,
-                            moon: moonness,
-                            spin: _spin.value,
-                            showMeals: widget.step != DayStep.wake,
-                            showDinner: widget.showSleep,
-                            breakfastGuessed: widget.breakfastGuessed,
-                            dinnerGuessed: widget.dinnerGuessed,
-                          ),
-                          child: Align(
-                            alignment: const Alignment(0, .5),
-                            child: _BigTime(text: big, small: done),
-                          ),
-                        );
-                      },
+                    builder: (context, m, _) => RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([_spin, _draw, _play]),
+                        builder: (context, _) {
+                          final play = Curves.easeInOutCubic.transform(_play.value);
+                          final sunAt = done ? play : at;
+                          final moonness = done ? ((play - .8) / .2).clamp(0.0, 1.0) : m;
+                          return CustomPaint(
+                            painter: _SkyPainter(
+                              day: d,
+                              colours: c,
+                              dawn: PorcelainKind.now.palette(c),
+                              noon: PorcelainKind.visit.palette(c),
+                              dusk: PorcelainKind.later.palette(c),
+                              draw: Curves.easeOutCubic.transform(_draw.value),
+                              sun: sunAt,
+                              moon: moonness,
+                              spin: _spin.value,
+                              showMeals: widget.step != DayStep.wake,
+                              showDinner: widget.showSleep,
+                              breakfastGuessed: widget.breakfastGuessed,
+                              dinnerGuessed: widget.dinnerGuessed,
+                            ),
+                            child: Align(
+                              alignment: const Alignment(0, .5),
+                              child: _BigTime(text: big, small: done),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),

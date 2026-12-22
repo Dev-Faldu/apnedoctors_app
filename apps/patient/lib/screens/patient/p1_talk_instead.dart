@@ -96,7 +96,9 @@ class _TalkInsteadState extends State<TalkInstead> with TickerProviderStateMixin
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: _VoiceNotePill(seconds: seconds, beat: _voice.value),
+                        child: RepaintBoundary(
+                          child: _VoiceNotePill(seconds: seconds, beat: _voice.value),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -105,50 +107,58 @@ class _TalkInsteadState extends State<TalkInstead> with TickerProviderStateMixin
                 ),
               ),
               Expanded(
-                child: ShaderMask(
-                  shaderCallback: (r) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [c.ink, c.ink, c.ink.withValues(alpha: 0)],
-                    stops: const [0, .93, 1],
-                  ).createShader(r),
-                  blendMode: BlendMode.dstIn,
-                  // like a chat, it follows what arrives: on a small phone the a slides up as stickers land
-                  child: LayoutBuilder(
-                    builder: (context, view) => SingleChildScrollView(
-                      reverse: true,
-                      padding: const EdgeInsets.fromLTRB(PorcelainSpace.s5, 0, PorcelainSpace.s5, 24),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: view.maxHeight - 24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _Orb(size: orb, wave: _voice.value, loud: talking ? _loudness(story) : .15),
-                            const SizedBox(height: 4),
-                            _Words(story: story, caret: talking && _voice.value % .25 < .15),
-                            const SizedBox(height: 22),
-                            _Stickers(story: story),
-                          ],
+                child: RepaintBoundary(
+                  child: ShaderMask(
+                    shaderCallback: (r) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [c.ink, c.ink, c.ink.withValues(alpha: 0)],
+                      stops: const [0, .93, 1],
+                    ).createShader(r),
+                    blendMode: BlendMode.dstIn,
+                    // like a chat, it follows what arrives: on a small phone the a slides up as stickers land
+                    child: LayoutBuilder(
+                      builder: (context, view) => SingleChildScrollView(
+                        reverse: true,
+                        padding: const EdgeInsets.fromLTRB(PorcelainSpace.s5, 0, PorcelainSpace.s5, 24),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: view.maxHeight - 24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              RepaintBoundary(
+                                child: _Orb(size: orb, wave: _voice.value, loud: talking ? _loudness(story) : .15),
+                              ),
+                              const SizedBox(height: 4),
+                              RepaintBoundary(
+                                child: _Words(story: story, caret: talking && _voice.value % .25 < .15),
+                              ),
+                              const SizedBox(height: 22),
+                              RepaintBoundary(child: _Stickers(story: story)),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 4, PorcelainSpace.s5, mq.padding.bottom + 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Nothing’s saved till you check each one.',
-                      textAlign: TextAlign.center,
-                      style: PorcelainText.caption.copyWith(color: c.muted),
-                    ),
-                    const SizedBox(height: 10),
-                    CapsuleButton(label: 'Done talking', onPressed: () => to(context, 'G7'), expand: true),
-                    TextLink(label: 'Type instead', onPressed: () => back(context)),
-                  ],
+              RepaintBoundary(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 4, PorcelainSpace.s5, mq.padding.bottom + 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Nothing’s saved till you check each one.',
+                        textAlign: TextAlign.center,
+                        style: PorcelainText.caption.copyWith(color: c.muted),
+                      ),
+                      const SizedBox(height: 10),
+                      CapsuleButton(label: 'Done talking', onPressed: () => to(context, 'G7'), expand: true),
+                      TextLink(label: 'Type instead', onPressed: () => back(context)),
+                    ],
+                  ),
                 ),
               ),
             ],

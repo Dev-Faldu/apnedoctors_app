@@ -672,114 +672,116 @@ class _CodeTilesState extends State<CodeTiles> with TickerProviderStateMixin {
         final tileW = math.min(48.0, (box.maxWidth - 5 * 4) / CodeTiles.length);
         final font = _digitSize(MediaQuery.textScalerOf(context), tileW);
         final tileH = math.max(56.0, font * 1.25 + 16);
-        return AnimatedBuilder(
-          animation: Listenable.merge([_shake, _ok, _wave, _caret]),
-          builder: (context, _) {
-            final tiles = <Widget>[];
-            for (var k = 0; k < CodeTiles.length; k++) {
-              final digit = k < n ? code[k] : '';
-              final current = focused && k == n && n < CodeTiles.length;
-              var bg = k < n || current ? c.card : c.stack1;
-              var ring = current
-                  ? c.ink
-                  : k < n
-                  ? c.hairlineStrong
-                  : c.hairline;
-              var ringW = current ? 2.0 : 1.0;
-              var ink = c.ink;
-              var dy = 0.0;
-              switch (look) {
-                case CodeLook.wrong:
-                  bg = c.card;
-                  ring = c.errorDeep;
-                  ringW = 2;
-                  ink = c.errorDeep;
-                case CodeLook.checking:
-                  final phase = (_wave.value - k * .08) % 1;
-                  dy = phase < .3 ? -3 * math.sin(math.pi * phase / .3) : 0;
-                case CodeLook.verified:
-                  final v = ((_ok.value * 600 - k * 50) / 350).clamp(0.0, 1.0);
-                  final e = Curves.easeOut.transform(v);
-                  bg = Color.lerp(c.card, c.mint, e)!;
-                  ring = Color.lerp(c.hairlineStrong, c.mint, e)!;
-                  ink = Color.lerp(c.ink, c.mintDeep, e)!;
-                case CodeLook.locked:
-                  bg = c.stack1;
-                  ring = c.hairline;
-                  ink = c.muted;
-                case CodeLook.typing || CodeLook.queued:
-                  break;
-              }
-              tiles.add(
-                Transform.translate(
-                  offset: Offset(0, dy),
-                  child: Container(
-                    width: tileW,
-                    height: tileH,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: ring, width: ringW),
-                      boxShadow: current ? p.shadows.floatCard : null,
+        return RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_shake, _ok, _wave]),
+            builder: (context, _) {
+              final tiles = <Widget>[];
+              for (var k = 0; k < CodeTiles.length; k++) {
+                final digit = k < n ? code[k] : '';
+                final current = focused && k == n && n < CodeTiles.length;
+                var bg = k < n || current ? c.card : c.stack1;
+                var ring = current
+                    ? c.ink
+                    : k < n
+                    ? c.hairlineStrong
+                    : c.hairline;
+                var ringW = current ? 2.0 : 1.0;
+                var ink = c.ink;
+                var dy = 0.0;
+                switch (look) {
+                  case CodeLook.wrong:
+                    bg = c.card;
+                    ring = c.errorDeep;
+                    ringW = 2;
+                    ink = c.errorDeep;
+                  case CodeLook.checking:
+                    final phase = (_wave.value - k * .08) % 1;
+                    dy = phase < .3 ? -3 * math.sin(math.pi * phase / .3) : 0;
+                  case CodeLook.verified:
+                    final v = ((_ok.value * 600 - k * 50) / 350).clamp(0.0, 1.0);
+                    final e = Curves.easeOut.transform(v);
+                    bg = Color.lerp(c.card, c.mint, e)!;
+                    ring = Color.lerp(c.hairlineStrong, c.mint, e)!;
+                    ink = Color.lerp(c.ink, c.mintDeep, e)!;
+                  case CodeLook.locked:
+                    bg = c.stack1;
+                    ring = c.hairline;
+                    ink = c.muted;
+                  case CodeLook.typing || CodeLook.queued:
+                    break;
+                }
+                tiles.add(
+                  Transform.translate(
+                    offset: Offset(0, dy),
+                    child: Container(
+                      width: tileW,
+                      height: tileH,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: ring, width: ringW),
+                        boxShadow: current ? p.shadows.floatCard : null,
+                      ),
+                      child: digit.isNotEmpty
+                          ? _Digit(key: ValueKey('$k$digit'), digit: digit, size: font, color: ink)
+                          : current
+                          ? BlinkCaret(
+                              clock: _motion ? _caret : null,
+                              child: Container(
+                                width: 2,
+                                height: 24,
+                                decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(1)),
+                              ),
+                            )
+                          : null,
                     ),
-                    child: digit.isNotEmpty
-                        ? _Digit(key: ValueKey('$k$digit'), digit: digit, size: font, color: ink)
-                        : current
-                        ? Opacity(
-                            opacity: !_motion || _caret.value < .5 ? 1 : 0,
-                            child: Container(
-                              width: 2,
-                              height: 24,
-                              decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(1)),
-                            ),
-                          )
-                        : null,
                   ),
-                ),
-              );
-            }
-            return Transform.translate(
-              offset: Offset(_nudge(_shake.value), 0),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: locked ? null : widget.focusNode.requestFocus,
-                child: Stack(
-                  children: [
-                    ExcludeSemantics(
-                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: tiles),
-                    ),
-                    Positioned.fill(
-                      child: Opacity(
-                        opacity: 0,
-                        alwaysIncludeSemantics: true,
-                        child: Semantics(
-                          label: PzCodeCopy.tiles,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: TextField(
-                              controller: widget.controller,
-                              focusNode: widget.focusNode,
-                              readOnly: locked || look == CodeLook.checking,
-                              showCursor: false,
-                              keyboardType: TextInputType.number,
-                              autofillHints: const [AutofillHints.oneTimeCode],
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(CodeTiles.length),
-                              ],
-                              style: const TextStyle(color: Color(0x00000000), fontSize: 16),
-                              decoration: const InputDecoration.collapsed(hintText: null),
+                );
+              }
+              return Transform.translate(
+                offset: Offset(_nudge(_shake.value), 0),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: locked ? null : widget.focusNode.requestFocus,
+                  child: Stack(
+                    children: [
+                      ExcludeSemantics(
+                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: tiles),
+                      ),
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: 0,
+                          alwaysIncludeSemantics: true,
+                          child: Semantics(
+                            label: PzCodeCopy.tiles,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: TextField(
+                                controller: widget.controller,
+                                focusNode: widget.focusNode,
+                                readOnly: locked || look == CodeLook.checking,
+                                showCursor: false,
+                                keyboardType: TextInputType.number,
+                                autofillHints: const [AutofillHints.oneTimeCode],
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(CodeTiles.length),
+                                ],
+                                style: const TextStyle(color: Color(0x00000000), fontSize: 16),
+                                decoration: const InputDecoration.collapsed(hintText: null),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );

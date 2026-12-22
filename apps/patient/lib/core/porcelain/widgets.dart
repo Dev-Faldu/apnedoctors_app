@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -529,13 +530,14 @@ class KindPill extends StatelessWidget {
   );
 }
 
-/// Repeats an animation while motion is allowed; still at [rest] otherwise.
+/// Repeats an animation while motion is allowed. [builder] runs only when the loop starts or stops, never per frame:
+/// with the running loop it returns pieces that move themselves in the render layer (a painter or a shift listening
+/// to it), so a loop never rebuilds or re-lays out the page it sits on; with null it returns the still state.
 class _Loop extends StatefulWidget {
-  const _Loop({required this.period, required this.builder, this.rest = 0, this.calmAtNight = false});
+  const _Loop({required this.period, required this.builder, this.calmAtNight = false});
 
   final Duration period;
-  final Widget Function(BuildContext, double t) builder;
-  final double rest;
+  final Widget Function(BuildContext, Animation<double>? loop) builder;
 
   /// Stops at night (2-motion.md, 8: "after 10pm, floating stops").
   final bool calmAtNight;
@@ -564,11 +566,102 @@ class _LoopState extends State<_Loop> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  // Its own layer: a loop redraws only itself, never the page around it (a still page repaints nothing).
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, _) => widget.builder(context, _c.isAnimating ? _c.value : widget.rest),
-  );
+  Widget build(BuildContext context) => RepaintBoundary(child: widget.builder(context, _c.isAnimating ? _c : null));
+}
+
+/// Shifts its child up and down with [loop] at paint time: no rebuild, no layout, and the child (on its own layer)
+/// is never redrawn, only moved. Taps and screen readers follow it.
+class _Shift extends SingleChildRenderObjectWidget {
+  const _Shift({required this.loop, required this.dy, required super.child});
+
+  final Animation<double> loop;
+  final double Function(double t) dy;
+
+  @override
+  _RenderShift createRenderObject(BuildContext context) => _RenderShift(loop, dy);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderShift r) => r
+    ..loop = loop
+    ..dy = dy;
+}
+
+class _RenderShift extends RenderProxyBox {
+  _RenderShift(this._loop, this.dy);
+
+  Animation<double> _loop;
+  double Function(double t) dy;
+
+  set loop(Animation<double> v) {
+    if (identical(v, _loop)) return;
+    if (attached) {
+      _loop.removeListener(markNeedsPaint);
+      v.addListener(markNeedsPaint);
+    }
+    _loop = v;
+    markNeedsPaint();
+  }
+
+  Offset get _by => Offset(0, dy(_loop.value));
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _loop.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _loop.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child != null) context.paintChild(child!, offset + _by);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      child != null &&
+      result.addWithPaintOffset(
+        offset: _by,
+        position: position,
+        hitTest: (result, at) => child!.hitTest(result, position: at),
+      );
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.translateByDouble(0, _by.dy, 0, 1);
+}
+
+/// A caret that blinks without rebuilding anything: the blink is a fade in the render layer on its own layer, so a
+/// field inside a LayoutBuilder never re-lays out and redraws its page every frame while it waits. [clock] repeats
+/// 0..1 and the caret shows for its first [on] part; null (reduced motion) keeps it on.
+class BlinkCaret extends StatelessWidget {
+  const BlinkCaret({super.key, required this.clock, required this.child, this.on = .5});
+
+  final Animation<double>? clock;
+  final double on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = this.clock;
+    if (clock == null) return child;
+    return RepaintBoundary(
+      child: FadeTransition(opacity: clock.drive(_Blink(on)), child: child),
+    );
+  }
+}
+
+class _Blink extends Animatable<double> {
+  const _Blink(this.on);
+  final double on;
+
+  @override
+  double transform(double t) => t < on ? 1 : 0;
 }
 
 /// The live dot: green, with a ring that grows and fades every 1.8 s (queues, deliveries, collectors).
@@ -580,36 +673,40 @@ class LiveDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final live = Porcelain.of(context).colors.live;
+    final dot = DecoratedBox(
+      decoration: BoxDecoration(color: live, shape: BoxShape.circle),
+    );
     return SizedBox.square(
       dimension: size,
       child: _Loop(
         period: PorcelainTimes.pulse,
-        rest: 1,
-        builder: (context, t) => Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (t < 1)
-              Positioned.fill(
-                child: Transform.scale(
-                  scale: 1 + 1.6 * Curves.easeOut.transform(t),
-                  child: Opacity(
-                    opacity: .6 * (1 - Curves.easeOut.transform(t)),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: live, shape: BoxShape.circle),
-                    ),
-                  ),
-                ),
-              ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: live, shape: BoxShape.circle),
-              ),
-            ),
-          ],
-        ),
+        builder: (context, loop) => loop == null ? dot : CustomPaint(painter: _LivePainter(live, loop), child: dot),
       ),
     );
   }
+}
+
+/// The live dot's ring, painted from the loop (no rebuild a frame).
+class _LivePainter extends CustomPainter {
+  _LivePainter(this.colour, this.loop) : super(repaint: loop);
+
+  final Color colour;
+  final Animation<double> loop;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = Curves.easeOut.transform(loop.value);
+    final alpha = .6 * (1 - k);
+    if (alpha <= 0) return;
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      size.shortestSide / 2 * (1 + 1.6 * k),
+      Paint()..color = colour.withValues(alpha: colour.a * alpha),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LivePainter old) => old.colour != colour || old.loop != loop;
 }
 
 /// The new dot: vermilion and still, on something that arrived since you last looked.
@@ -636,23 +733,37 @@ class NowDot extends StatelessWidget {
     final brand = Porcelain.of(context).colors.brand;
     return _Loop(
       period: PorcelainTimes.breathe,
-      rest: .5,
-      builder: (context, t) {
-        final k = .5 - .5 * math.cos(t * 2 * math.pi);
-        return Opacity(
-          opacity: .45 + .55 * k,
-          child: Transform.scale(
-            scale: .85 + .15 * k,
-            child: Container(
+      builder: (context, loop) => loop == null
+          // still: fully in, as it rests
+          ? Container(
               width: 7,
               height: 7,
               decoration: BoxDecoration(color: brand, shape: BoxShape.circle),
-            ),
-          ),
-        );
-      },
+            )
+          : CustomPaint(size: const Size.square(7), painter: _BreathPainter(brand, loop)),
     );
   }
+}
+
+/// The Now dot breathing, painted from the loop (no rebuild a frame).
+class _BreathPainter extends CustomPainter {
+  _BreathPainter(this.colour, this.loop) : super(repaint: loop);
+
+  final Color colour;
+  final Animation<double> loop;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = .5 - .5 * math.cos(loop.value * 2 * math.pi);
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      size.shortestSide / 2 * (.85 + .15 * k),
+      Paint()..color = colour.withValues(alpha: colour.a * (.45 + .55 * k)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BreathPainter old) => old.colour != colour || old.loop != loop;
 }
 
 /// Floats a card a few pixels (3 for lists and tiles, 5 for the front card), on its own phase so cards never move
@@ -673,16 +784,19 @@ class Drift extends StatelessWidget {
   /// 0..1, where in the loop this card starts.
   final double phase;
 
+  // The card is drawn once on its own layer and only moved at paint time: floating costs one offset a frame, never a
+  // rebuild, a layout or a redraw of the card or the page.
   @override
   Widget build(BuildContext context) => _Loop(
     period: period,
     calmAtNight: true,
-    rest: -1,
-    builder: (context, t) {
-      if (t < 0) return child;
-      final y = -amplitude * (.5 - .5 * math.cos(((t + phase) % 1) * 2 * math.pi));
-      return Transform.translate(offset: Offset(0, y), child: child);
-    },
+    builder: (context, loop) => loop == null
+        ? child
+        : _Shift(
+            loop: loop,
+            dy: (t) => -amplitude * (.5 - .5 * math.cos(((t + phase) % 1) * 2 * math.pi)),
+            child: RepaintBoundary(child: child),
+          ),
   );
 }
 

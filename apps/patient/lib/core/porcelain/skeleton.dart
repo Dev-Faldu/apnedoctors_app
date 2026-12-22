@@ -69,15 +69,19 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final tones = skeletonTones(Porcelain.of(context));
     final still = !porcelainMotion(context);
+    // The sheen moves over blocks drawn once (their own layer); the mask is the only thing redrawn each frame, and on
+    // a layer of its own so the page around the skeleton never is.
     final blocks = ExcludeSemantics(
       child: ValueListenableBuilder<double>(
         valueListenable: _phase,
-        builder: (context, t, child) => ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) => _sheen(bounds, tones.block, still ? tones.block : tones.glint, t),
-          child: child,
+        builder: (context, t, child) => RepaintBoundary(
+          child: ShaderMask(
+            blendMode: BlendMode.srcATop,
+            shaderCallback: (bounds) => _sheen(bounds, tones.block, still ? tones.block : tones.glint, t),
+            child: child,
+          ),
         ),
-        child: widget.child,
+        child: RepaintBoundary(child: widget.child),
       ),
     );
     final label = widget.label;
@@ -261,19 +265,21 @@ class _BreathingDotsState extends State<BreathingDots> with SingleTickerProvider
     // A little bigger with large text, so they still read beside the words.
     final d = MediaQuery.textScalerOf(context).scale(widget.size).clamp(widget.size, widget.size * 1.6);
     return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: _c,
-        // scaled down, never overflowing, when a busy button is narrow and the words are large
-        builder: (context, _) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) SizedBox(width: d * .8),
-                _dot(d, still ? .6 : _breath(_c.value - i * .18)),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _c,
+          // scaled down, never overflowing, when a busy button is narrow and the words are large
+          builder: (context, _) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) SizedBox(width: d * .8),
+                  _dot(d, still ? .6 : _breath(_c.value - i * .18)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

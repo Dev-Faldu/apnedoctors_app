@@ -504,62 +504,64 @@ class _Key extends StatelessWidget {
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([idle, read, yes]),
-          builder: (context, _) {
-            // The shadow breathes with the light's round: in and out, a soft sine.
-            final b = (1 - math.cos(idle.value * 2 * math.pi)) / 2;
-            final y = Curves.easeOutCubic.transform(yes.value);
-            final pop = Curves.elasticOut.transform(((yes.value - .35) / .65).clamp(0.0, 1.0));
-            return Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                CustomPaint(
-                  size: Size.square(size),
-                  painter: _TickRing(
-                    base: c.hairlineStrong,
-                    ink: c.ink,
-                    lit: held ? c.lilacDeep : c.mintDeep,
-                    print: held ? c.lilacPrint : c.mintPrint,
-                    fill: phase == _Phase.rest ? 0 : (phase == _Phase.code ? 0 : read.value),
-                    turn: y,
-                    glint: phase == _Phase.rest && motion ? idle.value : null,
-                    pulse: held ? 0 : yes.value,
-                  ),
-                ),
-                Container(
-                  width: disc,
-                  height: disc,
-                  decoration: ShapeDecoration(
-                    shape: const CircleBorder(),
-                    color: c.card,
-                    shadows: [for (final s in p.shadows.floatOrb) s.scale(1 + .22 * b)],
-                  ),
-                  alignment: Alignment.center,
-                  child: LivingA(mood: mood, size: disc * .5, lookAt: .5, eyes: c.brandEyes),
-                ),
-                if (phase == _Phase.open)
-                  Positioned(
-                    left: size / 2 + disc * .28,
-                    top: size / 2 + disc * .22,
-                    child: Transform.scale(
-                      scale: pop,
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: ShapeDecoration(
-                          shape: CircleBorder(side: BorderSide(color: c.card, width: 3)),
-                          color: c.mint,
-                        ),
-                        alignment: Alignment.center,
-                        child: RisoIcon(RisoGlyph.check, size: 18, color: c.mintDeep),
-                      ),
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: Listenable.merge([idle, read, yes]),
+            builder: (context, _) {
+              // The shadow breathes with the light's round: in and out, a soft sine.
+              final b = (1 - math.cos(idle.value * 2 * math.pi)) / 2;
+              final y = Curves.easeOutCubic.transform(yes.value);
+              final pop = Curves.elasticOut.transform(((yes.value - .35) / .65).clamp(0.0, 1.0));
+              return Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  CustomPaint(
+                    size: Size.square(size),
+                    painter: _TickRing(
+                      base: c.hairlineStrong,
+                      ink: c.ink,
+                      lit: held ? c.lilacDeep : c.mintDeep,
+                      print: held ? c.lilacPrint : c.mintPrint,
+                      fill: phase == _Phase.rest ? 0 : (phase == _Phase.code ? 0 : read.value),
+                      turn: y,
+                      glint: phase == _Phase.rest && motion ? idle.value : null,
+                      pulse: held ? 0 : yes.value,
                     ),
                   ),
-              ],
-            );
-          },
+                  Container(
+                    width: disc,
+                    height: disc,
+                    decoration: ShapeDecoration(
+                      shape: const CircleBorder(),
+                      color: c.card,
+                      shadows: [for (final s in p.shadows.floatOrb) s.scale(1 + .22 * b)],
+                    ),
+                    alignment: Alignment.center,
+                    child: LivingA(mood: mood, size: disc * .5, lookAt: .5, eyes: c.brandEyes),
+                  ),
+                  if (phase == _Phase.open)
+                    Positioned(
+                      left: size / 2 + disc * .28,
+                      top: size / 2 + disc * .22,
+                      child: Transform.scale(
+                        scale: pop,
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: ShapeDecoration(
+                            shape: CircleBorder(side: BorderSide(color: c.card, width: 3)),
+                            color: c.mint,
+                          ),
+                          alignment: Alignment.center,
+                          child: RisoIcon(RisoGlyph.check, size: 18, color: c.mintDeep),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

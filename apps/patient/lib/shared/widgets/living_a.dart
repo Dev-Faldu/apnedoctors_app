@@ -218,25 +218,28 @@ class _LivingAState extends State<LivingA> with SingleTickerProviderStateMixin {
     final paint = SizedBox(
       width: widget.size,
       height: AShape.bounds.height * s + 16 * s, // room for a hop
-      child: CustomPaint(
-        painter: _APainter(
-          clock: _clock,
-          scale: s,
-          wear: widget.wear,
-          eyes: widget.eyes,
-          build: (t) {
-            final local = t - _moodStart;
-            var face = _face(widget.mood, local, reduced);
-            var pose = _pose(widget.mood, local, reduced);
-            // moods cross-fade over 250 ms, never jump
-            final from = _from, fromPose = _fromPose;
-            if (from != null && fromPose != null && local < .25 && !reduced) {
-              final k = cssEaseInOut.transform((local / .25).clamp(0, 1));
-              face = _mix(from, face, k);
-              pose = _Pose.lerp(fromPose, pose, k);
-            }
-            return (face, pose);
-          },
+      // its own layer: the a breathes and blinks every frame without redrawing what's around it
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _APainter(
+            clock: _clock,
+            scale: s,
+            wear: widget.wear,
+            eyes: widget.eyes,
+            build: (t) {
+              final local = t - _moodStart;
+              var face = _face(widget.mood, local, reduced);
+              var pose = _pose(widget.mood, local, reduced);
+              // moods cross-fade over 250 ms, never jump
+              final from = _from, fromPose = _fromPose;
+              if (from != null && fromPose != null && local < .25 && !reduced) {
+                final k = cssEaseInOut.transform((local / .25).clamp(0, 1));
+                face = _mix(from, face, k);
+                pose = _Pose.lerp(fromPose, pose, k);
+              }
+              return (face, pose);
+            },
+          ),
         ),
       ),
     );

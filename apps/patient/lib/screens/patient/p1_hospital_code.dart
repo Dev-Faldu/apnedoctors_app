@@ -572,15 +572,12 @@ class _Capsule extends StatelessWidget {
                               ),
                             )
                           else if (current)
-                            AnimatedBuilder(
-                              animation: caret,
-                              builder: (context, _) => Opacity(
-                                opacity: caret.value < .5 ? 1 : 0,
-                                child: Container(
-                                  width: 2,
-                                  height: font,
-                                  decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(1)),
-                                ),
+                            BlinkCaret(
+                              clock: caret,
+                              child: Container(
+                                width: 2,
+                                height: font,
+                                decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(1)),
                               ),
                             )
                           else

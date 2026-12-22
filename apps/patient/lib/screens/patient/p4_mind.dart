@@ -228,40 +228,46 @@ class _BreathingState extends State<_Breathing> with SingleTickerProviderStateMi
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: 200,
-        child: AnimatedBuilder(
-          animation: _breath,
-          builder: (context, _) {
-            // In for four seconds, out for four: a soft sine, never a snap.
-            final b = (1 - math.cos(_breath.value * 2 * math.pi)) / 2;
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                for (final (i, r) in const [96.0, 78.0, 60.0].indexed)
-                  Transform.translate(
-                    // The riso print: each ring's lilac a touch off the fill.
-                    offset: Offset(1.5 * (i + 1) * b, 1.5 * (i + 1) * b),
-                    child: Transform.scale(
-                      scale: .84 + .16 * b * (1 - i * .18),
-                      child: Container(
-                        width: r * 2,
-                        height: r * 2,
-                        decoration: ShapeDecoration(
-                          shape: CircleBorder(side: BorderSide(color: widget.print.withValues(alpha: .5))),
-                          color: widget.fill.withValues(alpha: .35 + i * .2),
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _breath,
+            builder: (context, _) {
+              // In for four seconds, out for four: a soft sine, never a snap.
+              final b = (1 - math.cos(_breath.value * 2 * math.pi)) / 2;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final (i, r) in const [96.0, 78.0, 60.0].indexed)
+                    Transform.translate(
+                      // The riso print: each ring's lilac a touch off the fill.
+                      offset: Offset(1.5 * (i + 1) * b, 1.5 * (i + 1) * b),
+                      child: Transform.scale(
+                        scale: .84 + .16 * b * (1 - i * .18),
+                        child: Container(
+                          width: r * 2,
+                          height: r * 2,
+                          decoration: ShapeDecoration(
+                            shape: CircleBorder(side: BorderSide(color: widget.print.withValues(alpha: .5))),
+                            color: widget.fill.withValues(alpha: .35 + i * .2),
+                          ),
                         ),
                       ),
                     ),
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: ShapeDecoration(
+                      shape: const CircleBorder(),
+                      color: c.card,
+                      shadows: p.shadows.floatOrb,
+                    ),
+                    alignment: Alignment.center,
+                    child: LivingA(mood: AMood.asleep, size: 42, eyes: c.brandEyes),
                   ),
-                Container(
-                  width: 84,
-                  height: 84,
-                  decoration: ShapeDecoration(shape: const CircleBorder(), color: c.card, shadows: p.shadows.floatOrb),
-                  alignment: Alignment.center,
-                  child: LivingA(mood: AMood.asleep, size: 42, eyes: c.brandEyes),
-                ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

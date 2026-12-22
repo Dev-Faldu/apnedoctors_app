@@ -70,6 +70,7 @@ import '../features/launch/launch_gate.dart';
 import '../features/launch/launch_store.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart';
+import 'frame_meter.dart';
 import 'live_host.dart';
 import '../features/reminders/reminders.dart' show ReminderKeeper;
 import '../features/reminders/reminders_screen.dart';
@@ -426,7 +427,8 @@ class ApneDoctorsApp extends StatelessWidget {
         return SessionWatch(
           router: go,
           // the real person and their saves around every drawn screen; the atlas build keeps its sample world
-          child: atlasOn ? page : LiveHost(router: go, child: page),
+          // the atlas build carries the frame meter (switched on from Every screen) to measure smoothness on a phone
+          child: atlasOn ? FrameMeter(child: page) : LiveHost(router: go, child: page),
         );
       },
     );

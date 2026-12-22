@@ -821,142 +821,144 @@ class _RecordsHomeState extends State<RecordsHome> with TickerProviderStateMixin
               return SizedBox(
                 height: h,
                 width: w,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_drift, _fly, _stamp]),
-                  builder: (context, _) {
-                    final t = _drift.value;
-                    final f = _fly.value;
-                    final pass = widget.pass;
-                    final papers = <Widget>[];
-                    for (var i = 0; i < _sheets.length; i++) {
-                      final s = _sheets[i];
-                      final (fx, fy, rot) = spots[i];
-                      final drift = Offset(
-                        3 * math.sin(2 * math.pi * (t + i * .21)),
-                        4 * math.cos(2 * math.pi * (t + i * .17)),
-                      );
-                      var at = centre + Offset(fx * pw, fy * ph) + drift;
-                      at = Offset(at.dx.clamp(sw / 2 + 2, w - sw / 2 - 2), at.dy.clamp(sh / 2, h - sh / 2));
-                      var angle = rot + 1.5 * math.sin(2 * math.pi * (t + i * .3));
-                      final out = widget.faded.contains(s.place);
-                      var alpha = out ? .32 : 1.0;
-                      var scale = 1.0;
-                      if (widget.stage == HomeStage.home) {
-                        final k = Curves.easeInOutCubic.transform(((f - i * .1) / .55).clamp(0.0, 1.0));
-                        final home = centre + Offset((i - 2) * 30.0, -ph / 2 - 12 + (i - 2).abs() * 6.0);
-                        final lift = -22 * math.sin(math.pi * k);
-                        at = Offset.lerp(at, home, k)! + Offset(0, lift);
-                        angle = angle + ((i - 2) * 9.0 - angle) * k;
-                        scale = 1 - .12 * k;
-                        alpha = out ? .32 * (1 - k) : 1.0;
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_drift, _fly, _stamp]),
+                    builder: (context, _) {
+                      final t = _drift.value;
+                      final f = _fly.value;
+                      final pass = widget.pass;
+                      final papers = <Widget>[];
+                      for (var i = 0; i < _sheets.length; i++) {
+                        final s = _sheets[i];
+                        final (fx, fy, rot) = spots[i];
+                        final drift = Offset(
+                          3 * math.sin(2 * math.pi * (t + i * .21)),
+                          4 * math.cos(2 * math.pi * (t + i * .17)),
+                        );
+                        var at = centre + Offset(fx * pw, fy * ph) + drift;
+                        at = Offset(at.dx.clamp(sw / 2 + 2, w - sw / 2 - 2), at.dy.clamp(sh / 2, h - sh / 2));
+                        var angle = rot + 1.5 * math.sin(2 * math.pi * (t + i * .3));
+                        final out = widget.faded.contains(s.place);
+                        var alpha = out ? .32 : 1.0;
+                        var scale = 1.0;
+                        if (widget.stage == HomeStage.home) {
+                          final k = Curves.easeInOutCubic.transform(((f - i * .1) / .55).clamp(0.0, 1.0));
+                          final home = centre + Offset((i - 2) * 30.0, -ph / 2 - 12 + (i - 2).abs() * 6.0);
+                          final lift = -22 * math.sin(math.pi * k);
+                          at = Offset.lerp(at, home, k)! + Offset(0, lift);
+                          angle = angle + ((i - 2) * 9.0 - angle) * k;
+                          scale = 1 - .12 * k;
+                          alpha = out ? .32 * (1 - k) : 1.0;
+                        }
+                        papers.add(
+                          Positioned(
+                            left: at.dx - sw / 2,
+                            top: at.dy - sh / 2,
+                            child: Opacity(
+                              opacity: alpha,
+                              child: Transform.rotate(
+                                angle: angle * math.pi / 180,
+                                child: Transform.scale(
+                                  scale: scale,
+                                  child: _Sheet(glyph: s.glyph),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
                       }
-                      papers.add(
-                        Positioned(
-                          left: at.dx - sw / 2,
-                          top: at.dy - sh / 2,
-                          child: Opacity(
-                            opacity: alpha,
-                            child: Transform.rotate(
-                              angle: angle * math.pi / 180,
-                              child: Transform.scale(
-                                scale: scale,
-                                child: _Sheet(glyph: s.glyph),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-                    final stampK = Curves.easeOutBack.transform(_stamp.value.clamp(0.0, 1.0));
-                    final countK = ((f - .55) / .45).clamp(0.0, 1.0);
-                    final ring = widget.stage == HomeStage.home ? ((f - .6) / .4).clamp(0.0, 1.0) : 0.0;
-                    final c = Porcelain.of(context).colors;
-                    final passRect = Rect.fromCenter(center: centre, width: pw, height: ph);
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        ...papers,
-                        // The pass's riso print: mint, set off down and right, as on every riso icon.
-                        Positioned.fromRect(
-                          rect: passRect.shift(const Offset(6, 7)),
-                          child: AnimatedOpacity(
-                            opacity: widget.stage == HomeStage.empty || pass == null ? 0 : 1,
-                            duration: _motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: c.mintPrint,
-                                borderRadius: BorderRadius.circular(PorcelainRadius.card),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Home: one mint ring leaves the pass as the last paper lands.
-                        if (ring > 0 && ring < 1)
+                      final stampK = Curves.easeOutBack.transform(_stamp.value.clamp(0.0, 1.0));
+                      final countK = ((f - .55) / .45).clamp(0.0, 1.0);
+                      final ring = widget.stage == HomeStage.home ? ((f - .6) / .4).clamp(0.0, 1.0) : 0.0;
+                      final c = Porcelain.of(context).colors;
+                      final passRect = Rect.fromCenter(center: centre, width: pw, height: ph);
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ...papers,
+                          // The pass's riso print: mint, set off down and right, as on every riso icon.
                           Positioned.fromRect(
-                            rect: passRect.inflate(4 + 22 * ring),
-                            child: IgnorePointer(
+                            rect: passRect.shift(const Offset(6, 7)),
+                            child: AnimatedOpacity(
+                              opacity: widget.stage == HomeStage.empty || pass == null ? 0 : 1,
+                              duration: _motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(PorcelainRadius.card + 22 * ring),
-                                  border: Border.all(color: c.mintDeep.withValues(alpha: .5 * (1 - ring)), width: 2),
+                                  color: c.mintPrint,
+                                  borderRadius: BorderRadius.circular(PorcelainRadius.card),
                                 ),
                               ),
                             ),
                           ),
-                        Positioned(
-                          left: centre.dx - pw / 2,
-                          top: centre.dy - ph / 2,
-                          width: pw,
-                          height: ph,
-                          child: AnimatedSwitcher(
-                            duration: _motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
-                            switchInCurve: Curves.easeOutBack,
-                            transitionBuilder: (child, a) => FadeTransition(
-                              opacity: a,
-                              child: ScaleTransition(scale: Tween(begin: .9, end: 1.0).animate(a), child: child),
-                            ),
-                            child: widget.stage == HomeStage.empty || pass == null
-                                ? _EmptyPlace(key: const ValueKey('empty'), march: t)
-                                : _PassCard(key: const ValueKey('pass'), pass: pass, typing: widget.typing),
-                          ),
-                        ),
-                        if (_stamp.value > 0)
-                          Positioned(
-                            right: centre.dx - pw / 2 - 10,
-                            top: centre.dy + ph / 2 - 36,
-                            child: Opacity(
-                              opacity: _stamp.value.clamp(0.0, 1.0),
-                              child: Transform.rotate(
-                                angle: -8 * math.pi / 180,
-                                child: Transform.scale(
-                                  scale: 1.6 - .6 * stampK,
-                                  child: const _Stamp(text: 'YOURS'),
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (widget.stage == HomeStage.home && countK > 0)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: centre.dy + ph / 2 - 6,
-                            child: Center(
-                              child: Opacity(
-                                opacity: countK,
-                                child: Transform.translate(
-                                  offset: Offset(0, 8 * (1 - countK)),
-                                  child: _Stamp(
-                                    text: '${(widget.count * countK).round()} papers home',
-                                    check: true,
-                                    soft: true,
+                          // Home: one mint ring leaves the pass as the last paper lands.
+                          if (ring > 0 && ring < 1)
+                            Positioned.fromRect(
+                              rect: passRect.inflate(4 + 22 * ring),
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(PorcelainRadius.card + 22 * ring),
+                                    border: Border.all(color: c.mintDeep.withValues(alpha: .5 * (1 - ring)), width: 2),
                                   ),
                                 ),
                               ),
                             ),
+                          Positioned(
+                            left: centre.dx - pw / 2,
+                            top: centre.dy - ph / 2,
+                            width: pw,
+                            height: ph,
+                            child: AnimatedSwitcher(
+                              duration: _motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
+                              switchInCurve: Curves.easeOutBack,
+                              transitionBuilder: (child, a) => FadeTransition(
+                                opacity: a,
+                                child: ScaleTransition(scale: Tween(begin: .9, end: 1.0).animate(a), child: child),
+                              ),
+                              child: widget.stage == HomeStage.empty || pass == null
+                                  ? _EmptyPlace(key: const ValueKey('empty'), march: t)
+                                  : _PassCard(key: const ValueKey('pass'), pass: pass, typing: widget.typing),
+                            ),
                           ),
-                      ],
-                    );
-                  },
+                          if (_stamp.value > 0)
+                            Positioned(
+                              right: centre.dx - pw / 2 - 10,
+                              top: centre.dy + ph / 2 - 36,
+                              child: Opacity(
+                                opacity: _stamp.value.clamp(0.0, 1.0),
+                                child: Transform.rotate(
+                                  angle: -8 * math.pi / 180,
+                                  child: Transform.scale(
+                                    scale: 1.6 - .6 * stampK,
+                                    child: const _Stamp(text: 'YOURS'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (widget.stage == HomeStage.home && countK > 0)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: centre.dy + ph / 2 - 6,
+                              child: Center(
+                                child: Opacity(
+                                  opacity: countK,
+                                  child: Transform.translate(
+                                    offset: Offset(0, 8 * (1 - countK)),
+                                    child: _Stamp(
+                                      text: '${(widget.count * countK).round()} papers home',
+                                      check: true,
+                                      soft: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               );
             },

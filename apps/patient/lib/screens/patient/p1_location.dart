@@ -385,111 +385,113 @@ class _MapCard extends StatelessWidget {
               border: Border.all(color: c.hairline),
               boxShadow: p.shadows.floatCard,
             ),
-            child: AnimatedBuilder(
-              animation: Listenable.merge([intro, pins, loop]),
-              builder: (context, _) => LayoutBuilder(
-                builder: (context, box) {
-                  final w = box.maxWidth;
-                  final h = box.maxHeight;
-                  final t = intro.value;
-                  final geo = _Geo(w, h);
-                  final chip = _ease(t, .74, 1);
-                  final labelIn = _ease(t, .6, .9);
-                  return Stack(
-                    children: [
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _MapPainter(c: c, mode: mode, t: t, loop: loop.value),
-                        ),
-                      ),
-                      // The area's name on its square.
-                      if (mode == _Mode.phone || mode == _Mode.typed)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: geo.mid.dy - 16,
-                          child: Opacity(
-                            opacity: labelIn,
-                            child: Center(child: _AreaTag(label: label)),
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([intro, pins, loop]),
+                builder: (context, _) => LayoutBuilder(
+                  builder: (context, box) {
+                    final w = box.maxWidth;
+                    final h = box.maxHeight;
+                    final t = intro.value;
+                    final geo = _Geo(w, h);
+                    final chip = _ease(t, .74, 1);
+                    final labelIn = _ease(t, .6, .9);
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _MapPainter(c: c, mode: mode, t: t, loop: loop.value),
                           ),
                         ),
-                      // Places near you, popping in once allowed.
-                      if (showPins)
-                        for (final (i, o) in _places.indexed)
+                        // The area's name on its square.
+                        if (mode == _Mode.phone || mode == _Mode.typed)
                           Positioned(
-                            left: o.dx * w - 14,
-                            top: o.dy * h - 14,
-                            child: Transform.scale(
-                              scale: Curves.easeOutBack.transform(_ease(pins.value, i * .14, i * .14 + .5)),
-                              child: Container(
-                                width: 28,
-                                height: 28,
-                                alignment: Alignment.center,
-                                decoration: ShapeDecoration(
-                                  shape: const CircleBorder(),
-                                  color: c.card,
-                                  shadows: p.shadows.floatChrome,
+                            left: 0,
+                            right: 0,
+                            top: geo.mid.dy - 16,
+                            child: Opacity(
+                              opacity: labelIn,
+                              child: Center(child: _AreaTag(label: label)),
+                            ),
+                          ),
+                        // Places near you, popping in once allowed.
+                        if (showPins)
+                          for (final (i, o) in _places.indexed)
+                            Positioned(
+                              left: o.dx * w - 14,
+                              top: o.dy * h - 14,
+                              child: Transform.scale(
+                                scale: Curves.easeOutBack.transform(_ease(pins.value, i * .14, i * .14 + .5)),
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  alignment: Alignment.center,
+                                  decoration: ShapeDecoration(
+                                    shape: const CircleBorder(),
+                                    color: c.card,
+                                    shadows: p.shadows.floatChrome,
+                                  ),
+                                  child: RisoIcon(RisoGlyph.pin, size: 16, print: c.skyPrint),
                                 ),
-                                child: RisoIcon(RisoGlyph.pin, size: 16, print: c.skyPrint),
+                              ),
+                            ),
+                        if (mode == _Mode.off)
+                          Positioned(
+                            left: geo.mid.dx - 24,
+                            top: geo.mid.dy - 24,
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              alignment: Alignment.center,
+                              decoration: ShapeDecoration(
+                                shape: const CircleBorder(),
+                                color: c.card,
+                                shadows: p.shadows.floatChrome,
+                              ),
+                              child: RisoIcon(RisoGlyph.lock, size: 24, color: c.muted),
+                            ),
+                          ),
+                        if (mode == _Mode.exact) ...[
+                          Positioned(
+                            left: geo.place.dx - 12,
+                            top: geo.place.dy - 12,
+                            child: RisoIcon(RisoGlyph.pin, size: 24, print: c.mintPrint),
+                          ),
+                          Positioned(
+                            left: geo.place.dx - 60,
+                            width: 120,
+                            top: geo.place.dy - geo.placeSize.height / 2 - 30,
+                            child: Center(child: _Tag(LpWords.place)),
+                          ),
+                          Positioned(
+                            left: geo.place.dx - 70,
+                            width: 140,
+                            top: geo.place.dy + geo.ring - 14,
+                            child: Center(child: _Tag(LpWords.ring, tone: _TagTone.mint)),
+                          ),
+                        ],
+                        if (mode == _Mode.sos)
+                          Positioned(right: 12, top: 12, child: _Tag(LpWords.toMumma, tone: _TagTone.fam)),
+                        // What stays here, said on the picture.
+                        if (mode == _Mode.phone || mode == _Mode.typed)
+                          Positioned(
+                            left: 10,
+                            top: 10,
+                            child: Opacity(
+                              opacity: mode == _Mode.typed ? 1 : chip,
+                              child: Transform.translate(
+                                offset: Offset(0, 6 * (1 - (mode == _Mode.typed ? 1 : chip))),
+                                child: _InkChip(
+                                  glyph: mode == _Mode.typed ? RisoGlyph.pin : RisoGlyph.lock,
+                                  label: mode == _Mode.typed ? LpWords.noLocation : LpWords.staysHere,
+                                ),
                               ),
                             ),
                           ),
-                      if (mode == _Mode.off)
-                        Positioned(
-                          left: geo.mid.dx - 24,
-                          top: geo.mid.dy - 24,
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: ShapeDecoration(
-                              shape: const CircleBorder(),
-                              color: c.card,
-                              shadows: p.shadows.floatChrome,
-                            ),
-                            child: RisoIcon(RisoGlyph.lock, size: 24, color: c.muted),
-                          ),
-                        ),
-                      if (mode == _Mode.exact) ...[
-                        Positioned(
-                          left: geo.place.dx - 12,
-                          top: geo.place.dy - 12,
-                          child: RisoIcon(RisoGlyph.pin, size: 24, print: c.mintPrint),
-                        ),
-                        Positioned(
-                          left: geo.place.dx - 60,
-                          width: 120,
-                          top: geo.place.dy - geo.placeSize.height / 2 - 30,
-                          child: Center(child: _Tag(LpWords.place)),
-                        ),
-                        Positioned(
-                          left: geo.place.dx - 70,
-                          width: 140,
-                          top: geo.place.dy + geo.ring - 14,
-                          child: Center(child: _Tag(LpWords.ring, tone: _TagTone.mint)),
-                        ),
                       ],
-                      if (mode == _Mode.sos)
-                        Positioned(right: 12, top: 12, child: _Tag(LpWords.toMumma, tone: _TagTone.fam)),
-                      // What stays here, said on the picture.
-                      if (mode == _Mode.phone || mode == _Mode.typed)
-                        Positioned(
-                          left: 10,
-                          top: 10,
-                          child: Opacity(
-                            opacity: mode == _Mode.typed ? 1 : chip,
-                            child: Transform.translate(
-                              offset: Offset(0, 6 * (1 - (mode == _Mode.typed ? 1 : chip))),
-                              child: _InkChip(
-                                glyph: mode == _Mode.typed ? RisoGlyph.pin : RisoGlyph.lock,
-                                label: mode == _Mode.typed ? LpWords.noLocation : LpWords.staysHere,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
