@@ -3,16 +3,50 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-21 (medicines run on the live service in Porcelain: MD1 your day on the arc, Taken and Later,
-still open, when needed, a new prescription, one medicine, add one in your doctor's words, stock, large type, two weeks,
-course done, Ba's day; journeys J-32–J-41. Earlier the same day: the visit day and Care (J-25–J-31); Today reads the
-real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain screens in the plan's order,
-getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole app is one AI agent, like
-Claude Duet, and its core is built; care in India from abroad added to the plan; women and men first; real people and
-real doctors, proved by the government; one screen at a time, faster; EN is the setup time for the whole app; ApneMind
-is coming soon).
+Last updated: 2026-12-22 (your records run on the live services in Porcelain: R1 the thread by month for you or
+someone you manage, R2 one visit as it happened, R3 search the way you remember it, R4 add a paper as printed with its
+photos, REPORT-self a paper as printed, R12 one test over the years, R5 vaccines as set, M9 readings as measured, R9 your
+health ID from your card; until the records migration is deployed the account says "switches on soon" and visits still
+show; journeys J-42–J-53. Earlier, 2026-12-21: medicines on the live service (J-32–J-41); the visit day and Care
+(J-25–J-31); Today reads the real account and booking F3→F8 books for real (J-18–J-24); the real app is the Porcelain
+screens in the plan's order, getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole
+app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
+first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
+the whole app; ApneMind is coming soon)
 
-## MEDICINES ARE REAL (founder: "Start medicines", 2026-12-21, newest)
+## YOUR RECORDS ARE REAL (founder: "Start records", 2026-12-22, newest)
+- **The thread on the account** (`lib/screens/patient/p3_records_live.dart`, `LiveRecords` in `live.dart`): R1 is the
+  real records page. Care's records row, a records route and a vaccine reminder (`/care/records/vaccines` → R5) open it
+  in the real app. Read cache-first per person (`LiveRecords.kept`): Try again only when nothing was ever read, else the
+  last read with "Can't reach ApneDoctors. Showing what was read last."; a skeleton while the first read lands.
+- **R1:** your visits (from booking), the papers you keep and your vaccines by month, newest first; whose records (you,
+  or someone you manage, through you); kind chips; Add a paper report; Also: vaccines (how many due), readings (the
+  latest), your health ID (yours only), Ask your records and Send reports in (Soon). **R2** one visit as it happened
+  (token, card shared for that day, in the room, seen, the prescription signed; Your plan → V13; papers from that day;
+  see the doctor again → F5). **R3** search the way you remember it (a season, a month, a word inside a paper, a kind;
+  nothing found said in words).
+- **Copy, never interpret (RC-01, RC-04):** **R4** add a paper: its kind, what it's called, lab or hospital, doctor, the
+  date on it, up to 5 photos or PDFs (10 MB each, opened only by you), values as printed (name, number, unit, the lab's
+  range and its own mark); a half value or no name is refused in words. **REPORT-self** every value as printed with the
+  lab's range and mark ("Flags and ranges are the lab's. We don't explain or interpret reports. Ask your doctor."), a
+  photo opens for a minute, A doctor can tell you what this means → Book a doctor, delete asks first. **R12** one test
+  over the years: the same name and unit only, each dot over its own lab's range, other units listed, never converted.
+- **R5** vaccines only as the doctor or centre set them (add one you had, mark a due one given, book one, remove one;
+  India's schedule waits for a paediatrician). **M9** readings typed as measured (blood pressure as two dots joined,
+  sugar with when, pulse), no defaults, wrong numbers asked again, no verdicts. **R9** your health ID from the card on
+  this phone, then the account; no card offers to make one; ABHA "links here once ApneDoctors is registered with ABDM".
+- **Not deployed yet, said honestly:** papers, vaccines and readings need `20261206090000_records`, which waits for the
+  founder's yes. Until then the live account answers that `my_records` doesn't exist, and the page says "Papers, vaccines
+  and readings switch on soon" with your visits still there; adding says "Keeping papers switches on soon. Nothing was
+  saved." (`RecordsView.on`, `RecordsService.off`).
+- **Found and fixed by the journeys and the 2x renders:** the kind chips showed while records were off; R4's error sat
+  under a long form, off screen (now above Save); a detail page's title broke "Haemogl / obin" at 200% on a small phone
+  (`DetailScaffold` now grows a title only until its longest word fills the line, like Home's greeting).
+- **Journeys J-42–J-53** (`test/journeys/records_journey_test.dart`, the stand-in `test/support/records_driver.dart`).
+- **Said honestly:** reading a paper with the camera, ABHA, ask your records, sending reports in by email, sharing with a
+  QR, a second opinion and fam's view of records still wait for their services.
+
+## MEDICINES ARE REAL (founder: "Start medicines", 2026-12-21)
 - **Your day on the arc, on the account** (`lib/screens/patient/p3_meds_live.dart`, `LiveMeds` in `live.dart`): MD1 is
   the real medicines page. Today's dose card (its title), a reminder tapped and Care's Your medicines all open it; the
   old medicines route opens it in the real app. Read cache-first per person (`LiveMeds.kept`): Try again only when

@@ -18,24 +18,41 @@ import 'book_driver.dart' show FakeBookService;
 /// Stands in for the server's side of your records (`supabase/migrations/20261206090000_records.sql`) and the records
 /// bucket: keeps papers, vaccines, readings and uploaded files, and remembers every call.
 class FakeRecordsService implements RecordsService {
-  FakeRecordsService({List<PaperRecord>? records, List<Vaccine>? vaccines, List<Reading>? readings, this.loads = true})
-    : records = [...?records],
-      vaccines = [...?vaccines],
-      readings = [...?readings];
+  FakeRecordsService({
+    List<PaperRecord>? records,
+    List<Vaccine>? vaccines,
+    List<Reading>? readings,
+    this.loads = true,
+    this.off = false,
+    DateTime? today,
+  }) : today = today ?? herDay,
+       records = [...?records],
+       vaccines = [...?vaccines],
+       readings = [...?readings];
   List<PaperRecord> records;
   List<Vaccine> vaccines;
   List<Reading> readings;
   bool loads;
+
+  /// The account's day in India, as the server answers it.
+  final DateTime today;
+
+  /// The account can't keep records yet (the migration isn't deployed): reads say so, writes answer
+  /// [RecordsService.off].
+  bool off;
   String? refuse;
+
+  String? get _no => off ? RecordsService.off : refuse;
   final files = <String, int>{};
   final calls = <String>[];
 
   @override
   Future<RecordsView?> view({String? personId}) async {
     calls.add('view ${personId ?? 'me'}');
+    if (loads && off) return RecordsView(today: today, on: false);
     return loads
         ? RecordsView(
-            today: herDay,
+            today: today,
             records: [...records]..sort((a, b) => b.on.compareTo(a.on)),
             vaccines: [...vaccines],
             readings: [...readings]..sort((a, b) => b.at.compareTo(a.at)),
@@ -46,7 +63,7 @@ class FakeRecordsService implements RecordsService {
   @override
   Future<String?> upload(String recordId, int n, String name, Uint8List bytes) async {
     calls.add('upload $n $name');
-    if (refuse != null) return null;
+    if (_no != null) return null;
     final path = 'me/$recordId-$n.${name.split('.').last}';
     files[path] = bytes.length;
     return path;
@@ -55,7 +72,7 @@ class FakeRecordsService implements RecordsService {
   @override
   Future<String?> saveRecord(PaperRecord r) async {
     calls.add('save ${r.kind.server} ${r.title} ${r.values.length} ${r.files.length}');
-    if (refuse != null) return refuse;
+    if (_no != null) return _no;
     records = [...records.where((x) => x.id != r.id), r];
     return null;
   }
@@ -63,7 +80,7 @@ class FakeRecordsService implements RecordsService {
   @override
   Future<String?> deleteRecord(String id) async {
     calls.add('delete $id');
-    if (refuse != null) return refuse;
+    if (_no != null) return _no;
     final gone = records.where((x) => x.id == id).expand((x) => x.files).toList();
     records = records.where((x) => x.id != id).toList();
     for (final f in gone) {
@@ -75,24 +92,34 @@ class FakeRecordsService implements RecordsService {
   @override
   Future<String?> saveVaccine(Vaccine v, {String? personId}) async {
     calls.add('vaccine ${v.name} ${v.dose}/${v.of} ${v.givenOn != null ? 'given' : 'due'}');
-    if (refuse != null) return refuse;
-    vaccines = [...vaccines, v];
+    if (_no != null) return _no;
+    vaccines = [...vaccines.where((x) => x.id != v.id), v];
     return null;
   }
 
   @override
-  Future<String?> deleteVaccine(String id) async => null;
+  Future<String?> deleteVaccine(String id) async {
+    calls.add('delete vaccine $id');
+    if (_no != null) return _no;
+    vaccines = vaccines.where((x) => x.id != id).toList();
+    return null;
+  }
 
   @override
   Future<String?> addReading(ReadingKind kind, int a, int? b, SugarWhen? when, DateTime at, {String? personId}) async {
     calls.add('reading ${kind.server} $a ${b ?? '-'} ${when?.server ?? '-'}');
-    if (refuse != null) return refuse;
+    if (_no != null) return _no;
     readings = [...readings, Reading(id: 'r${readings.length}', kind: kind, a: a, b: b, when: when, at: at.toUtc())];
     return null;
   }
 
   @override
-  Future<String?> deleteReading(String id) async => null;
+  Future<String?> deleteReading(String id) async {
+    calls.add('delete reading $id');
+    if (_no != null) return _no;
+    readings = readings.where((x) => x.id != id).toList();
+    return null;
+  }
 
   @override
   Future<String?> photoLink(String path) async => 'https://example.test/$path?token=1';

@@ -8,8 +8,11 @@ import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
 import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
+import '../features/card/card.dart' show EmergencyCard;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/pad/rx.dart' show PlanService;
+import '../features/pro/pro.dart' show DocPicker;
+import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 
 /// Who is using the app, as the screens need them.
 @immutable
@@ -374,6 +377,61 @@ class LiveMeds {
   final Map<String?, MedsView> kept = {};
 }
 
+/// Your records on the live service (R1 →): whose records are open, the paper, visit, test or reading kind a screen
+/// shows, and the last good reads (cache-first). Visits come from booking, which is live; papers, vaccines and readings
+/// from the records service, which says when it isn't switched on yet ([RecordsView.on]).
+class LiveRecords {
+  LiveRecords({
+    required this._service,
+    required this._book,
+    required this._picker,
+    required this.cardOnPhone,
+    required this.loadCard,
+    this.onChanged,
+  });
+
+  final RecordsService Function() _service;
+  final BookService Function() _book;
+  final DocPicker Function() _picker;
+  RecordsService get service => _service();
+  BookService get book => _book();
+
+  /// Photos and files for a paper: the camera, or a file on the phone.
+  DocPicker get picker => _picker();
+
+  /// Your emergency card as kept on this phone (it works without the internet), and as the account has it.
+  final EmergencyCard? Function() cardOnPhone;
+  final Future<EmergencyCard?> Function() loadCard;
+
+  /// A paper, vaccine or reading was kept or removed: the reminders read again (a vaccine due reminds you).
+  final VoidCallback? onChanged;
+
+  /// Whose records: null for the person on this phone, else someone they manage.
+  String? personId;
+
+  /// The paper (REPORT-self), the visit (R2) and the test (R12) a screen shows.
+  String? paperId;
+  String? visitId;
+  String? testName;
+
+  /// The kind of reading M9 shows.
+  ReadingKind reading = ReadingKind.bp;
+
+  /// The last read that came back, per person, kept when the next can't reach the account.
+  final Map<String?, RecordsView> kept = {};
+  List<Visit>? visits;
+  List<Person> people = const [];
+
+  /// Everything of anyone's goes (signing out).
+  void clear() {
+    kept.clear();
+    visits = null;
+    people = const [];
+    personId = paperId = visitId = testName = null;
+    reading = ReadingKind.bp;
+  }
+}
+
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -398,6 +456,7 @@ class LiveWorld extends InheritedWidget {
     this.openLoop,
     this.book,
     this.meds,
+    this.records,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -431,6 +490,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Medicines on the live service (MD1 →); null in the atlas, which keeps the sample medicines.
   final LiveMeds? meds;
+
+  /// Your records on the live service (R1 →); null in the atlas, which keeps the sample records.
+  final LiveRecords? records;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;

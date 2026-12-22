@@ -57,7 +57,11 @@ lib/
                        live booking and plan services, following `LiveBook.following`; `patient/p3_meds_live.dart`:
                        medicines (MD1 your day on the arc, MD4, MD5, MD6 in your doctor's words, MD10, MD13, MD15,
                        MD16) on the live `MedsService` (when a LiveWorld carries `meds`, `LiveMeds`: whose day, the
-                       medicine open, the last read kept per person)
+                       medicine open, the last read kept per person);
+                       `patient/p3_records_live.dart`: your records (R1 the thread, R2, R3, R4 add a paper as printed,
+                       REPORT-self, R12 over the years, R5, M9, R9) on the live `RecordsService` and booking (when a
+                       LiveWorld carries `records`, `LiveRecords`: whose records, the paper, visit and test open, the
+                       last read kept per person; `RecordsView.on` false until the records migration is deployed)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

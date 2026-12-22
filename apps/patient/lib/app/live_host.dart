@@ -30,6 +30,8 @@ import '../features/notify/notify.dart';
 import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
+import '../features/pro/pro.dart' show docPickerProvider;
+import '../features/records/records.dart' show recordsServiceProvider;
 import '../features/reminders/reminders.dart' show reminderSyncProvider;
 import '../features/space/space.dart';
 import '../features/today/ask_sheet.dart';
@@ -52,9 +54,8 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 const liveRealRoutes = {
   'YOU': Routes.you,
   'FAMHOME': Routes.fam,
-  'R4': Routes.records,
   'MEMBER': Routes.fam,
-  'R1': Routes.records,
+  'R11': Routes.you,
   'ID': Routes.cardView,
   'H1': Routes.her,
   'H2': Routes.her,
@@ -73,6 +74,11 @@ const liveVisit = ['V6', 'MOVE', 'V13', 'V21', 'CARE'];
 /// from the doctor, one medicine, adding one in your doctor's words, stock, large type, two weeks and course done.
 const liveMeds = ['MD1', 'MD4', 'MD5', 'MD6-words', 'MD10', 'MD13', 'MD15', 'MD16'];
 
+/// Your records, drawn and on the live services: the thread (your visits from booking; papers, vaccines and readings
+/// from the records service, or "switches on soon" while it isn't on), one visit, search the way you remember it, add a
+/// paper as printed, a paper as printed, vaccines, your health ID from your card, readings, one test over the years.
+const liveRecords = ['R1', 'X9', 'R2', 'R3', 'R4', 'R4-read', 'REPORT-self', 'R5', 'R9', 'M9', 'R12'];
+
 /// Plan screens that are real on the account as drawn (they show only what the person gave, or nothing).
 const liveDrawn = {
   'G11',
@@ -85,6 +91,7 @@ const liveDrawn = {
   ...liveBooking,
   ...liveVisit,
   ...liveMeds,
+  ...liveRecords,
 };
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -185,6 +192,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         ..medKey = null
         ..prescriptionId = null
         ..done = null;
+      _records.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -324,6 +332,17 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       unawaited(ref.read(reminderSyncProvider).sync());
       unawaited(_readAgent(force: true));
     },
+  );
+
+  // ---- records ----------------------------------------------------------------------------------------------------
+
+  late final LiveRecords _records = LiveRecords(
+    service: () => ref.read(recordsServiceProvider),
+    book: () => ref.read(bookServiceProvider),
+    picker: () => ref.read(docPickerProvider),
+    cardOnPhone: () => EmergencyCard.decode(_store.emergencyCard),
+    loadCard: () => ref.read(cardServiceProvider).load(),
+    onChanged: () => unawaited(ref.read(reminderSyncProvider).sync()),
   );
 
   LiveMe _me() {
@@ -782,6 +801,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     openLoop: _openLoop,
     book: _book,
     meds: _meds,
+    records: _records,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

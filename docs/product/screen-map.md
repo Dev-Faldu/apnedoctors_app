@@ -109,8 +109,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **M9 Health trends**: Your own readings over time (BP, sugar), as recorded, no verdicts *(and pulse)*
 
 ## Records, sharing and consent (11 screens)
-- [x] **R1 Records**: Visits, reports, trends, vaccines, from every hospital *(one thread of your visits, papers and vaccines; hospitals through ABHA wait for ABDM)*
-- [ ] **R2 Visit detail**: One visit: what the doctor found and prescribed
+- [x] **R1 Records**: Visits, reports, trends, vaccines, from every hospital *(one thread of your visits, papers and vaccines, in Porcelain on the account since 2026-12-22, papers waiting for the records migration's deploy; hospitals through ABHA wait for ABDM)*
+- [x] **R2 Visit detail**: One visit: what the doctor found and prescribed *(in Porcelain on the account: the visit as it happened, the signed plan, papers from that day, see them again)*
 - [x] **R3 Search records**: Search the way you remember it: "that BP report from summer"
 - [~] **R4 Upload a report**: Old paper reports in; you check what was read before it's saved *(typed as printed with its photos; reading the photo for you comes next)*
 - [x] **R5 Vaccinations**: Yours and your kids' immunisation schedule: due, overdue, done *(as your doctor set it, reminders a week before; India's schedule waits for a paediatrician)*
@@ -168,7 +168,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **X6 Missed your turn**: Rejoin today's queue, and where you'd land
 - [ ] **X7 Wrong QR code**: Another hospital's code, or an expired one
 - [ ] **X8 Payment failed**: Spot safe for 10 min; try again or pay at the desk
-- [ ] **X9 Empty records**: Bring old ones in with ABHA or a photo
+- [~] **X9 Empty records**: Bring old ones in with ABHA or a photo *(add a paper with its photos; ABHA waits for ABDM)*
 - [~] **X10 Offline**: Token, emergency card and saved prescriptions still work *(your card works offline)*
 - [ ] **X11 Permission off**: Why we need it, how to turn it on, or type the code
 - [x] **X12 Signed out**: After 30 days or a new phone; everything is still there *(Welcome back with the banner)*

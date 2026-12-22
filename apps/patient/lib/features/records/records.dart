@@ -193,8 +193,18 @@ class Reading {
 
 @immutable
 class RecordsView {
-  const RecordsView({required this.today, this.records = const [], this.vaccines = const [], this.readings = const []});
+  const RecordsView({
+    required this.today,
+    this.records = const [],
+    this.vaccines = const [],
+    this.readings = const [],
+    this.on = true,
+  });
   final DateTime today;
+
+  /// False while keeping papers, vaccines and readings isn't switched on in the account yet (the records migration
+  /// waits for the founder's yes): the screens say so, never an error and never a sample.
+  final bool on;
   final List<PaperRecord> records;
   final List<Vaccine> vaccines;
   final List<Reading> readings;
@@ -478,6 +488,10 @@ abstract final class RecordsCopy {
 // the server
 
 abstract class RecordsService {
+  /// What a write answers while the account can't keep records yet ([RecordsView.on] is false).
+  static const off = 'records_off';
+
+  /// Null when the account can't be reached.
   Future<RecordsView?> view({String? personId});
 
   /// Uploads one photo to your own folder as `<you>/<record>-<n>.<ext>`; its path, or null when it failed.
@@ -499,12 +513,15 @@ class SupabaseRecordsService implements RecordsService {
   final DateTime Function() now;
   static const _limit = Duration(seconds: 15);
 
+  /// The account doesn't have this function yet (PostgREST's "not in the schema cache"): switched on later.
+  static bool _missing(PostgrestException e) => e.code == 'PGRST202' || e.code == '42883';
+
   Future<String?> _write(String fn, Map<String, Object?> params) async {
     try {
       await client.rpc<dynamic>(fn, params: params).timeout(_limit);
       return null;
     } on PostgrestException catch (e) {
-      return e.message;
+      return _missing(e) ? RecordsService.off : e.message;
     } catch (_) {
       return 'failed';
     }
@@ -517,6 +534,8 @@ class SupabaseRecordsService implements RecordsService {
         await client.rpc<dynamic>('my_records', params: {'person_id': personId}).timeout(_limit),
         fallbackToday: herToday(now()),
       );
+    } on PostgrestException catch (e) {
+      return _missing(e) ? RecordsView(today: herToday(now()), on: false) : null;
     } catch (_) {
       return null;
     }
@@ -571,7 +590,7 @@ class SupabaseRecordsService implements RecordsService {
       }
       return null;
     } on PostgrestException catch (e) {
-      return e.message;
+      return _missing(e) ? RecordsService.off : e.message;
     } catch (_) {
       return 'failed';
     }

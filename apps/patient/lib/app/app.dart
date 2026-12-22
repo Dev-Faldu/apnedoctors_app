@@ -192,10 +192,22 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: '${Routes.her}/:part', pageBuilder: herPartPage),
   GoRoute(path: Routes.mind, pageBuilder: mindPage),
   GoRoute(path: '${Routes.mind}/:part', pageBuilder: mindPage),
-  GoRoute(path: Routes.records, pageBuilder: recordsPage),
+  GoRoute(
+    path: Routes.records,
+    // the real app's records are Porcelain on the live services (Care's row, a vaccine reminder tapped)
+    redirect: (context, state) =>
+        atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : '/s/R1',
+    pageBuilder: recordsPage,
+  ),
   GoRoute(path: Routes.recordsAdd, pageBuilder: recordsAddPage),
   GoRoute(path: Routes.paper, pageBuilder: paperPage),
-  GoRoute(path: Routes.vaccines, pageBuilder: vaccinesPage),
+  GoRoute(
+    path: Routes.vaccines,
+    // a vaccine reminder tapped opens the Porcelain vaccines (yours: the reminders are only for your own)
+    redirect: (context, state) =>
+        atlasOn || !ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider) ? null : '/s/R5',
+    pageBuilder: vaccinesPage,
+  ),
   GoRoute(path: Routes.readings, pageBuilder: readingsPage),
   GoRoute(path: Routes.healthId, pageBuilder: healthIdPage),
   GoRoute(path: Routes.fam, pageBuilder: famPage),

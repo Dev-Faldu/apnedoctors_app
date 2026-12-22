@@ -8,10 +8,15 @@ import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
 import 'p2_find_book.dart' show Slots;
+import 'p3_records_live.dart';
 
 const _part = 'Tests and records';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
+
+/// In the real app (a LiveWorld carrying your records) the screen runs on the live services; the atlas keeps the sample.
+Widget _live(BuildContext context, Widget live, Widget drawn) =>
+    LiveWorld.maybeOf(context)?.records != null ? live : drawn;
 
 final List<ScreenEntry> recordsScreens = [
   _e('M6', 'Book tests from the prescription', (c) => const _BookTests()),
@@ -22,31 +27,31 @@ final List<ScreenEntry> recordsScreens = [
   _e('JOURNEY', 'Your sample’s journey', (c) => const _Journey()),
   _e('JOURNEY-redo', 'Your sample couldn’t be tested', (c) => const _JourneyRedo()),
   _e('REPORT', 'The report arrives', (c) => const _Report()),
-  _e('REPORT-self', 'A report for a test you booked yourself', (c) => const _ReportSelf()),
+  _e('REPORT-self', 'A report for a test you booked yourself', (c) => _live(c, const LivePaper(), const _ReportSelf())),
   _e('R16', 'Report in, waiting for the doctor', (c) => const _ReportWaiting()),
   _e('R17', 'Report with the doctor’s note', (c) => const _ReportNote()),
-  _e('R1', 'Your records', (c) => const _Records()),
+  _e('R1', 'Your records', (c) => _live(c, const LiveRecordsHome(), const _Records())),
   _e('R1-arriving', 'Your records: papers still coming in', (c) => const _Records(arriving: true)),
-  _e('R2', 'One visit', (c) => const _OneVisit()),
-  _e('R3', 'Search your records', (c) => const _Search()),
+  _e('R2', 'One visit', (c) => _live(c, const LiveOneVisit(), const _OneVisit())),
+  _e('R3', 'Search your records', (c) => _live(c, const LiveSearch(), const _Search())),
   _e('ASKREC', 'Ask your records', (c) => const _AskRecords()),
-  _e('R12', 'One test over the years', (c) => const _OverYears()),
-  _e('R4', 'A paper report: snap it', (c) => const _PaperSnap()),
-  _e('R4-read', 'A paper report, read back', (c) => const _PaperRead()),
+  _e('R12', 'One test over the years', (c) => _live(c, const LiveOverYears(), const _OverYears())),
+  _e('R4', 'A paper report: snap it', (c) => _live(c, const LiveAddPaper(), const _PaperSnap())),
+  _e('R4-read', 'A paper report, read back', (c) => _live(c, const LiveAddPaper(), const _PaperRead())),
   _e('SEND', 'Send reports in', (c) => const _SendIn()),
   _e('SEND-who', 'Who is this for?', (c) => const _SendWho()),
-  _e('R5', 'Vaccines', (c) => const _Vaccines()),
+  _e('R5', 'Vaccines', (c) => _live(c, const LiveVaccines(), const _Vaccines())),
   _e('R6', 'A hospital asks to see', (c) => const _AccessAsk()),
   _e('R6-list', 'Who can see what', (c) => const _AccessList()),
   _e('R7', 'Share for 30 minutes', (c) => const _ShareQr()),
   _e('OPINION', 'Second-opinion pack', (c) => const _Opinion()),
   _e('R8', 'Who looked', (c) => const _WhoLooked()),
-  _e('R9', 'Your health ID', (c) => const _HealthId()),
+  _e('R9', 'Your health ID', (c) => _live(c, const LiveHealthId(), const _HealthId())),
   _e('R11', 'Your data', (c) => const _YourData()),
   _e('R14', 'Letters from your doctor', (c) => const _Letters()),
   _e('R15', 'Your devices', (c) => const _Devices()),
-  _e('M9', 'Your readings', (c) => const _Readings()),
-  _e('X9', 'Empty records', (c) => const _Empty()),
+  _e('M9', 'Your readings', (c) => _live(c, const LiveReadings(), const _Readings())),
+  _e('X9', 'Empty records', (c) => _live(c, const LiveRecordsHome(), const _Empty())),
 ];
 
 const _cbcInRange = [

@@ -308,10 +308,14 @@ class RangeDots extends StatelessWidget {
     this.labels = const [],
     this.values = const [],
     this.height = 150,
+    this.lower,
   });
 
-  /// (value, the range's low, its high) in one unit.
+  /// (value, the range's low, its high) in one unit; a low equal to its high draws no band (no range printed).
   final List<(double, double, double)> points;
+
+  /// A second number for each point, drawn as a hollow dot joined to the first (blood pressure's bottom number).
+  final List<double>? lower;
   final double min;
   final double max;
   final List<String> labels;
@@ -341,7 +345,7 @@ class RangeDots extends StatelessWidget {
         ExcludeSemantics(
           child: SizedBox(
             height: height,
-            child: CustomPaint(painter: _RangePainter(c, points, min, max)),
+            child: CustomPaint(painter: _RangePainter(c, points, min, max, lower)),
           ),
         ),
         const SizedBox(height: 6),
@@ -353,11 +357,12 @@ class RangeDots extends StatelessWidget {
 }
 
 class _RangePainter extends CustomPainter {
-  _RangePainter(this.c, this.points, this.min, this.max);
+  _RangePainter(this.c, this.points, this.min, this.max, this.lower);
   final PorcelainColors c;
   final List<(double, double, double)> points;
   final double min;
   final double max;
+  final List<double>? lower;
 
   double _y(Size s, double v) => s.height - 8 - (v - min) / (max - min) * (s.height - 16);
 
@@ -367,17 +372,38 @@ class _RangePainter extends CustomPainter {
     for (var i = 0; i < n; i++) {
       final (v, lo, hi) = points[i];
       final x = size.width * (i + .5) / n;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTRB(x - 14, _y(size, hi), x + 14, _y(size, lo)), const Radius.circular(8)),
-        Paint()..color = c.stack1,
-      );
+      if (hi > lo) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTRB(x - 14, _y(size, hi), x + 14, _y(size, lo)), const Radius.circular(8)),
+          Paint()..color = c.stack1,
+        );
+      }
+      if (lower case final l? when i < l.length) {
+        final y2 = _y(size, l[i]);
+        canvas.drawLine(
+          Offset(x, _y(size, v)),
+          Offset(x, y2),
+          Paint()
+            ..color = c.ink
+            ..strokeWidth = 2,
+        );
+        canvas.drawCircle(Offset(x, y2), 7, Paint()..color = c.card);
+        canvas.drawCircle(
+          Offset(x, y2),
+          5,
+          Paint()
+            ..color = c.ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
       canvas.drawCircle(Offset(x, _y(size, v)), 7, Paint()..color = c.card);
       canvas.drawCircle(Offset(x, _y(size, v)), 6, Paint()..color = c.ink);
     }
   }
 
   @override
-  bool shouldRepaint(_RangePainter old) => old.points != points;
+  bool shouldRepaint(_RangePainter old) => old.points != points || old.lower != lower;
 }
 
 // ---------------------------------------------------------------------------------------------------- two weeks

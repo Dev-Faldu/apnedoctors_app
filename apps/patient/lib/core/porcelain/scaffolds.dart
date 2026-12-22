@@ -610,7 +610,19 @@ class DetailScaffold extends StatelessWidget {
                 const SizedBox(height: 22),
                 Semantics(
                   header: true,
-                  child: Text(title, style: PorcelainText.greeting.copyWith(color: c.ink)),
+                  // like Home's greeting: large text grows the title only until its longest word fills the line, so a
+                  // long word ("Haemoglobin") never breaks in two on a small phone
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final style = PorcelainText.greeting.copyWith(color: c.ink);
+                      final most = HeadlineFit.grow(style, HeadlineFit.longestWord(style, title), box.maxWidth);
+                      return Text(
+                        title,
+                        style: style,
+                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
+                      );
+                    },
+                  ),
                 ),
                 if (h != null) ...[const SizedBox(height: 18), PorcelainCard(hero: true, child: h)],
                 for (final s in sections) ...[const SizedBox(height: 18), s],
