@@ -43,6 +43,9 @@ Widget _open(ScreenEntry e, {double text = 1, bool reduced = false}) => phone(
 bool _playsOnPurpose(ScreenEntry e) =>
     e.part == 'Opening and getting in' || e.id.endsWith('-loading') || e.id.endsWith('-arriving');
 
+/// One-time moments longer than the usual wait: the check waits them out, then holds them to the same rule.
+const _longMoments = {'P1', 'P1-back'};
+
 /// Drawn and seen: not under something fully faded out or put offstage (a text field's selection handles wait there).
 bool _seen(RenderObject o) {
   for (RenderObject? p = o; p != null; p = p.parent) {
@@ -106,7 +109,7 @@ void main() {
       testWidgets('${e.id} ${e.name}', (tester) async {
         setPhone(tester, const Size(390, 844));
         await tester.pumpWidget(_open(e));
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < (_longMoments.contains(e.id) ? 10 : 5); i++) {
           await tester.pump(const Duration(milliseconds: 400));
         }
         var objects = 0;

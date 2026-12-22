@@ -23,6 +23,22 @@ and others) have their own app (deep layer 14).
 **Change:** **a switch in You** for a doctor who is also a patient. Pro has its own palette (indigo, built) and its own
 bar. Patient data and Pro data never mix: her own records are never in her Pro patient list.
 
+**Built (Porcelain, atlas P1 and P1-back; `lib/screens/pro/pro1_getting_in.dart`):** a full moment of 2.6 s. The a
+breathes in its white disc while the patient bar slides away; a thin indigo ring draws once around the disc; Pro's bar
+rises in its place (Today, Patients, the Assistant orb, Inbox, Studio). Then "You're in Pro", "Your patients, your day,
+your pad.", the promise in one card ("Two sides, kept apart: your own health never shows in Pro. Your patients never
+show in your own app."), Open today (P5) and "Use ApneDoctors as a patient". Back is the same moment in reverse: the
+ring is taken away and the patient bar rises ("You're back, Anjali"). With reduced motion it lands at once. Pro's
+primary capsules are ink, as the ProToday board draws them.
+
+**Edge cases:**
+- P1-01: the switch lands in Pro with Pro's bar only; the patient bar's tabs are gone, and the promise is said.
+- P1-02: nothing can be tapped until the switch has landed (a tap mid-moment opens nothing).
+- P1-03: back to her own health is one tap, the same moment in reverse, with the patient bar.
+
+**Real app:** waits for the switch row in You (a doctor's account with a verified registration); until then the older
+Pro welcome opens from Welcome.
+
 ---
 
 ## P2. Who are you?

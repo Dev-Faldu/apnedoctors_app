@@ -184,7 +184,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **X16 Account on hold**: Reason and how to appeal
 
 ## Pro mode and partners (34 screens)
-- [x] **P1 Pro mode welcome**: The switch into ink: the a gets its stethoscope and verified tick
+- [~] **P1 The switch into Pro**: in Porcelain, a full moment: the patient bar slides away, a thin indigo ring draws once round the a, Pro's bar rises (Today, Patients, the orb, Inbox, Studio), the two sides kept apart said plainly, back to your own health one tap *(atlas P1, P1-back; P1-01–P1-03; the real app still opens the older Pro welcome until the switch in You is wired)*
 - [x] **P2 Who are you?**: Doctor, pharmacy, lab, hospital or clinic
 - [x] **P3 Verify registration**: NMC or state council number, documents, selfie
 - [x] **P4 Under review**: Status, what happens next

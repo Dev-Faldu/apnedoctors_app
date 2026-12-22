@@ -84,6 +84,12 @@ enum RisoGlyph {
   /// Weather: the turning sun.
   sun,
 
+  /// Pro's patients: two people, one behind the other (board ProToday's bar; print: the role's fill).
+  patients,
+
+  /// Pro's studio: a video camera (board ProToday's bar).
+  studio,
+
   /// A call.
   phone,
 
@@ -313,6 +319,21 @@ const _glyphs = <RisoGlyph, _GlyphData>{
   RisoGlyph.sun: _GlyphData(
     lines: ['M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4'],
     rings: [(12, 12, 4)],
+  ),
+  RisoGlyph.patients: _GlyphData(
+    lines: ['M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.5a3 3 0 0 1 0 5.5M17.5 14a5 5 0 0 1 3 5'],
+    rings: [(9, 8, 3)],
+    printCircles: [(9, 8, 3)],
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.visit,
+  ),
+  RisoGlyph.studio: _GlyphData(
+    lines: ['M4.5 7.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z', 'M16.5 10.5l3.5-2v7l-3.5-2'],
+    print: 'M4.5 7.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z',
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.later,
   ),
   RisoGlyph.phone: _GlyphData(
     lines: [

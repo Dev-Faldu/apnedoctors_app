@@ -17,6 +17,7 @@ import 'patient/p3_fam.dart';
 import 'patient/p3_her.dart';
 import 'patient/p4_insurance.dart';
 import 'patient/p4_mind.dart';
+import 'pro/pro1_getting_in.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -47,6 +48,7 @@ final List<ScreenEntry> allScreens = [
   ...herScreens,
   ...insuranceScreens,
   ...mindScreens,
+  ...proGettingInScreens,
 ];
 
 ScreenEntry? screenById(String id) {

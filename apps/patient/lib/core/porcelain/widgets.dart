@@ -93,7 +93,9 @@ class CapsuleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final c = p.colors;
-    final inkFill = p.role == PorcelainRole.pro ? c.proInk : c.ink;
+    // Pro's primary capsules are ink too, as the ProToday board draws them ("Open brief", "Call in"); indigo stays on
+    // pills, badges and icon circles.
+    final inkFill = c.ink;
     final (bg, fg, shadow) = switch (tone) {
       CapsuleTone.ink => (inkFill, c.inkOn, p.shadows.floatInk),
       CapsuleTone.white => (c.card, c.ink, p.shadows.floatChrome),

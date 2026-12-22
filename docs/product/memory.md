@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
+Last updated: 2026-12-22 (all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
 J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
@@ -16,6 +16,24 @@ screens in the plan's order, getting in from Welcome to the first Today (J-01–
 app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
+
+## ALL OF PRO, THEN EVERY PATIENT SCREEN, ONE BY ONE (founder, 2026-12-22, newest; wins over the order below)
+- Founder: "build all 100 screens of pro and then finish all the screens of pateitn side eveyr single screen do it
+  continuolu dont stop but dont do parely go one by one otherwise you hallucinate".
+- **Decided:** all 100 Pro screens now, in the plan's order (getting in, the day, the 39 specialty tool sets, the pad,
+  studio, money, assistant, account), then every patient screen still to come (Part 4's rest, SOS and the mind screens
+  included, care from abroad, then the batch-drawn screens given their careful pass). Without stopping to ask between
+  screens, but **one screen at a time**: read its deep section and its 6e look, build every state, render it at 2x and
+  look, fix, test, commit; then the next. No batch of screens judged by tests passing.
+- **Pro this time:** built from ProToday's board exactly (the day's line, the floating stack with the brief inside the
+  next patient's card, ink capsules, "Needs you") and from 6e for every other screen: Porcelain's white ground, Pro's
+  indigo only where 6e puts it (pills, badges, icon circles), Pro's bar Today, Patients, the orb, Inbox, Studio. Sample
+  doctor: Dr Anjali Mehta (general medicine, Gujarat Medical Council G-24518), the same doctor patients book. Nothing
+  diagnoses, suggests a medicine or fills a dose; the agent drafts, the doctor decides and signs.
+- **Pro's primary capsules are ink, as ProToday's board draws them** ("Open brief", "Call in"), not the system's
+  `pro-ink` (#1E2A6E by day, a pale lilac by night): the board wins, and indigo buttons were what the founder rejected.
+- The older soft-white doctor screens (application, review, practice, Today P5, the pad) keep running on the live
+  services until each Porcelain screen replaces its old one in the real app.
 
 ## PRO REJECTED; THE PATIENT APP FIRST (founder, 2026-12-22, newest; wins over the Dec 31 order below)
 - We picked Pro (the doctors' app) to build first ourselves; the founder had only said SOS waits. A whole Pro was built
