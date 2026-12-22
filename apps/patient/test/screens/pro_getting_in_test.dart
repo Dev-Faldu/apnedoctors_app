@@ -2,9 +2,12 @@
 // P1, the switch into Pro: the moment ends in Pro with Pro's bar, the two sides kept apart said plainly (P1-01);
 // nothing can be tapped until the switch has landed (P1-02); back to her own health is one tap, the same moment in
 // reverse (P1-03).
+// P2, who are you: Next waits for a clinician (and an AYUSH doctor's system), and the chosen one says which council's
+// registration comes next (P2-01); each system's own commission (P2-02); partners go to the Partners app (P2-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/core/porcelain/widgets.dart';
 import 'package:apnedoctors/screens/pro/pro1_getting_in.dart';
 
 import '../support/fonts.dart';
@@ -69,5 +72,47 @@ void main() {
     expect(find.text('Patients'), findsNothing);
     await _tap(tester, SwitchWords.backToPro);
     expect(find.text('opened P1'), findsOneWidget);
+  });
+
+  testWidgets('P2-01: Next waits for a clinician, and the chosen one says which council is next', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProWho()));
+    await tester.pumpAndSettle();
+
+    final next = find.widgetWithText(CapsuleButton, WhoWords.go);
+    expect(tester.widget<CapsuleButton>(next).onPressed, isNull);
+    await _tap(tester, Profession.dentist.label);
+    expect(find.text(WhoWords.next(Profession.dentist.council)), findsOneWidget);
+    await _tap(tester, Profession.doctor.label);
+    expect(find.text(WhoWords.next(Profession.dentist.council)), findsNothing);
+    expect(find.text(WhoWords.next(Profession.doctor.council)), findsOneWidget);
+    await _tap(tester, WhoWords.go);
+    expect(find.text('opened P3'), findsOneWidget);
+  });
+
+  testWidgets('P2-02: an AYUSH doctor says which system first; each has its own commission', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProWho()));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, Profession.ayush.label);
+    expect(find.text(WhoWords.pickSystem), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, WhoWords.go)).onPressed, isNull);
+    await _tap(tester, AyushSystem.homoeopathy.label);
+    expect(find.text(WhoWords.next('NCH or your state board')), findsOneWidget);
+    await _tap(tester, AyushSystem.ayurveda.label);
+    expect(find.text(WhoWords.next('NCISM or your state board')), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, WhoWords.go)).onPressed, isNotNull);
+    // Choosing another clinician puts the system away.
+    await _tap(tester, Profession.physio.label);
+    expect(find.text(AyushSystem.ayurveda.label), findsNothing);
+  });
+
+  testWidgets('P2-03: anyone who runs a pharmacy, lab or other service goes to the Partners app', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProWho()));
+    await tester.pumpAndSettle();
+    await _tap(tester, WhoWords.partners);
+    expect(find.text('opened PT1'), findsOneWidget);
   });
 }

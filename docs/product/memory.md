@@ -34,6 +34,9 @@ the whole app; ApneMind is coming soon)
   `pro-ink` (#1E2A6E by day, a pale lilac by night): the board wins, and indigo buttons were what the founder rejected.
 - The older soft-white doctor screens (application, review, practice, Today P5, the pad) keep running on the live
   services until each Porcelain screen replaces its old one in the real app.
+- **IDs that clash across apps get a prefix when built:** Partners' lab L1–L6 (patient Plans has L2–L11), home care
+  H1, H2 (her space), ambulance A1, A2; patient Profile's S2 and S5–S8 (Pro's specialty S1–S42). Pro keeps the plan's
+  own IDs.
 
 ## PRO REJECTED; THE PATIENT APP FIRST (founder, 2026-12-22, newest; wins over the Dec 31 order below)
 - We picked Pro (the doctors' app) to build first ourselves; the founder had only said SOS waits. A whole Pro was built

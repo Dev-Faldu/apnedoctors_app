@@ -185,7 +185,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 
 ## Pro mode and partners (34 screens)
 - [~] **P1 The switch into Pro**: in Porcelain, a full moment: the patient bar slides away, a thin indigo ring draws once round the a, Pro's bar rises (Today, Patients, the orb, Inbox, Studio), the two sides kept apart said plainly, back to your own health one tap *(atlas P1, P1-back; P1-01–P1-03; the real app still opens the older Pro welcome until the switch in You is wired)*
-- [x] **P2 Who are you?**: Doctor, pharmacy, lab, hospital or clinic
+- [~] **P2 Who are you?**: in Porcelain: six clinicians as big white capsules, the chosen one indigo and saying which council is next, an AYUSH doctor's system (NCISM or NCH), partners to the Partners app *(atlas P2, P2-doctor, P2-ayush, P2-ayurveda; P2-01–P2-03; the real app still runs the older four kinds)*
 - [x] **P3 Verify registration**: NMC or state council number, documents, selfie
 - [x] **P4 Under review**: Status, what happens next
 - [~] **P5 Pro home**: Today's patients, questions, earnings at a glance *(Today: the day as a mala, next patient with their words, call in → start → seen, didn’t come, pause new bookings, desk code; questions and earnings later)*

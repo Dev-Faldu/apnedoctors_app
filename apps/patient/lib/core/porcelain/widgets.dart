@@ -167,6 +167,11 @@ class ChoiceCapsule extends StatelessWidget {
     final p = Porcelain.of(context);
     final c = p.colors;
     final quick = porcelainMotion(context) ? PorcelainTimes.quick : const Duration(microseconds: 1);
+    // Chosen is lilac for patients; in Pro and the partner apps it's the role's own pair (1-roles.md).
+    final role = p.role == PorcelainRole.patient ? null : p.palette;
+    final chosenFill = role?.fill ?? c.lilac;
+    final chosenEdge = role?.deep.withValues(alpha: .22) ?? c.lilacPrint;
+    final chosenInk = role?.deep ?? c.lilacDeep;
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
@@ -179,8 +184,8 @@ class ChoiceCapsule extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: PorcelainSize.buttonH),
           padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
           decoration: ShapeDecoration(
-            shape: StadiumBorder(side: BorderSide(color: selected ? c.lilacPrint : c.hairline)),
-            color: selected ? c.lilac : c.card,
+            shape: StadiumBorder(side: BorderSide(color: selected ? chosenEdge : c.hairline)),
+            color: selected ? chosenFill : c.card,
             shadows: selected ? const [] : p.shadows.floatChrome,
           ),
           child: Row(
@@ -188,7 +193,7 @@ class ChoiceCapsule extends StatelessWidget {
             children: [
               Flexible(
                 fit: expand ? FlexFit.tight : FlexFit.loose,
-                child: Text(label, style: PorcelainText.row.copyWith(color: selected ? c.lilacDeep : c.ink)),
+                child: Text(label, style: PorcelainText.row.copyWith(color: selected ? chosenInk : c.ink)),
               ),
               AnimatedScale(
                 duration: porcelainMotion(context)
@@ -198,7 +203,7 @@ class ChoiceCapsule extends StatelessWidget {
                 scale: selected ? 1 : 0,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 10),
-                  child: RisoIcon(RisoGlyph.check, size: 20, color: c.lilacDeep, printed: false),
+                  child: RisoIcon(RisoGlyph.check, size: 20, color: chosenInk, printed: false),
                 ),
               ),
             ],

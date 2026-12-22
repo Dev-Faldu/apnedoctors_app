@@ -49,6 +49,19 @@ Pro welcome opens from Welcome.
 blood bank, an optician, a hospital's staff. Dentists, AYUSH doctors, physiotherapists, psychologists and optometrists
 are clinicians in Pro (they have specialty tools in deep layer 12), each with their own council.
 
+**Built (Porcelain, atlas P2, P2-doctor, P2-ayush, P2-ayurveda):** "Who are you?", step 1 of 4. Six big white
+capsules (Doctor, Dentist, AYUSH doctor, Physiotherapist, Psychologist, Optometrist); the chosen one turns indigo and
+grows to say which council's registration comes next ("Next, your registration with NMC or your state medical
+council."), so it is always in view. An AYUSH doctor picks the system right under its capsule (Ayurveda, Unani, Siddha
+and Sowa-Rigpa: NCISM; Homoeopathy: NCH). Next waits for a clinician and, for AYUSH, a system. "Run a pharmacy, lab or
+other service?" opens the Partners app (PT1).
+
+**Edge cases:**
+- P2-01: Next waits for a clinician; the chosen one, and only it, says which council is next.
+- P2-02: an AYUSH doctor says which system first; each system names its own commission; choosing another clinician
+  puts the system away.
+- P2-03: anyone who runs a pharmacy, lab or other service goes to the Partners app.
+
 ---
 
 ## P3. Your registration

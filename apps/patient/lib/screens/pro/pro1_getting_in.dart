@@ -21,6 +21,14 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => proEntry(_part, id, n
 final List<ScreenEntry> proGettingInScreens = [
   _e('P1', 'The switch into Pro', (c) => const ProSwitch()),
   _e('P1-back', 'The switch back to your own health', (c) => const ProSwitch(toPro: false)),
+  _e('P2', 'Who are you?', (c) => const ProWho()),
+  _e('P2-doctor', 'Who are you? A doctor', (c) => const ProWho(chosen: Profession.doctor)),
+  _e('P2-ayush', 'Who are you? An AYUSH doctor, which system', (c) => const ProWho(chosen: Profession.ayush)),
+  _e(
+    'P2-ayurveda',
+    'Who are you? An Ayurveda doctor',
+    (c) => const ProWho(chosen: Profession.ayush, system: AyushSystem.ayurveda),
+  ),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -324,6 +332,221 @@ class _Apart extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------- P2 who are you
+
+/// The clinicians Pro is for, each with the council that registers them (deep 11, P3's table).
+enum Profession {
+  doctor('Doctor', 'NMC or your state medical council'),
+  dentist('Dentist', 'the Dental Council of India or your state dental council'),
+  ayush('AYUSH doctor', ''),
+  physio('Physiotherapist', 'NCAHP, or your state council where there is one'),
+  psychologist('Psychologist', 'the Rehabilitation Council of India (RCI), for clinical psychologists'),
+  optometrist('Optometrist', 'NCAHP, or your state council where there is one');
+
+  const Profession(this.label, this.council);
+  final String label;
+  final String council;
+}
+
+/// An AYUSH doctor's system: each registers with its own national commission.
+enum AyushSystem {
+  ayurveda('Ayurveda', 'NCISM or your state board'),
+  unani('Unani', 'NCISM or your state board'),
+  siddha('Siddha', 'NCISM or your state board'),
+  sowaRigpa('Sowa-Rigpa', 'NCISM or your state board'),
+  homoeopathy('Homoeopathy', 'NCH or your state board');
+
+  const AyushSystem(this.label, this.council);
+  final String label;
+  final String council;
+}
+
+abstract final class WhoWords {
+  static const question = 'Who are you?';
+  static const line =
+      'Pro is for people who see patients. Each registers with its own council, so we ask the right one.';
+  static const whichSystem = 'Which system?';
+  static String next(String council) => 'Next, your registration with $council.';
+  static const pickSystem = 'Next, say which system.';
+  static const partners = 'Run a pharmacy, lab or other service?';
+  static const go = 'Next';
+}
+
+/// P2. Who are you: one of six clinicians, then (for AYUSH) the system; the chosen capsule says which council is next.
+class ProWho extends StatefulWidget {
+  const ProWho({super.key, this.chosen, this.system});
+
+  final Profession? chosen;
+  final AyushSystem? system;
+
+  @override
+  State<ProWho> createState() => _ProWhoState();
+}
+
+class _ProWhoState extends State<ProWho> {
+  late Profession? _chosen = widget.chosen;
+  late AyushSystem? _system = widget.system;
+
+  String? get _council => switch (_chosen) {
+    null => null,
+    Profession.ayush => _system?.council,
+    final p => p.council,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = porcelainMotion(context);
+    final council = _council;
+    return FlowStepScaffold(
+      question: WhoWords.question,
+      line: WhoWords.line,
+      onBack: () => back(context),
+      step: 0,
+      total: 4,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final p in Profession.values) ...[
+            _Choice(
+              label: p.label,
+              selected: _chosen == p,
+              detail: _chosen != p
+                  ? null
+                  : council == null
+                  ? WhoWords.pickSystem
+                  : WhoWords.next(council),
+              onTap: () => setState(() {
+                _chosen = p;
+                if (p != Profession.ayush) _system = null;
+              }),
+            ),
+            if (p == Profession.ayush)
+              AnimatedSize(
+                duration: motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
+                curve: PorcelainCurves.easeOutSoft,
+                alignment: Alignment.topCenter,
+                child: _chosen == Profession.ayush
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 12, 0, 4),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final a in AyushSystem.values)
+                              ChoiceCapsule(
+                                label: a.label,
+                                expand: false,
+                                selected: _system == a,
+                                onTap: () => setState(() => _system = a),
+                              ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
+      action: CapsuleButton(
+        label: WhoWords.go,
+        expand: true,
+        large: true,
+        onPressed: council == null ? null : () => to(context, 'P3'),
+      ),
+      footer: Center(
+        child: TextLink(label: WhoWords.partners, onPressed: () => to(context, 'PT1')),
+      ),
+    );
+  }
+}
+
+/// A big white capsule that turns indigo when chosen and grows to say what comes next ([detail]).
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap, this.detail});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final pro = p.palette;
+    final motion = porcelainMotion(context);
+    final quick = motion ? PorcelainTimes.quick : Duration.zero;
+    final d = detail;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: Pressable(
+        onTap: onTap,
+        semanticLabel: d == null ? label : '$label. $d',
+        child: AnimatedContainer(
+          duration: quick,
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: PorcelainSize.buttonHLg),
+          padding: const EdgeInsets.fromLTRB(22, 15, 18, 15),
+          decoration: ShapeDecoration(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(PorcelainSize.buttonHLg / 2),
+              side: BorderSide(color: selected ? pro.deep.withValues(alpha: .22) : c.hairline),
+            ),
+            color: selected ? pro.fill : c.card,
+            shadows: selected ? const [] : p.shadows.floatChrome,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: PorcelainText.row.copyWith(color: selected ? pro.deep : c.ink, fontSize: 17),
+                    ),
+                  ),
+                  AnimatedScale(
+                    duration: motion ? const Duration(milliseconds: 320) : Duration.zero,
+                    curve: selected ? Curves.easeOutBack : Curves.easeIn,
+                    scale: selected ? 1 : 0,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 10),
+                      child: RisoIcon(RisoGlyph.check, size: 20, color: pro.deep, printed: false),
+                    ),
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
+                curve: PorcelainCurves.easeOutSoft,
+                alignment: Alignment.topLeft,
+                child: d == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: AnimatedSwitcher(
+                          duration: quick,
+                          layoutBuilder: (current, previous) =>
+                              Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+                          child: Text(
+                            d,
+                            key: ValueKey(d),
+                            style: PorcelainText.body.copyWith(color: pro.deep),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
