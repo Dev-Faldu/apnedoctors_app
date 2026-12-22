@@ -7,17 +7,14 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
-import '../features/book/book.dart' show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit;
+import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
 import '../features/card/card.dart' show EmergencyCard;
 import '../features/fam/fam.dart' show FamMember, FamService, FamView;
 import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
-import '../features/pad/rx.dart' show PlanService, Prescription, RxItem;
-import '../features/pro/doctor.dart' show MyDoctor;
-import '../features/pro/practice.dart' show MyPractice;
-import '../features/pro/pro.dart' show DocPicker, ProApplication;
-import '../features/pro/pro_desk.dart';
+import '../features/pad/rx.dart' show PlanService;
+import '../features/pro/pro.dart' show DocPicker;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/you/you.dart' show YouService;
@@ -545,79 +542,6 @@ class LiveHer {
   }
 }
 
-/// Pro, the doctors' app (plan/deep/11 and 13), on the live desk: what was read last (cache-first: a screen shows it at
-/// once and reads again), and what's open. The atlas, the screen tests and the journeys hold a stand-in desk instead.
-class LivePro {
-  LivePro({required this._desk, required this._picker, this.toPatient, this.onChanged});
-
-  final ProDesk Function() _desk;
-  final DocPicker Function() _picker;
-  ProDesk get desk => _desk();
-  DocPicker get picker => _picker();
-
-  /// Back to the patient side (P1): the app as a patient, where it stands.
-  final void Function(BuildContext context)? toPatient;
-
-  /// Something changed that another screen shows (a token moved, a plan signed).
-  final VoidCallback? onChanged;
-
-  /// Ticks when a screen changed what Today shows (a plan signed, a patient seen): Today, even when it's the page still
-  /// under the pad (going back to it keeps its state), reads again at once instead of at its next 20-second read.
-  final changes = ValueNotifier<int>(0);
-
-  void changed() {
-    dayAt = null;
-    changes.value++;
-    onChanged?.call();
-  }
-
-  /// Their application and the verified entry, as last read; [read] once either has been read.
-  ProApplication? app;
-  MyDoctor? doctor;
-  bool read = false;
-  ReviewTime? reviewTime;
-
-  /// The day, the brief, the patients, the watchlist and the practice, as last read.
-  MyDay? day;
-  MorningBrief? brief;
-  List<ProPatient>? patients;
-  List<WatchRow>? watch;
-  MyPractice? practice;
-  final pages = <String, PatientPage>{};
-
-  /// What's open: a visit (PBRIEF, the pad, a patient's page), and the time Today was read.
-  String? visitId;
-  DateTime? dayAt;
-
-  /// Here for patients, as last said.
-  bool online = false;
-
-  /// The prescription open on the pad, the line being written (null: a new one), what the last search asked.
-  Prescription? rx;
-  RxItem? line;
-  String? query;
-
-  /// Everything of theirs goes (signing out, another account).
-  void clear() {
-    rx = null;
-    line = null;
-    query = null;
-    app = null;
-    doctor = null;
-    read = false;
-    reviewTime = null;
-    day = null;
-    brief = null;
-    patients = null;
-    watch = null;
-    practice = null;
-    pages.clear();
-    visitId = null;
-    dayAt = null;
-    online = false;
-  }
-}
-
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -645,7 +569,6 @@ class LiveWorld extends InheritedWidget {
     this.records,
     this.fam,
     this.her,
-    this.pro,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -688,9 +611,6 @@ class LiveWorld extends InheritedWidget {
 
   /// Her space on the live service (H2 →); null in the atlas, which keeps the sample rhythm.
   final LiveHer? her;
-
-  /// Pro on the live desk (P1 →); null in the atlas, which holds a stand-in desk.
-  final LivePro? pro;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;

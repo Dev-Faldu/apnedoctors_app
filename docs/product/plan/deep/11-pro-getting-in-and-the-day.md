@@ -11,17 +11,6 @@ Under the plan's Pro "Getting in" and "The day", 24 screens.
 - **Today (P5):** the mala, the next patient, call in → start → seen, didn't come, pause, the desk code.
 - **The brief and the pad** (deep layer 13).
 
-**Built in Porcelain on the live desk (2026-12-22, for Dec 31; `lib/screens/pro/`, journeys J-80–J-90):** a doctor's
-Pro is now one set of Porcelain screens used by the real app and the atlas alike. P1 the switch, P0 can't reach, P2
-what they practise (a profession, never a list of specialties), P3 the registration (the council, a state council asks
-the state; the specialty read from the degrees), P3b what a person checks, P3c certificate, degree and ID, P3d the
-selfie (deleted once decided), P4 where it stands (how long only from real decisions), P4b only what was named, S1 what
-was read, S2 how they practise, S3 their tools and the brief's time; then P5 Today (the next patient, call in → start →
-seen, the 20 s read and at once after a change), MBRIEF, PBRIEF, SCHED, PLIST, PPAGE, INBOX, WATCH, STUDIO, PROSET,
-PRONOTE and L13. A signed-in doctor lands in Pro (`partnerHome`); pharmacies, labs and hospitals keep the application
-until Partners (deep 14). The server side is migration `20261209090000_pro_in_depth` (PRO-01–PRO-14; the app's cases
-PRO-15–PRO-25 in `specs/pro.md`).
-
 **One app, two sides.** A doctor uses the same app as a patient and switches into Pro (P1). Partners (pharmacies, labs
 and others) have their own app (deep layer 14).
 

@@ -1,11 +1,10 @@
 // POST (from the daily job, 00:30 IST): erases the accounts whose day has come, their files first (a partner's documents
-// in pro-docs, the photos of their records in records), then the files queued to go on their own (a partner's selfie
-// once a person has decided, PRO-04).
+// in pro-docs, the photos of their records in records).
 // It takes no input and only ever acts on accounts the database itself says are due, so calling it early does nothing
 // that wasn't already due. Answers counts only. Runs as the service role (Supabase sets SUPABASE_SERVICE_ROLE_KEY for
 // every function); deploy with verify_jwt off, since the job calls it without a person's token.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
-import { eraseDue, eraseQueued } from './erase.ts';
+import { eraseDue } from './erase.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -49,22 +48,7 @@ Deno.serve(async (req) => {
         return Number(data ?? 0);
       },
     });
-    const q = await eraseQueued({
-      queued: async () => {
-        const { data, error } = await db.rpc('files_due_for_erasing');
-        if (error) throw error;
-        return (data ?? []) as { bucket: string; path: string }[];
-      },
-      remove: async (bucket, paths) => {
-        const { error } = await db.storage.from(bucket).remove(paths);
-        if (error) throw error;
-      },
-      erased: async (bucket, path) => {
-        const { error } = await db.rpc('file_erased', { bucket, path });
-        if (error) throw error;
-      },
-    });
-    return json({ kind: 'done', ...r, queued: q.removed, queued_waiting: q.waiting });
+    return json({ kind: 'done', ...r });
   } catch {
     return json({ kind: 'failed' }, 500);
   }

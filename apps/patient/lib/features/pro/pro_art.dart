@@ -84,7 +84,7 @@ class DocMark extends StatelessWidget {
   final Color color;
 
   static AdGlyph glyphOf(ProDoc d) => switch (d) {
-    ProDoc.certificate || ProDoc.degree => AdGlyph.certificate,
+    ProDoc.certificate => AdGlyph.certificate,
     ProDoc.governmentId => AdGlyph.idCard,
     ProDoc.selfie => AdGlyph.selfie,
   };
@@ -138,7 +138,7 @@ abstract final class CardLayout {
       'Your practice card, ${k.label}',
       if (title.isNotEmpty) title,
       ...lines(k, d),
-      for (final doc in ProDoc.forKind(k)) '${doc.label}: ${docs.contains(doc) ? 'attached' : 'not yet'}',
+      for (final doc in ProDoc.values) '${doc.label}: ${docs.contains(doc) ? 'attached' : 'not yet'}',
       if (status == ProStatus.submitted || status == ProStatus.checking) 'Being checked',
       if (status == ProStatus.approved) 'Verified',
     ];
@@ -442,7 +442,7 @@ class _Face extends StatelessWidget {
           bottom: 18,
           child: Row(
             children: [
-              for (final d in ProDoc.forKind(kind)) ...[
+              for (final d in ProDoc.values) ...[
                 _Stamp(doc: d, on: documents.contains(d), accent: kind.accent, reduced: reduced),
                 const SizedBox(width: 10),
               ],

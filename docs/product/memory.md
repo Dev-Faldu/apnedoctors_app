@@ -3,9 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (Pro in Porcelain on the live desk: a doctor's whole Pro, getting in to the signed plan,
-J-80–J-90, its migration waiting for the founder's yes; before that, Dec 31 to the world: every other screen in depth,
-Pro first, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
+Last updated: 2026-12-22 (Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
+that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
 J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
 services in Porcelain: R1 the thread by month for you or
@@ -18,45 +17,28 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## PRO IN PORCELAIN, ON THE LIVE DESK (founder: "go for all the other screens extremely in depth", 2026-12-22, newest)
-- **A doctor's whole Pro is one set of Porcelain screens** (`lib/screens/pro/`: `pro_in.dart` getting in, `pro_day.dart`
-  the day, `pro_pad.dart` the pad, `pro_people.dart` patients and you, `pro_kit.dart` the pieces, `pro_sample.dart` the
-  stand-in desk). The real app reads them through `LivePro` (`live.dart`) on `SupabaseProDesk`
-  (`lib/features/pro/pro_desk.dart`, which composes the deployed pro, doctor, practice, booking and pad services with the
-  new functions); the atlas and the screen tests hold a stand-in desk per stage (`ProSampleScope`).
-- **Where a doctor lands:** signed in with the doctor kind, or reopened, `partnerHome` opens `/s/P1` (the switch, then
-  where they stand: P2 nothing yet, P4 sent or checking, P4b fix, not approved, S1 approved without setup, P5 their
-  Pro). Pharmacies, labs and hospitals keep the older application until Partners (deep 14).
-- **Getting in (P1 P0 P2 P3 P3b P3c P3d P4 P4b S1 S2 S3):** what they practise as a profession (never a list of
-  specialties); a state council asks the state; the specialty read from the degrees; certificate, degree and ID; the
-  selfie deleted once decided; how long checking takes only from at least 5 real decisions; fixing returns to the list
-  of fixes; approved: what was read, how they practise, their tools, the brief's time.
-- **The day (P5 MBRIEF PBRIEF SCHED L13), the pad (PAD ROOM P12–P25), patients and you (PLIST PPAGE INBOX WATCH STUDIO
-  PROSET PRONOTE):** the next patient on top (call in → start → seen), here for patients (a minute's heartbeat, away at
-  once when the app leaves), pause new bookings, the desk code shared to print; the pad with the shared allergy as a
-  band, a medicine with how the patient will read it, the stated allergy asked (choose another or keep it noted), check
-  it once, sign once, sent; who needs them first, a patient's page with only what they share (every look logged), red
-  flags never drafted, asked back once.
-- **Found and fixed by the journeys:** after Seen, Today kept showing the patient "With you" for up to 20 s (its page is
-  kept under the pad, so going back never re-read it; now it listens for `LivePro.changes`); fixing one thing walked on
-  through the whole sign-up; the review time read after the page had gone; overflows at 200% (state pills beside names,
-  a token row), bands under the island, a text field's controller used after its sheet closed.
-- **Journeys J-80–J-90** (`test/journeys/pro_journey_test.dart`, PRO-15–PRO-25 in `specs/pro.md`); the older partner
-  tests updated (a doctor lands in Pro; the degree is a document; two new fields).
-- **Server side:** migration `20261209090000_pro_in_depth` (PRO-01–PRO-14: profession and degrees, the degree document,
-  the selfie erased once decided through `erase-accounts`, the review time, practice style and tools, patients, who
-  needs them first, a patient's page with its looks, the watchlist, asking back, the morning brief). 309 database tests
-  and 7 erase-accounts tests pass. **Not deployed: waits for the founder's yes** (then `erase-accounts` again).
-  Until then the live desk's new calls fail and the screens say they can't reach it.
-- **Said honestly:** messages with patients, dictation, the QR scan, letterhead and eSign, a linked pharmacy, money,
-  the assistant orb's own answers, push for red flags, and the HPR lookup (ABDM) still wait; they say "switches on soon".
+## PRO REJECTED; THE PATIENT APP FIRST (founder, 2026-12-22, newest; wins over the Dec 31 order below)
+- We picked Pro (the doctors' app) to build first ourselves; the founder had only said SOS waits. A whole Pro was built
+  in one batch (41 screens: getting in, the day, the pad, patients, inbox, studio) with a new migration. The founder:
+  "evertything you made in pro is sooo fucking bad", and chose all three of: **wrong thing first, looks cheap, works
+  wrong.**
+- **Why, said honestly:** it broke the rule "one screen at a time, made with heart" (41 screens in one go, judged by
+  tests passing); it didn't follow the drawn board (`canvas/ProToday.dc.html` has the day's line "14 patients today. 3
+  are waiting.", the floating stack with the brief inside the next patient's card, ink capsules and "Needs you"; ours
+  was a flat list of indigo buttons and pills); and the order was our call, not the founder's.
+- **Taken out (reverted, kept in git history):** the app work (b31ea18) and the server work (6b65299, the unshipped
+  migration `20261209090000_pro_in_depth` and the selfie erase in `erase-accounts`). Nothing was deployed. Doctors sign
+  up with the older application again, which runs on what's live. The 23 refreshed goldens (the mind name) stay.
+- **Rule from now on:** the patient app first, in the plan's order, one screen at a time; each from its board where
+  one is drawn (built exactly), shown to the founder before the next. Pro comes back only when the founder says, one
+  screen at a time from their own idea of a doctor's day, starting from ProToday's board. Never pick an order ourselves:
+  the plan's order, or ask.
 
 ## DEC 31, TO THE WORLD (founder, 2026-12-22)
 - Founder: "i need to give to the world think it that in dec31st i need to deploy to wolrd soo make accrodinly", then
   "sos is not importat right now go for all the other scrend extre,e in depth". **Decided: every screen still to come is
-  built in full depth (Porcelain, on the live services, every state, journeys), Pro (the doctors' app) first, since
-  nobody can book on Dec 31 without doctors; then profile and the system screens, his space, then the rest in the plan's
-  order. SOS waits (the older SOS sheet stays as it is).**
+  built in full depth (Porcelain, on the live services, every state, journeys). SOS waits (the older SOS sheet stays as
+  it is).** (We then put Pro first on our own; the founder rejected it: see the newest section.)
 - **The name "ApneMind" is wrong** (founder: "its not ApneMind what the heck is that name and for now i told you not to
   focus on it"). It had come from us, not the founder. It's off every screen people see; Today has no mind tile, his
   space no longer links there, and MN1 isn't reachable in the real app. That part has no name until the founder gives

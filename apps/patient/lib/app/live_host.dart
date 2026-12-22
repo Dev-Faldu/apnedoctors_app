@@ -30,9 +30,7 @@ import '../features/notify/notify.dart';
 import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
-import '../core/backend/backend.dart' show userIdReaderProvider;
 import '../features/pro/pro.dart' show docPickerProvider;
-import '../features/pro/pro_desk.dart' show proDeskProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
 import '../features/her/her.dart' show herServiceProvider;
 import '../features/her/her_deep.dart' show herDeepServiceProvider;
@@ -43,10 +41,6 @@ import '../features/today/ask_sheet.dart';
 import '../features/today/today.dart' show TodayCopy;
 import '../features/you/you.dart' show youServiceProvider;
 import '../screens/kit.dart';
-import '../screens/pro/pro_day.dart' show liveProDay;
-import '../screens/pro/pro_in.dart' show liveProIn;
-import '../screens/pro/pro_pad.dart' show liveProPad;
-import '../screens/pro/pro_people.dart' show liveProPeople;
 import '../shared/indian_phone.dart';
 import 'account_flow.dart' show takeAccount;
 import 'app.dart' show Routes;
@@ -61,13 +55,7 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 
 /// Where the plan's IDs live in the real app while their Porcelain screen isn't on the account yet: the working screen
 /// that does the same job for real. Anything not here and not drawn live opens "switches on soon", never a sample.
-const liveRealRoutes = {
-  'YOU': Routes.you,
-  'R11': Routes.you,
-  'ID': Routes.cardView,
-  'HIS': Routes.spaceHome,
-  'PARTNERS': Routes.partnersJoin,
-};
+const liveRealRoutes = {'YOU': Routes.you, 'R11': Routes.you, 'ID': Routes.cardView, 'HIS': Routes.spaceHome};
 
 /// Booking a token, drawn and on the live booking service (F3 → F8). The map (F1) waits for a map service, so it opens
 /// the same places as a list.
@@ -128,10 +116,6 @@ const liveDrawn = {
   ...liveRecords,
   ...liveFam,
   ...liveHer,
-  ...liveProIn,
-  ...liveProDay,
-  ...liveProPad,
-  ...liveProPeople,
 };
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -235,12 +219,6 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _records.clear();
       _fam.clear();
       _her.clear();
-    }
-    // a clinician's Pro never follows the patient setup: it goes when the person signed in changes (signed out)
-    final who = ref.read(userIdReaderProvider)();
-    if (who != _proUser) {
-      _pro.clear();
-      _proUser = who;
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -416,21 +394,6 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       await ref.read(reminderSyncProvider).sync();
     },
     onChanged: () => unawaited(_readAgent(force: true)),
-  );
-
-  // ---- Pro (a clinician's own app; deep 11, 13) -----------------------------------------------------------------------
-
-  String? _proUser;
-
-  late final LivePro _pro = LivePro(
-    desk: () => ref.read(proDeskProvider),
-    picker: () => ref.read(docPickerProvider),
-    // P1 the other way: the patient side, where it stands (setup, or Today); the Pro side stays on the server
-    toPatient: (context) async {
-      await _store.setProKind(null);
-      _pro.online = false;
-      if (context.mounted) context.go(Routes.opening);
-    },
   );
 
   LiveMe _me() {
@@ -897,7 +860,6 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     records: _records,
     fam: _fam,
     her: _her,
-    pro: _pro,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

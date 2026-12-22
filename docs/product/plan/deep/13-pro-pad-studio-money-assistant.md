@@ -4,12 +4,6 @@ Under the plan's Pro "Prescription pad", "Studio", "Money", "Assistant" and "Acc
 built (`lib/features/pad/`). **Every medicine and dose comes from the doctor**: the app writes down, phrases, checks and
 sends.
 
-**In Porcelain on the live desk (2026-12-22, `lib/screens/pro/pro_pad.dart`):** PAD, ROOM, P12 the pad, P13 find a
-patient, P14 scan (soon), P16a dictate (soon), P17 and P18 a medicine with how the patient will read it, P19 the stated
-allergy (choose another, or keep it noted), P20, P21 check it once, P22 signed, P23 sent (the patient now; pharmacy and
-record soon), P24 templates, P25 history; STUDIO, PROSET and PRONOTE. The older soft-white pad screens stay only for the
-tests that open them.
-
 ---
 
 # Prescription pad
