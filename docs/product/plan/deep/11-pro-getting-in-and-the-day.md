@@ -115,6 +115,18 @@ another account, with "Tell us it's mine" (a person checks, S6) and "Use another
 **You see:** what the register says: name, council, year, qualifications. "**Is this you?**" A different name means a
 person checks.
 
+**Built (Porcelain, atlas P3b, P3b-differs):** a Detail page, "Found in the register". The hero card says where it came
+from ("Gujarat state medical council's register, looked up at 10:41 am") and the register's indigo FOUND stamp comes down
+once on its corner; then the register's words as printed: the name ("MEHTA ANJALI R."), the council, the registration,
+the year, each qualification with its year and college, the status. Right under the name, her name is matched against
+her account allowing for order and initials, in mint ("Matches Anjali Mehta … only the order and an initial differ"),
+or in `warning` when it isn't her account's name, with a note that a person checks. Yes, this is me (or "It's me, a
+person can check") goes to the documents; Not me goes back to her number.
+
+**Edge cases (as built):**
+- P3b-01: the register's own words, never retyped; another name is said plainly and a person checks before Pro opens.
+- P3b-02: Yes goes on to the documents (P3c); Not me back to P3.
+
 ---
 
 ## P3c. Three documents

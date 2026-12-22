@@ -7,11 +7,14 @@
 // P3, your registration: the server's own rule for the number, the register looked up, then P3b; registered in two
 // states, both kept (P3-01); suspended or lapsed, refused in the register's words (P3-02); verified on another
 // account, refused, and a person checks if it's hers (P3-03).
+// P3b, found in the register: the register's words as printed, her name matched (order and initials aside), another
+// name said and a person checks (P3b-01); yes goes on to the documents, not me back to her number (P3b-02).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/core/porcelain/widgets.dart';
 import 'package:apnedoctors/screens/pro/pro1_getting_in.dart';
+import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
 import '../support/fonts.dart';
 import '../support/harness.dart';
@@ -180,5 +183,38 @@ void main() {
     expect(find.text(RegWords.look), findsNothing);
     await _tap(tester, RegWords.tellUs);
     expect(find.text('opened S6'), findsOneWidget);
+  });
+
+  testWidgets('P3b-01: the register’s own words; another name is said, and a person checks', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProFound()));
+    await tester.pumpAndSettle();
+    expect(find.text(ProFound.registerName), findsOneWidget);
+    expect(find.text(FoundWords.match), findsOneWidget);
+    expect(find.text(FoundWords.differsTitle), findsNothing);
+    for (final (q, year, _) in ProSample.qualifications) {
+      expect(find.textContaining('$q, $year'), findsOneWidget, reason: q);
+    }
+
+    await tester.pumpWidget(proPage(const ProFound(differs: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(ProFound.otherName), findsOneWidget);
+    expect(find.text(FoundWords.notYours), findsOneWidget);
+    expect(find.text(FoundWords.differsTitle), findsOneWidget);
+    expect(find.text(FoundWords.match), findsNothing);
+    expect(find.text(FoundWords.yesCheck), findsOneWidget);
+  });
+
+  testWidgets('P3b-02: yes goes on to the documents; not me goes back to her number', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProFound()));
+    await tester.pumpAndSettle();
+    await _tap(tester, FoundWords.yes);
+    expect(find.text('opened P3c'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProFound()));
+    await tester.pumpAndSettle();
+    await _tap(tester, FoundWords.notMe);
+    expect(find.text('opened P3'), findsOneWidget);
   });
 }

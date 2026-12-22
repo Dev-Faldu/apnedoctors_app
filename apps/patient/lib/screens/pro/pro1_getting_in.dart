@@ -45,6 +45,8 @@ final List<ScreenEntry> proGettingInScreens = [
     (c) => const ProRegistration(stage: Reg.suspended),
   ),
   _e('P3-taken', 'Your registration: verified on another account', (c) => const ProRegistration(stage: Reg.taken)),
+  _e('P3b', 'Found in the register', (c) => const ProFound()),
+  _e('P3b-differs', 'Found in the register: another name', (c) => const ProFound(differs: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -1074,4 +1076,255 @@ class _LightBand extends CustomPainter {
 
   @override
   bool shouldRepaint(_LightBand old) => old.colour != colour;
+}
+
+// ------------------------------------------------------------------------------------------- P3b found in the register
+
+abstract final class FoundWords {
+  static const title = 'Found in the register';
+  static const from = 'FROM THE REGISTER';
+  static String source(String council) => '$council’s register, looked up at 10:41 am';
+  static const name = 'Name, as printed';
+  static const council = 'Council';
+  static const number = 'Registration';
+  static const year = 'Registered';
+  static const qualifications = 'Qualifications';
+  static const status = 'Status';
+  static const active = 'Active';
+  static const stamp = 'FOUND';
+  static const match = 'Matches Anjali Mehta, the name on your account. Only the order and an initial differ.';
+  static const notYours = 'Not the name on your account, Anjali Mehta.';
+  static const differsTitle = 'This isn’t the name on your account';
+  static const differs =
+      'The register says “MEHTA ANITA R.”; your account says Anjali Mehta. If this registration is yours, a person '
+      'checks it before Pro opens.';
+  static const yes = 'Yes, this is me';
+  static const yesCheck = 'It’s me, a person can check';
+  static const notMe = 'Not me';
+}
+
+/// P3b. What the register says, stamped; matched against her name; "Is this you?".
+class ProFound extends StatelessWidget {
+  const ProFound({super.key, this.differs = false});
+
+  /// The register's name isn't the one on her account (a person checks).
+  final bool differs;
+
+  static const registerName = 'MEHTA ANJALI R.';
+  static const otherName = 'MEHTA ANITA R.';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final council = RegWords.stateCouncil('Gujarat');
+    Widget row(String label, String value, {bool big = false}) => Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: PorcelainText.label.copyWith(color: c.muted)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: (big ? PorcelainText.title : PorcelainText.row).copyWith(
+              color: c.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+    return DetailScaffold(
+      title: FoundWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        FoundWords.from,
+                        style: PorcelainText.caption.copyWith(color: p.palette.deep, letterSpacing: 1.4),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(FoundWords.source(council), style: PorcelainText.body.copyWith(color: c.muted)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              const _RegisterStamp(),
+            ],
+          ),
+          row(FoundWords.name, differs ? otherName : registerName, big: true),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _NameCheck(differs: differs),
+          ),
+          row(FoundWords.council, council),
+          row(FoundWords.number, ProSample.number),
+          row(FoundWords.year, ProSample.registeredYear),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(FoundWords.qualifications, style: PorcelainText.label.copyWith(color: c.muted)),
+                for (final (q, year, college) in ProSample.qualifications)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '$q, $year',
+                            style: PorcelainText.row.copyWith(color: c.ink),
+                          ),
+                          TextSpan(
+                            text: '  $college',
+                            style: PorcelainText.body.copyWith(color: c.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          row(FoundWords.status, FoundWords.active),
+        ],
+      ),
+      sections: [
+        if (differs)
+          const ProNote(
+            title: FoundWords.differsTitle,
+            body: FoundWords.differs,
+            glyph: RisoGlyph.allergy,
+            warning: true,
+          ),
+      ],
+      action: dock2(
+        differs ? FoundWords.yesCheck : FoundWords.yes,
+        () => to(context, 'P3c'),
+        FoundWords.notMe,
+        () => to(context, 'P3'),
+      ),
+    );
+  }
+}
+
+/// Her name against the register's, right under it: mint when it's the same person (order and initials aside),
+/// `warning` when it isn't the name on her account.
+class _NameCheck extends StatelessWidget {
+  const _NameCheck({required this.differs});
+
+  final bool differs;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final ink = differs ? c.warningDeep : c.mintDeep;
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 9, 14, 9),
+        decoration: BoxDecoration(
+          color: differs ? c.warning : c.mint,
+          borderRadius: BorderRadius.circular(PorcelainRadius.chip + 3),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: RisoIcon(differs ? RisoGlyph.allergy : RisoGlyph.check, size: 18, color: ink, printed: false),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                differs ? FoundWords.notYours : FoundWords.match,
+                style: PorcelainText.body.copyWith(color: ink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The register's stamp: an indigo ring that lands once on the card's corner, with FOUND and a check.
+class _RegisterStamp extends StatelessWidget {
+  const _RegisterStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final deep = p.palette.deep;
+    final stamp = Transform.rotate(
+      angle: -.16,
+      child: CustomPaint(
+        painter: _StampRings(deep),
+        child: SizedBox.square(
+          dimension: 66,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              RisoIcon(RisoGlyph.check, size: 18, color: deep, printed: false),
+              Text(
+                FoundWords.stamp,
+                style: PorcelainText.caption.copyWith(color: deep, fontSize: 10, letterSpacing: 1.2),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    // a mark, not words to read: it keeps its size at any text size
+    final mark = MediaQuery.withNoTextScaling(child: stamp);
+    if (!porcelainMotion(context)) return ExcludeSemantics(child: mark);
+    return ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 900),
+        builder: (context, t, child) {
+          // waits a beat, then comes down with a thump
+          final v = Curves.easeOutBack.transform(((t - .35) / .65).clamp(0, 1));
+          return Opacity(
+            opacity: ((t - .35) / .2).clamp(0, 1),
+            child: Transform.scale(scale: 1.6 - .6 * v, child: child),
+          );
+        },
+        child: mark,
+      ),
+    );
+  }
+}
+
+class _StampRings extends CustomPainter {
+  _StampRings(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.width / 2;
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke;
+    canvas.drawCircle(o, r - 1.5, paint..strokeWidth = 2.2);
+    canvas.drawCircle(o, r - 6, paint..strokeWidth = 1);
+  }
+
+  @override
+  bool shouldRepaint(_StampRings old) => old.colour != colour;
 }
