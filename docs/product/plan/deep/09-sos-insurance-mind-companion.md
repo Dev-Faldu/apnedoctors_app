@@ -194,6 +194,37 @@ INS1's sample refusal now leads here: their note says the claim may be filed for
 **You see:** live status from the exchange, with **the expected date** under the insurer's own timeline, and the
 reason for any amount cut, in the insurer's words.
 
+**Built (atlas, 2026-12-22; `lib/screens/patient/p4_insurance.dart`; INS3, INS3-asked, INS3-late, INS3-paid, INS3-cut,
+INS3-no):** the headline says the news (Being decided, Star Health asked for a paper, Past Star Health's date, Paid in
+full, Paid less ₹12,250, Not paid). Beside it the insurer's date hangs on **a tear-off calendar page** that swings onto
+its nail as the page opens: the month on a band, the day big, and what the date is at its foot (EXPECTED in sky, MAY
+MOVE in peach once they ask for something, WAS DUE in amber, PAID in mint, DECIDED in grey), next to the claim, its
+number and the amount. "Following it on NHCX" with a live dot and the last news, or "Closed · kept in Ba's records".
+Then **the claim's line**: each stop rises in turn, with its time and where the news came from (by you, from NHCX, from
+Star Health); travelled in ink, still to come dashed, the stop now with the Now dot (a peach question, an amber clock
+past their date, a mint rupee once paid). **Being decided:** "Nothing needs you now", and nothing goes to the insurer
+from here without your yes. **They asked:** their question in their words and Answer Star Health (INS4). **Past their
+date:** nothing from them since, Ask Star Health where it is (a draft in their channel, sent only with Send it; Not now
+sends nothing), and the complaint route. **Paid:** into the account they have on file, their reference, kept in Ba's
+records with the bill and the papers. **Paid less:** an amber card with what wasn't paid, each reason in their words
+with its amount, and the clause they cite; Ask them for every item (a draft for your yes) and Think it's wrong? (their
+grievance team, then Bima Bharosa or the Insurance Ombudsman). **Not paid:** their words, the clause, and the same
+appeal route. No date or deadline is ours.
+
+**Edge cases (INS3):**
+- INS3-01: every stop says when and where its news came from; the expected date is the insurer's, said as theirs (a
+  screen reader hears it first); while it's being decided nothing needs you and there's no button to press.
+- INS3-02: when the insurer asks for something, their question is in their words, their date may move, and Answer
+  leads to INS4.
+- INS3-03: past their date, asking where it is is a draft that goes only with your yes, once; Not now sends nothing;
+  the complaint route is plain.
+- INS3-04: paid goes to the account the insurer has on file, with their reference, and the claim is kept in records.
+- INS3-05: paid less: each reason in their words with its amount and the clause; the reasons add up to what wasn't
+  paid, and the bill less that is what was paid; asking for every item waits for your yes.
+- INS3-06 (INS-02): not paid shows their words, the clause and how to appeal.
+
+**In the real app:** INS3 says it switches on soon (it needs NHCX registration).
+
 ## INS4. The insurer asks for something (NEW)
 
 **You see:** the insurer's question, the documents it needs (found in your records where possible), and **a reply drafted

@@ -6,6 +6,11 @@
 // what's missing. Three yeses, never skipped: the papers, the form (every line ticked against the paper it came from,
 // the amount exactly the bill's), then the send (through NHCX, or a pack you send yourself where NHCX can't take it).
 //
+// INS3, claim status (below INS2): the claim's journey as one line of stops, each with its time and where the news came
+// from (you, NHCX, the insurer), the stop now with the Now dot. The insurer's date hangs on a tear-off calendar page:
+// expected, may move, was due, paid or decided. Anything cut or refused is in the insurer's words, with the clause they
+// cite; anything to the insurer is a draft that goes only with your yes.
+//
 // INS1, cashless approval: at admission the request is made from the admission details (the hospital's record, the
 // doctor's own words, the estimate, the policy on your card). You see exactly what goes and to whom, and nothing goes
 // without your yes. Sent, the insurer's hour is drawn as a dial of sixty minute ticks that light as the minutes pass,
@@ -42,6 +47,12 @@ final List<ScreenEntry> insuranceScreens = [
   _e('INS2-pack', 'Your claim: the insurer’s own route', (c) => const ClaimInProgress(stage: Claim.pack)),
   _e('INS2-sent', 'Your claim: filed', (c) => const ClaimInProgress(stage: Claim.sent)),
   _e('INS2-two', 'Your claim: two policies', (c) => const ClaimInProgress(stage: Claim.two)),
+  _e('INS3', 'Claim status: being decided', (c) => const ClaimStatus()),
+  _e('INS3-asked', 'Claim status: the insurer asked for a paper', (c) => const ClaimStatus(now: ClaimNow.asked)),
+  _e('INS3-late', 'Claim status: past the insurer’s date', (c) => const ClaimStatus(now: ClaimNow.late)),
+  _e('INS3-paid', 'Claim status: paid in full', (c) => const ClaimStatus(now: ClaimNow.paid)),
+  _e('INS3-cut', 'Claim status: paid, less what they cut', (c) => const ClaimStatus(now: ClaimNow.cut)),
+  _e('INS3-no', 'Claim status: not paid', (c) => const ClaimStatus(now: ClaimNow.refused)),
 ];
 
 /// Where a cashless request stands.
@@ -1714,6 +1725,729 @@ class _PickRow extends StatelessWidget {
             child: picked ? RisoIcon(RisoGlyph.check, size: 14, color: c.inkOn, printed: false) : null,
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------- INS3
+
+/// Where Ba's filed claim stands: being decided, the insurer asked for a paper (INS4 answers it), past their date,
+/// paid in full, paid less what they cut, or not paid (INS-02).
+enum ClaimNow { deciding, asked, late, paid, cut, refused }
+
+/// One stop on the claim's line, and how it's drawn.
+enum _Stop { done, now, asked, late, next, paid, quiet }
+
+abstract final class StatusSample {
+  static const expected = 8;
+  static const decided = 6;
+  static const month = 'JAN 2027';
+  static const paid = '₹2,74,150';
+  static const less = '₹12,250';
+  static const account = '••••3310';
+  static const reference = 'N0062601451188';
+  static const askedAt = '28 Dec, 3:15 pm';
+  static const question = '“Please send the indoor case papers for the stay of 18 to 21 Dec.”';
+  static const cuts = [
+    ('Non-payable items: gloves, masks, the admission kit', '₹4,250'),
+    ('Room rent above the policy’s limit; charges linked to it reduced in proportion', '₹8,000'),
+  ];
+  static const cutClause = 'Clause 5.4 and the non-payable list, as they cite them';
+  static const refusal =
+      '“Claim not payable: facts material to the risk were not disclosed when the policy was taken.”';
+  static const refusalClause = 'Policy clause 9.1, as they cite it';
+}
+
+abstract final class StatusWords {
+  static String title(ClaimNow n) => switch (n) {
+    ClaimNow.deciding => 'Being decided',
+    ClaimNow.asked => '${InsSample.insurer} asked for a paper',
+    ClaimNow.late => 'Past ${InsSample.insurer}’s date',
+    ClaimNow.paid => 'Paid in full',
+    ClaimNow.cut => 'Paid, less ${StatusSample.less}',
+    ClaimNow.refused => 'Not paid',
+  };
+
+  static String foot(ClaimNow n) => switch (n) {
+    ClaimNow.deciding => 'EXPECTED',
+    ClaimNow.asked => 'MAY MOVE',
+    ClaimNow.late => 'WAS DUE',
+    ClaimNow.paid || ClaimNow.cut => 'PAID',
+    ClaimNow.refused => 'DECIDED',
+  };
+
+  static String dateSaid(ClaimNow n) => switch (n) {
+    ClaimNow.deciding => '${InsSample.insurer}’s expected date: 8 January 2027',
+    ClaimNow.asked => '${InsSample.insurer}’s date was 8 January 2027. It may move',
+    ClaimNow.late => '${InsSample.insurer}’s date was 8 January 2027',
+    ClaimNow.paid || ClaimNow.cut => 'Paid on 6 January 2027',
+    ClaimNow.refused => 'Decided on 6 January 2027',
+  };
+
+  static String amount(ClaimNow n) => switch (n) {
+    ClaimNow.cut => StatusSample.paid,
+    _ => ClaimSample.bill,
+  };
+
+  static String amountIs(ClaimNow n) => switch (n) {
+    ClaimNow.paid => 'paid, the whole bill',
+    ClaimNow.cut => 'paid of ${ClaimSample.bill} claimed',
+    ClaimNow.refused => 'claimed, not paid',
+    _ => 'claimed, the final bill',
+  };
+
+  static String live(ClaimNow n) => switch (n) {
+    ClaimNow.deciding => 'Following it on NHCX · last news 24 Dec',
+    ClaimNow.asked => 'Following it on NHCX · last news ${StatusSample.askedAt}',
+    ClaimNow.late => 'Following it on NHCX · nothing since 24 Dec',
+    _ => 'Closed · kept in Ba’s records',
+  };
+
+  static const filed = 'Filed through NHCX';
+  static const filedAt = '22 Dec, 11:02 am · by you';
+  static const has = '${InsSample.insurer} has it';
+  static const hasAt = '22 Dec, 11:04 am · from NHCX';
+  static const checked = 'Papers checked';
+  static const checkedAt = '24 Dec · from ${InsSample.insurer}';
+  static const deciding = 'Being decided';
+  static const since = 'since 24 Dec';
+  static const lateSince = 'since 24 Dec · 3 days past their date';
+  static const askedStop = 'They asked for a paper';
+  static const askedSub = '${StatusSample.askedAt} · your answer is next';
+  static const decided = 'Decided';
+  static const decidedAt = '6 Jan · from ${InsSample.insurer}';
+  static const paidStop = 'Paid';
+  static const theirDate = 'their date: 8 Jan';
+  static const theirDateWas = 'their date was 8 Jan';
+  static String paidAmount(String a) => 'Paid $a';
+  static const paidAt = '6 Jan · into Ba’s account ${StatusSample.account}';
+  static const cutAt = '6 Jan · ${StatusSample.less} less, their reasons below';
+  static const refusedAt = '6 Jan · their words below';
+
+  static const nothing = 'Nothing needs you now';
+  static const nothingLine = 'When it moves, a note comes to Ba’s thread and your Today.';
+  static const yesOnly = 'Nothing goes to ${InsSample.insurer} from here without your yes.';
+
+  static final theirWords = 'IN ${InsSample.insurer.toUpperCase()}’S WORDS';
+  static const askedThrough = 'Asked ${StatusSample.askedAt}, through NHCX';
+  static const answer = 'Answer ${InsSample.insurer}';
+
+  static const quiet = 'Nothing from them since 24 Dec';
+  static const quietLine = 'Their expected date was 8 Jan.';
+  static const askWhere = 'Ask ${InsSample.insurer} where it is';
+  static const whereDraft =
+      '“Ba’s claim ${ClaimSample.number} was filed on 22 Dec. Your expected date was 8 Jan. Please tell us where it is and '
+      'when you’ll decide.”';
+
+  static const intoAccount = 'Into Ba’s account';
+  static const accountLines = [
+    'The account ${InsSample.insurer} has on file for Ba, ${StatusSample.account}',
+    'Their reference ${StatusSample.reference}',
+  ];
+  static const kept = 'Kept in Ba’s records';
+  static const keptLine = 'The bill, the six papers and their letter, together.';
+
+  static const notPaid = '${StatusSample.less} NOT PAID';
+  static const askItems = 'Ask them for every item';
+  static const askItemsSub = 'We draft it; it goes only with your yes';
+  static const itemsDraft =
+      '“Please send the full list of what wasn’t paid on claim ${ClaimSample.number}, with the amount for each and the '
+      'clause it comes under.”';
+  static const wrongSteps =
+      'Write to their grievance team first; we draft it for your yes. Still not settled? Bima Bharosa, IRDAI’s '
+      'complaints site, or the Insurance Ombudsman.';
+
+  static const draft = 'DRAFT · GOES ONLY WITH YOUR YES';
+  static const draftTo = 'To ${InsSample.insurer}, on Ba’s claim, through NHCX';
+  static const sendIt = 'Send it';
+  static const notNow = 'Not now';
+  static String askedYou(String at) => 'Asked at $at';
+  static const answerLands = 'Their answer lands here and in Ba’s thread.';
+}
+
+/// INS3: one filed claim, as it moves.
+class ClaimStatus extends StatefulWidget {
+  const ClaimStatus({super.key, this.now = ClaimNow.deciding});
+
+  final ClaimNow now;
+
+  @override
+  State<ClaimStatus> createState() => _ClaimStatusState();
+}
+
+class _ClaimStatusState extends State<ClaimStatus> {
+  /// A message to the insurer: drafted, then sent with your yes (the time it went).
+  String? _draft;
+  String? _askedAt;
+  bool _wrong = false;
+  bool _complain = false;
+
+  String _clock() {
+    final n = DateTime.now();
+    return _hm(n.hour, n.minute);
+  }
+
+  List<(String, String, _Stop)> get _stops {
+    const head = [
+      (StatusWords.filed, StatusWords.filedAt, _Stop.done),
+      (StatusWords.has, StatusWords.hasAt, _Stop.done),
+      (StatusWords.checked, StatusWords.checkedAt, _Stop.done),
+    ];
+    return switch (widget.now) {
+      ClaimNow.deciding => [
+        ...head,
+        (StatusWords.deciding, StatusWords.since, _Stop.now),
+        (StatusWords.paidStop, StatusWords.theirDate, _Stop.next),
+      ],
+      ClaimNow.asked => [
+        ...head,
+        (StatusWords.askedStop, StatusWords.askedSub, _Stop.asked),
+        (StatusWords.deciding, '', _Stop.next),
+        (StatusWords.paidStop, '', _Stop.next),
+      ],
+      ClaimNow.late => [
+        ...head,
+        (StatusWords.deciding, StatusWords.lateSince, _Stop.late),
+        (StatusWords.paidStop, StatusWords.theirDateWas, _Stop.next),
+      ],
+      ClaimNow.paid => [
+        ...head,
+        (StatusWords.decided, StatusWords.decidedAt, _Stop.done),
+        (StatusWords.paidAmount(ClaimSample.bill), StatusWords.paidAt, _Stop.paid),
+      ],
+      ClaimNow.cut => [
+        ...head,
+        (StatusWords.decided, StatusWords.decidedAt, _Stop.done),
+        (StatusWords.paidAmount(StatusSample.paid), StatusWords.cutAt, _Stop.paid),
+      ],
+      ClaimNow.refused => [...head, (StatusWords.title(ClaimNow.refused), StatusWords.refusedAt, _Stop.quiet)],
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.now;
+    void done() => back(context);
+    final open = n == ClaimNow.deciding || n == ClaimNow.asked || n == ClaimNow.late;
+    final c = Porcelain.of(context).colors;
+    final draft = _draft;
+    final asked = _askedAt;
+    final Widget? message = switch ((draft, asked)) {
+      (_, final at?) => InfoCard(
+        leading: const _Tick(),
+        title: StatusWords.askedYou(at),
+        lines: const [StatusWords.answerLands],
+      ),
+      (final d?, _) => _Draft(d, onNotNow: () => setState(() => _draft = null)),
+      _ => null,
+    };
+    return DetailScaffold(
+      band: _ThroughYou(Sample.ba),
+      title: StatusWords.title(n),
+      onBack: done,
+      hero: _ClaimHead(now: n),
+      sections: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (open) ...[
+              // on the first line's middle, however large the text
+              Padding(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.textScalerOf(context).scale(PorcelainText.caption.fontSize ?? 12) * .55,
+                ),
+                child: const LiveDot(),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(child: Txt.caption(StatusWords.live(n))),
+          ],
+        ),
+        _ClaimLine(_stops),
+        ...switch (n) {
+          ClaimNow.deciding => [
+            const InfoCard(leading: _Tick(), title: StatusWords.nothing, lines: [StatusWords.nothingLine]),
+            const Txt.caption(StatusWords.yesOnly),
+          ],
+          ClaimNow.asked => [
+            Txt.label(StatusWords.theirWords, color: c.muted, bold: true),
+            const _Quote(StatusSample.question),
+            const Txt.caption(StatusWords.askedThrough),
+          ],
+          ClaimNow.late => [
+            if (message != null)
+              message
+            else ...[
+              InfoCard(
+                leading: IconCircle(glyph: RisoGlyph.clock, kind: PorcelainKind.now),
+                title: StatusWords.quiet,
+                lines: const [StatusWords.quietLine],
+              ),
+              _complain
+                  ? const InfoCard(title: InsWords.complainTitle, lines: [InsWords.complainLine])
+                  : ListCard(
+                      children: [
+                        ListRow(
+                          title: InsWords.complain,
+                          subtitle: InsWords.complainSub,
+                          onTap: () => setState(() => _complain = true),
+                        ),
+                      ],
+                    ),
+            ],
+          ],
+          ClaimNow.paid => [
+            InfoCard(
+              leading: IconCircle(glyph: RisoGlyph.rupee, kind: PorcelainKind.report),
+              title: StatusWords.intoAccount,
+              lines: StatusWords.accountLines,
+            ),
+            InfoCard(
+              leading: IconCircle(glyph: RisoGlyph.records, kind: PorcelainKind.visit),
+              title: StatusWords.kept,
+              lines: const [StatusWords.keptLine],
+            ),
+          ],
+          ClaimNow.cut => [
+            const _Cut(),
+            if (message != null)
+              message
+            else
+              ListCard(
+                children: [
+                  ListRow(
+                    title: StatusWords.askItems,
+                    subtitle: StatusWords.askItemsSub,
+                    onTap: () => setState(() => _draft = StatusWords.itemsDraft),
+                  ),
+                  if (!_wrong)
+                    ListRow(
+                      title: InsWords.wrongNo,
+                      subtitle: InsWords.wrongNoSub,
+                      onTap: () => setState(() => _wrong = true),
+                    ),
+                ],
+              ),
+            if (_wrong) const InfoCard(title: InsWords.wrongNo, lines: [StatusWords.wrongSteps]),
+          ],
+          ClaimNow.refused => [
+            Txt.label(StatusWords.theirWords, color: c.muted, bold: true),
+            const _Quote(StatusSample.refusal),
+            const Txt.caption(StatusSample.refusalClause),
+            if (_wrong)
+              const InfoCard(title: InsWords.wrongNo, lines: [StatusWords.wrongSteps])
+            else
+              ListCard(
+                children: [
+                  ListRow(
+                    title: InsWords.wrongNo,
+                    subtitle: InsWords.wrongNoSub,
+                    onTap: () => setState(() => _wrong = true),
+                  ),
+                ],
+              ),
+          ],
+        },
+      ],
+      action: switch (n) {
+        ClaimNow.deciding => null,
+        ClaimNow.asked => dock(StatusWords.answer, () => to(context, 'INS4')),
+        _ when draft != null && asked == null => dock(StatusWords.sendIt, () => setState(() => _askedAt = _clock())),
+        ClaimNow.late when asked == null => dock(
+          StatusWords.askWhere,
+          () => setState(() => _draft = StatusWords.whereDraft),
+        ),
+        _ => dock(InsWords.done, done),
+      },
+    );
+  }
+}
+
+/// The claim and the insurer's date: a tear-off calendar page (two rings at its top, the month on a band, the day
+/// big, what the date is at its foot) beside the claim and its amount. It swings onto its nail once as the page opens.
+class _ClaimHead extends StatelessWidget {
+  const _ClaimHead({required this.now});
+
+  final ClaimNow now;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final motion = porcelainMotion(context);
+    final page = Semantics(
+      label: StatusWords.dateSaid(now),
+      excludeSemantics: true,
+      child: _DatePage(now: now),
+    );
+    final swung = TweenAnimationBuilder<double>(
+      tween: Tween(begin: motion ? 0 : 1, end: 1),
+      duration: motion ? const Duration(milliseconds: 900) : Duration.zero,
+      curve: Curves.easeOutBack,
+      child: page,
+      builder: (context, v, child) =>
+          Transform.rotate(angle: (1 - v) * -.22, alignment: Alignment.topCenter, child: child),
+    );
+    final claim = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Txt.label(ClaimWords.packLabel(InsSample.insurer), color: c.skyDeep, bold: true),
+        const Txt.caption(ClaimWords.claimNo, tabular: true),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Txt.title(StatusWords.amount(now), tabular: true),
+        ),
+        Txt.sub(StatusWords.amountIs(now), muted: true),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // beside the page while the claim's words fit on a line or two; on a small phone at large text, under it
+        final beside = box.maxWidth - 110 >= MediaQuery.textScalerOf(context).scale(190);
+        if (!beside) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(alignment: AlignmentDirectional.centerStart, child: swung),
+              const SizedBox(height: 16),
+              claim,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            swung,
+            const SizedBox(width: 18),
+            Expanded(child: claim),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DatePage extends StatelessWidget {
+  const _DatePage({required this.now});
+
+  final ClaimNow now;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final (band, deep) = switch (now) {
+      ClaimNow.deciding => (c.sky, c.skyDeep),
+      ClaimNow.asked => (c.peach, c.peachDeep),
+      ClaimNow.late => (c.warning, c.warningDeep),
+      ClaimNow.paid || ClaimNow.cut => (c.mint, c.mintDeep),
+      ClaimNow.refused => (c.stack2, c.muted),
+    };
+    final day = now == ClaimNow.paid || now == ClaimNow.cut || now == ClaimNow.refused
+        ? StatusSample.decided
+        : StatusSample.expected;
+    Widget fit(Widget w) => FittedBox(fit: BoxFit.scaleDown, child: w);
+    return Container(
+      width: 92,
+      clipBehavior: Clip.antiAlias,
+      decoration: ShapeDecoration(
+        color: c.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+          side: BorderSide(color: c.hairline),
+        ),
+        shadows: p.shadows.floatCard,
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: band,
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 7),
+            child: Column(
+              children: [
+                // the two rings it hangs by
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 22,
+                  children: [
+                    for (var i = 0; i < 2; i++)
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                fit(Txt.caption(StatusSample.month, color: deep, bold: true, tabular: true)),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+            child: fit(
+              Txt.display(
+                '$day',
+                tabular: true,
+                color: now == ClaimNow.asked || now == ClaimNow.refused ? c.muted : c.ink,
+              ),
+            ),
+          ),
+          Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 10), color: c.hairline),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 9),
+            child: fit(Txt.caption(StatusWords.foot(now), color: deep, bold: true)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The claim's journey as one line of stops: travelled in ink, still to come dashed; the stop now carries the Now dot
+/// (or the insurer's question in peach, or amber once past their date). Each stop rises in turn as the page opens.
+class _ClaimLine extends StatelessWidget {
+  const _ClaimLine(this.stops);
+
+  final List<(String, String, _Stop)> stops;
+
+  @override
+  Widget build(BuildContext context) => PorcelainCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < stops.length; i++)
+          Entrance(
+            index: i,
+            child: _StopRow(
+              title: stops[i].$1,
+              sub: stops[i].$2,
+              kind: stops[i].$3,
+              first: i == 0,
+              last: i == stops.length - 1,
+              nextReached: i < stops.length - 1 && stops[i + 1].$3 != _Stop.next,
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _StopRow extends StatelessWidget {
+  const _StopRow({
+    required this.title,
+    required this.sub,
+    required this.kind,
+    required this.first,
+    required this.last,
+    required this.nextReached,
+  });
+
+  final String title;
+  final String sub;
+  final _Stop kind;
+  final bool first;
+  final bool last;
+  final bool nextReached;
+
+  static const _bead = 28.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final next = kind == _Stop.next;
+    Widget circle(Color fill, Widget? child, {Color? rim}) => Container(
+      width: _bead,
+      height: _bead,
+      decoration: BoxDecoration(
+        color: fill,
+        shape: BoxShape.circle,
+        border: rim == null ? null : Border.all(color: rim, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: child,
+    );
+    final bead = switch (kind) {
+      _Stop.done => circle(c.mint, RisoIcon(RisoGlyph.check, size: 15, color: c.mintDeep, printed: false)),
+      _Stop.paid => circle(c.mint, RisoIcon(RisoGlyph.rupee, size: 16, color: c.mintDeep, printed: false)),
+      _Stop.now => circle(c.card, const NowDot(), rim: c.ink),
+      _Stop.asked => circle(c.peach, RisoIcon(RisoGlyph.chat, size: 15, color: c.peachDeep, printed: false)),
+      _Stop.late => circle(c.warning, RisoIcon(RisoGlyph.clock, size: 15, color: c.warningDeep, printed: false)),
+      _Stop.quiet => circle(c.stack2, RisoIcon(RisoGlyph.close, size: 14, color: c.muted, printed: false)),
+      _Stop.next => Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: c.card,
+          shape: BoxShape.circle,
+          border: Border.all(color: c.hairlineStrong, width: 1.5),
+        ),
+      ),
+    };
+    final said = sub.isEmpty ? title : '$title, $sub';
+    return MergeSemantics(
+      child: Semantics(
+        label: next ? '$said, still to come' : said,
+        excludeSemantics: true,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 34,
+                child: CustomPaint(
+                  painter: _Rail(
+                    ink: c.ink,
+                    faint: c.hairlineStrong,
+                    first: first,
+                    last: last,
+                    reached: !next,
+                    nextReached: nextReached,
+                    centre: _bead / 2,
+                  ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      height: _bead,
+                      child: Center(child: bead),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: 3, bottom: last ? 0 : 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      next ? Txt.row(title, muted: true) : Txt.row(title),
+                      if (sub.isNotEmpty) Txt.caption(sub, tabular: true),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The rail through a stop: solid ink where the claim has been, dashed where it's still to go.
+class _Rail extends CustomPainter {
+  _Rail({
+    required this.ink,
+    required this.faint,
+    required this.first,
+    required this.last,
+    required this.reached,
+    required this.nextReached,
+    required this.centre,
+  });
+
+  final Color ink;
+  final Color faint;
+  final bool first;
+  final bool last;
+  final bool reached;
+  final bool nextReached;
+  final double centre;
+
+  void _segment(Canvas canvas, double x, double from, double to, bool solid) {
+    if (to <= from) return;
+    final pen = Paint()
+      ..color = solid ? ink : faint
+      ..strokeWidth = solid ? 2 : 1.5
+      ..strokeCap = StrokeCap.round;
+    if (solid) {
+      canvas.drawLine(Offset(x, from), Offset(x, to), pen);
+      return;
+    }
+    for (var y = from; y < to; y += 7) {
+      canvas.drawLine(Offset(x, y), Offset(x, math.min(y + 3, to)), pen);
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2;
+    if (!first) _segment(canvas, x, 0, centre, reached);
+    if (!last) _segment(canvas, x, centre, size.height, nextReached);
+  }
+
+  @override
+  bool shouldRepaint(_Rail old) =>
+      old.ink != ink ||
+      old.faint != faint ||
+      old.first != first ||
+      old.last != last ||
+      old.reached != reached ||
+      old.nextReached != nextReached ||
+      old.centre != centre;
+}
+
+/// What the insurer didn't pay: an amber card with each reason in their words and its amount, and the clause.
+class _Cut extends StatelessWidget {
+  const _Cut();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s5),
+      decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Txt.label(StatusWords.notPaid, color: c.warningDeep, bold: true, tabular: true),
+          Txt.caption(InsWords.inTheirWords, color: c.warningDeep),
+          for (final (why, amount) in StatusSample.cuts)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Txt.sub(why, color: c.warningDeep)),
+                const SizedBox(width: 14),
+                Txt.sub(amount, color: c.warningDeep, bold: true, tabular: true),
+              ],
+            ),
+          Txt.caption(StatusSample.cutClause, color: c.warningDeep),
+        ],
+      ),
+    );
+  }
+}
+
+/// A message to the insurer, written for you: its words in quotes, where it goes, and nothing sent until Send it.
+class _Draft extends StatelessWidget {
+  const _Draft(this.words, {required this.onNotNow});
+
+  final String words;
+  final VoidCallback onNotNow;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Txt.label(StatusWords.draft, color: c.lilacDeep, bold: true),
+          Txt.row(words),
+          const Txt.caption(StatusWords.draftTo),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextLink(label: StatusWords.notNow, onPressed: onNotNow),
+          ),
+        ],
       ),
     );
   }

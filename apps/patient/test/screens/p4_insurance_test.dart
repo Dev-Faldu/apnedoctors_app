@@ -4,6 +4,9 @@
 // INS2, your claim in progress: three yeses never skipped (the papers, the form line by line, the send), a missing
 // paper asked for from the hospital or you (INS-01), the amount exactly the bill's, a pack you send yourself where
 // NHCX can't take it, and two policies chosen in order (INS-03).
+// INS3, claim status: every stop with when and where its news came from, the insurer's date said as theirs, a question
+// from them leading to INS4, past their date, paid, paid less what they cut, and not paid (INS-02), each reason in their
+// words; anything to the insurer only with your yes.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -290,5 +293,125 @@ void main() {
     expect(find.text(ClaimWords.filed), findsOneWidget);
     expect(find.text(ClaimWords.nextLine(InsSample.insurer)), findsOneWidget);
     expect(find.textContaining(RegExp(r'\d+ days')), findsNothing);
+  });
+
+  // ---------------------------------------------------------------------------------------------------------- INS3
+
+  int rupees(String r) => int.parse(r.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  testWidgets('INS3-01: every stop says when and where its news came from; the date is the insurer’s', (tester) async {
+    final semantics = tester.ensureSemantics();
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(_page(const ClaimStatus()));
+    await tester.pumpAndSettle();
+    expect(find.text(StatusWords.title(ClaimNow.deciding)), findsWidgets);
+    for (final s in [StatusWords.filedAt, StatusWords.hasAt, StatusWords.checkedAt, StatusWords.theirDate]) {
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+    // the hero card is one node for a screen reader: the date comes first, said as theirs
+    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(StatusWords.dateSaid(ClaimNow.deciding))}')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('still to come')), findsOneWidget);
+    expect(find.text(StatusWords.nothing), findsOneWidget);
+    expect(find.text(StatusWords.yesOnly), findsOneWidget);
+    // nothing to do: no button to press
+    expect(find.byType(CapsuleButton), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('INS3-02: the insurer’s question in their words, the date may move, and Answer leads on', (tester) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(_page(const ClaimStatus(now: ClaimNow.asked)));
+    await tester.pumpAndSettle();
+    expect(find.text(StatusSample.question), findsOneWidget);
+    expect(find.text(StatusWords.askedThrough), findsOneWidget);
+    expect(find.text(StatusWords.foot(ClaimNow.asked)), findsOneWidget);
+    expect(find.text(StatusWords.answer), findsOneWidget);
+  });
+
+  testWidgets('INS3-03: past their date, asking where it is goes only with your yes', (tester) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(_page(const ClaimStatus(now: ClaimNow.late)));
+    await tester.pumpAndSettle();
+    expect(find.text(StatusWords.lateSince), findsOneWidget);
+    expect(find.text(StatusWords.quiet), findsOneWidget);
+
+    // the draft first, and Not now takes it away with nothing sent
+    await _tap(tester, StatusWords.askWhere);
+    expect(find.text(StatusWords.draft), findsOneWidget);
+    expect(find.text(StatusWords.whereDraft), findsOneWidget);
+    await _tap(tester, StatusWords.notNow);
+    expect(find.text(StatusWords.draft), findsNothing);
+    expect(find.textContaining('Asked at'), findsNothing);
+
+    // then the yes sends it, once
+    await _tap(tester, StatusWords.askWhere);
+    await _tap(tester, StatusWords.sendIt);
+    expect(find.textContaining('Asked at'), findsOneWidget);
+    expect(find.text(StatusWords.answerLands), findsOneWidget);
+    expect(find.text(StatusWords.sendIt), findsNothing);
+    expect(find.text(InsWords.done), findsOneWidget);
+  });
+
+  testWidgets('INS3-03: past their date, the complaint route is plain', (tester) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(_page(const ClaimStatus(now: ClaimNow.late)));
+    await tester.pumpAndSettle();
+    await _tap(tester, InsWords.complain);
+    expect(find.text(InsWords.complainLine), findsOneWidget);
+  });
+
+  testWidgets('INS3-04: paid goes to the account they have on file, with their reference, kept in records', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(_page(const ClaimStatus(now: ClaimNow.paid)));
+    await tester.pumpAndSettle();
+    expect(find.text(StatusWords.paidAmount(ClaimSample.bill)), findsOneWidget);
+    for (final l in StatusWords.accountLines) {
+      expect(find.text(l), findsOneWidget, reason: l);
+    }
+    expect(find.text(StatusWords.kept), findsOneWidget);
+    expect(find.text(StatusWords.live(ClaimNow.paid)), findsOneWidget);
+  });
+
+  test('INS3-05: what was cut adds up to what wasn’t paid', () {
+    final cut = StatusSample.cuts.fold(0, (sum, c) => sum + rupees(c.$2));
+    expect(cut, rupees(StatusSample.less));
+    expect(rupees(ClaimSample.bill) - cut, rupees(StatusSample.paid));
+  });
+
+  testWidgets('INS3-05: paid less shows each reason in their words, the clause, and asks only with your yes', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(_page(const ClaimStatus(now: ClaimNow.cut)));
+    await tester.pumpAndSettle();
+    expect(find.text(StatusWords.notPaid), findsOneWidget);
+    for (final (why, amount) in StatusSample.cuts) {
+      expect(find.text(why), findsOneWidget, reason: why);
+      expect(find.text(amount), findsOneWidget, reason: amount);
+    }
+    expect(find.text(StatusSample.cutClause), findsOneWidget);
+
+    await _tap(tester, InsWords.wrongNo);
+    expect(find.text(StatusWords.wrongSteps), findsOneWidget);
+
+    await _tap(tester, StatusWords.askItems);
+    expect(find.text(StatusWords.itemsDraft), findsOneWidget);
+    expect(find.textContaining('Asked at'), findsNothing);
+    await _tap(tester, StatusWords.sendIt);
+    expect(find.textContaining('Asked at'), findsOneWidget);
+  });
+
+  testWidgets('INS3-06 (INS-02): not paid shows their words, the clause and how to appeal', (tester) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(_page(const ClaimStatus(now: ClaimNow.refused)));
+    await tester.pumpAndSettle();
+    expect(find.text(StatusSample.refusal), findsOneWidget);
+    expect(find.text(StatusSample.refusalClause), findsOneWidget);
+    expect(find.text(StatusWords.theirWords), findsOneWidget);
+    expect(find.text(InsWords.wrongNoSub), findsOneWidget);
+    await _tap(tester, InsWords.wrongNo);
+    expect(find.text(StatusWords.wrongSteps), findsOneWidget);
   });
 }

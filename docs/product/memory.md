@@ -41,7 +41,11 @@ the whole app; ApneMind is coming soon)
   INS2"; deep 09 INS2-01–INS2-05): the claim as a pack of six papers, each found or asked for (the hospital through
   ApneOS, or you), three yeses never skipped (the papers, the form line by line with the amount exactly the bill's, the
   send through NHCX or a pack you send), two policies chosen in order; no settlement deadline of ours. INS1's sample
-  refusal now allows claiming back. Shown to the founder before INS3.
+  refusal now allows claiming back. Shown to the founder before INS3. **INS3 claim status is drawn** (founder: "Start
+  INS3"; deep 09 INS3-01–INS3-06): the insurer's date on a tear-off calendar page (expected, may move, was due, paid,
+  decided), the claim's line of stops with when and where each piece of news came from, a question from them leading
+  to INS4, past their date, paid, paid less and not paid with every reason and clause in their words; anything to the
+  insurer is a draft that goes only with your yes. Shown to the founder before INS4.
 
 ## DEC 31, TO THE WORLD (founder, 2026-12-22)
 - Founder: "i need to give to the world think it that in dec31st i need to deploy to wolrd soo make accrodinly", then
