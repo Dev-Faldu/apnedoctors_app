@@ -844,6 +844,37 @@ phone's own lock and her key for the notes.
 - **Encrypted session notes** (her own key). **No prescribing**: no pad.
 - Registration with RCI.
 
+**Built (Porcelain, atlas S41, S41-open, S41-key):** Ira Banerjee's "Therapy notes" for Tanvi Joshi, 24, and the agent's
+line ("While you were away: she moved Thursday's session to Friday, 5 pm, at 8:30. Your notes stayed locked; the
+assistant never reads them."). Sessions: "Encrypted on this phone with your key before they're saved. Nobody else can
+read them: not ApneDoctors, not the clinic, not the assistant."; each session by number and date, "Locked" with a lock
+until Open with your key; opened, her own words for each, "Open until 10:19. They lock again after 5 minutes, or when you
+leave.", Write today's note (Save and lock: "Saved 10:14, locked with your key.") and Lock now. Medicines: "No pad here.
+Psychologists don't prescribe. If a medicine might help, a psychiatrist decides.", Refer to a psychiatrist (her words for
+Dr Rajiv Menon; "Asked her at 10:14. It goes to Dr Rajiv Menon only when she says yes."). "She sees her session times,
+never your notes. If she asks for her records, what you share is yours to decide, as the Mental Healthcare Act 2017
+(section 25) allows." The first time: Set up your key ("Your key is this phone's own lock: your face, fingerprint or
+PIN."), the recovery code once as two rows of two groups, "Write it down somewhere safe: it's the only way back to your
+notes on a new phone. We never see it and can't recover it. Lose both and the notes are gone.", I've written it down
+("Your key is set. Every note from now on is locked with it."). Signed with "RCI CRR A28417, checked with RCI's register
+on 1 Dec."
+
+**Edge cases (as built):**
+- S41-01: notes are encrypted on her phone with her key before they're saved; nobody else can read them, and the
+  assistant never reads them.
+- S41-02: notes stay locked until she opens them with her key, lock again after 5 minutes or when she leaves, and Lock
+  now locks them at once; writing a note needs them open.
+- S41-03: there is no pad; a medicine question becomes a referral to a psychiatrist in her words, sent only with the
+  patient's yes.
+- S41-04: the recovery code is shown once and never kept by us; losing both the phone's lock and the code loses the
+  notes, and it says so before she starts.
+- S41-05: her RCI registration goes with the notes; the patient sees session times, never notes, and records shared on
+  request are hers to decide, as the Act allows.
+
+**Waits:** the real encryption (a key in the Keychain or Keystore behind the phone's lock, notes encrypted before they
+leave the phone), the recovery code's real use on a new phone, RCI's register checked by a person until it can be read,
+the patient's app.
+
 ---
 
 ## Recovery and movement

@@ -67,6 +67,10 @@
 // S42: values in standard steps, a cylinder needs her axis (S42-01); plus cylinder by transposition (S42-02); reading
 // power is sphere plus add (S42-03); signed doesn't change, and the optician only with his yes (S42-04); last time's
 // values beside each (S42-05).
+// S41: notes encrypted with her key, nobody else reads them (S41-01); locked until she opens them, and she can lock them
+// again (S41-02); no pad, a medicine question becomes a referral only with the patient's yes (S41-03); the recovery code
+// shown once, never kept by us (S41-04); her RCI registration with the notes, and the patient sees times, never notes
+// (S41-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1447,5 +1451,58 @@ void main() {
     await tester.pumpWidget(proPage(const ProRefraction(sent: true)));
     await tester.pumpAndSettle();
     expect(find.text(RefractionWords.sent(RefractionWords.opticians.first)), findsOneWidget);
+  });
+
+  testWidgets('S41-01/02/05: notes stay locked until her key opens them; she can lock them again', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProTherapyNotes()));
+    await tester.pumpAndSettle();
+    expect(find.text(TherapyWords.locked), findsNWidgets(3));
+    expect(find.textContaining('Tried the breathing plan'), findsNothing);
+    expect(find.text(TherapyWords.encrypted), findsOneWidget);
+    expect(find.text(TherapyWords.signedBy), findsOneWidget);
+    expect(find.text(TherapyWords.herView), findsOneWidget);
+    expect(find.text(TherapyWords.write), findsNothing);
+    await _tap(tester, TherapyWords.open);
+    expect(find.textContaining('Tried the breathing plan'), findsOneWidget);
+    expect(find.text(TherapyWords.openUntil), findsOneWidget);
+    await _tap(tester, TherapyWords.write);
+    await tester.enterText(find.byType(EditableText), 'Sundays easier this week.');
+    await tester.tap(_onSheet(TherapyWords.save).first);
+    await tester.pumpAndSettle();
+    expect(find.text(TherapyWords.saved), findsOneWidget);
+    expect(find.text('Sundays easier this week.'), findsOneWidget);
+    expect(find.text(TherapyWords.write), findsNothing);
+    await _tap(tester, TherapyWords.lockNow);
+    expect(find.text('Sundays easier this week.'), findsNothing);
+    expect(find.text(TherapyWords.locked), findsNWidgets(4));
+  });
+
+  testWidgets('S41-03: no pad; a referral waits for her yes', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProTherapyNotes()));
+    await tester.pumpAndSettle();
+    expect(find.text(TherapyWords.noPad), findsOneWidget);
+    expect(find.textContaining('Sign the prescription'), findsNothing);
+    await _tap(tester, TherapyWords.refer);
+    expect(find.text(TherapyWords.referNote), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Sleep still broken after six weeks of work together.');
+    await tester.tap(_onSheet(TherapyWords.askHer).first);
+    await tester.pumpAndSettle();
+    expect(find.text(TherapyWords.referred), findsOneWidget);
+  });
+
+  testWidgets('S41-04: the recovery code is shown once; then the notes appear, locked', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProTherapyNotes(firstTime: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(TherapyWords.keyTitle), findsOneWidget);
+    expect(find.text('K7QF'), findsOneWidget);
+    expect(find.text(TherapyWords.codeLine), findsOneWidget);
+    expect(find.text('Session 5 · Tue 1 Dec'), findsNothing);
+    await _tap(tester, TherapyWords.written);
+    expect(find.text(TherapyWords.keySet), findsOneWidget);
+    expect(find.text('K7QF'), findsNothing);
+    expect(find.text('Session 5 · Tue 1 Dec'), findsOneWidget);
   });
 }

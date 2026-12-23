@@ -109,6 +109,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S39-signed', 'Homoeopathy: today’s remedy signed', (c) => const ProHomoeopathy(signed: true)),
   _e('S42', 'Optometry: refraction to a glasses prescription', (c) => const ProRefraction()),
   _e('S42-sent', 'Optometry: signed and sent with his yes', (c) => const ProRefraction(sent: true)),
+  _e('S41', 'Clinical psychology: notes locked with her key', (c) => const ProTherapyNotes()),
+  _e('S41-open', 'Clinical psychology: notes opened with her key', (c) => const ProTherapyNotes(open: true)),
+  _e('S41-key', 'Clinical psychology: setting up her key', (c) => const ProTherapyNotes(firstTime: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -10245,4 +10248,310 @@ class _ListStep extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S41
+
+typedef TherapySession = ({int n, String when, String? note});
+
+abstract final class TherapyWords {
+  static const title = 'Therapy notes';
+  static const who = 'Tanvi Joshi, 24';
+  static const away =
+      'While you were away: she moved Thursday’s session to Friday, 5 pm, at 8:30. Your notes stayed '
+      'locked; the assistant never reads them.';
+  static const signedBy = 'Ira Banerjee, clinical psychologist. RCI CRR A28417, checked with RCI’s register on 1 Dec.';
+  static const sessions = <TherapySession>[
+    (n: 6, when: 'Today, 11:00', note: null),
+    (
+      n: 5,
+      when: 'Tue 1 Dec',
+      note: 'Tried the breathing plan at work twice. Sundays still hard. Next: look at Sunday evenings together.',
+    ),
+    (
+      n: 4,
+      when: 'Tue 24 Nov',
+      note: 'Talked about the move to Pune and her sister. Agreed a plan for the first panicky minute.',
+    ),
+    (n: 3, when: 'Tue 17 Nov', note: 'Her goals in her words: sleep through Sundays, speak up in team calls.'),
+  ];
+  static const encrypted =
+      'Encrypted on this phone with your key before they’re saved. Nobody else can read them: '
+      'not ApneDoctors, not the clinic, not the assistant.';
+  static const locked = 'Locked';
+  static const open = 'Open with your key';
+  static const openUntil = 'Open until 10:19. They lock again after 5 minutes, or when you leave.';
+  static const lockNow = 'Lock now';
+  static const write = 'Write today’s note';
+  static const save = 'Save and lock';
+  static const saved = 'Saved 10:14, locked with your key.';
+  static const noteToday = 'No note yet for today’s session.';
+  static const noPad = 'No pad here. Psychologists don’t prescribe. If a medicine might help, a psychiatrist decides.';
+  static const refer = 'Refer to a psychiatrist';
+  static const referTo = 'Dr Rajiv Menon, psychiatry';
+  static const referNote = 'Your words for Dr Rajiv Menon. She reads them first; they go only with her yes.';
+  static const askHer = 'Ask her';
+  static const referred = 'Asked her at 10:14. It goes to Dr Rajiv Menon only when she says yes.';
+  static const herView =
+      'She sees her session times, never your notes. If she asks for her records, what you share is '
+      'yours to decide, as the Mental Healthcare Act 2017 (section 25) allows.';
+
+  static const keyTitle = 'Set up your key';
+  static const keyLine = 'Your key is this phone’s own lock: your face, fingerprint or PIN.';
+  static const code = 'K7QF-2MXR-9TBH-WD4P';
+  static const codeLine =
+      'Your recovery code, shown once. Write it down somewhere safe: it’s the only way back to your '
+      'notes on a new phone. We never see it and can’t recover it. Lose both and the notes are gone.';
+  static const written = 'I’ve written it down';
+  static const keySet = 'Your key is set. Every note from now on is locked with it.';
+}
+
+/// S41. Session notes locked with her own key, no pad, a referral only with the patient's yes.
+class ProTherapyNotes extends StatefulWidget {
+  const ProTherapyNotes({super.key, this.open = false, this.firstTime = false});
+
+  final bool open;
+  final bool firstTime;
+
+  @override
+  State<ProTherapyNotes> createState() => _ProTherapyNotesState();
+}
+
+class _ProTherapyNotesState extends State<ProTherapyNotes> {
+  late bool _open = widget.open;
+  late bool _keySet = !widget.firstTime;
+  bool _justSet = false;
+  final List<TherapySession> _sessions = [...TherapyWords.sessions];
+  bool _saved = false;
+  bool _referred = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: TherapyWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(TherapyWords.who, bold: true), Txt.label(TherapyWords.away, muted: true)],
+      ),
+      sections: [
+        if (!_keySet)
+          _key(context)
+        else ...[
+          if (_justSet) TakenPill(label: TherapyWords.keySet),
+          Section('Sessions', child: _notes(context)),
+        ],
+        Section(
+          'Medicines',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.sub(TherapyWords.noPad),
+                const SizedBox(height: 10),
+                if (_referred)
+                  TakenPill(label: TherapyWords.referred)
+                else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: CapsuleButton(
+                      label: TherapyWords.refer,
+                      tone: CapsuleTone.white,
+                      onPressed: () => _refer(context),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Txt.label(TherapyWords.herView, muted: true),
+        Container(height: 1, color: c.hairline),
+        Txt.caption(TherapyWords.signedBy),
+      ],
+    );
+  }
+
+  Widget _key(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              RisoIcon(RisoGlyph.lock, size: 28, color: c.ink),
+              const SizedBox(width: 10),
+              Expanded(child: Txt.title(TherapyWords.keyTitle)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Txt.sub(TherapyWords.keyLine),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+              border: Border.all(color: c.ink, width: 1.4),
+            ),
+            child: Semantics(
+              label: 'Recovery code: ${TherapyWords.code.split('').join(' ')}',
+              child: ExcludeSemantics(
+                child: Column(
+                  children: [
+                    for (final pair in [
+                      TherapyWords.code.split('-').sublist(0, 2),
+                      TherapyWords.code.split('-').sublist(2),
+                    ])
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 14,
+                        children: [
+                          for (final group in pair)
+                            Text(
+                              group,
+                              style: PorcelainText.title.copyWith(
+                                color: c.ink,
+                                letterSpacing: 1.5,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Txt.label(TherapyWords.codeLine, color: c.warningDeep),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: TherapyWords.written,
+              onPressed: () => setState(() {
+                _keySet = true;
+                _justSet = true;
+              }),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Txt.caption(TherapyWords.encrypted),
+        ],
+      ),
+    );
+  }
+
+  Widget _notes(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(TherapyWords.encrypted, muted: true),
+          const SizedBox(height: 4),
+          for (final s in _sessions) ...[
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.sub('Session ${s.n} · ${s.when}', bold: true),
+                      if (!_open && s.note != null)
+                        Txt.label(TherapyWords.locked, muted: true)
+                      else if (s.note case final n?)
+                        Txt.sub(n)
+                      else
+                        Txt.label(TherapyWords.noteToday, muted: true),
+                    ],
+                  ),
+                ),
+                if (!_open && s.note != null) RisoIcon(RisoGlyph.lock, size: 20, color: c.muted),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (_open) ...[
+            if (_saved) ...[TakenPill(label: TherapyWords.saved), const SizedBox(height: 10)],
+            Txt.caption(TherapyWords.openUntil),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                if (_sessions.first.note == null)
+                  CapsuleButton(label: TherapyWords.write, onPressed: () => _write(context)),
+                CapsuleButton(
+                  label: TherapyWords.lockNow,
+                  tone: CapsuleTone.white,
+                  icon: RisoGlyph.lock,
+                  onPressed: () => setState(() => _open = false),
+                ),
+              ],
+            ),
+          ] else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: TherapyWords.open,
+                icon: RisoGlyph.lock,
+                onPressed: () => setState(() => _open = true),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _write(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: 'Session 6 · today',
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label(TherapyWords.encrypted, muted: true),
+        const SizedBox(height: 10),
+        ProEditField(
+          text: '',
+          lines: 5,
+          label: TherapyWords.save,
+          onSave: (v) {
+            if (v.trim().isEmpty) return;
+            setState(() {
+              final s = _sessions.first;
+              _sessions[0] = (n: s.n, when: s.when, note: v.trim());
+              _saved = true;
+            });
+            Navigator.of(sheet).pop();
+          },
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _refer(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: TherapyWords.referTo,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label(TherapyWords.referNote, muted: true),
+        const SizedBox(height: 10),
+        ProEditField(
+          text: '',
+          lines: 4,
+          label: TherapyWords.askHer,
+          onSave: (v) {
+            if (v.trim().isEmpty) return;
+            setState(() => _referred = true);
+            Navigator.of(sheet).pop();
+          },
+        ),
+      ],
+    ),
+  );
 }
