@@ -898,7 +898,7 @@ class _ProMorningBriefState extends State<ProMorningBrief> {
     ListRow patient(String name, String time, List<(String, RolePalette)> since) => ListRow(
       title: name,
       subtitle: time,
-      leading: _Who(name),
+      leading: PatientMark(name),
       below: chips(since),
       onTap: () => to(context, 'PBRIEF'),
     );
@@ -934,7 +934,7 @@ class _ProMorningBriefState extends State<ProMorningBrief> {
                   ListRow(
                     title: 'Meera Joshi, 29',
                     subtitle: BriefWords.worseLine,
-                    leading: const _Who('Meera Joshi'),
+                    leading: const PatientMark('Meera Joshi'),
                     below: KindPill(label: BriefWords.worsePill, palette: warn),
                     onTap: () => to(context, 'PBRIEF'),
                   ),
@@ -1005,35 +1005,6 @@ class _ProMorningBriefState extends State<ProMorningBrief> {
           const SizedBox(height: 18),
           CapsuleButton(label: BriefWords.start, large: true, expand: true, onPressed: () => back(context)),
         ],
-      ),
-    );
-  }
-}
-
-/// A patient's initials on Pro's indigo.
-class _Who extends StatelessWidget {
-  const _Who(this.name);
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final pro = Porcelain.of(context).palette;
-    final initials = [for (final w in name.split(' ').take(2)) w[0]].join();
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: 40,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: pro.fill, shape: BoxShape.circle),
-          child: Center(
-            child: MediaQuery.withNoTextScaling(
-              child: Text(
-                initials,
-                style: PorcelainText.label.copyWith(color: pro.deep, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1178,7 +1149,7 @@ class _ProScheduleState extends State<ProSchedule> {
           ListCard(
             children: [
               for (final (n, booked) in SchedWords.waitlist)
-                ListRow(title: n, subtitle: booked, leading: _Who(n), chevron: false),
+                ListRow(title: n, subtitle: booked, leading: PatientMark(n), chevron: false),
             ],
           ),
           const SizedBox(height: 12),
@@ -1546,8 +1517,12 @@ class _ProPatientsState extends State<ProPatients> {
     ];
   }
 
-  Widget _person(ProPerson p) =>
-      ListRow(title: '${p.name}, ${p.age}', subtitle: p.line, leading: _Who(p.name), onTap: () => to(context, 'PPAGE'));
+  Widget _person(ProPerson p) => ListRow(
+    title: '${p.name}, ${p.age}',
+    subtitle: p.line,
+    leading: PatientMark(p.name),
+    onTap: () => to(context, 'PPAGE'),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1586,7 +1561,7 @@ class _ProPatientsState extends State<ProPatients> {
                   ListRow(
                     title: '${n.name}, ${n.age}',
                     subtitle: n.line,
-                    leading: _Who(n.name),
+                    leading: PatientMark(n.name),
                     below: Align(
                       alignment: Alignment.centerLeft,
                       child: KindPill(label: PlistWords.pills[n.kind]!, palette: _palette(n.kind, c)),
@@ -1963,7 +1938,7 @@ class _ProPatientPageState extends State<ProPatientPage> {
         children: [
           Row(
             children: [
-              _Who(name),
+              PatientMark(name),
               const SizedBox(width: 12),
               Expanded(
                 child: Txt.sub(
@@ -2319,89 +2294,6 @@ const _padLines = <PadLine>[
   (text: 'See again in 6 weeks', from: 'Written by you', scribe: false),
 ];
 
-/// The scribe's mark: a small indigo dot with rings going out while it listens; still with reduced motion.
-class _Listening extends StatefulWidget {
-  const _Listening({required this.on});
-
-  final bool on;
-
-  @override
-  State<_Listening> createState() => _ListeningState();
-}
-
-class _ListeningState extends State<_Listening> with SingleTickerProviderStateMixin {
-  late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(_Listening old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    final go = widget.on && porcelainMotion(context);
-    if (go && !_loop.isAnimating) {
-      _loop.repeat();
-    } else if (!go && _loop.isAnimating) {
-      _loop.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _loop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final pro = Porcelain.of(context).palette;
-    return ExcludeSemantics(
-      child: RepaintBoundary(
-        child: SizedBox.square(
-          dimension: 28,
-          child: CustomPaint(painter: _RingsPainter(pro.deep, _loop, moving: _loop.isAnimating)),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingsPainter extends CustomPainter {
-  _RingsPainter(this.colour, this.loop, {required this.moving}) : super(repaint: loop);
-
-  final Color colour;
-  final Animation<double> loop;
-  final bool moving;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final o = size.center(Offset.zero);
-    final r = size.shortestSide / 2;
-    canvas.drawCircle(o, r * .32, Paint()..color = colour);
-    for (final phase in const [0.0, .5]) {
-      final t = moving ? (loop.value + phase) % 1 : phase + .25;
-      canvas.drawCircle(
-        o,
-        r * (.4 + .6 * t),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..color = colour.withValues(alpha: (1 - t) * .7),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingsPainter old) => old.colour != colour || old.moving != moving;
-}
-
 /// ROOM (and SCRIBE-P inside it). The brief, the scribe and the pad: tabs on a phone, side by side on a tablet.
 class ProRoom extends StatefulWidget {
   const ProRoom({super.key, this.tab = RoomTab.brief, this.scribe = Scribe.on});
@@ -2462,7 +2354,7 @@ class _ProRoomState extends State<ProRoom> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Listening(on: !_paused),
+              ProListening(on: !_paused),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -2704,7 +2596,7 @@ class _ProSignState extends State<ProSign> with SingleTickerProviderStateMixin {
   Future<void> _edit(int i) => showPorcelainSheet<void>(
     context,
     title: RoomWords.draft[i].part,
-    builder: (context) => _EditPart(
+    builder: (context) => ProEditField(
       text: _note[i],
       onSave: (t) {
         if (t.isNotEmpty && t != _note[i]) {
@@ -2886,45 +2778,6 @@ class _ProSignState extends State<ProSign> with SingleTickerProviderStateMixin {
   }
 }
 
-/// One part of the note in a sheet: its words to change. The sheet owns its field, so nothing is thrown away while the
-/// sheet is still sliding out (the monkey found that).
-class _EditPart extends StatefulWidget {
-  const _EditPart({required this.text, required this.onSave});
-
-  final String text;
-  final ValueChanged<String> onSave;
-
-  @override
-  State<_EditPart> createState() => _EditPartState();
-}
-
-class _EditPartState extends State<_EditPart> {
-  late final _field = TextEditingController(text: widget.text);
-
-  @override
-  void dispose() {
-    _field.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      PzInput(controller: _field, lines: 3),
-      const SizedBox(height: 16),
-      CapsuleButton(
-        label: SignWords.save,
-        expand: true,
-        onPressed: () {
-          widget.onSave(_field.text.trim());
-          Navigator.of(context).maybePop();
-        },
-      ),
-    ],
-  );
-}
-
 // ------------------------------------------------------------------------------------------------------------- PVIDEO
 
 abstract final class VideoWords {
@@ -3030,7 +2883,7 @@ class _ProVideoState extends State<ProVideo> {
               children: [
                 Row(
                   children: [
-                    const _Listening(on: true),
+                    const ProListening(on: true),
                     const SizedBox(width: 8),
                     Expanded(child: Txt.label(VideoWords.captionsOn, muted: true)),
                   ],
@@ -3329,7 +3182,7 @@ class _ProInboxState extends State<ProInbox> {
         children: [
           Row(
             children: [
-              _Who(m.name),
+              PatientMark(m.name),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -3609,7 +3462,7 @@ class _ProWatchState extends State<ProWatch> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Who(w.name),
+                PatientMark(w.name),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -3791,7 +3644,7 @@ class _ProLettersState extends State<ProLetters> {
   Future<void> _fill(String key, String label) => showPorcelainSheet<void>(
     context,
     title: label,
-    builder: (context) => _EditPart(
+    builder: (context) => ProEditField(
       text: _filled[key] ?? '',
       onSave: (t) {
         if (t.isNotEmpty) setState(() => _filled[key] = t);

@@ -100,7 +100,12 @@ class _MedsHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     return PorcelainHomeScaffold(
-      topLeft: Row(children: [BackCircle(onPressed: () => back(context)), const Spacer()]),
+      topLeft: Row(
+        children: [
+          BackCircle(onPressed: () => back(context)),
+          const Spacer(),
+        ],
+      ),
       topRight: CapsuleButton(
         label: 'Add',
         icon: RisoGlyph.plus,

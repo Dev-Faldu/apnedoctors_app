@@ -235,3 +235,189 @@ class _DashedBoxPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DashedBoxPainter old) => old.colour != colour || old.radius != radius;
 }
+
+/// A patient's initials on Pro's indigo.
+class PatientMark extends StatelessWidget {
+  const PatientMark(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = Porcelain.of(context).palette;
+    final initials = [for (final w in name.split(' ').take(2)) w[0]].join();
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 40,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: pro.fill, shape: BoxShape.circle),
+          child: Center(
+            child: MediaQuery.withNoTextScaling(
+              child: Text(
+                initials,
+                style: PorcelainText.label.copyWith(color: pro.deep, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The scribe's mark: a small indigo dot with rings going out while it listens; still with reduced motion.
+class ProListening extends StatefulWidget {
+  const ProListening({super.key, required this.on});
+
+  final bool on;
+
+  @override
+  State<ProListening> createState() => _ProListeningState();
+}
+
+class _ProListeningState extends State<ProListening> with SingleTickerProviderStateMixin {
+  late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(ProListening old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final go = widget.on && porcelainMotion(context);
+    if (go && !_loop.isAnimating) {
+      _loop.repeat();
+    } else if (!go && _loop.isAnimating) {
+      _loop.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = Porcelain.of(context).palette;
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: SizedBox.square(
+          dimension: 28,
+          child: CustomPaint(painter: _RingsPainter(pro.deep, _loop, moving: _loop.isAnimating)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter(this.colour, this.loop, {required this.moving}) : super(repaint: loop);
+
+  final Color colour;
+  final Animation<double> loop;
+  final bool moving;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(o, r * .32, Paint()..color = colour);
+    for (final phase in const [0.0, .5]) {
+      final t = moving ? (loop.value + phase) % 1 : phase + .25;
+      canvas.drawCircle(
+        o,
+        r * (.4 + .6 * t),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = colour.withValues(alpha: (1 - t) * .7),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingsPainter old) => old.colour != colour || old.moving != moving;
+}
+
+/// One part of the note in a sheet: its words to change. The sheet owns its field, so nothing is thrown away while the
+/// sheet is still sliding out (the monkey found that).
+class ProEditField extends StatefulWidget {
+  const ProEditField({super.key, required this.text, required this.onSave, this.label = 'Save', this.lines = 3});
+
+  final String text;
+  final ValueChanged<String> onSave;
+  final String label;
+  final int lines;
+
+  @override
+  State<ProEditField> createState() => _ProEditFieldState();
+}
+
+class _ProEditFieldState extends State<ProEditField> {
+  late final _field = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PzInput(controller: _field, lines: widget.lines),
+      const SizedBox(height: 16),
+      CapsuleButton(
+        label: widget.label,
+        expand: true,
+        onPressed: () {
+          widget.onSave(_field.text.trim());
+          Navigator.of(context).maybePop();
+        },
+      ),
+    ],
+  );
+}
+
+/// How one check stands: done, still to come, or missing (in `warning`, never a verdict colour).
+enum Check { done, waiting, missing }
+
+/// One check as a bead: ink when done, a hairline ring while it waits, `warning` when something is missing.
+class CheckBead extends StatelessWidget {
+  const CheckBead(this.state, {super.key, this.size = 14});
+
+  final Check state;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: switch (state) {
+          Check.done => c.ink,
+          Check.waiting => c.card,
+          Check.missing => c.warning,
+        },
+        border: switch (state) {
+          Check.done => null,
+          Check.waiting => Border.all(color: c.hairlineStrong, width: 1.5),
+          Check.missing => Border.all(color: c.warningDeep, width: 1.5),
+        },
+      ),
+    );
+  }
+}

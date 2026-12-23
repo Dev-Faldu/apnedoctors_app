@@ -34,6 +34,27 @@ Every specialty also has the core: Today, briefs, the pad, the inbox, letters.
 - The **WHO Surgical Safety Checklist** (free to use) for each case.
 - **Anything missing is flagged** in red on the case.
 
+**Built (Porcelain, atlas S4, S4-who, S4-none):** Dr Vikram Iyer's list at Zydus Hospital, OT 3 (the sample world's bones
+and joints doctor). A Detail page, "Today's OT": "3 cases. 2 are missing something." A card per case in the OT's own
+order: the time, OT 3, the patient, the procedure she booked; anything missing first in a `warning` box ("Hip stem,
+size 12, isn't in OT 3 yet. The OT store has sizes 11 and 13; the central store has 12."), what the agent did while she
+was away ("Asked the central store at 7:55 am. No answer yet.") and one next step (Ask again, Remind her again), kept
+with its time. Then five beads, Consent, Fitness, Implant, Tests, WHO checklist (ink done, a ring while it waits,
+`warning` missing; 6e's amber, not the deep layer's red, since red is for emergencies). Every check opens a sheet with
+what proves each one (signed in the app with its form version; Dr Kavita Sen's pre-anaesthetic check, "fit, her words";
+the implant ordered, available, in the OT; tests filed) and Open the WHO checklist: Sign in, Time out, Sign out, each
+item in plain words, ticked in theatre with its time ("Nothing is ticked for you"; WHO Surgical Safety Checklist, 2009,
+free to use).
+
+**Edge cases (as built):**
+- S4-01: anything missing leads its case in `warning`, with what was done while she was away and one next step; cases
+  keep the OT's time order.
+- S4-02: the WHO checklist waits until theatre (never "missing" before the case) and keeps each tick's time.
+- S4-03: no case today is said in words.
+
+**Waits:** the OT list and the OT store from ApneOS, consent forms signed in the patient's app, the anaesthetist's check
+(S29), a doctor in orthopaedics to read it, the CDSCO check.
+
 ### S5. Ortho surgeon: op note
 - **Drafted from dictation** into a structured op note:
   - procedure
