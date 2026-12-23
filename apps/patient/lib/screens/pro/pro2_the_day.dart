@@ -9,6 +9,12 @@
 // land as a live row while Today is open, never reordering the stack under her finger (P5-02). Paused, people already
 // booked keep their tokens (P5-03). Nothing on Today names a condition or suggests a medicine: the brief counts what
 // changed and where it came from (P5-04).
+//
+// MBRIEF, the morning brief: a sheet over Today at the time she chose. Anyone worse on top with a warning pill;
+// reports waiting for her note, each with its release clock; today's patients with what changed since their last
+// visit as chips; when it comes. Built only from structured events, each row opening where it came from; never a
+// diagnosis or a treatment (MBRIEF-01). Unsigned reports still reach the patient on time, as printed (MBRIEF-02).
+// Nothing new says so in words, never an empty sheet (MBRIEF-03).
 
 import 'package:flutter/widgets.dart';
 
@@ -27,6 +33,8 @@ final List<ScreenEntry> proDayScreens = [
   _e('P5-paused', 'Today: new bookings paused', (c) => const ProToday(paused: true)),
   _e('P5-first', 'Today: the first day', (c) => const ProToday(day: ProDayKind.first)),
   _e('P5-done', 'Today: everyone seen', (c) => const ProToday(day: ProDayKind.done)),
+  _e('MBRIEF', 'Morning brief', (c) => const ProMorningBrief()),
+  _e('MBRIEF-quiet', 'Morning brief: nothing new', (c) => const ProMorningBrief(quiet: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -62,7 +70,7 @@ abstract final class ProDaySample {
       time: '11:00',
       token: 16,
       visit: 'Follow-up from 25 Nov',
-      brief: '1 thing since last visit: the next-morning check-in said Same.',
+      brief: '1 thing since last visit: the next-morning check-in said Worse.',
       checkedIn: '10:36',
     ),
     (
@@ -71,7 +79,7 @@ abstract final class ProDaySample {
       time: '11:10',
       token: 17,
       visit: 'Follow-up from 2 Dec',
-      brief: '1 thing since last visit: doses taken 14 of 14 days.',
+      brief: '2 things since last visit: a report in, a new medicine from another doctor, shared.',
       checkedIn: null,
     ),
   ];
@@ -767,6 +775,254 @@ class _DayBeads extends StatelessWidget {
         children: [
           Positioned(left: 7, right: 7, child: Container(height: 1.5, color: c.hairlineStrong)),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: beads),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------- MBRIEF
+
+/// One report waiting for her note before it reaches the patient.
+typedef ProReport = ({String patient, String test, String lab, String marked, String clock});
+
+abstract final class BriefWords {
+  static const title = 'Your morning brief';
+  static const line = '7:30 am, as you chose. 14 patients today, and what changed since each one’s last visit.';
+  static const quietLine = '7:30 am, as you chose. 9 patients today.';
+  static const worse = 'Anyone worse';
+  static const worsePill = 'Worse';
+  static const worseLine = 'Said Worse in the next-morning check-in, 7 Dec. Booked today, 11:00.';
+  static const reports = 'Reports waiting for your note';
+  static const waiting = <ProReport>[
+    (
+      patient: 'Priya Sharma, 22',
+      test: 'Complete blood count',
+      lab: 'Sterling Lab',
+      marked: '2 values outside the lab’s range',
+      clock: 'Goes to Priya in 22 h',
+    ),
+    (
+      patient: 'Rakesh Patel, 58',
+      test: 'Urine routine',
+      lab: 'Shalby Lab',
+      marked: '1 value outside the lab’s range',
+      clock: 'Goes to Rakesh in 30 h',
+    ),
+  ];
+  static const releaseRule =
+      'Unsigned reports still go to the patient on time, as printed. Sign first to add your note.';
+  static const today = 'Since their last visit';
+  static const newReport = 'New report';
+  static const firstVisit = 'First visit';
+  static const worseCheckIn = 'Worse check-in';
+  static const doses = 'Doses 13 of 14 days';
+  static const newMedicine = 'New medicine, another doctor';
+  static const more = '10 more';
+  static const moreLine = 'Nothing new since their last visit';
+  static const quiet = 'Nothing new since anyone’s last visit';
+  static const quietBody = 'No reports waiting and nobody worse. Your day is on Today.';
+  static const quietMore = '9 patients';
+  static const when = 'When it comes';
+  static const times = ['6:30 am', '7:30 am', '8:30 am', 'Only on Today'];
+  static const source =
+      'Built only from visits, reports, check-ins and doses, each from where it came. It never suggests a diagnosis or a '
+      'treatment.';
+  static const start = 'Start my day';
+}
+
+/// MBRIEF. The morning brief, a sheet over Today at the time she chose.
+class ProMorningBrief extends StatefulWidget {
+  const ProMorningBrief({super.key, this.quiet = false});
+
+  /// Nothing new for anyone.
+  final bool quiet;
+
+  @override
+  State<ProMorningBrief> createState() => _ProMorningBriefState();
+}
+
+class _ProMorningBriefState extends State<ProMorningBrief> {
+  var _time = BriefWords.times[1];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final warn = RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep);
+    Widget chips(List<(String, RolePalette)> list) => Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [for (final (t, pal) in list) KindPill(label: t, palette: pal)],
+    );
+    ListRow patient(String name, String time, List<(String, RolePalette)> since) => ListRow(
+      title: name,
+      subtitle: time,
+      leading: _Who(name),
+      below: chips(since),
+      onTap: () => to(context, 'PBRIEF'),
+    );
+    final report = PorcelainKind.report.palette(c);
+    return SheetScreen(
+      title: BriefWords.title,
+      behind: const ProToday(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub(widget.quiet ? BriefWords.quietLine : BriefWords.line, muted: true),
+          if (widget.quiet) ...[
+            const SizedBox(height: 16),
+            const ProNote(title: BriefWords.quiet, body: BriefWords.quietBody, glyph: RisoGlyph.check),
+            Section(
+              BriefWords.today,
+              child: ListCard(
+                children: [
+                  ListRow(
+                    title: BriefWords.quietMore,
+                    subtitle: BriefWords.moreLine,
+                    leading: const ProIconCircle(RisoGlyph.patients),
+                    onTap: () => to(context, 'PLIST'),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            Section(
+              BriefWords.worse,
+              child: ListCard(
+                children: [
+                  ListRow(
+                    title: 'Meera Joshi, 29',
+                    subtitle: BriefWords.worseLine,
+                    leading: const _Who('Meera Joshi'),
+                    below: KindPill(label: BriefWords.worsePill, palette: warn),
+                    onTap: () => to(context, 'PBRIEF'),
+                  ),
+                ],
+              ),
+            ),
+            Section(
+              BriefWords.reports,
+              child: ListCard(
+                children: [
+                  for (final r in BriefWords.waiting)
+                    ListRow(
+                      title: r.patient,
+                      subtitle: '${r.test} · ${r.lab} · ${r.marked}',
+                      leading: const ProIconCircle(RisoGlyph.tube, kind: PorcelainKind.report),
+                      below: _Clock(r.clock),
+                      onTap: () => to(context, 'PPAGE'),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Txt.label(BriefWords.releaseRule, muted: true),
+            Section(
+              BriefWords.today,
+              child: ListCard(
+                children: [
+                  patient('Priya Sharma, 22', '10:40', [
+                    (BriefWords.newReport, report),
+                    (BriefWords.doses, PorcelainKind.later.palette(c)),
+                  ]),
+                  patient('Ananya Iyer, 34', '10:50', [(BriefWords.firstVisit, PorcelainKind.visit.palette(c))]),
+                  patient('Meera Joshi, 29', '11:00', [(BriefWords.worseCheckIn, warn)]),
+                  patient('Rakesh Patel, 58', '11:10', [
+                    (BriefWords.newReport, report),
+                    (BriefWords.newMedicine, PorcelainKind.now.palette(c)),
+                  ]),
+                  ListRow(
+                    title: BriefWords.more,
+                    subtitle: BriefWords.moreLine,
+                    leading: const ProIconCircle(RisoGlyph.patients),
+                    onTap: () => to(context, 'PLIST'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Section(
+            BriefWords.when,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                // one choice: each chip is keyed by the current time, so picking one redraws the rest unpicked
+                for (final t in BriefWords.times)
+                  PzChip(
+                    t,
+                    key: ValueKey('$t/$_time'),
+                    on: t == _time,
+                    palette: p.palette,
+                    onTap: () => setState(() => _time = t),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Txt.label(BriefWords.source, muted: true),
+          const SizedBox(height: 18),
+          CapsuleButton(label: BriefWords.start, large: true, expand: true, onPressed: () => back(context)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A patient's initials on Pro's indigo.
+class _Who extends StatelessWidget {
+  const _Who(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = Porcelain.of(context).palette;
+    final initials = [for (final w in name.split(' ').take(2)) w[0]].join();
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 40,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: pro.fill, shape: BoxShape.circle),
+          child: Center(
+            child: MediaQuery.withNoTextScaling(
+              child: Text(
+                initials,
+                style: PorcelainText.label.copyWith(color: pro.deep, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A release clock: when an unsigned report reaches the patient.
+class _Clock extends StatelessWidget {
+  const _Clock(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RisoIcon(RisoGlyph.clock, size: 16, color: c.muted, printed: false),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              style: PorcelainText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );

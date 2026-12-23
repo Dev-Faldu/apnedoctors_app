@@ -3,10 +3,13 @@
 // (P5-01); an arrival by the desk code lands as a live row and brings their card forward without reordering (P5-02);
 // paused, people already booked keep their tokens (P5-03); the brief counts what changed, the first day asks for hours
 // and the end of the day says so (P5-04).
+// MBRIEF, the morning brief: anyone worse first, every row from a structured event and opening its source, never a
+// diagnosis (MBRIEF-01); unsigned reports still go on time, with their clocks (MBRIEF-02); nothing new is said in words
+// (MBRIEF-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/core/porcelain/widgets.dart';
+import 'package:apnedoctors/screens/kit.dart' show PzChip;
 import 'package:apnedoctors/screens/pro/pro2_the_day.dart';
 
 import '../support/fonts.dart';
@@ -158,5 +161,49 @@ void main() {
     await tester.tap(find.text('Patients'));
     await tester.pumpAndSettle();
     expect(find.text('opened PLIST'), findsOneWidget);
+  });
+
+  testWidgets('MBRIEF-01: anyone worse comes first; each row opens where it came from', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProMorningBrief()));
+    await tester.pumpAndSettle();
+    final worse = tester.getTopLeft(find.text(BriefWords.worse)).dy;
+    final reports = tester.getTopLeft(find.text(BriefWords.reports)).dy;
+    final today = tester.getTopLeft(find.text(BriefWords.today)).dy;
+    expect(worse < reports && reports < today, isTrue, reason: 'worse, then reports, then everyone');
+    expect(find.text(BriefWords.worsePill), findsOneWidget);
+    for (final chip in [BriefWords.newReport, BriefWords.firstVisit, BriefWords.worseCheckIn, BriefWords.newMedicine]) {
+      expect(find.text(chip), findsWidgets, reason: chip);
+    }
+    expect(find.text(BriefWords.source), findsOneWidget);
+    await tester.tap(find.text('Ananya Iyer, 34'));
+    await tester.pumpAndSettle();
+    expect(find.text('opened PBRIEF'), findsOneWidget);
+  });
+
+  testWidgets('MBRIEF-02: reports waiting carry their clocks; unsigned ones still go on time', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProMorningBrief()));
+    await tester.pumpAndSettle();
+    for (final r in BriefWords.waiting) {
+      expect(find.text(r.clock), findsOneWidget, reason: r.clock);
+      expect(r.marked, contains('the lab’s range'), reason: 'the lab’s mark, never our verdict');
+    }
+    expect(find.text(BriefWords.releaseRule), findsOneWidget);
+    await tester.tap(find.text(BriefWords.waiting.first.clock));
+    await tester.pumpAndSettle();
+    expect(find.text('opened PPAGE'), findsOneWidget);
+  });
+
+  testWidgets('MBRIEF-03: nothing new is said in words; the time is one choice', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProMorningBrief(quiet: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(BriefWords.quiet), findsOneWidget);
+    expect(find.text(BriefWords.worse), findsNothing);
+    await tester.tap(find.text('8:30 am'));
+    await tester.pumpAndSettle();
+    final picked = tester.widgetList<PzChip>(find.byType(PzChip)).where((c) => c.on).map((c) => c.label).toList();
+    expect(picked, ['8:30 am']);
   });
 }
