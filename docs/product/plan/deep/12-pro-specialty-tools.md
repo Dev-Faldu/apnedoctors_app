@@ -185,6 +185,32 @@ mark, the desk's call list in ApneOS, his chase rule in Pro's settings (PROSET).
 - Photos are compared side by side.
 - A photo consent per visit; photos live in the private bucket and are never used for anything else.
 
+**Built (Porcelain, atlas S27, S27-consent, S27-camera, S27-first):** Dr Kavya Rao's "Photos" for Anita Desai, 38,
+"Visit 3 · 6 weeks after her surgery on 27 Oct", and the agent's line ("While you were away: she said yes to today's
+photos on her phone at 10:52."). Her yes for today first: "Her yes for today: 10:52, on her phone. Her record and her
+doctors only; never used for anything else." Without it: "No photos until she says yes for today. A yes covers this visit
+only." with Ask on her phone (then "Asked on her phone at 11:02. The camera opens when she says yes.") and She'd rather
+not ("No photos today. Kept as her choice; the visit goes on."). Today's six angles as a grid (Front, Right three-quarter,
+Right side, Left three-quarter, Left side, From below; "Today, 4 of 6"): a taken one is its photo, a missing one a dashed
+Take that opens the camera, a photo taken off level says so on its tile ("2 degrees off level"). The camera, on the night
+ground: "Left side · 5 of 6", the last visit's photo at that angle as a faint dashed outline, the live view over it, a
+level line between two fixed ticks ("Tilted 3 degrees to the left. Level the phone." or, mint, "Level"), "Line her up
+with the outline from 10 Nov.", the shutter never held back. A first visit: "First visit: nothing to line up with yet.
+These become the outlines next time." Side by side: the six angles and the earlier visits (Before · 20 Oct, 2 weeks ·
+10 Nov) as chips, two photos with their dates, "Not taken today" where today has none, "Same angle, lined up on the last
+outline. Light as it was in the room. Side by side only: no score and no measure of change." "Photos live in her record
+only. Not for teaching, studio or anything else."
+
+**Edge cases (as built):**
+- S27-01: no photo before her yes for today; asking goes to her phone; a no is kept as her choice and the visit goes on.
+- S27-02: the camera shows the last visit's photo at that angle as a faint outline; a first visit says there's none yet.
+- S27-03: the level line says the tilt in degrees; the shutter still works, and a photo taken off level says so.
+- S27-04: side by side at one angle with two dates; no score, no measure, no word about change.
+- S27-05: photos live in her record only; teaching or studio use is never offered here.
+
+**Waits:** the camera and the phone's level (the accelerometer), the private `records` bucket for photos and her yes on
+her phone (push), the real outline from the last photo.
+
 ### S28. Gastroenterology
 - **Dictation becomes a structured scope report**, in the field's standard terms (Minimal Standard Terminology for GI
   endoscopy), with images from the scope.

@@ -75,6 +75,10 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S26', 'Ophthalmology: vision and pressure for each eye', (c) => const ProEyes()),
   _e('S26-logmar', 'Ophthalmology: vision in logMAR', (c) => const ProEyes(logmar: true)),
   _e('S26-first', 'Ophthalmology: a first visit', (c) => const ProEyes(first: true)),
+  _e('S27', 'Plastic surgery: six angles, side by side', (c) => const ProPhotos()),
+  _e('S27-consent', 'Plastic surgery: today’s yes first', (c) => const ProPhotos(consent: PhotoYes.none)),
+  _e('S27-camera', 'Plastic surgery: line up with the outline', (c) => const ProPhotos(camera: 4)),
+  _e('S27-first', 'Plastic surgery: a first visit’s camera', (c) => const ProPhotos(camera: 0, first: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -4254,4 +4258,634 @@ class _EyeImagePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EyeImagePainter old) => old.fundus != fundus || old.fill != fill;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S27
+
+enum PhotoYes { none, asked, yes, no }
+
+enum _Angle { front, threeRight, sideRight, threeLeft, sideLeft, below }
+
+abstract final class PhotoWords {
+  static const title = 'Photos';
+  static const who = 'Anita Desai, 38';
+  static const visit = 'Visit 3 · 6 weeks after her surgery on 27 Oct';
+  static const firstVisit = 'Visit 1 · before her surgery';
+  static const away = 'While you were away: she said yes to today’s photos on her phone at 10:52.';
+  static const angles = ['Front', 'Right three-quarter', 'Right side', 'Left three-quarter', 'Left side', 'From below'];
+  static const visits = ['Before · 20 Oct', '2 weeks · 10 Nov'];
+  static const visitDates = ['20 Oct', '10 Nov'];
+  static const yes =
+      'Her yes for today: 10:52, on her phone. Her record and her doctors only; never used for anything '
+      'else.';
+  static const none = 'No photos until she says yes for today. A yes covers this visit only.';
+  static const ask = 'Ask on her phone';
+  static const rather = 'She’d rather not';
+  static const asked = 'Asked on her phone at 11:02. The camera opens when she says yes.';
+  static const no = 'No photos today. Kept as her choice; the visit goes on.';
+  static const compare = 'Side by side';
+  static const compareRule =
+      'Same angle, lined up on the last outline. Light as it was in the room. Side by side only: '
+      'no score and no measure of change.';
+  static const notToday = 'Not taken today';
+  static const outline = 'Line her up with the outline from 10 Nov.';
+  static const firstOutline = 'First visit: nothing to line up with yet. These become the outlines next time.';
+  static const shutter = 'Take the photo';
+
+  static String tilt(int deg) => deg == 0 ? 'Level' : 'Tilted $deg degrees to the left. Level the phone.';
+  static String offLevel(int deg) => '$deg degrees off level';
+  static String today(int n) => 'Today, $n of 6';
+  static String place(int i) => '${angles[i]} · ${i + 1} of 6';
+}
+
+/// S27. Guided photos at six angles every visit, behind her yes for today, compared side by side.
+class ProPhotos extends StatefulWidget {
+  const ProPhotos({super.key, this.consent = PhotoYes.yes, this.camera, this.first = false});
+
+  final PhotoYes consent;
+  final int? camera;
+  final bool first;
+
+  @override
+  State<ProPhotos> createState() => _ProPhotosState();
+}
+
+class _ProPhotosState extends State<ProPhotos> {
+  late PhotoYes _yes = widget.consent;
+  late int? _camera = widget.camera;
+
+  /// Angle → degrees off level when it was taken; missing angles aren't taken yet.
+  late final Map<int, int> _taken = widget.first || widget.consent != PhotoYes.yes ? {} : {0: 0, 1: 2, 2: 0, 3: 0};
+  int _angle = 2;
+  int _visit = 1;
+
+  /// The tilt the phone reads for each angle in this sample: the left side is held a little off.
+  int _tiltFor(int i) => i == 4 ? 3 : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cam = _camera;
+    if (cam != null) {
+      return _PhotoCamera(
+        angle: cam,
+        tilt: _tiltFor(cam),
+        first: widget.first,
+        onClose: () => setState(() => _camera = null),
+        onTake: () => setState(() {
+          _taken[cam] = _tiltFor(cam);
+          _camera = null;
+        }),
+      );
+    }
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    return DetailScaffold(
+      title: PhotoWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(PhotoWords.who, bold: true),
+          Txt.label(widget.first ? PhotoWords.firstVisit : PhotoWords.visit, muted: true),
+          if (_yes == PhotoYes.yes && widget.consent == PhotoYes.yes && !widget.first)
+            Txt.label(PhotoWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        _consentCard(context),
+        if (_yes == PhotoYes.yes) ...[
+          Section(PhotoWords.today(_taken.length), child: _grid(context)),
+          if (!widget.first) Section(PhotoWords.compare, child: _compare(context)),
+        ],
+        Container(height: 1, color: c.hairline),
+        Txt.label('Photos live in her record only. Not for teaching, studio or anything else.', muted: true),
+      ],
+    );
+  }
+
+  Widget _consentCard(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return switch (_yes) {
+      PhotoYes.yes => PorcelainCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: RisoIcon(RisoGlyph.check, size: 20, color: c.ink),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Txt.sub(PhotoWords.yes)),
+          ],
+        ),
+      ),
+      PhotoYes.none => PorcelainCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Txt.sub(PhotoWords.none, bold: true),
+            const SizedBox(height: 12),
+            CapsuleButton(label: PhotoWords.ask, onPressed: () => setState(() => _yes = PhotoYes.asked), expand: true),
+            const SizedBox(height: 8),
+            CapsuleButton(
+              label: PhotoWords.rather,
+              tone: CapsuleTone.white,
+              onPressed: () => setState(() => _yes = PhotoYes.no),
+              expand: true,
+            ),
+          ],
+        ),
+      ),
+      PhotoYes.asked => PorcelainCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [const LiveDot(), Txt.sub(PhotoWords.asked)],
+            ),
+            const SizedBox(height: 12),
+            CapsuleButton(
+              label: PhotoWords.rather,
+              tone: CapsuleTone.white,
+              onPressed: () => setState(() => _yes = PhotoYes.no),
+              expand: true,
+            ),
+          ],
+        ),
+      ),
+      PhotoYes.no => PorcelainCard(child: Txt.sub(PhotoWords.no)),
+    };
+  }
+
+  Widget _grid(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cols = scale > 1.3 || box.maxWidth < 300 ? 2 : 3;
+        final w = (box.maxWidth - 10 * (cols - 1)) / cols;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 12,
+          children: [
+            for (var i = 0; i < 6; i++)
+              SizedBox(
+                width: w,
+                child: Pressable(
+                  onTap: () => setState(() {
+                    if (_taken.containsKey(i)) {
+                      _angle = i;
+                    } else {
+                      _camera = i;
+                    }
+                  }),
+                  semanticLabel: _taken.containsKey(i)
+                      ? '${PhotoWords.angles[i]}, taken. Compare it'
+                      : '${PhotoWords.angles[i]}, not taken. Open the camera',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 0.8,
+                        child: _taken.containsKey(i)
+                            ? _PhotoTile(angle: i, ring: !widget.first && _angle == i)
+                            : DashedBox(
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      RisoIcon(RisoGlyph.camera, size: 22, color: c.muted),
+                                      const SizedBox(height: 4),
+                                      Txt.caption('Take'),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 4),
+                      Txt.caption(PhotoWords.angles[i]),
+                      if ((_taken[i] ?? 0) > 0) Txt.caption(PhotoWords.offLevel(_taken[i]!)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _compare(BuildContext context) {
+    final p = Porcelain.of(context);
+    final today = _taken.containsKey(_angle);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < 6; i++)
+                PzChip(
+                  PhotoWords.angles[i],
+                  on: _angle == i,
+                  palette: p.palette,
+                  onTap: () => setState(() => _angle = i),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var v = 0; v < PhotoWords.visits.length; v++)
+                PzChip(
+                  PhotoWords.visits[v],
+                  on: _visit == v,
+                  palette: p.palette,
+                  onTap: () => setState(() => _visit = v),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _sideBy(
+                  context,
+                  PhotoWords.visitDates[_visit],
+                  AspectRatio(aspectRatio: 0.8, child: _PhotoTile(angle: _angle, earlier: true)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _sideBy(
+                  context,
+                  today ? 'Today, 8 Dec' : PhotoWords.notToday,
+                  AspectRatio(
+                    aspectRatio: 0.8,
+                    child: today ? _PhotoTile(angle: _angle) : const DashedBox(child: SizedBox.expand()),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Txt.caption(PhotoWords.compareRule),
+        ],
+      ),
+    );
+  }
+
+  Widget _sideBy(BuildContext context, String date, Widget tile) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [tile, const SizedBox(height: 4), Txt.label(date, bold: true)],
+  );
+}
+
+/// A photo, drawn as a stand-in: the head at its angle on a soft ground. An earlier one is drawn a touch fuller.
+class _PhotoTile extends StatelessWidget {
+  const _PhotoTile({required this.angle, this.earlier = false, this.ring = false});
+
+  final int angle;
+  final bool earlier;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.stack1,
+        borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+        border: Border.all(color: ring ? c.ink : c.hairline, width: ring ? 2 : 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _HeadPainter(_Angle.values[angle], stroke: c.ink, fill: c.card, swell: earlier ? 1.04 : 1),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The guided camera: the last visit's photo at this angle as a faint dashed outline, the live view over it, a level line.
+class _PhotoCamera extends StatelessWidget {
+  const _PhotoCamera({
+    required this.angle,
+    required this.tilt,
+    required this.first,
+    required this.onClose,
+    required this.onTake,
+  });
+
+  final int angle;
+  final int tilt;
+  final bool first;
+  final VoidCallback onClose;
+  final VoidCallback onTake;
+
+  @override
+  Widget build(BuildContext context) {
+    const n = PorcelainColors.night;
+    final mq = MediaQuery.of(context);
+    final level = tilt == 0;
+    final pill = BoxDecoration(color: n.card, borderRadius: BorderRadius.circular(PorcelainRadius.pill));
+    return PorcelainPage(
+      ground: n.surface,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Semantics(
+              label: first
+                  ? 'The camera, ${PhotoWords.angles[angle]}. ${PhotoWords.tilt(tilt)}'
+                  : 'The camera, ${PhotoWords.angles[angle]}, with the outline from 10 Nov. ${PhotoWords.tilt(tilt)}',
+              child: ExcludeSemantics(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _CameraPainter(
+                      _Angle.values[angle],
+                      tilt: tilt,
+                      outline: !first,
+                      live: n.ink,
+                      faint: n.muted,
+                      levelOn: n.mintDeep,
+                      fill: n.stack1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: math.max(mq.padding.top, 16) + 4,
+            left: PorcelainSpace.s5,
+            right: PorcelainSpace.s5,
+            child: Row(
+              children: [
+                PorcelainScope(
+                  mode: PorcelainMode.night,
+                  child: BackCircle(onPressed: onClose, label: 'Close', glyph: RisoGlyph.close),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: pill,
+                    child: Text(PhotoWords.place(angle), style: PorcelainText.label.copyWith(color: n.ink)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: PorcelainSpace.s5,
+            right: PorcelainSpace.s5,
+            top: math.max(mq.padding.top, 16) + 4 + 48 + 12,
+            bottom: mq.padding.bottom + 24,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SingleChildScrollView(
+                reverse: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: pill,
+                      child: Text(
+                        first ? PhotoWords.firstOutline : PhotoWords.outline,
+                        textAlign: TextAlign.center,
+                        style: PorcelainText.sub.copyWith(color: n.ink),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: pill,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (level) ...[
+                            RisoIcon(RisoGlyph.check, size: 16, color: n.mintDeep),
+                            const SizedBox(width: 6),
+                          ],
+                          Flexible(
+                            child: Text(
+                              PhotoWords.tilt(tilt),
+                              textAlign: TextAlign.center,
+                              style: PorcelainText.label.copyWith(color: level ? n.mintDeep : n.ink),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Pressable(
+                      onTap: onTake,
+                      semanticLabel: PhotoWords.shutter,
+                      child: Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: n.ink, width: 4),
+                        ),
+                        padding: const EdgeInsets.all(5),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: n.ink, shape: BoxShape.circle),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Draws a head at one of the six angles in a unit box: a silhouette and the nose's line, no face.
+Path _headPath(_Angle a, Size s, {double swell = 1}) {
+  final w = s.width;
+  final h = s.height;
+  Offset o(double x, double y) => Offset(w * (0.5 + (x - 0.5) * swell), h * (0.5 + (y - 0.5) * swell));
+  final path = Path();
+  bool mirror = a == _Angle.threeLeft || a == _Angle.sideLeft;
+  Offset m(double x, double y) => mirror ? o(1 - x, y) : o(x, y);
+  switch (a) {
+    case _Angle.front:
+      path.addOval(Rect.fromCenter(center: o(0.5, 0.44), width: w * 0.42 * swell, height: h * 0.5 * swell));
+      path.moveTo(o(0.42, 0.67).dx, o(0.42, 0.67).dy);
+      path.lineTo(o(0.42, 0.92).dx, o(0.42, 0.92).dy);
+      path.moveTo(o(0.58, 0.67).dx, o(0.58, 0.67).dy);
+      path.lineTo(o(0.58, 0.92).dx, o(0.58, 0.92).dy);
+      path.moveTo(o(0.5, 0.4).dx, o(0.5, 0.4).dy);
+      path.lineTo(o(0.5, 0.5).dx, o(0.5, 0.5).dy);
+    case _Angle.threeRight || _Angle.threeLeft:
+      final c = m(0.47, 0.44);
+      path.addOval(Rect.fromCenter(center: c, width: w * 0.4 * swell, height: h * 0.5 * swell));
+      final n0 = m(0.6, 0.38);
+      path.moveTo(n0.dx, n0.dy);
+      final n1 = m(0.66, 0.5);
+      final n2 = m(0.6, 0.52);
+      path.lineTo(n1.dx, n1.dy);
+      path.lineTo(n2.dx, n2.dy);
+      for (final (x0, y0, x1, y1) in [(0.4, 0.67, 0.4, 0.92), (0.56, 0.67, 0.56, 0.92)]) {
+        final a0 = m(x0, y0);
+        final a1 = m(x1, y1);
+        path.moveTo(a0.dx, a0.dy);
+        path.lineTo(a1.dx, a1.dy);
+      }
+    case _Angle.sideRight || _Angle.sideLeft:
+      final pts = [
+        (0.5, 0.18),
+        (0.62, 0.22),
+        (0.66, 0.34),
+        (0.66, 0.4),
+        (0.73, 0.5),
+        (0.66, 0.53),
+        (0.67, 0.6),
+        (0.65, 0.66),
+        (0.6, 0.71),
+        (0.55, 0.74),
+        (0.55, 0.94),
+      ];
+      final back = [(0.5, 0.18), (0.36, 0.24), (0.3, 0.4), (0.33, 0.56), (0.4, 0.68), (0.4, 0.94)];
+      for (final line in [pts, back]) {
+        final first = m(line.first.$1, line.first.$2);
+        path.moveTo(first.dx, first.dy);
+        for (var i = 1; i < line.length; i++) {
+          final prev = m(line[i - 1].$1, line[i - 1].$2);
+          final cur = m(line[i].$1, line[i].$2);
+          final mid = Offset((prev.dx + cur.dx) / 2, (prev.dy + cur.dy) / 2);
+          path.quadraticBezierTo(prev.dx, prev.dy, mid.dx, mid.dy);
+          if (i == line.length - 1) path.lineTo(cur.dx, cur.dy);
+        }
+      }
+    case _Angle.below:
+      path.addOval(Rect.fromCenter(center: o(0.5, 0.5), width: w * 0.5 * swell, height: h * 0.42 * swell));
+      final t = o(0.5, 0.4);
+      final l = o(0.43, 0.56);
+      final r = o(0.57, 0.56);
+      path.moveTo(t.dx, t.dy);
+      path.lineTo(l.dx, l.dy);
+      path.lineTo(r.dx, r.dy);
+      path.close();
+  }
+  return path;
+}
+
+class _HeadPainter extends CustomPainter {
+  _HeadPainter(this.angle, {required this.stroke, required this.fill, this.swell = 1});
+
+  final _Angle angle;
+  final Color stroke;
+  final Color fill;
+  final double swell;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _headPath(angle, size, swell: swell);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = stroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HeadPainter old) => old.angle != angle || old.stroke != stroke || old.swell != swell;
+}
+
+class _CameraPainter extends CustomPainter {
+  _CameraPainter(
+    this.angle, {
+    required this.tilt,
+    required this.outline,
+    required this.live,
+    required this.faint,
+    required this.levelOn,
+    required this.fill,
+  });
+
+  final _Angle angle;
+  final int tilt;
+  final bool outline;
+  final Color live;
+  final Color faint;
+  final Color levelOn;
+  final Color fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = math.min(size.width * 0.9, size.height * 0.52);
+    final frame = Rect.fromCenter(center: Offset(size.width / 2, size.height * 0.4), width: side, height: side * 1.15);
+    canvas.save();
+    canvas.translate(frame.left, frame.top);
+    if (outline) {
+      final path = _headPath(angle, frame.size);
+      final dash = Paint()
+        ..color = faint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6;
+      for (final metric in path.computeMetrics()) {
+        for (var d = 0.0; d < metric.length; d += 10) {
+          canvas.drawPath(metric.extractPath(d, math.min(d + 5, metric.length)), dash);
+        }
+      }
+    }
+    canvas.save();
+    final centre = Offset(frame.width / 2, frame.height / 2);
+    canvas.translate(centre.dx, centre.dy);
+    canvas.rotate(-tilt * math.pi / 180);
+    canvas.translate(-centre.dx + (tilt == 0 ? 0 : 6), -centre.dy + (tilt == 0 ? 0 : 4));
+    canvas.drawPath(
+      _headPath(angle, frame.size, swell: 0.98),
+      Paint()
+        ..color = live
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.restore();
+    canvas.restore();
+    final y = frame.center.dy;
+    final level = tilt == 0;
+    final ref = Paint()
+      ..color = faint
+      ..strokeWidth = 2;
+    canvas.drawLine(Offset(16, y), Offset(40, y), ref);
+    canvas.drawLine(Offset(size.width - 40, y), Offset(size.width - 16, y), ref);
+    canvas.save();
+    canvas.translate(size.width / 2, y);
+    canvas.rotate(-tilt * math.pi / 180);
+    canvas.drawLine(
+      Offset(-size.width / 2 + 48, 0),
+      Offset(size.width / 2 - 48, 0),
+      Paint()
+        ..color = level ? levelOn : live
+        ..strokeWidth = level ? 2 : 1.4,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CameraPainter old) => old.angle != angle || old.tilt != tilt || old.outline != outline;
 }

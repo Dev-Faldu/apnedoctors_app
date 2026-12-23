@@ -25,11 +25,15 @@
 // S26: vision as recorded or logMAR by the formula, named (S26-01); another pressure method drawn hollow and said
 // (S26-02); the target line is hers, per eye (S26-03); an image not sent yet said in warning, a sent one opens
 // beside the last (S26-04); a first visit has no trend, said so (S26-05).
+// S27: no photo before her yes for today; a no is kept and the visit goes on (S27-01); the camera shows the last
+// outline, a first visit says there's none (S27-02); the level line in degrees, a tilted photo says so (S27-03); side by
+// side at one angle, two dates, no score (S27-04); photos in her record only (S27-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, PorcelainSheet, Pressable, TakenPill, ToggleRow;
+import 'package:apnedoctors/screens/kit.dart'
+    show CapsuleButton, PorcelainSheet, Pressable, PzChip, TakenPill, ToggleRow;
 import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/screens/pro/pro3_specialty2.dart';
 import 'package:apnedoctors/shared/safety_screen.dart';
@@ -655,5 +659,68 @@ void main() {
     expect(find.text('Your target for this eye: 16 or under.'), findsOneWidget);
     expect(find.textContaining('drawn hollow'), findsNothing);
     expect(find.text('Fundus, 14 Jun'), findsNothing);
+  });
+
+  test('S27-03 (unit): the level reading is in degrees, never a verdict', () {
+    expect(PhotoWords.tilt(0), 'Level');
+    expect(PhotoWords.tilt(3), 'Tilted 3 degrees to the left. Level the phone.');
+    expect(PhotoWords.offLevel(2), '2 degrees off level');
+  });
+
+  testWidgets('S27-01: no photos before her yes; asked on her phone; a no is kept', (tester) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(proPage(const ProPhotos(consent: PhotoYes.none)));
+    await tester.pumpAndSettle();
+    expect(find.text(PhotoWords.none), findsOneWidget);
+    expect(find.text(PhotoWords.today(0)), findsNothing);
+    await _tap(tester, PhotoWords.ask);
+    expect(find.text(PhotoWords.asked), findsOneWidget);
+    await _tap(tester, PhotoWords.rather);
+    expect(find.text(PhotoWords.no), findsOneWidget);
+    expect(find.text(PhotoWords.compare), findsNothing);
+  });
+
+  testWidgets('S27-02/03: a missing angle opens the camera on the last outline; taken tilted, its tile says so', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProPhotos()));
+    await tester.pumpAndSettle();
+    expect(find.text(PhotoWords.yes), findsOneWidget);
+    expect(find.text(PhotoWords.today(4)), findsOneWidget);
+    await _press(tester, 'Left side, not taken. Open the camera');
+    expect(find.text(PhotoWords.outline), findsOneWidget);
+    expect(find.text(PhotoWords.tilt(3)), findsOneWidget);
+    expect(find.text(PhotoWords.place(4)), findsOneWidget);
+    await _press(tester, PhotoWords.shutter);
+    expect(find.text(PhotoWords.today(5)), findsOneWidget);
+    expect(find.text(PhotoWords.offLevel(3)), findsOneWidget);
+  });
+
+  testWidgets('S27-02: a first visit has no outline to line up with, said so', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProPhotos(camera: 0, first: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(PhotoWords.firstOutline), findsOneWidget);
+    expect(find.text(PhotoWords.outline), findsNothing);
+    expect(find.text('Level'), findsOneWidget);
+    await _press(tester, 'Close');
+    expect(find.text(PhotoWords.firstVisit), findsOneWidget);
+    expect(find.text(PhotoWords.compare), findsNothing);
+  });
+
+  testWidgets('S27-04/05: side by side at one angle with two dates, no score; her record only', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProPhotos()));
+    await tester.pumpAndSettle();
+    expect(find.text('Today, 8 Dec'), findsOneWidget);
+    expect(find.text('10 Nov'), findsOneWidget);
+    await _tap(tester, PhotoWords.visits[0]);
+    expect(find.text('20 Oct'), findsOneWidget);
+    await tester.tap(find.widgetWithText(PzChip, 'From below'));
+    await tester.pumpAndSettle();
+    expect(find.text(PhotoWords.notToday), findsOneWidget);
+    expect(find.text(PhotoWords.compareRule), findsOneWidget);
+    expect(find.textContaining('Not for teaching'), findsOneWidget);
   });
 }
