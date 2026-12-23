@@ -79,6 +79,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S27-consent', 'Plastic surgery: today’s yes first', (c) => const ProPhotos(consent: PhotoYes.none)),
   _e('S27-camera', 'Plastic surgery: line up with the outline', (c) => const ProPhotos(camera: 4)),
   _e('S27-first', 'Plastic surgery: a first visit’s camera', (c) => const ProPhotos(camera: 0, first: true)),
+  _e('S28', 'Gastroenterology: the scope report in MST terms', (c) => const ProScope()),
+  _e('S28-said', 'Gastroenterology: as you said it', (c) => const ProScope(said: true)),
+  _e('S28-signed', 'Gastroenterology: the report signed', (c) => const ProScope(signed: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -4889,4 +4892,438 @@ class _CameraPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CameraPainter old) => old.angle != angle || old.tilt != tilt || old.outline != outline;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S28
+
+typedef ScopeLine = ({String part, String said, String? term, List<String> options, bool missing});
+typedef ScopeImage = ({String time, String? site});
+
+abstract final class ScopeWords {
+  static const title = 'Scope report';
+  static const who = 'Ramesh Joshi, 56';
+  static const what = 'Upper GI endoscopy · 8 Dec, 10:40 · Room 2';
+  static const away =
+      'While you scoped: your dictation became this draft in MST terms. Check each line; nothing goes '
+      'anywhere until you sign.';
+  static const mst = 'In MST terms';
+  static const asSaid = 'As you said it';
+  static const mstNote =
+      'Terms from the Minimal Standard Terminology for GI endoscopy (MST 3.0, World Endoscopy '
+      'Organization). Your words are kept beside each one.';
+  static const missing = 'Not in your dictation. Say it or type it; never filled in as normal.';
+  static const typeIt = 'Type it';
+  static const keepMine = 'Keep my words';
+  static const twoTerms = 'Your words fit two MST terms. Pick one, or keep your words.';
+  static const conclusion = 'Your conclusion, as you said it. Never drafted.';
+  static const images = 'From the scope';
+  static const notPlaced = 'Not placed yet: where was it?';
+  static const sign = 'Sign the report';
+  static const signed =
+      'Signed 11:08 by Dr Sanjay Patel. In Ramesh’s records; Dr Anjali Mehta, who sent him, can see '
+      'it.';
+  static const sites = ['Oesophagus', 'Stomach', 'Duodenum'];
+
+  static const lines = <ScopeLine>[
+    (
+      part: 'Reason',
+      said: 'Burning in the chest for two months, sent by Dr Anjali Mehta.',
+      term: 'Heartburn',
+      options: [],
+      missing: false,
+    ),
+    (
+      part: 'Extent',
+      said: 'Reached the second part of the duodenum.',
+      term: 'Second part of the duodenum',
+      options: [],
+      missing: false,
+    ),
+    (
+      part: 'Oesophagus',
+      said: 'Small erosions at the lower end, under five millimetres, not joining.',
+      term: 'Erosions · distal · non-confluent · under 5 mm',
+      options: [],
+      missing: false,
+    ),
+    (
+      part: 'Stomach',
+      said: 'A bit of redness in the antrum.',
+      term: null,
+      options: ['Erythema · antrum', 'Congestion · antrum'],
+      missing: false,
+    ),
+    (part: 'Duodenum', said: '', term: null, options: [], missing: true),
+    (
+      part: 'Interventions',
+      said: 'Two biopsies from the antrum.',
+      term: 'Biopsy · antrum · 2 samples',
+      options: [],
+      missing: false,
+    ),
+    (
+      part: 'Conclusion',
+      said: 'Findings as above. Biopsies sent. Review with the report.',
+      term: null,
+      options: [],
+      missing: false,
+    ),
+  ];
+
+  static const dictation = [
+    ('10:41', 'Burning in the chest for two months, sent by Dr Anjali Mehta.'),
+    ('10:42', 'Small erosions at the lower end, under five millimetres, not joining.'),
+    ('10:46', 'A bit of redness in the antrum. Two biopsies from the antrum.'),
+    ('10:50', 'Reached the second part of the duodenum.'),
+    ('10:53', 'Findings as above. Biopsies sent. Review with the report.'),
+  ];
+
+  static const shots = <ScopeImage>[
+    (time: '10:42', site: 'Oesophagus'),
+    (time: '10:46', site: 'Stomach'),
+    (time: '10:47', site: 'Stomach'),
+    (time: '10:51', site: null),
+  ];
+
+  static String left(int n) => n == 1 ? '1 line to check before you sign.' : '$n lines to check before you sign.';
+}
+
+/// S28. The scope report: his dictation in MST terms, every line his to check, the scope's images, his signature.
+class ProScope extends StatefulWidget {
+  const ProScope({super.key, this.said = false, this.signed = false});
+
+  final bool said;
+  final bool signed;
+
+  @override
+  State<ProScope> createState() => _ProScopeState();
+}
+
+class _ProScopeState extends State<ProScope> {
+  late bool _said = widget.said;
+  late bool _signed = widget.signed;
+  late final Set<int> _checked = widget.signed ? {for (var i = 0; i < ScopeWords.lines.length; i++) i} : {};
+  late final Map<int, String> _picked = widget.signed ? {3: 'Erythema · antrum'} : {};
+  late final Map<int, String> _typed = widget.signed ? {4: 'No abnormality seen to D2.'} : {};
+  late final Map<int, String> _placed = widget.signed ? {3: 'Duodenum'} : {};
+
+  bool _ready(int i) {
+    final l = ScopeWords.lines[i];
+    if (l.missing) return _typed.containsKey(i);
+    if (l.options.isNotEmpty) return _picked.containsKey(i);
+    return true;
+  }
+
+  int get _left => ScopeWords.lines.length - _checked.length;
+
+  Future<void> _type(int i) => showPorcelainSheet<void>(
+    context,
+    title: '${ScopeWords.lines[i].part}, in your words',
+    builder: (sheet) => ProEditField(
+      text: _typed[i] ?? '',
+      onSave: (v) {
+        if (v.trim().isEmpty) return;
+        setState(() => _typed[i] = v.trim());
+        Navigator.of(sheet).pop();
+      },
+    ),
+  );
+
+  Future<void> _place(int shot) => showPorcelainSheet<void>(
+    context,
+    title: 'The ${ScopeWords.shots[shot].time} image',
+    builder: (sheet) => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final site in ScopeWords.sites)
+          PzChip(
+            site,
+            on: false,
+            palette: Porcelain.of(context).palette,
+            onTap: () {
+              setState(() => _placed[shot] = site);
+              Navigator.of(sheet).pop();
+            },
+          ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    return DetailScaffold(
+      title: ScopeWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(ScopeWords.who, bold: true),
+          Txt.label(ScopeWords.what, muted: true),
+          if (!_signed) Txt.label(ScopeWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (_signed)
+          PorcelainCard(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(padding: const EdgeInsets.only(top: 2), child: CheckBead(Check.done, size: 18)),
+                const SizedBox(width: 10),
+                Expanded(child: Txt.sub(ScopeWords.signed)),
+              ],
+            ),
+          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PzChip(ScopeWords.mst, on: !_said, palette: p.palette, onTap: () => setState(() => _said = false)),
+            PzChip(ScopeWords.asSaid, on: _said, palette: p.palette, onTap: () => setState(() => _said = true)),
+          ],
+        ),
+        if (_said) _dictation(context) else ...[_report(context), Txt.caption(ScopeWords.mstNote)],
+        Section(ScopeWords.images, child: _shots(context)),
+        if (!_signed) _signBox(context),
+      ],
+    );
+  }
+
+  Widget _dictation(BuildContext context) => PorcelainCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (t, words)) in ScopeWords.dictation.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Txt.caption(t),
+          Txt.sub('“$words”'),
+        ],
+      ],
+    ),
+  );
+
+  Widget _report(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, l) in ScopeWords.lines.indexed) ...[
+            if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.caption(l.part.toUpperCase()),
+                      const SizedBox(height: 2),
+                      ..._lineBody(context, i, l),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Pressable(
+                  onTap: _signed || !_ready(i)
+                      ? null
+                      : () => setState(() => _checked.contains(i) ? _checked.remove(i) : _checked.add(i)),
+                  semanticLabel: _checked.contains(i) ? '${l.part}, checked' : 'Check ${l.part}',
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: CheckBead(
+                      _checked.contains(i) ? Check.done : (_ready(i) ? Check.waiting : Check.missing),
+                      size: 18 * grow,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _lineBody(BuildContext context, int i, ScopeLine l) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    if (l.part == 'Conclusion') {
+      return [Txt.sub('“${l.said}”', bold: true), Txt.caption(ScopeWords.conclusion)];
+    }
+    if (l.missing) {
+      final typed = _typed[i];
+      if (typed != null) return [Txt.sub(typed, bold: true), Txt.caption('As you typed it, 11:04')];
+      return [
+        Text(ScopeWords.missing, style: PorcelainText.sub.copyWith(color: c.warningDeep)),
+        const SizedBox(height: 8),
+        CapsuleButton(label: ScopeWords.typeIt, tone: CapsuleTone.white, onPressed: () => _type(i)),
+      ];
+    }
+    if (l.options.isNotEmpty) {
+      final picked = _picked[i];
+      return [
+        if (picked == null)
+          Text(ScopeWords.twoTerms, style: PorcelainText.sub.copyWith(color: c.warningDeep))
+        else
+          Txt.sub(picked == ScopeWords.keepMine ? '“${l.said}”' : picked, bold: true),
+        const SizedBox(height: 8),
+        if (!_signed)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final o in [...l.options, ScopeWords.keepMine])
+                PzChip(
+                  o,
+                  on: picked == o,
+                  palette: p.palette,
+                  onTap: () => setState(() {
+                    _picked[i] = o;
+                    _checked.remove(i);
+                  }),
+                ),
+            ],
+          ),
+        const SizedBox(height: 4),
+        Txt.caption('You said: “${l.said}”'),
+      ];
+    }
+    return [Txt.sub(l.term!, bold: true), Txt.caption('You said: “${l.said}”')];
+  }
+
+  Widget _shots(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final scaler = MediaQuery.textScalerOf(context);
+    // Each tile is at least as wide as its longest word at this text size, so "Oesophagus" never breaks inside.
+    final word = (TextPainter(
+      text: TextSpan(text: 'Oesophagus', style: PorcelainText.caption),
+      textScaler: scaler,
+      textDirection: TextDirection.ltr,
+    )..layout()).width;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final need = math.max(80.0, word + 4);
+        final cols = ((box.maxWidth + 10) / (need + 10)).floor().clamp(1, 4);
+        final side = math.min((box.maxWidth - 10 * (cols - 1)) / cols, 160.0);
+        return Wrap(
+          spacing: 10,
+          runSpacing: 12,
+          children: [
+            for (final (i, shot) in ScopeWords.shots.indexed)
+              Builder(
+                builder: (context) {
+                  final site = _placed[i] ?? shot.site;
+                  final tile = SizedBox(
+                    width: side,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                          child: SizedBox(
+                            width: side,
+                            height: side,
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _ScopeView(
+                                  seed: i,
+                                  ground: PorcelainColors.night.surface,
+                                  wall: PorcelainKind.now.palette(c).fill,
+                                  fold: PorcelainKind.now.palette(c).deep,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Txt.caption(shot.time),
+                        Text(
+                          site ?? ScopeWords.notPlaced,
+                          style: PorcelainText.caption.copyWith(color: site == null ? c.warningDeep : c.muted),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (site != null || _signed) {
+                    return Semantics(
+                      label: 'Image ${shot.time}, ${site ?? 'not placed'}',
+                      child: ExcludeSemantics(child: tile),
+                    );
+                  }
+                  return Pressable(
+                    onTap: () => _place(i),
+                    semanticLabel: 'Image ${shot.time}, not placed. Place it',
+                    child: tile,
+                  );
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _signBox(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final left = _left;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (left > 0)
+          Text(ScopeWords.left(left), style: PorcelainText.sub.copyWith(color: c.warningDeep))
+        else
+          Txt.sub('Every line checked.'),
+        const SizedBox(height: 10),
+        CapsuleButton(
+          label: ScopeWords.sign,
+          expand: true,
+          onPressed: left > 0 ? null : () => setState(() => _signed = true),
+        ),
+      ],
+    );
+  }
+}
+
+/// A frame from the scope, drawn as a stand-in: the lumen dark in the middle, folds round it.
+class _ScopeView extends CustomPainter {
+  _ScopeView({required this.seed, required this.ground, required this.wall, required this.fold});
+
+  final int seed;
+  final Color ground;
+  final Color wall;
+  final Color fold;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+    canvas.drawCircle(c, r * 0.92, Paint()..color = wall);
+    final lumen = c + Offset((seed - 1.5) * r * 0.08, (seed.isEven ? -1 : 1) * r * 0.06);
+    final line = Paint()
+      ..color = fold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, r * 0.04)
+      ..strokeCap = StrokeCap.round;
+    for (var k = 0; k < 7; k++) {
+      final a = k * math.pi * 2 / 7 + seed * 0.4;
+      final from = lumen + Offset(math.cos(a), math.sin(a)) * r * 0.2;
+      final to = c + Offset(math.cos(a + 0.25), math.sin(a + 0.25)) * r * 0.82;
+      final mid = Offset.lerp(from, to, 0.5)! + Offset(math.cos(a + 1.5), math.sin(a + 1.5)) * r * 0.08;
+      canvas.drawPath(
+        Path()
+          ..moveTo(from.dx, from.dy)
+          ..quadraticBezierTo(mid.dx, mid.dy, to.dx, to.dy),
+        line,
+      );
+    }
+    canvas.drawCircle(lumen, r * 0.18, Paint()..color = ground);
+  }
+
+  @override
+  bool shouldRepaint(_ScopeView old) => old.seed != seed || old.wall != wall;
 }

@@ -215,6 +215,31 @@ her phone (push), the real outline from the last photo.
 - **Dictation becomes a structured scope report**, in the field's standard terms (Minimal Standard Terminology for GI
   endoscopy), with images from the scope.
 
+**Built (Porcelain, atlas S28, S28-said, S28-signed):** Dr Sanjay Patel's "Scope report" for Ramesh Joshi, 56, "Upper GI
+endoscopy · 8 Dec, 10:40 · Room 2", and the agent's line ("While you scoped: your dictation became this draft in MST
+terms. Check each line; nothing goes anywhere until you sign."). In MST terms or As you said it as chips. Each line by
+its section (Reason, Extent, Oesophagus, Stomach, Duodenum, Interventions, Conclusion): the MST term in bold and "You
+said: …" under it, and a bead he taps to check it. Words that fit two terms: "Your words fit two MST terms. Pick one, or
+keep your words." with both terms and Keep my words as chips; the line can't be checked until he picks. A site he didn't
+describe: "Not in your dictation. Say it or type it; never filled in as normal." in `warning`, with Type it (then "As
+you typed it, 11:04"). His conclusion stays as he said it ("Your conclusion, as you said it. Never drafted."). "Terms
+from the Minimal Standard Terminology for GI endoscopy (MST 3.0, World Endoscopy Organization). Your words are kept
+beside each one." From the scope: each image with its time and site, sized so a site's name never breaks; one not
+placed says "Not placed yet: where was it?" and asks for its site. "7 lines to check before you sign." in `warning`
+until every line is checked, then Sign the report: "Signed 11:08 by Dr Sanjay Patel. In Ramesh's records; Dr Anjali
+Mehta, who sent him, can see it." As you said it: the dictation by the minute, untouched.
+
+**Edge cases (as built):**
+- S28-01: each MST term shows the words he said beside it; As you said it shows the dictation untouched.
+- S28-02: words that fit two MST terms are offered with his own words; nothing is chosen for him, and the line can't be
+  checked until he picks.
+- S28-03: a site he didn't describe says so in `warning` and is never filled in as normal; he types or says it.
+- S28-04: the scope's images carry their time and site; one not placed asks for its site.
+- S28-05: signing waits for every line to be checked; his conclusion is his words, never drafted.
+
+**Waits:** the dictation itself (a transcriber on a private endpoint), MST terms read from it (a model on a private
+endpoint, its output checked against the MST list), the scope's images through ApneOS, the samples' labels to the lab.
+
 ### S29. Anaesthesia
 - **The pre-anaesthetic check in a structured form**: history, airway (entered), investigations, fasting.
 - **The risk grade (ASA) is the doctor's**, chosen by her, never computed.

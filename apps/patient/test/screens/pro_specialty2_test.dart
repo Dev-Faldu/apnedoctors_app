@@ -28,6 +28,9 @@
 // S27: no photo before her yes for today; a no is kept and the visit goes on (S27-01); the camera shows the last
 // outline, a first visit says there's none (S27-02); the level line in degrees, a tilted photo says so (S27-03); side by
 // side at one angle, two dates, no score (S27-04); photos in her record only (S27-05).
+// S28: each MST term with the words he said, and the dictation untouched (S28-01); two fitting terms offered with his
+// own words, never chosen for him (S28-02); a site not dictated said in warning, never filled as normal (S28-03); an
+// image not placed asks for its site (S28-04); signing waits for every line; the conclusion is his words (S28-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -722,5 +725,63 @@ void main() {
     expect(find.text(PhotoWords.notToday), findsOneWidget);
     expect(find.text(PhotoWords.compareRule), findsOneWidget);
     expect(find.textContaining('Not for teaching'), findsOneWidget);
+  });
+
+  test('S28-05 (unit): signing waits for every line; the count is said in words', () {
+    expect(ScopeWords.left(7), '7 lines to check before you sign.');
+    expect(ScopeWords.left(1), '1 line to check before you sign.');
+    expect(ScopeWords.lines.where((l) => l.missing).single.part, 'Duodenum');
+    expect(ScopeWords.lines.firstWhere((l) => l.part == 'Conclusion').term, isNull);
+  });
+
+  testWidgets('S28-01: each term beside his words; As you said it shows the dictation untouched', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProScope()));
+    await tester.pumpAndSettle();
+    expect(find.text('Erosions · distal · non-confluent · under 5 mm'), findsOneWidget);
+    expect(
+      find.text('You said: “Small erosions at the lower end, under five millimetres, not joining.”'),
+      findsOneWidget,
+    );
+    await _tap(tester, ScopeWords.asSaid);
+    expect(find.text('“A bit of redness in the antrum. Two biopsies from the antrum.”'), findsOneWidget);
+    expect(find.text('Erosions · distal · non-confluent · under 5 mm'), findsNothing);
+  });
+
+  testWidgets('S28-02/03/05: pick a term, type the missing site, check every line, then sign', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProScope()));
+    await tester.pumpAndSettle();
+    expect(find.text(ScopeWords.twoTerms), findsOneWidget);
+    expect(find.text(ScopeWords.missing), findsOneWidget);
+    expect(find.text(ScopeWords.left(7)), findsOneWidget);
+    // Nothing chosen for him: the stomach line can't be checked until he picks.
+    await _press(tester, 'Check Stomach');
+    expect(find.text(ScopeWords.left(7)), findsOneWidget);
+    await tester.tap(find.widgetWithText(PzChip, 'Erythema · antrum'));
+    await tester.pumpAndSettle();
+    expect(find.text(ScopeWords.twoTerms), findsNothing);
+    await _tap(tester, ScopeWords.typeIt);
+    await tester.enterText(find.byType(EditableText), 'No abnormality seen to D2.');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    expect(find.text('No abnormality seen to D2.'), findsOneWidget);
+    for (final l in ScopeWords.lines) {
+      await _press(tester, 'Check ${l.part}');
+    }
+    expect(find.text('Every line checked.'), findsOneWidget);
+    await _tap(tester, ScopeWords.sign);
+    expect(find.text(ScopeWords.signed), findsOneWidget);
+  });
+
+  testWidgets('S28-04: an image not placed asks for its site', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProScope()));
+    await tester.pumpAndSettle();
+    expect(find.text(ScopeWords.notPlaced), findsOneWidget);
+    await _press(tester, 'Image 10:51, not placed. Place it');
+    await tester.tap(_onSheet('Duodenum').first);
+    await tester.pumpAndSettle();
+    expect(find.text(ScopeWords.notPlaced), findsNothing);
   });
 }
