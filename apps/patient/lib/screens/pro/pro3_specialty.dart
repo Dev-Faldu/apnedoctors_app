@@ -11,6 +11,12 @@
 // on the case, with what the agent already did about it while she was away and one next step (S4-01). The WHO
 // checklist runs in theatre, Sign in, Time out, Sign out, each tick kept with the time; it waits, never "missing",
 // before the case (S4-02). No case today is said in words (S4-03).
+//
+// S5, the op note: drafted from her dictation into its parts, procedure, findings (her words, never added to), implants,
+// closure, post-op orders; a part not said yet stays empty with Dictate, never filled in for her; each part hers to
+// change (S5-01). Every implant is logged by scanning its GS1 barcode (the maker's number, lot, use-by, serial) against
+// the patient; signing waits for every part and every implant (S5-02). A recall (the maker's notice or CDSCO's) finds
+// every patient with an implant from that lot, from what she logged; what to do next is hers (S5-03).
 
 import 'package:flutter/widgets.dart';
 
@@ -26,6 +32,10 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S4', 'Ortho surgeon: today’s OT', (c) => const ProOt()),
   _e('S4-who', 'Ortho surgeon: the WHO checklist for a case', (c) => const ProOtChecklist()),
   _e('S4-none', 'Ortho surgeon: no cases today', (c) => const ProOt(none: true)),
+  _e('S5', 'Ortho surgeon: the op note, drafted from dictation', (c) => const ProOpNote()),
+  _e('S5-scan', 'Ortho surgeon: scan the implant’s barcode', (c) => const ProImplantScan()),
+  _e('S5-done', 'Ortho surgeon: the op note, ready to sign', (c) => const ProOpNote(done: true)),
+  _e('S5-recall', 'Ortho surgeon: a recall finds every patient with that lot', (c) => const ProRecall()),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -432,6 +442,397 @@ class _ProOtChecklistState extends State<ProOtChecklist> {
           Txt.caption(WhoWords.source),
         ],
       ),
+    );
+  }
+}
+
+// ----------------------------------------------------------------------------------------------------------------- S5
+
+typedef OpPart = ({String name, String? words, bool hers});
+typedef Implant = ({String name, String? lot});
+
+abstract final class OpWords {
+  static const title = 'Op note';
+  static const who = 'Ramesh Patel, 64 · Total knee replacement, right · OT 3, 9:00';
+  static const stopped = 'Dictation stopped at 10:58';
+  static const listening = 'Listening. Say the part’s name to start it.';
+  static const goOn = 'Go on dictating';
+  static const stop = 'Stop';
+  static const fromYou = 'From your dictation';
+  static const herWords = 'Your words';
+  static const changed = 'Changed by you';
+  static const notSaid = 'Not said yet';
+  static const dictate = 'Dictate';
+  static const change = 'Change';
+  static const implants = 'Implants';
+  static const implantsLine = 'Logged against Ramesh by barcode, so a recall finds him.';
+  static const scan = 'Scan its barcode';
+  static String waiting(int parts, int implants) => [
+    if (parts > 0) parts == 1 ? '1 part to say' : '$parts parts to say',
+    if (implants > 0) implants == 1 ? '1 implant to scan' : '$implants implants to scan',
+  ].join(' and ');
+  static const sign = 'Sign the op note';
+  static const signed = 'Signed at 11:12. In Ramesh’s record, the implants logged against him.';
+  static const rule =
+      'The note is your words only. Nothing is added to your findings, and nothing is filled in for you.';
+  static const postOp = 'Mobilise with the physio tomorrow. Drain out at 48 hours. Review in 2 weeks for the staples.';
+  static const parts = <OpPart>[
+    (
+      name: 'Procedure',
+      words:
+          'Total knee replacement, right, cemented. Medial parapatellar approach, under spinal anaesthesia by Dr Sen.',
+      hers: false,
+    ),
+    (
+      name: 'Findings',
+      words: 'Wear in all three compartments, worst medially. Varus of about 8 degrees, corrected.',
+      hers: true,
+    ),
+    (name: 'Closure', words: 'Layered closure, staples to the skin. One drain in place.', hers: false),
+    (name: 'Post-op orders', words: null, hers: false),
+  ];
+  static const logged = <Implant>[
+    (name: 'Femoral component, size 5', lot: '23F042'),
+    (name: 'Tibial tray, size 5', lot: '24K118'),
+  ];
+  static const toScan = (name: 'Insert, 10 mm', lot: '24M310');
+}
+
+/// S5. The op note: her dictation in its parts, implants logged by barcode, signed once every part and implant is in.
+class ProOpNote extends StatefulWidget {
+  const ProOpNote({super.key, this.done = false});
+
+  /// Every part said and every implant scanned.
+  final bool done;
+
+  @override
+  State<ProOpNote> createState() => _ProOpNoteState();
+}
+
+class _ProOpNoteState extends State<ProOpNote> {
+  late final _words = [for (final p in OpWords.parts) p.words ?? (widget.done ? OpWords.postOp : null)];
+  final _changed = <int>{};
+  late final _scanned = widget.done;
+  var _listening = false;
+  int? _for;
+  var _signed = false;
+
+  void _dictate(int i) => setState(() {
+    _listening = true;
+    _for = i;
+  });
+
+  void _stop() => setState(() {
+    // the dictation lands where it was started; a part is never filled in without her voice
+    if (_for case final i?) _words[i] ??= OpWords.postOp;
+    _listening = false;
+    _for = null;
+  });
+
+  Future<void> _change(int i) => showPorcelainSheet<void>(
+    context,
+    title: OpWords.parts[i].name,
+    builder: (context) => ProEditField(
+      text: _words[i] ?? '',
+      onSave: (t) {
+        if (t.isNotEmpty && t != _words[i]) {
+          setState(() {
+            _words[i] = t;
+            _changed.add(i);
+          });
+        }
+      },
+    ),
+  );
+
+  Widget _part(int i) {
+    final c = Porcelain.of(context).colors;
+    final part = OpWords.parts[i];
+    final words = _words[i];
+    final source = _changed.contains(i) ? OpWords.changed : (part.hers ? OpWords.herWords : OpWords.fromYou);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.label(part.name, muted: true, bold: true),
+          const SizedBox(height: 2),
+          if (words case final w?) ...[
+            Text(w, style: PorcelainText.body.copyWith(color: c.ink)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Txt.caption(source),
+                if (!_signed) TextLink(label: OpWords.change, onPressed: () => _change(i)),
+              ],
+            ),
+          ] else ...[
+            Txt.label(_for == i ? OpWords.listening : OpWords.notSaid, color: c.warningDeep),
+            const SizedBox(height: 8),
+            if (_for != i)
+              CapsuleButton(
+                label: OpWords.dictate,
+                icon: RisoGlyph.mic,
+                tone: CapsuleTone.white,
+                onPressed: () => _dictate(i),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _implant(Implant m, {required bool logged}) {
+    final c = Porcelain.of(context).colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(padding: const EdgeInsets.only(top: 4), child: CheckBead(logged ? Check.done : Check.missing)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m.name, style: PorcelainText.body.copyWith(color: c.ink)),
+                if (logged)
+                  Txt.label('Lot ${m.lot} · scanned', muted: true)
+                else ...[
+                  const SizedBox(height: 8),
+                  CapsuleButton(
+                    label: OpWords.scan,
+                    icon: RisoGlyph.camera,
+                    tone: CapsuleTone.white,
+                    onPressed: () => to(context, 'S5-scan'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final open = _words.where((w) => w == null).length;
+    final toScan = _scanned ? 0 : 1;
+    final ready = open == 0 && toScan == 0;
+    return DetailScaffold(
+      title: OpWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.label(OpWords.who, muted: true),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              ProListening(on: _listening),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Txt.label(_listening ? OpWords.listening : OpWords.stopped, color: c.ink),
+                ),
+              ),
+            ],
+          ),
+          if (!_signed)
+            TextLink(
+              label: _listening ? OpWords.stop : OpWords.goOn,
+              onPressed: _listening ? _stop : () => _dictate(3),
+            ),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _part(0),
+              _part(1),
+              Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 8)),
+              Txt.label(OpWords.implants, muted: true, bold: true),
+              Txt.caption(OpWords.implantsLine),
+              for (final m in OpWords.logged) _implant(m, logged: true),
+              _implant(OpWords.toScan, logged: _scanned),
+              Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 8)),
+              _part(2),
+              _part(3),
+            ],
+          ),
+        ),
+        Txt.label(OpWords.rule, muted: true),
+      ],
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_signed)
+            Semantics(liveRegion: true, child: TakenPill(label: OpWords.signed))
+          else ...[
+            if (!ready) ...[
+              Txt.label(OpWords.waiting(open, toScan), color: c.warningDeep, bold: true),
+              const SizedBox(height: 8),
+            ],
+            CapsuleButton(
+              label: OpWords.sign,
+              expand: true,
+              onPressed: ready ? () => setState(() => _signed = true) : null,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------ S5-scan
+
+abstract final class ScanWords {
+  static const hint = 'Hold the implant’s label inside the corners';
+  static const read = 'Read from the label';
+  static const fields = [
+    ('Maker’s number (GTIN)', '08901234567893'),
+    ('Lot', '24M310'),
+    ('Use by', 'March 2029'),
+    ('Serial', '0047'),
+  ];
+  static const log = 'Log it against Ramesh';
+  static const source = 'GS1 unique device identifier, as printed on the label.';
+}
+
+/// S5-scan. The implant's GS1 barcode read into the maker's number, lot, use-by and serial, logged against the patient.
+class ProImplantScan extends StatelessWidget {
+  const ProImplantScan({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return CameraScaffold(
+      hint: ScanWords.hint,
+      subject: CameraSubject.barcode,
+      locked: true,
+      bottom: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Txt.label(ScanWords.read, muted: true, bold: true),
+              const SizedBox(height: 8),
+              for (final (k, v) in ScanWords.fields)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      Txt.label(k, muted: true),
+                      Text(
+                        v,
+                        style: PorcelainText.body.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 12),
+              CapsuleButton(label: ScanWords.log, expand: true, onPressed: () => back(context)),
+              const SizedBox(height: 8),
+              Txt.caption(ScanWords.source),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- S5-recall
+
+typedef RecallHit = ({String name, int age, String op});
+
+abstract final class RecallWords {
+  static const title = 'A recall';
+  static const notice = 'The maker’s field safety notice, 20 Dec: tibial trays, lot 24K118.';
+  static const line = '2 of your patients have one from this lot.';
+  static const found = 'Found from the implants you logged by barcode.';
+  static const message = 'Message';
+  static const letter = 'Draft a letter';
+  static const rule = 'What to do next is yours. Nothing is sent to them without you.';
+  static const hits = <RecallHit>[
+    (name: 'Ramesh Patel', age: 64, op: 'Total knee replacement, right · 21 Dec, OT 3'),
+    (name: 'Harish Shah', age: 71, op: 'Total knee replacement, left · 2 Oct, OT 3'),
+  ];
+}
+
+/// S5-recall. A recall notice, and every patient with an implant from that lot, from what she logged.
+class ProRecall extends StatelessWidget {
+  const ProRecall({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: RecallWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(RecallWords.notice, style: PorcelainText.body.copyWith(color: c.ink)),
+          const SizedBox(height: 6),
+          Txt.sub(RecallWords.line, bold: true),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (n, h) in RecallWords.hits.indexed) ...[
+                if (n > 0) Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PatientMark(h.name),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt.sub('${h.name}, ${h.age}', bold: true),
+                          Txt.label(h.op, muted: true),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              CapsuleButton(label: RecallWords.message, onPressed: () => to(context, 'INBOX')),
+                              CapsuleButton(
+                                label: RecallWords.letter,
+                                tone: CapsuleTone.white,
+                                onPressed: () => to(context, 'LETTERS'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        Txt.label(RecallWords.found, muted: true),
+        Txt.label(RecallWords.rule, muted: true),
+      ],
     );
   }
 }

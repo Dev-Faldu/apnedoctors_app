@@ -65,6 +65,25 @@ free to use).
 - **The implant barcode is scanned** (GS1 unique device identifiers) and logged against the patient, so **a recall**
   (CDSCO notices or the maker's) finds every patient with that batch.
 
+**Built (Porcelain, atlas S5, S5-scan, S5-done, S5-recall):** a Detail page, "Op note", for Ramesh Patel's knee (S4's
+9:00 case): the scribe's mark ("Dictation stopped at 10:58", Go on dictating), then the note in its parts, Procedure,
+Findings ("Your words", never added to), Implants, Closure, Post-op orders, each with where it came from ("From your
+dictation", "Changed by you") and Change. A part not said yet stays empty, "Not said yet" with Dictate; it fills only
+from her dictation. Implants: each logged by its barcode with its lot ("Logged against Ramesh by barcode, so a recall
+finds him."); one still to scan has Scan its barcode, which opens the Camera pattern with a new barcode subject: the GS1
+label read into the maker's number (GTIN), lot, use-by and serial, "Log it against Ramesh". "1 part to say and 1
+implant to scan" holds Sign the op note until both are in; signed, the note closes. A recall: "The maker's field safety
+notice, 20 Dec: tibial trays, lot 24K118. 2 of your patients have one from this lot.", each with Message and Draft a
+letter; "Found from the implants you logged by barcode. What to do next is yours."
+
+**Edge cases (as built):**
+- S5-01: the note is her dictation in its parts; a part not said is never filled in; each part hers to change, marked.
+- S5-02: every implant logged by its GS1 barcode (number, lot, use-by, serial); signing waits for every part and implant.
+- S5-03: a recall finds every patient with an implant from that lot, from what she logged; what to do next is hers.
+
+**Waits:** dictation (a private speech endpoint), the camera's barcode reading (GS1 parsing on the phone), recall
+notices (the maker's and CDSCO's), a doctor in orthopaedics to read it.
+
 ### S6. Ortho, no surgery: joint clinic
 - **Range of movement over time**, measured by the doctor or physio (entered per joint and direction), as a chart.
 - **A physio plan sent to the patient** (S40's exercise library).

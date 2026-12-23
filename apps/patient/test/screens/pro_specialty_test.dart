@@ -2,11 +2,13 @@
 //
 // S4: anything missing leads its case in `warning`, with what was done while she was away and one next step (S4-01);
 // the WHO checklist waits until theatre and keeps each tick's time (S4-02); no case today in words (S4-03).
+// S5: her dictation in its parts, nothing filled in for her (S5-01); implants by barcode, signing waits for every part
+// and implant (S5-02); a recall finds every patient with the lot (S5-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show PorcelainSheet;
+import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, PorcelainSheet;
 import 'package:apnedoctors/screens/pro/pro3_specialty.dart';
 import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
@@ -83,5 +85,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(OtWords.noneLine), findsOneWidget);
     expect(find.text(OtWords.missingLabel), findsNothing);
+  });
+
+  testWidgets('S5-01: her dictation in its parts; a part not said stays empty until she dictates it', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProOpNote()));
+    await tester.pumpAndSettle();
+    expect(find.text(OpWords.parts[1].words!), findsOneWidget);
+    expect(find.text(OpWords.herWords), findsOneWidget);
+    expect(find.text(OpWords.notSaid), findsOneWidget);
+    expect(find.text(OpWords.postOp), findsNothing, reason: 'never filled in for her');
+    await _tap(tester, OpWords.dictate);
+    expect(find.text(OpWords.listening), findsWidgets);
+    await _tap(tester, OpWords.stop);
+    expect(find.text(OpWords.postOp), findsOneWidget);
+    expect(find.text(OpWords.notSaid), findsNothing);
+  });
+
+  testWidgets('S5-01: each part is hers to change, marked changed by her', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProOpNote(done: true)));
+    await tester.pumpAndSettle();
+    await _tap(tester, OpWords.change);
+    await tester.enterText(
+      find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText)),
+      'Total knee replacement, right, cemented.',
+    );
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text('Save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Total knee replacement, right, cemented.'), findsOneWidget);
+    expect(find.text(OpWords.changed), findsOneWidget);
+  });
+
+  testWidgets('S5-02: signing waits for every part and every implant; the scan opens the camera', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProOpNote()));
+    await tester.pumpAndSettle();
+    expect(find.text(OpWords.waiting(1, 1)), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, OpWords.sign)).onPressed, isNull);
+    await _tap(tester, OpWords.scan);
+    expect(find.text('opened S5-scan'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProOpNote(done: true)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('to scan'), findsNothing);
+    await _tap(tester, OpWords.sign);
+    expect(find.text(OpWords.signed), findsOneWidget);
+    expect(find.text(OpWords.change), findsNothing, reason: 'a signed note is closed');
+  });
+
+  testWidgets('S5-02: the barcode is read into the maker’s number, lot, use-by and serial', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProImplantScan()));
+    await tester.pumpAndSettle();
+    for (final (k, v) in ScanWords.fields) {
+      expect(find.text(k), findsOneWidget);
+      expect(find.text(v), findsOneWidget);
+    }
+    expect(find.text(ScanWords.log), findsOneWidget);
+  });
+
+  testWidgets('S5-03: a recall finds every patient with the lot; what to do next is hers', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProRecall()));
+    await tester.pumpAndSettle();
+    for (final h in RecallWords.hits) {
+      expect(find.text('${h.name}, ${h.age}'), findsOneWidget);
+    }
+    expect(find.text(RecallWords.rule), findsOneWidget);
+    await _tap(tester, RecallWords.letter);
+    expect(find.text('opened LETTERS'), findsOneWidget);
   });
 }

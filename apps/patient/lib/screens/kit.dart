@@ -1384,7 +1384,7 @@ class CameraScaffold extends StatelessWidget {
   }
 }
 
-enum CameraSubject { strip, paper, qr, face, bill }
+enum CameraSubject { strip, paper, qr, face, bill, barcode }
 
 /// Where a selfie stands: the oval waits, fills round while it's held, turns mint when it's done, asks again.
 enum SelfieState { ready, holding, done, again, unsure }
@@ -1664,6 +1664,7 @@ class _ScenePainter extends CustomPainter {
       CameraSubject.qr => Rect.fromCenter(center: Offset(w / 2, h * .42), width: w * .62, height: w * .62),
       CameraSubject.face => Rect.fromCenter(center: Offset(w / 2, h * .4), width: w * .6, height: w * .78),
       CameraSubject.strip => Rect.fromCenter(center: Offset(w / 2, h * .42), width: w * .74, height: w * .44),
+      CameraSubject.barcode => Rect.fromCenter(center: Offset(w / 2, h * .38), width: w * .78, height: w * .36),
       _ => Rect.fromCenter(center: Offset(w / 2, h * .42), width: w * .7, height: h * .46),
     };
     // the thing seen: a pale shape
@@ -1673,7 +1674,25 @@ class _ScenePainter extends CustomPainter {
     } else {
       canvas.drawRRect(RRect.fromRectAndRadius(box.deflate(12), const Radius.circular(14)), thing);
       final line = Paint()..color = const Color(0xFF6E6E76);
-      if (subject == CameraSubject.strip) {
+      if (subject == CameraSubject.barcode) {
+        // an implant's label: the bars of a GS1 code and the lines printed under it
+        final inner = box.deflate(34);
+        var x = inner.left;
+        for (var i = 0; x < inner.right; i++) {
+          final bw = (i * 7 % 5 + 1) * 1.6;
+          if (i.isEven) canvas.drawRect(Rect.fromLTWH(x, inner.top, bw, inner.height * .62), line);
+          x += bw + 1.6;
+        }
+        for (var i = 0; i < 2; i++) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(inner.left, inner.top + inner.height * .74 + i * 12, inner.width * (i == 0 ? .8 : .5), 6),
+              const Radius.circular(3),
+            ),
+            line,
+          );
+        }
+      } else if (subject == CameraSubject.strip) {
         for (var i = 0; i < 5; i++) {
           canvas.drawCircle(Offset(box.left + 40 + i * (box.width - 80) / 4, box.center.dy), 14, line);
         }

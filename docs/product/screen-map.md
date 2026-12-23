@@ -209,6 +209,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **WATCH Follow-up watchlist**: in Porcelain: worse first with Call, Message and Book earlier, Same, Better, no answer (asked once), her own questions; Call says calls switch on soon *(atlas WATCH, WATCH-quiet; WATCH-01–WATCH-03, CALL-01)*
 - [~] **LETTERS Letters and certificates**: in Porcelain: drafts on her letterhead, a source on every line, every judgement a blank only she fills, signing waits for each, discharge summaries soon *(atlas LETTERS, LETTERS-none; LETTERS-01–LETTERS-03)*
 - [~] **S4 Ortho surgeon: today's OT**: in Porcelain: a case per card in the OT's order, anything missing first in warning with what the agent did and one next step, five beads, every check with what proves it, the WHO checklist ticked in theatre *(atlas S4, S4-who, S4-none; S4-01–S4-03)*
+- [~] **S5 Ortho surgeon: op note**: in Porcelain: her dictation in its parts (nothing filled in for her), implants logged by GS1 barcode, signing waits for every part and implant, a recall finds every patient with the lot *(atlas S5, S5-scan, S5-done, S5-recall; S5-01–S5-03)*
 - [x] **Your practice and hours (PR9)**: Fee, clinic, kind of doctor, languages, visit length, free follow-up, room, what’s on site, the clinic on the map, the desk code; each day closed or one or two times
 - [x] **Today's patients (P5)**: The day's tokens with their words, checked in, running late; call them in, start, seen, didn't come
 - [ ] **P6 Question inbox**: Patients' free questions to answer
