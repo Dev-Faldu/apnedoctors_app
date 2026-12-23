@@ -89,6 +89,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S31', 'Dermatology: pins and their photo timeline', (c) => const ProSkin()),
   _e('S31-back', 'Dermatology: the back', (c) => const ProSkin(back: true)),
   _e('S31-none', 'Dermatology: no pins yet', (c) => const ProSkin(none: true)),
+  _e('S32', 'Psychiatry: questionnaires over time', (c) => const ProPsychiatry()),
+  _e('S32-item9', 'Psychiatry: item 9 above zero', (c) => const ProPsychiatry(item9: true)),
+  _e('S32-notes', 'Psychiatry: private notes opened', (c) => const ProPsychiatry(notes: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -6684,4 +6687,489 @@ class _SkinMapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SkinMapPainter old) => true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S32
+
+typedef MindScale = ({String name, String source, List<String> items, List<(int, int, String)> bands});
+
+abstract final class PsychWords {
+  static const title = 'Psychiatry';
+  static const who = 'Kabir Shah, 29 · seeing you at 11:00';
+  static const away = 'While you were away: he filled in PHQ-9 and GAD-7 at 9:12, the morning of his visit.';
+  static const phone = '9898012345';
+  static const dates = ['8 Sep', '6 Oct', '3 Nov', '1 Dec', 'Today'];
+  static const answerWords = ['Not at all', 'Several days', 'More than half the days', 'Nearly every day'];
+  static const over = 'Over the last 2 weeks, as he answered.';
+
+  static const phq9 = (
+    name: 'PHQ-9',
+    source: 'PHQ-9: Kroenke, Spitzer and Williams, 2001. Free to use.',
+    items: [
+      'Little interest or pleasure in doing things',
+      'Feeling down or hopeless',
+      'Trouble falling or staying asleep, or sleeping too much',
+      'Feeling tired or having little energy',
+      'Poor appetite or overeating',
+      'Feeling bad about yourself',
+      'Trouble concentrating',
+      'Moving or speaking slowly, or being restless',
+      'Thoughts of being better off dead, or of hurting yourself',
+    ],
+    bands: [(0, 4, 'minimal'), (5, 9, 'mild'), (10, 14, 'moderate'), (15, 19, 'moderately severe'), (20, 27, 'severe')],
+  );
+
+  static const gad7 = (
+    name: 'GAD-7',
+    source: 'GAD-7: Spitzer, Kroenke, Williams and Löwe, 2006. Free to use.',
+    items: [
+      'Feeling nervous or on edge',
+      'Not being able to stop or control worrying',
+      'Worrying too much about different things',
+      'Trouble relaxing',
+      'Being so restless it’s hard to sit still',
+      'Becoming easily annoyed or irritable',
+      'Feeling afraid, as if something awful might happen',
+    ],
+    bands: [(0, 4, 'minimal'), (5, 9, 'mild'), (10, 14, 'moderate'), (15, 21, 'severe')],
+  );
+
+  /// His answers, each 0 to 3, by date; null where he left one blank.
+  static const phqAnswers = <List<int?>>[
+    [2, 2, 3, 2, 1, 2, 2, 1, 0],
+    [2, 2, 2, 2, 1, 1, 2, 1, 0],
+    [1, 2, 2, 1, 1, 1, 1, 1, 0],
+    [1, 1, 2, 1, 1, 1, 1, 0, 0],
+    [1, 1, 2, 1, 1, 1, 1, 1, 0],
+  ];
+  static const gadAnswers = <List<int?>>[
+    [2, 2, 2, 2, 1, 2, 1],
+    [2, 2, 1, 2, null, 2, 1],
+    [1, 2, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 0, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1],
+  ];
+
+  /// The scale's own scoring: each answer 0 to 3, added up. A blank answer means no score.
+  static int? score(List<int?> answers) => answers.contains(null) ? null : answers.fold<int>(0, (sum, a) => sum + a!);
+
+  static int max(MindScale s) => s.items.length * 3;
+
+  static String scored(MindScale s, List<int?> answers) {
+    final n = score(answers);
+    if (n != null) return '$n of ${max(s)}';
+    final blank = [
+      for (final (i, a) in answers.indexed)
+        if (a == null) i + 1,
+    ];
+    return 'Not scored: item ${blank.join(', ')} left blank';
+  }
+
+  /// The band in the scale's own words, only for its sheet.
+  static String band(MindScale s, int n) {
+    final b = s.bands.firstWhere((b) => n >= b.$1 && n <= b.$2);
+    return '${b.$1}–${b.$2} ${b.$3}';
+  }
+
+  static const rule =
+      'Scored as the scales say: each answer 0 to 3, added up. One left blank isn’t scored. Nothing here '
+      'is coloured by score.';
+  static const bandsNote = 'The cut-offs as the authors published them. They aren’t a diagnosis; you decide.';
+  static const answers = 'Today’s answers';
+
+  static const alert = 'PHQ-9 item 9 above zero today';
+  static const alertAnswer = 'His answer: “Several days”, at 9:12.';
+  static const alertShown =
+      'It reached you the moment he answered. He was shown the crisis screen at once: Tele-MANAS '
+      '14416 and 112, one tap each.';
+  static const call = 'Call him';
+  static const seen = 'Mark as seen';
+  static const seenDone = 'Seen by you, 10:14. Kept with the alert.';
+
+  static const ask = 'Ask him before each visit';
+  static const askLine = 'He gets both the evening before. Item 9 above zero always reaches you at once.';
+
+  static const notes = 'Private notes';
+  static const locked = 'Locked with your own key';
+  static const lockedLine =
+      'Not in his brief or his records, and the assistant can’t read them. Only you can open them.';
+  static const open = 'Open with your fingerprint';
+  static const lock = 'Lock now';
+  static const add = 'Add a note';
+  static const law = 'Kept private under the Mental Healthcare Act 2017 (section 23, confidentiality).';
+  static const sampleNotes = <(String, String)>[
+    ('1 Dec', 'Exams in three weeks. Sleep is the hard part. Agreed he keeps the same wake time every day.'),
+    ('3 Nov', 'Came with his sister. Talked about the move to Pune and missing home.'),
+  ];
+}
+
+/// S32. PHQ-9 and GAD-7 over time; item 9 above zero at once; notes behind their own lock.
+class ProPsychiatry extends ConsumerStatefulWidget {
+  const ProPsychiatry({super.key, this.item9 = false, this.notes = false});
+
+  final bool item9;
+  final bool notes;
+
+  @override
+  ConsumerState<ProPsychiatry> createState() => _ProPsychiatryState();
+}
+
+class _ProPsychiatryState extends ConsumerState<ProPsychiatry> {
+  late bool _open = widget.notes;
+  bool _seen = false;
+  bool _ask = true;
+  final List<(String, String)> _notes = [...PsychWords.sampleNotes];
+
+  List<List<int?>> get _phq => [
+    ...PsychWords.phqAnswers.take(4),
+    if (widget.item9) [...PsychWords.phqAnswers.last.take(8), 1] else PsychWords.phqAnswers.last,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return DetailScaffold(
+      title: PsychWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(PsychWords.who, bold: true), Txt.label(PsychWords.away, muted: true)],
+      ),
+      sections: [
+        if (widget.item9) _alert(context),
+        Section('PHQ-9 over time', child: _scale(context, PsychWords.phq9, _phq)),
+        Section('GAD-7 over time', child: _scale(context, PsychWords.gad7, PsychWords.gadAnswers)),
+        Txt.label(PsychWords.rule, muted: true),
+        PorcelainCard(
+          child: ToggleRow(
+            PsychWords.ask,
+            subtitle: PsychWords.askLine,
+            on: _ask,
+            onChanged: (v) => setState(() => _ask = v),
+          ),
+        ),
+        Section(PsychWords.notes, child: _notesCard(context)),
+      ],
+    );
+  }
+
+  Widget _alert(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(color: c.sosSoft, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: c.sos, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Txt.sub(PsychWords.alert, color: c.ink, bold: true)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Txt.sub(PsychWords.alertAnswer, color: c.ink),
+          const SizedBox(height: 4),
+          Txt.label(PsychWords.alertShown, color: c.ink),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              CapsuleButton(
+                label: PsychWords.call,
+                icon: RisoGlyph.phone,
+                onPressed: () => ref.read(diallerProvider)(PsychWords.phone),
+              ),
+              if (_seen)
+                TakenPill(label: PsychWords.seenDone)
+              else
+                CapsuleButton(
+                  label: PsychWords.seen,
+                  tone: CapsuleTone.white,
+                  onPressed: () => setState(() => _seen = true),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _scale(BuildContext context, MindScale s, List<List<int?>> all) {
+    final c = Porcelain.of(context).colors;
+    final scores = [for (final a in all) PsychWords.score(a)];
+    final text = MediaQuery.textScalerOf(context).scale(12).clamp(12.0, 15.0);
+    final label = [for (final (i, d) in PsychWords.dates.indexed) '$d, ${PsychWords.scored(s, all[i])}'].join('. ');
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: '${s.name} over time. $label',
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: SizedBox(
+                  height: 150 + text * 2,
+                  child: CustomPaint(
+                    painter: _ScorePainter(
+                      scores: scores,
+                      max: PsychWords.max(s),
+                      dates: PsychWords.dates,
+                      ink: c.ink,
+                      line: c.hairlineStrong,
+                      muted: c.muted,
+                      card: c.card,
+                      text: text,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final (i, d) in PsychWords.dates.indexed) ...[
+            if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: c.hairline),
+            Wrap(
+              spacing: 10,
+              runSpacing: 2,
+              children: [
+                Txt.label(i == 4 ? 'Today, 9:12' : d, bold: i == 4),
+                Txt.label(
+                  PsychWords.scored(s, all[i]),
+                  color: scores[i] == null ? c.warningDeep : null,
+                  muted: scores[i] != null && i != 4,
+                  bold: i == 4,
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              CapsuleButton(
+                label: PsychWords.answers,
+                tone: CapsuleTone.white,
+                onPressed: () => _answers(context, s, all.last),
+              ),
+              CapsuleButton(
+                label: 'In ${s.name}’s own words',
+                tone: CapsuleTone.white,
+                onPressed: () => _bands(context, s, scores.last),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _answers(BuildContext context, MindScale s, List<int?> today) => showPorcelainSheet<void>(
+    context,
+    title: '${s.name} · today, 9:12',
+    builder: (sheet) {
+      final c = Porcelain.of(sheet).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(PsychWords.over, muted: true),
+          const SizedBox(height: 10),
+          for (final (i, item) in s.items.indexed)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: s.name == 'PHQ-9' && i == 8 && (today[i] ?? 0) > 0 ? c.sosSoft : null,
+                borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Txt.sub('${i + 1}. $item'),
+                  Txt.label(
+                    today[i] == null ? 'Left blank' : '${PsychWords.answerWords[today[i]!]} · ${today[i]}',
+                    muted: true,
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Txt.caption(s.source),
+        ],
+      );
+    },
+  );
+
+  Future<void> _bands(BuildContext context, MindScale s, int? today) => showPorcelainSheet<void>(
+    context,
+    title: 'In ${s.name}’s own words',
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label(PsychWords.bandsNote, muted: true),
+        const SizedBox(height: 10),
+        for (final b in s.bands)
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Txt.sub('${b.$1}–${b.$2}  ${b.$3}')),
+        if (today != null) ...[
+          const SizedBox(height: 6),
+          Txt.sub('Today’s $today is in its ${PsychWords.band(s, today)} band.', bold: true),
+        ],
+        const SizedBox(height: 10),
+        Txt.caption(s.source),
+      ],
+    ),
+  );
+
+  Widget _notesCard(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    if (!_open) {
+      return PorcelainCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                RisoIcon(RisoGlyph.lock, size: 28, color: c.ink),
+                const SizedBox(width: 10),
+                Expanded(child: Txt.sub(PsychWords.locked, bold: true)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Txt.label(PsychWords.lockedLine, muted: true),
+            const SizedBox(height: 12),
+            CapsuleButton(label: PsychWords.open, onPressed: () => setState(() => _open = true)),
+            const SizedBox(height: 10),
+            Txt.caption(PsychWords.law),
+          ],
+        ),
+      );
+    }
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, n) in _notes.indexed) ...[
+            if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+            Txt.label(n.$1, bold: true),
+            Txt.sub(n.$2),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              CapsuleButton(label: PsychWords.add, tone: CapsuleTone.white, onPressed: () => _add(context)),
+              CapsuleButton(
+                label: PsychWords.lock,
+                tone: CapsuleTone.white,
+                icon: RisoGlyph.lock,
+                onPressed: () => setState(() => _open = false),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Txt.caption(PsychWords.law),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _add(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: 'A note for today',
+    builder: (sheet) => ProEditField(
+      text: '',
+      lines: 4,
+      onSave: (v) {
+        if (v.trim().isEmpty) return;
+        setState(() => _notes.insert(0, ('Today', v.trim())));
+        Navigator.of(sheet).pop();
+      },
+    ),
+  );
+}
+
+/// Scores as dots joined over time on the scale's own range; a gap where one wasn't scored. One ink for every point.
+class _ScorePainter extends CustomPainter {
+  _ScorePainter({
+    required this.scores,
+    required this.max,
+    required this.dates,
+    required this.ink,
+    required this.line,
+    required this.muted,
+    required this.card,
+    required this.text,
+  });
+
+  final List<int?> scores;
+  final int max;
+  final List<String> dates;
+  final Color ink;
+  final Color line;
+  final Color muted;
+  final Color card;
+  final double text;
+
+  TextPainter _tp(String s, Color color, {bool bold = false}) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(
+        color: color,
+        fontSize: text,
+        height: 1,
+        fontWeight: bold ? FontWeight.w700 : null,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final left = _tp('$max', muted).width + 8;
+    final top = text + 6;
+    final bottom = size.height - text - 10;
+    final w = size.width - left - 16;
+    double y(int v) => bottom - (bottom - top) * v / max;
+    double x(int i) => left + 8 + w * i / (scores.length - 1);
+    final grid = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    for (final v in [0, max]) {
+      canvas.drawLine(Offset(left, y(v)), Offset(size.width, y(v)), grid);
+      final t = _tp('$v', muted);
+      t.paint(canvas, Offset(0, y(v) - t.height / 2));
+    }
+    final stroke = Paint()
+      ..color = ink
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    for (var i = 1; i < scores.length; i++) {
+      final a = scores[i - 1];
+      final b = scores[i];
+      if (a == null || b == null) continue;
+      canvas.drawLine(Offset(x(i - 1), y(a)), Offset(x(i), y(b)), stroke);
+    }
+    for (final (i, v) in scores.indexed) {
+      final d = _tp(dates[i], muted);
+      final dx = (x(i) - d.width / 2).clamp(left, size.width - d.width);
+      d.paint(canvas, Offset(dx, size.height - d.height));
+      if (v == null) continue;
+      final o = Offset(x(i), y(v));
+      canvas.drawCircle(o, 5, Paint()..color = ink);
+      if (i == scores.length - 1) canvas.drawCircle(o, 9, stroke..strokeWidth = 1.5);
+      final n = _tp('$v', ink, bold: true);
+      n.paint(canvas, Offset((o.dx - n.width / 2).clamp(left, size.width - n.width), o.dy - n.height - 12));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScorePainter old) => old.scores != scores || old.text != text || old.ink != ink;
 }

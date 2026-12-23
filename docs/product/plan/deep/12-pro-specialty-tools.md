@@ -813,6 +813,33 @@ pins yet. Add one where you want to follow a spot over time."
 - **Locked private notes**: a separate lock, encrypted so only she can open them (the Mental Healthcare Act 2017 gives
   the right to confidentiality).
 
+**Built (Porcelain, atlas S32, S32-item9, S32-notes):** Dr Ritu Malhotra's "Psychiatry" for Kabir Shah, 29, "seeing you
+at 11:00", and the agent's line ("While you were away: he filled in PHQ-9 and GAD-7 at 9:12, the morning of his visit.").
+Each scale over time: his scores as dots joined on the scale's own range (0 to 27, 0 to 21), one ink for every point,
+today ringed, a gap where one wasn't scored; under it each date's score ("9 of 27", "Not scored: item 5 left blank" in
+`warning`); Today's answers (each item with his answer in the scale's words, "Several days · 1", and its source); "In
+PHQ-9's own words" (the authors' cut-offs, "They aren't a diagnosis; you decide.", and "Today's 9 is in its 5–9 mild
+band."). "Scored as the scales say: each answer 0 to 3, added up. One left blank isn't scored. Nothing here is coloured
+by score." Ask him before each visit (her switch; "Item 9 above zero always reaches you at once."). Item 9 above zero: an
+SOS-soft band at the top, "PHQ-9 item 9 above zero today", "His answer: "Several days", at 9:12.", "It reached you the
+moment he answered. He was shown the crisis screen at once: Tele-MANAS 14416 and 112, one tap each.", Call him, and Mark
+as seen ("Seen by you, 10:14. Kept with the alert."; the band stays); in today's answers, item 9 sits on SOS-soft. Private
+notes: "Locked with your own key", "Not in his brief or his records, and the assistant can't read them. Only you can open
+them.", Open with your fingerprint; open, her notes by date, Add a note, Lock now; "Kept private under the Mental
+Healthcare Act 2017 (section 23, confidentiality)."
+
+**Edge cases (as built):**
+- S32-01: each score is his answers added up as the scale says (0 to 3 each), with the scale's source; one with an
+  answer left blank isn't scored, and says which.
+- S32-02: PHQ-9's item 9 above zero alerts her at once, at the top, with when he answered and what he was shown; it stays
+  until she marks it seen, kept with the time, and never goes away silently.
+- S32-03: the scale's own cut-off words appear only in its sheet, labelled as its own; nothing is coloured by score.
+- S32-04: private notes open only with her own lock and lock again; never in the brief, his records or the assistant.
+- S32-05: asking him before each visit is her switch.
+
+**Waits:** the questionnaires sent to his app the evening before, the alert's push to her phone, calls from Pro, the
+phone's own lock and her key for the notes.
+
 ### S41. Clinical psychology
 - **Encrypted session notes** (her own key). **No prescribing**: no pad.
 - Registration with RCI.

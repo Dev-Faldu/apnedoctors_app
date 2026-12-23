@@ -40,6 +40,9 @@
 // S31: pins she set, numbered and named, on the side they're on (S31-01); each pin's photos in date order with how they
 // were taken, dermoscopy marked (S31-02); first and latest side by side, a phone photo said so, no score (S31-03); sizes
 // only as she measured them (S31-04); a new pin only where she taps, named in her words (S31-05).
+// S32: scores are answers added up as the scale says, a blank one not scored (S32-01); item 9 above zero alerts at once
+// and stays until marked seen (S32-02); the scale's band words only in its sheet (S32-03); private notes behind their
+// own lock (S32-04); asking before each visit is her yes (S32-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -937,5 +940,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pin 1 · Below the left collarbone'), findsOneWidget);
     expect(find.text('No photos of this pin yet.'), findsOneWidget);
+  });
+
+  test('S32-01 (unit): each answer 0 to 3 added up; a blank answer means no score', () {
+    expect(PsychWords.score(PsychWords.phqAnswers.first), 15);
+    expect(PsychWords.score(PsychWords.gadAnswers[1]), isNull);
+    expect(PsychWords.scored(PsychWords.gad7, PsychWords.gadAnswers[1]), 'Not scored: item 5 left blank');
+    expect(PsychWords.scored(PsychWords.phq9, PsychWords.phqAnswers.last), '9 of 27');
+    expect(PsychWords.band(PsychWords.phq9, 9), '5–9 mild');
+    expect(PsychWords.band(PsychWords.gad7, 15), '15–21 severe');
+  });
+
+  testWidgets('S32-01/03: scores over time; the band words only in the scale’s own sheet', (tester) async {
+    setPhone(tester, const Size(390, 3000));
+    await tester.pumpWidget(proPage(const ProPsychiatry()));
+    await tester.pumpAndSettle();
+    expect(find.text('9 of 27'), findsOneWidget);
+    expect(find.text('Not scored: item 5 left blank'), findsOneWidget);
+    expect(find.text(PsychWords.alert), findsNothing);
+    expect(find.textContaining('mild'), findsNothing);
+    await _tap(tester, 'In PHQ-9’s own words');
+    expect(find.text('Today’s 9 is in its 5–9 mild band.'), findsOneWidget);
+    expect(find.text(PsychWords.phq9.source), findsOneWidget);
+  });
+
+  testWidgets('S32-02: item 9 above zero alerts at once; it stays, marked seen with the time', (tester) async {
+    setPhone(tester, const Size(390, 3000));
+    await tester.pumpWidget(proPage(const ProPsychiatry(item9: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(PsychWords.alert), findsOneWidget);
+    expect(find.text(PsychWords.alertShown), findsOneWidget);
+    expect(find.text('10 of 27'), findsNWidgets(2));
+    await _tap(tester, PsychWords.seen);
+    expect(find.text(PsychWords.seenDone), findsOneWidget);
+    expect(find.text(PsychWords.alert), findsOneWidget);
+    await _tap(tester, PsychWords.answers);
+    expect(find.text('Several days · 1'), findsWidgets);
+  });
+
+  testWidgets('S32-04/05: notes open only with her lock and lock again; asking before visits is her switch', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 3000));
+    await tester.pumpWidget(proPage(const ProPsychiatry()));
+    await tester.pumpAndSettle();
+    expect(find.text(PsychWords.locked), findsOneWidget);
+    expect(find.textContaining('Exams in three weeks'), findsNothing);
+    await _tap(tester, PsychWords.open);
+    expect(find.textContaining('Exams in three weeks'), findsOneWidget);
+    await _tap(tester, PsychWords.add);
+    await tester.enterText(find.byType(EditableText), 'Sleeping better this week.');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Sleeping better this week.'), findsOneWidget);
+    await _tap(tester, PsychWords.lock);
+    expect(find.text('Sleeping better this week.'), findsNothing);
+    expect(find.text(PsychWords.locked), findsOneWidget);
+    await _tap(tester, PsychWords.ask);
+    expect(tester.widget<ToggleRow>(find.byType(ToggleRow)).on, isFalse);
   });
 }
