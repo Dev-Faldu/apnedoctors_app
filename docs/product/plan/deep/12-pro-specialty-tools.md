@@ -851,6 +851,29 @@ phone's own lock and her key for the notes.
 ### S33. Rehab
 - **Scores for what the patient can do**: the Barthel Index. The FIM only with a licence.
 
+**Built (Porcelain, atlas S33, S33-done):** Dr Vivek Nair's "Rehab" for Lata Joshi, 67, "in rehab since 14 Nov", the
+agent's line ("While you were away: Arun Pillai (physiotherapy) scored 3 items at 9:40 and Nurse Joseph 2 at 7:15. 5 wait
+for you."). The Barthel Index over time: each saved total as a dot on 0 to 100, joined, one ink, today ringed once
+saved; its source ("Barthel Index: Mahoney and Barthel, 1965, as used in rehabilitation. Its words, its points.").
+Today: "As the index asks: score what she does, not what she could do.", then the ten items, each with its level in the
+index's words, its points ("10 of 15") and who scored it when ("Arun Pillai, 9:40"), or "Not scored yet" in `warning`; an
+item tapped opens its levels in the index's words to choose one. Until all ten are in: "5 still to score. The total comes
+when all ten are in." (`warning`); then "75 of 100" and Save today's score ("Saved, 10:14. Added to her line."). "Each
+level is chosen by the person who saw her do it. The total is the points added up; nothing here is coloured by score."
+The FIM: "The FIM needs a licence from its owner. It switches on once Shalby has one." At large text an item's points sit
+under its name; the line's dates that would touch are left out (the last always kept; a screen reader hears them all).
+
+**Edge cases (as built):**
+- S33-01: each item's level is chosen by a person in the index's own words, with who and when.
+- S33-02: the total comes only once all ten items are scored, then is added to her line when saved.
+- S33-03: the index's own rule is on the page: what she does, not what she could do.
+- S33-04: the FIM is offered only with its owner's licence, and says so.
+- S33-05: an item not scored yet shows in `warning`; nothing is guessed or carried over.
+
+**Waits:** the scores the team enters on their own phones (physiotherapy, nursing), the hospital's FIM licence, and
+MedChi's permission (the Barthel Index's copyright holder allows free non-commercial use with its citation; a commercial
+app asks first).
+
 ### S34. Sports medicine
 - **Return to play, stage by stage**: the stages the doctor sets (for concussion, following the international consensus
   stages). Each stage is cleared by her.

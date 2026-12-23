@@ -92,6 +92,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S32', 'Psychiatry: questionnaires over time', (c) => const ProPsychiatry()),
   _e('S32-item9', 'Psychiatry: item 9 above zero', (c) => const ProPsychiatry(item9: true)),
   _e('S32-notes', 'Psychiatry: private notes opened', (c) => const ProPsychiatry(notes: true)),
+  _e('S33', 'Rehab: the Barthel Index, half scored', (c) => const ProRehab()),
+  _e('S33-done', 'Rehab: the Barthel Index, all ten scored', (c) => const ProRehab(done: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -7157,10 +7159,24 @@ class _ScorePainter extends CustomPainter {
       if (a == null || b == null) continue;
       canvas.drawLine(Offset(x(i - 1), y(a)), Offset(x(i), y(b)), stroke);
     }
+    // Dates that would touch the one before are left out, always keeping the last (the screen reader hears them all).
+    final labels = [for (final d in dates) _tp(d, muted)];
+    double lx(int i) => (x(i) - labels[i].width / 2).clamp(left, size.width - labels[i].width);
+    final shown = <int>[];
+    for (var i = 0; i < labels.length; i++) {
+      if (shown.isEmpty || lx(i) >= lx(shown.last) + labels[shown.last].width + 6) shown.add(i);
+    }
+    final last = labels.length - 1;
+    if (shown.last != last) {
+      while (shown.isNotEmpty && lx(shown.last) + labels[shown.last].width + 6 > lx(last)) {
+        shown.removeLast();
+      }
+      shown.add(last);
+    }
+    for (final i in shown) {
+      labels[i].paint(canvas, Offset(lx(i), size.height - labels[i].height));
+    }
     for (final (i, v) in scores.indexed) {
-      final d = _tp(dates[i], muted);
-      final dx = (x(i) - d.width / 2).clamp(left, size.width - d.width);
-      d.paint(canvas, Offset(dx, size.height - d.height));
       if (v == null) continue;
       final o = Offset(x(i), y(v));
       canvas.drawCircle(o, 5, Paint()..color = ink);
@@ -7172,4 +7188,305 @@ class _ScorePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScorePainter old) => old.scores != scores || old.text != text || old.ink != ink;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S33
+
+typedef BarthelItem = ({String name, List<(int, String)> levels});
+
+abstract final class BarthelWords {
+  static const title = 'Rehab';
+  static const who = 'Lata Joshi, 67 · in rehab since 14 Nov';
+  static const away =
+      'While you were away: Arun Pillai (physiotherapy) scored 3 items at 9:40 and Nurse Joseph 2 at 7:15. '
+      '5 wait for you.';
+  static const dates = ['14 Nov', '21 Nov', '28 Nov', '5 Dec', 'Today'];
+  static const before = [35, 50, 60, 70];
+  static const source = 'Barthel Index: Mahoney and Barthel, 1965, as used in rehabilitation. Its words, its points.';
+  static const asks = 'As the index asks: score what she does, not what she could do.';
+  static const notYet = 'Not scored yet';
+  static const today = 'Today';
+  static const save = 'Save today’s score';
+  static const saved = 'Saved, 10:14. Added to her line.';
+  static const fim = 'FIM';
+  static const fimLine = 'The FIM needs a licence from its owner. It switches on once Shalby has one.';
+  static const words = 'In the index’s own words';
+  static const rule =
+      'Each level is chosen by the person who saw her do it. The total is the points added up; nothing '
+      'here is coloured by score.';
+
+  static const items = <BarthelItem>[
+    (
+      name: 'Feeding',
+      levels: [(0, 'Unable'), (5, 'Needs help cutting, spreading butter, or a modified diet'), (10, 'Independent')],
+    ),
+    (name: 'Bathing', levels: [(0, 'Dependent'), (5, 'Independent, or in the shower')]),
+    (name: 'Grooming', levels: [(0, 'Needs help with personal care'), (5, 'Independent: face, hair, teeth, shaving')]),
+    (
+      name: 'Dressing',
+      levels: [
+        (0, 'Dependent'),
+        (5, 'Needs help, but does about half unaided'),
+        (10, 'Independent, with buttons, zips, laces'),
+      ],
+    ),
+    (
+      name: 'Bowels',
+      levels: [(0, 'Incontinent, or needs enemas given'), (5, 'Occasional accident'), (10, 'Continent')],
+    ),
+    (
+      name: 'Bladder',
+      levels: [
+        (0, 'Incontinent, or catheterised and unable to manage alone'),
+        (5, 'Occasional accident'),
+        (10, 'Continent'),
+      ],
+    ),
+    (
+      name: 'Toilet use',
+      levels: [
+        (0, 'Dependent'),
+        (5, 'Needs some help, but can do something alone'),
+        (10, 'Independent: on and off, dressing, wiping'),
+      ],
+    ),
+    (
+      name: 'Transfers, bed to chair and back',
+      levels: [
+        (0, 'Unable, no sitting balance'),
+        (5, 'Major help (one or two people, physical), can sit'),
+        (10, 'Minor help (verbal or physical)'),
+        (15, 'Independent'),
+      ],
+    ),
+    (
+      name: 'Mobility on level surfaces',
+      levels: [
+        (0, 'Immobile, or under 50 yards'),
+        (5, 'Wheelchair independent, including corners, over 50 yards'),
+        (10, 'Walks with help of one person (verbal or physical), over 50 yards'),
+        (15, 'Independent, may use any aid such as a stick, over 50 yards'),
+      ],
+    ),
+    (name: 'Stairs', levels: [(0, 'Unable'), (5, 'Needs help (verbal, physical, carrying aid)'), (10, 'Independent')]),
+  ];
+
+  /// What the others scored this morning: item → (points, who).
+  static const scoredByOthers = <int, (int, String)>{
+    4: (10, 'Nurse Joseph, 7:15'),
+    5: (10, 'Nurse Joseph, 7:15'),
+    7: (10, 'Arun Pillai, 9:40'),
+    8: (10, 'Arun Pillai, 9:40'),
+    9: (5, 'Arun Pillai, 9:40'),
+  };
+
+  /// The rest as she scores them in the done sample.
+  static const yours = <int, int>{0: 10, 1: 0, 2: 5, 3: 10, 6: 5};
+
+  static int max(List<BarthelItem> items) => items.fold(0, (sum, i) => sum + i.levels.last.$1);
+
+  /// The total only when every item has a level; otherwise none.
+  static int? total(Map<int, int> points) =>
+      points.length < items.length ? null : points.values.fold<int>(0, (sum, p) => sum + p);
+
+  static String left(int n) => n == 1
+      ? '1 still to score. The total comes when all ten are in.'
+      : '$n still to score. The total comes when all ten are in.';
+
+  static String level(int item, int points) => items[item].levels.firstWhere((l) => l.$1 == points).$2;
+}
+
+/// S33. The Barthel Index today, item by item, and its total over time.
+class ProRehab extends StatefulWidget {
+  const ProRehab({super.key, this.done = false});
+
+  final bool done;
+
+  @override
+  State<ProRehab> createState() => _ProRehabState();
+}
+
+class _ProRehabState extends State<ProRehab> {
+  late final Map<int, int> _points = {
+    for (final e in BarthelWords.scoredByOthers.entries) e.key: e.value.$1,
+    if (widget.done) ...BarthelWords.yours,
+  };
+  late final Map<int, String> _by = {
+    for (final e in BarthelWords.scoredByOthers.entries) e.key: e.value.$2,
+    if (widget.done)
+      for (final k in BarthelWords.yours.keys) k: 'You, 10:12',
+  };
+  late bool _saved = widget.done;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final total = BarthelWords.total(_points);
+    final text = MediaQuery.textScalerOf(context).scale(12).clamp(12.0, 15.0);
+    final scores = <int?>[...BarthelWords.before, if (_saved) total else null];
+    final max = BarthelWords.max(BarthelWords.items);
+    return DetailScaffold(
+      title: BarthelWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(BarthelWords.who, bold: true), if (!widget.done) Txt.label(BarthelWords.away, muted: true)],
+      ),
+      sections: [
+        Section(
+          'Barthel Index over time',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  label:
+                      'Barthel Index over time. ${[for (final (i, d) in BarthelWords.dates.indexed) '$d, ${scores[i] == null ? 'not saved yet' : '${scores[i]} of $max'}'].join('. ')}',
+                  child: ExcludeSemantics(
+                    child: RepaintBoundary(
+                      child: SizedBox(
+                        height: 150 + text * 2,
+                        child: CustomPaint(
+                          painter: _ScorePainter(
+                            scores: scores,
+                            max: max,
+                            dates: BarthelWords.dates,
+                            ink: c.ink,
+                            line: c.hairlineStrong,
+                            muted: c.muted,
+                            card: c.card,
+                            text: text,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Txt.caption(BarthelWords.source),
+              ],
+            ),
+          ),
+        ),
+        Section(
+          BarthelWords.today,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(BarthelWords.asks, bold: true),
+                const SizedBox(height: 8),
+                for (final (i, item) in BarthelWords.items.indexed) ...[
+                  Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+                  _item(context, i, item),
+                ],
+                Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+                if (total == null)
+                  Txt.sub(BarthelWords.left(BarthelWords.items.length - _points.length), color: c.warningDeep)
+                else ...[
+                  Txt.title('$total of $max'),
+                  const SizedBox(height: 10),
+                  if (_saved)
+                    TakenPill(label: BarthelWords.saved)
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: CapsuleButton(label: BarthelWords.save, onPressed: () => setState(() => _saved = true)),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Txt.label(BarthelWords.rule, muted: true),
+        const SoonCard(title: BarthelWords.fim, line: BarthelWords.fimLine),
+      ],
+    );
+  }
+
+  Widget _item(BuildContext context, int i, BarthelItem item) {
+    final c = Porcelain.of(context).colors;
+    final pts = _points[i];
+    final top = item.levels.last.$1;
+    final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final points = Txt.sub(pts == null ? '– of $top' : '$pts of $top', bold: pts != null, muted: pts == null);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Txt.sub(item.name, bold: true),
+        if (big) points,
+        if (pts == null)
+          Txt.label(BarthelWords.notYet, color: c.warningDeep)
+        else ...[
+          Txt.label(BarthelWords.level(i, pts)),
+          Txt.caption(_by[i]!),
+        ],
+      ],
+    );
+    return Pressable(
+      onTap: _saved ? null : () => _choose(context, i, item),
+      semanticLabel: pts == null
+          ? '${item.name}, ${BarthelWords.notYet}'
+          : '${item.name}, $pts of $top, ${BarthelWords.level(i, pts)}, ${_by[i]}',
+      // At large text the points sit under the name, so a long name never squeezes.
+      child: big
+          ? words
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: 10),
+                points,
+              ],
+            ),
+    );
+  }
+
+  Future<void> _choose(BuildContext context, int i, BarthelItem item) => showPorcelainSheet<void>(
+    context,
+    title: item.name,
+    builder: (sheet) {
+      final c = Porcelain.of(sheet).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label('${BarthelWords.words}. ${BarthelWords.asks}', muted: true),
+          const SizedBox(height: 10),
+          for (final l in item.levels)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Pressable(
+                onTap: () {
+                  setState(() {
+                    _points[i] = l.$1;
+                    _by[i] = 'You, 10:12';
+                  });
+                  Navigator.of(sheet).pop();
+                },
+                semanticLabel: '${l.$1} points, ${l.$2}',
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _points[i] == l.$1 ? c.stack1 : c.card,
+                    borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                    border: Border.all(color: _points[i] == l.$1 ? c.ink : c.hairlineStrong),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 36 * MediaQuery.textScalerOf(sheet).scale(1).clamp(1.0, 2.0),
+                        child: Txt.sub('${l.$1}', bold: true),
+                      ),
+                      Expanded(child: Txt.sub(l.$2)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Txt.caption(BarthelWords.source),
+        ],
+      );
+    },
+  );
 }

@@ -43,6 +43,9 @@
 // S32: scores are answers added up as the scale says, a blank one not scored (S32-01); item 9 above zero alerts at once
 // and stays until marked seen (S32-02); the scale's band words only in its sheet (S32-03); private notes behind their
 // own lock (S32-04); asking before each visit is her yes (S32-05).
+// S33: each Barthel item's level chosen in the index's words, with who and when (S33-01); the total only once all ten are
+// in, then added to the line (S33-02); what she does, not what she could (S33-03); the FIM needs its licence (S33-04);
+// an item not scored yet in warning, never guessed (S33-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -998,5 +1001,51 @@ void main() {
     expect(find.text(PsychWords.locked), findsOneWidget);
     await _tap(tester, PsychWords.ask);
     expect(tester.widget<ToggleRow>(find.byType(ToggleRow)).on, isFalse);
+  });
+
+  test('S33-02 (unit): no total until all ten items are scored; then the points added up', () {
+    final some = {for (final e in BarthelWords.scoredByOthers.entries) e.key: e.value.$1};
+    expect(BarthelWords.total(some), isNull);
+    expect(BarthelWords.total({...some, ...BarthelWords.yours}), 75);
+    expect(BarthelWords.max(BarthelWords.items), 100);
+    expect(BarthelWords.left(5), '5 still to score. The total comes when all ten are in.');
+  });
+
+  testWidgets('S33-01/03/05: the others’ levels with who and when; hers chosen in the index’s words', (tester) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProRehab()));
+    await tester.pumpAndSettle();
+    expect(find.text('Arun Pillai, 9:40'), findsNWidgets(3));
+    expect(find.text(BarthelWords.notYet), findsNWidgets(5));
+    expect(find.text(BarthelWords.asks), findsOneWidget);
+    expect(find.text(BarthelWords.save), findsNothing);
+    for (final (item, level) in [
+      ('Feeding', 'Independent'),
+      ('Bathing', 'Dependent'),
+      ('Grooming', 'Independent: face, hair, teeth, shaving'),
+      ('Dressing', 'Independent, with buttons, zips, laces'),
+      ('Toilet use', 'Needs some help, but can do something alone'),
+    ]) {
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == '$item, ${BarthelWords.notYet}'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').endsWith(', $level')).last,
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(BarthelWords.notYet), findsNothing);
+    expect(find.text('75 of 100'), findsOneWidget);
+    await _tap(tester, BarthelWords.save);
+    expect(find.text(BarthelWords.saved), findsOneWidget);
+  });
+
+  testWidgets('S33-04: the FIM waits for its owner’s licence', (tester) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProRehab(done: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(BarthelWords.fimLine), findsOneWidget);
+    expect(find.text(BarthelWords.saved), findsOneWidget);
   });
 }
