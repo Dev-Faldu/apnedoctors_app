@@ -622,6 +622,30 @@ push, an obstetrician's review of the plan's stops before release.
 ### S25. ENT
 - **Hearing tests imported and compared** (audiograms overlaid, left and right).
 
+**Built (Porcelain, atlas S25, S25-compare, S25-one):** Dr Rakesh Iyer's "Hearing tests" for Neha Kapoor, 34, "2
+hearing tests", and the agent's line ("While you were away: her test of 2 Dec came in from Shalby Audiology's
+audiometer. It's laid over her test of 12 Mar."). Both ears, Right over time, Left over time as chips. The audiogram as
+audiologists draw it: 250 Hz to 8 kHz across the top, dB HL from -10 at the top to 120 at the foot, the right ear's O
+on a solid ink line, the left ear's X dashed; over time, the older test muted under the newer in that ear's own style. A
+screen reader hears every threshold. Thresholds in dB HL per frequency, R and L, or both dates with the change as a
+signed number ("+15 dB", "same"); a frequency not tested is a gap in the line, "not tested" in `warning`, and "8 kHz
+wasn't tested on 12 Mar.", never filled in. The four-frequency average per test and ear ("2 Dec: right 25 dB HL, left 35
+dB HL"), "The mean of 0.5, 1, 2 and 4 kHz, rounded to the nearest dB, as the WHO World report on hearing (2021) averages
+it." with no grade. "Imported from Shalby Audiology, 2 Dec, 11:20 am. Air conduction, as the audiometer measured it.
+Bone conduction and speech scores are in the report." "Thresholds as measured. Changes are numbers, never a verdict."
+One test: "One test so far. The next one lands over this one, so you can compare."
+
+**Edge cases (as built):**
+- S25-01: thresholds exactly as the audiometer sent them, right O solid and left X dashed, the chart heard in words.
+- S25-02: one ear over time shows the older test muted under the newer; each change is a signed number or "same".
+- S25-03: a frequency not tested breaks the line and is said in `warning`; it is never compared or filled in.
+- S25-04: the four-frequency average is worked out and named with its source; none when one of its four is missing; no
+  grade or band.
+- S25-05: with one test there is nothing to compare, and it says so.
+
+**Waits:** the audiometer's export through ApneOS (its file format per maker), bone conduction and speech scores drawn,
+masking marks, the report itself to open.
+
 ### S26. Ophthalmology
 - **Vision (Snellen or logMAR) and eye pressure trends for each eye.**
 - **Images** (fundus, OCT) from devices as DICOM.

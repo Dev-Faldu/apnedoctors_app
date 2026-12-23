@@ -19,6 +19,9 @@
 // S24: every stent on one line to the date he set, days past in words (S24-01); the chase by his rule, every reminder
 // kept, past his limit it comes to him: the desk or his call (S24-02); a stent from today's op note has no date until he
 // sets one (S24-03); removed ones say who and when; none in said so (S24-04).
+// S25: thresholds as the audiometer sent them, right O solid, left X dashed (S25-01); one ear over time, each change a
+// signed number (S25-02); a frequency not tested is a gap said in warning, never filled (S25-03); the four-frequency
+// average worked out and named, no grade (S25-04); one test, nothing to compare, said so (S25-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -545,5 +548,61 @@ void main() {
     expect(find.text(StentWords.noneLine), findsOneWidget);
     expect(find.text(StentWords.needs), findsNothing);
     expect(find.text('Removed 1 Dec by you, 3 days before its date.'), findsOneWidget);
+  });
+
+  test('S25-04 (unit): the four-frequency average of 0.5, 1, 2 and 4 kHz; none when one of them is missing', () {
+    final mar = HearingWords.tests[0];
+    final dec = HearingWords.tests[1];
+    expect(HearingWords.average(mar.r), 20);
+    expect(HearingWords.average(dec.l), 35);
+    expect(HearingWords.average([15, null, 20, 20, 25, 30]), isNull);
+  });
+
+  test('S25-02 (unit): a change is a signed number or same; a gap is never compared', () {
+    expect(HearingWords.change(20, 30), '+10 dB');
+    expect(HearingWords.change(30, 25), '−5 dB');
+    expect(HearingWords.change(20, 20), 'same');
+    expect(HearingWords.change(null, 55), 'not compared');
+    expect(HearingWords.gaps(HearingWords.tests[0]), ['8 kHz wasn’t tested on 12 Mar.']);
+    expect(HearingWords.gaps(HearingWords.tests[1]), isEmpty);
+  });
+
+  testWidgets('S25-01: both ears with each threshold as sent; the chart heard in words', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProHearing()));
+    await tester.pumpAndSettle();
+    expect(find.text('Both ears, 2 Dec'), findsOneWidget);
+    expect(find.text(HearingWords.right), findsOneWidget);
+    expect(find.text(HearingWords.left), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && (w.properties.label ?? '').startsWith('Audiogram, 2 Dec. Right ear: 250 Hz 15'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(HearingWords.avgHow), findsOneWidget);
+    expect(find.text('2 Dec: right 25 dB HL, left 35 dB HL'), findsOneWidget);
+  });
+
+  testWidgets('S25-02/03: left over time; changes as numbers; 8 kHz not tested on 12 Mar is said', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProHearing()));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Left over time');
+    expect(find.text('Left ear, 12 Mar and 2 Dec'), findsOneWidget);
+    expect(find.text('+15 dB'), findsOneWidget);
+    expect(find.text('8 kHz wasn’t tested on 12 Mar.'), findsOneWidget);
+    expect(find.text('not compared'), findsOneWidget);
+    await _tap(tester, 'Right over time');
+    expect(find.text('Right ear, 12 Mar and 2 Dec'), findsOneWidget);
+  });
+
+  testWidgets('S25-05: one test so far: nothing to compare, said so', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProHearing(one: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(HearingWords.oneLine), findsOneWidget);
+    expect(find.text('Left over time'), findsNothing);
+    expect(find.text('12 Mar: right 20 dB HL, left 25 dB HL'), findsNothing);
   });
 }

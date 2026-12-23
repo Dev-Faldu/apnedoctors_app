@@ -69,6 +69,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S23-ready', 'General surgery: every item proved', (c) => const ProPreOp(open: 2)),
   _e('S24', 'Urology: the stent register', (c) => const ProStents()),
   _e('S24-none', 'Urology: no stents in', (c) => const ProStents(none: true)),
+  _e('S25', 'ENT: hearing tests overlaid', (c) => const ProHearing()),
+  _e('S25-compare', 'ENT: one ear over time', (c) => const ProHearing(mode: 2)),
+  _e('S25-one', 'ENT: one test so far', (c) => const ProHearing(one: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -3393,4 +3396,396 @@ class _StentBar extends CustomPainter {
 
   @override
   bool shouldRepaint(_StentBar old) => old.s != s || old.ink != ink || old.late != late || old.ahead != ahead;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S25
+
+typedef HearingTest = ({String date, String from, List<int?> r, List<int?> l});
+
+abstract final class HearingWords {
+  static const freqs = [250, 500, 1000, 2000, 4000, 8000];
+  static const title = 'Hearing tests';
+  static const who = 'Neha Kapoor, 34';
+  static const away =
+      'While you were away: her test of 2 Dec came in from Shalby Audiology’s audiometer. It’s laid over '
+      'her test of 12 Mar.';
+  static const modes = ['Both ears', 'Right over time', 'Left over time'];
+  static const right = 'Right ear';
+  static const left = 'Left ear';
+  static const air =
+      'Air conduction, as the audiometer measured it. Bone conduction and speech scores are in the report.';
+  static const avgTitle = 'Four-frequency average';
+  static const avgHow =
+      'The mean of 0.5, 1, 2 and 4 kHz, rounded to the nearest dB, as the WHO World report on hearing '
+      '(2021) averages it.';
+  static const oneLine = 'One test so far. The next one lands over this one, so you can compare.';
+  static const rule = 'Thresholds as measured. Changes are numbers, never a verdict.';
+
+  static const tests = <HearingTest>[
+    (
+      date: '12 Mar',
+      from: 'Shalby Audiology, 12 Mar, 4:05 pm',
+      r: [15, 15, 20, 20, 25, null],
+      l: [15, 20, 20, 25, 35, null],
+    ),
+    (
+      date: '2 Dec',
+      from: 'Shalby Audiology, 2 Dec, 11:20 am',
+      r: [15, 20, 20, 25, 35, 35],
+      l: [20, 25, 30, 40, 45, 55],
+    ),
+  ];
+
+  static String freq(int f) => f >= 1000 ? '${f ~/ 1000} kHz' : '$f Hz';
+  static String short(int f) => f >= 1000 ? '${f ~/ 1000}k' : '$f';
+
+  /// The four-frequency average, or null when any of its four was not tested.
+  static int? average(List<int?> t) {
+    final four = [
+      for (final f in [500, 1000, 2000, 4000]) t[freqs.indexOf(f)],
+    ];
+    if (four.any((v) => v == null)) return null;
+    return (four.fold<int>(0, (a, b) => a + b!) / 4).round();
+  }
+
+  static String change(int? then, int? now) {
+    if (then == null || now == null) return 'not compared';
+    final d = now - then;
+    return d == 0 ? 'same' : '${d > 0 ? '+' : '−'}${d.abs()} dB';
+  }
+
+  static List<String> gaps(HearingTest t) => [
+    for (final (i, f) in freqs.indexed)
+      if (t.r[i] == null || t.l[i] == null) '${freq(f)} wasn’t tested on ${t.date}.',
+  ];
+}
+
+/// S25. Hearing tests imported from the audiometer, overlaid and compared.
+class ProHearing extends StatefulWidget {
+  const ProHearing({super.key, this.mode = 0, this.one = false});
+
+  final int mode;
+  final bool one;
+
+  @override
+  State<ProHearing> createState() => _ProHearingState();
+}
+
+class _ProHearingState extends State<ProHearing> {
+  late int _mode = widget.one ? 0 : widget.mode;
+
+  List<HearingTest> get _tests => widget.one ? [HearingWords.tests.last] : HearingWords.tests;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final tests = _tests;
+    final now = tests.last;
+    final then = tests.length > 1 ? tests.first : null;
+    final ear = _mode == 1 ? 'r' : 'l';
+    List<int?> pick(HearingTest t) => ear == 'r' ? t.r : t.l;
+    final lines = <_AudioLine>[
+      if (_mode == 0) ...[
+        _AudioLine(now.r, dashed: false, cross: false, color: c.ink),
+        _AudioLine(now.l, dashed: true, cross: true, color: c.ink),
+      ] else ...[
+        _AudioLine(pick(then!), dashed: ear == 'l', cross: ear == 'l', color: c.muted),
+        _AudioLine(pick(now), dashed: ear == 'l', cross: ear == 'l', color: c.ink),
+      ],
+    ];
+    final shown = _mode == 0 ? [now] : [then!, now];
+    final gaps = [for (final t in shown) ...HearingWords.gaps(t)];
+    return DetailScaffold(
+      title: HearingWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub('${HearingWords.who} · ${tests.length} hearing ${tests.length == 1 ? 'test' : 'tests'}', bold: true),
+          if (!widget.one) Txt.label(HearingWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (!widget.one)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, m) in HearingWords.modes.indexed)
+                PzChip(m, on: _mode == i, palette: p.palette, onTap: () => setState(() => _mode = i)),
+            ],
+          )
+        else
+          PorcelainCard(child: Txt.sub(HearingWords.oneLine)),
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Txt.sub(
+                _mode == 0
+                    ? 'Both ears, ${now.date}'
+                    : '${ear == 'r' ? HearingWords.right : HearingWords.left}, ${then!.date} and ${now.date}',
+                bold: true,
+              ),
+              const SizedBox(height: 10),
+              Semantics(
+                label: _summary(shown, ear),
+                child: ExcludeSemantics(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      size: const Size.fromHeight(250),
+                      painter: _Audiogram(
+                        lines: lines,
+                        grid: c.hairline,
+                        text: c.muted,
+                        size: MediaQuery.textScalerOf(context).scale(12).clamp(12.0, 15.0),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 16,
+                runSpacing: 6,
+                children: _mode == 0
+                    ? [
+                        _legend(context, HearingWords.right, dashed: false, cross: false, color: c.ink),
+                        _legend(context, HearingWords.left, dashed: true, cross: true, color: c.ink),
+                      ]
+                    : [
+                        _legend(context, then!.date, dashed: ear == 'l', cross: ear == 'l', color: c.muted),
+                        _legend(context, now.date, dashed: ear == 'l', cross: ear == 'l', color: c.ink),
+                      ],
+              ),
+              for (final g in gaps) ...[
+                const SizedBox(height: 6),
+                Text(g, style: PorcelainText.label.copyWith(color: c.warningDeep)),
+              ],
+            ],
+          ),
+        ),
+        Section(
+          'Thresholds, dB HL',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, f) in HearingWords.freqs.indexed) ...[
+                  if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 72 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+                        child: Txt.label(HearingWords.freq(f), bold: true),
+                      ),
+                      if (_mode == 0) ...[
+                        _value(context, 'R', now.r[i]),
+                        _value(context, 'L', now.l[i]),
+                      ] else ...[
+                        _value(context, then!.date, pick(then)[i]),
+                        _value(context, now.date, pick(now)[i]),
+                        Txt.label(HearingWords.change(pick(then)[i], pick(now)[i]), muted: true),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Section(
+          HearingWords.avgTitle,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final t in tests)
+                  Txt.sub(
+                    '${t.date}: right ${HearingWords.average(t.r)} dB HL, left ${HearingWords.average(t.l)} dB HL',
+                    bold: t == now,
+                  ),
+                const SizedBox(height: 6),
+                Txt.caption(HearingWords.avgHow),
+              ],
+            ),
+          ),
+        ),
+        Txt.label('Imported from ${now.from}. ${HearingWords.air}', muted: true),
+        Txt.label(HearingWords.rule, muted: true),
+      ],
+    );
+  }
+
+  String _summary(List<HearingTest> shown, String ear) {
+    String one(List<int?> t) =>
+        [for (final (i, f) in HearingWords.freqs.indexed) '${HearingWords.freq(f)} ${t[i] ?? 'not tested'}'].join(', ');
+    if (_mode == 0) {
+      final t = shown.last;
+      return 'Audiogram, ${t.date}. Right ear: ${one(t.r)}. Left ear: ${one(t.l)}.';
+    }
+    final name = ear == 'r' ? 'Right ear' : 'Left ear';
+    return '$name audiogram. ${[for (final t in shown) '${t.date}: ${one(ear == 'r' ? t.r : t.l)}'].join('. ')}.';
+  }
+
+  Widget _value(BuildContext context, String k, int? v) {
+    final c = Porcelain.of(context).colors;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$k ',
+            style: TextStyle(color: c.muted),
+          ),
+          TextSpan(
+            text: v == null ? 'not tested' : '$v',
+            style: TextStyle(color: v == null ? c.warningDeep : c.ink, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+      style: PorcelainText.label.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+    );
+  }
+
+  Widget _legend(
+    BuildContext context,
+    String label, {
+    required bool dashed,
+    required bool cross,
+    required Color color,
+  }) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CustomPaint(
+        size: const Size(34, 14),
+        painter: _LegendMark(_AudioLine(const [], dashed: dashed, cross: cross, color: color)),
+      ),
+      const SizedBox(width: 6),
+      Txt.label(label),
+    ],
+  );
+}
+
+class _AudioLine {
+  const _AudioLine(this.values, {required this.dashed, required this.cross, required this.color});
+
+  final List<int?> values;
+  final bool dashed;
+  final bool cross;
+  final Color color;
+}
+
+void _audioMark(Canvas canvas, Offset at, _AudioLine l, double r) {
+  final paint = Paint()
+    ..color = l.color
+    ..strokeWidth = 1.8
+    ..style = PaintingStyle.stroke;
+  if (l.cross) {
+    canvas.drawLine(at + Offset(-r, -r), at + Offset(r, r), paint);
+    canvas.drawLine(at + Offset(-r, r), at + Offset(r, -r), paint);
+  } else {
+    canvas.drawCircle(at, r, paint);
+  }
+}
+
+void _audioSegment(Canvas canvas, Offset a, Offset b, _AudioLine l) {
+  final paint = Paint()
+    ..color = l.color
+    ..strokeWidth = 1.6;
+  if (!l.dashed) {
+    canvas.drawLine(a, b, paint);
+    return;
+  }
+  final d = b - a;
+  final len = d.distance;
+  final u = d / len;
+  for (var t = 0.0; t < len; t += 9) {
+    canvas.drawLine(a + u * t, a + u * math.min(t + 5, len), paint);
+  }
+}
+
+class _LegendMark extends CustomPainter {
+  _LegendMark(this.line);
+
+  final _AudioLine line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    _audioSegment(canvas, Offset(0, y), Offset(size.width, y), line);
+    _audioMark(canvas, Offset(size.width / 2, y), line, 4.5);
+  }
+
+  @override
+  bool shouldRepaint(_LegendMark old) => old.line.color != line.color || old.line.dashed != line.dashed;
+}
+
+/// The audiogram as audiologists draw it: frequency across the top, dB HL from -10 at the top to 120 at the foot.
+class _Audiogram extends CustomPainter {
+  _Audiogram({required this.lines, required this.grid, required this.text, required this.size});
+
+  final List<_AudioLine> lines;
+  final Color grid;
+  final Color text;
+  final double size;
+
+  static const _lo = -10;
+  static const _hi = 120;
+
+  @override
+  void paint(Canvas canvas, Size box) {
+    TextPainter tp(String s) => TextPainter(
+      text: TextSpan(
+        text: s,
+        style: PorcelainText.caption.copyWith(color: text, fontSize: size, height: 1),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final left = tp('120').width + 8;
+    final top = size + 8;
+    final w = box.width - left - 10;
+    final h = box.height - top - 4;
+    double x(int i) => left + w * (i / (HearingWords.freqs.length - 1));
+    double y(int db) => top + h * ((db - _lo) / (_hi - _lo));
+    final g = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (var db = _lo; db <= _hi; db += 10) {
+      canvas.drawLine(Offset(left, y(db)), Offset(left + w, y(db)), g);
+      if (db % 20 == 0) {
+        final t = tp('$db');
+        t.paint(canvas, Offset(left - t.width - 6, y(db) - t.height / 2));
+      }
+    }
+    for (var i = 0; i < HearingWords.freqs.length; i++) {
+      canvas.drawLine(Offset(x(i), top), Offset(x(i), top + h), g);
+      final t = tp(HearingWords.short(HearingWords.freqs[i]));
+      final tx = (x(i) - t.width / 2).clamp(0.0, box.width - t.width);
+      t.paint(canvas, Offset(tx, 0));
+    }
+    for (final l in lines) {
+      Offset? prev;
+      for (var i = 0; i < l.values.length; i++) {
+        final v = l.values[i];
+        if (v == null) {
+          prev = null;
+          continue;
+        }
+        final at = Offset(x(i), y(v));
+        if (prev != null) _audioSegment(canvas, prev, at, l);
+        prev = at;
+      }
+      for (var i = 0; i < l.values.length; i++) {
+        final v = l.values[i];
+        if (v != null) _audioMark(canvas, Offset(x(i), y(v)), l, 5);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Audiogram old) => old.lines != lines || old.grid != grid || old.size != size;
 }
