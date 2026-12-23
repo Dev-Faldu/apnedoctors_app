@@ -88,6 +88,22 @@ notices (the maker's and CDSCO's), a doctor in orthopaedics to read it.
 - **Range of movement over time**, measured by the doctor or physio (entered per joint and direction), as a chart.
 - **A physio plan sent to the patient** (S40's exercise library).
 
+**Built (Porcelain, atlas S6, S6-first):** a Detail page, "Range of movement", for Kiran Shah, seen since 6 Oct. Joints as
+chips (Left shoulder, Right knee), each joint's directions as capsules (Flexion, Abduction, External rotation). The latest
+measurement is the page's big number ("142°", "+47° since 6 Oct", "15 Dec · Dr Vikram Iyer"), then the chart: degrees in
+45° hairlines, the measurements as ink dots joined by one indigo line, dates under the first and the last, and her goal
+as a dashed ink line only if she set one ("Your goal 160° · Set by you, 6 Oct"; Set a goal or Change your goal). Add
+today's measurement takes the degrees as measured (a whole number 0 to 360, asked again in words otherwise); Send physio
+plan opens S40. "A goal line is only ever yours. Nothing here says what's normal." One measurement: a dot, "The line
+draws from the second." A screen reader hears every value and the goal.
+
+**Edge cases (as built):**
+- S6-01: range of movement per joint and direction, typed as measured, with who measured each and when.
+- S6-02: a goal line only if she set one, labelled as hers; no "normal" band of ours.
+- S6-03: one measurement is a dot; the line and the change draw from the second.
+
+**Waits:** measurements from the physio's app (S40), a doctor in orthopaedics to read it.
+
 ### S23. General surgery
 - **A pre-op checklist tracked automatically** (WHO checklist, plus the hospital's own): consent, fasting time,
   investigations, blood arranged, site marked. Each tick comes from the event that proves it where possible (the lab

@@ -4,6 +4,8 @@
 // the WHO checklist waits until theatre and keeps each tick's time (S4-02); no case today in words (S4-03).
 // S5: her dictation in its parts, nothing filled in for her (S5-01); implants by barcode, signing waits for every part
 // and implant (S5-02); a recall finds every patient with the lot (S5-03).
+// S6: range of movement per joint and direction, as measured, with who (S6-01); a goal line only hers (S6-02); one
+// measurement is a dot (S6-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,5 +157,59 @@ void main() {
     expect(find.text(RecallWords.rule), findsOneWidget);
     await _tap(tester, RecallWords.letter);
     expect(find.text('opened LETTERS'), findsOneWidget);
+  });
+
+  testWidgets('S6-01: range of movement per joint and direction, as measured, with who measured it', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProJoints()));
+    await tester.pumpAndSettle();
+    expect(find.text('142°'), findsOneWidget);
+    expect(find.text(RomWords.since(47, '6 Oct')), findsOneWidget);
+    expect(find.text('15 Dec · Dr Vikram Iyer'), findsOneWidget);
+    await _tap(tester, 'Abduction');
+    expect(find.text('120°'), findsOneWidget);
+    await _tap(tester, 'Right knee');
+    expect(find.text('126°'), findsOneWidget);
+    // today's measurement, typed as measured; nonsense is asked again in words
+    await _tap(tester, RomWords.add);
+    final field = find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText));
+    await tester.enterText(field, '400');
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(RomWords.save)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a whole number from 0 to 360'), findsOneWidget);
+    await tester.enterText(field, '131');
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(RomWords.save)));
+    await tester.pumpAndSettle();
+    expect(find.text('131°'), findsOneWidget);
+    expect(find.text(RomWords.add), findsNothing);
+    await _tap(tester, RomWords.physio);
+    expect(find.text('opened S40'), findsOneWidget);
+  });
+
+  testWidgets('S6-02: a goal line is only hers, labelled; none until she sets one', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProJoints()));
+    await tester.pumpAndSettle();
+    expect(find.text('${RomWords.goal(160)} · ${RomWords.goalSet('6 Oct')}'), findsOneWidget);
+    await _tap(tester, 'Abduction');
+    expect(find.text(RomWords.noGoal), findsOneWidget);
+    await _tap(tester, RomWords.setGoal);
+    await tester.enterText(
+      find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText)),
+      '150',
+    );
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(RomWords.save)));
+    await tester.pumpAndSettle();
+    expect(find.text('${RomWords.goal(150)} · ${RomWords.goalSet(RomWords.today)}'), findsOneWidget);
+    expect(RomWords.rule, contains('Nothing here says what’s normal'));
+  });
+
+  testWidgets('S6-03: one measurement is a dot; the line draws from the second', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProJoints(first: true)));
+    await tester.pumpAndSettle();
+    expect(find.text('95°'), findsOneWidget);
+    expect(find.text(RomWords.firstLine), findsOneWidget);
+    expect(find.textContaining('° since'), findsNothing);
   });
 }

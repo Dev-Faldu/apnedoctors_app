@@ -17,6 +17,13 @@
 // change (S5-01). Every implant is logged by scanning its GS1 barcode (the maker's number, lot, use-by, serial) against
 // the patient; signing waits for every part and every implant (S5-02). A recall (the maker's notice or CDSCO's) finds
 // every patient with an implant from that lot, from what she logged; what to do next is hers (S5-03).
+//
+// S6, the joint clinic (no surgery): range of movement per joint and direction over visits, typed as measured by her or
+// the physio with who measured each, drawn in ink with one indigo line (S6-01); a goal line only if she set one, labelled
+// as hers, never a "normal" of ours (S6-02); one measurement is a dot, the line draws from the second (S6-03). Send physio
+// plan opens S40's exercise library.
+
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -36,6 +43,8 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S5-scan', 'Ortho surgeon: scan the implant’s barcode', (c) => const ProImplantScan()),
   _e('S5-done', 'Ortho surgeon: the op note, ready to sign', (c) => const ProOpNote(done: true)),
   _e('S5-recall', 'Ortho surgeon: a recall finds every patient with that lot', (c) => const ProRecall()),
+  _e('S6', 'Ortho, no surgery: the joint clinic', (c) => const ProJoints()),
+  _e('S6-first', 'Ortho, no surgery: the first measurement', (c) => const ProJoints(first: true)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -835,4 +844,375 @@ class ProRecall extends StatelessWidget {
       ],
     );
   }
+}
+
+// ----------------------------------------------------------------------------------------------------------------- S6
+
+/// One measurement: when, the degrees as measured, who measured it.
+typedef RomPoint = ({String date, int degrees, String by});
+
+/// A joint's direction of movement and its measurements over visits; her goal, if she set one.
+typedef RomLine = ({String direction, List<RomPoint> points, int? goal, String? goalSet});
+
+typedef RomJoint = ({String joint, List<RomLine> lines});
+
+abstract final class RomWords {
+  static const title = 'Range of movement';
+  static const who = 'Kiran Shah, 27 · seen since 6 Oct';
+  static const measured = 'Measured by you or the physio, in degrees, as typed.';
+  static String since(int d, String date) => d >= 0 ? '+$d° since $date' : '$d° since $date';
+  static String goal(int g) => 'Your goal $g°';
+  static String goalSet(String date) => 'Set by you, $date';
+  static const noGoal = 'No goal set';
+  static const setGoal = 'Set a goal';
+  static const changeGoal = 'Change your goal';
+  static const add = 'Add today’s measurement';
+  static const physio = 'Send physio plan';
+  static const firstLine = 'One measurement so far. The line draws from the second.';
+  static const rule = 'A goal line is only ever yours. Nothing here says what’s normal.';
+  static const save = 'Save';
+  static const today = '22 Dec';
+  static const joints = <RomJoint>[
+    (
+      joint: 'Left shoulder',
+      lines: [
+        (
+          direction: 'Flexion',
+          points: [
+            (date: '6 Oct', degrees: 95, by: 'Dr Vikram Iyer'),
+            (date: '20 Oct', degrees: 104, by: 'Ruchi Desai, physio'),
+            (date: '3 Nov', degrees: 118, by: 'Ruchi Desai, physio'),
+            (date: '17 Nov', degrees: 126, by: 'Dr Vikram Iyer'),
+            (date: '1 Dec', degrees: 135, by: 'Ruchi Desai, physio'),
+            (date: '15 Dec', degrees: 142, by: 'Dr Vikram Iyer'),
+          ],
+          goal: 160,
+          goalSet: '6 Oct',
+        ),
+        (
+          direction: 'Abduction',
+          points: [
+            (date: '6 Oct', degrees: 80, by: 'Dr Vikram Iyer'),
+            (date: '3 Nov', degrees: 96, by: 'Ruchi Desai, physio'),
+            (date: '1 Dec', degrees: 112, by: 'Ruchi Desai, physio'),
+            (date: '15 Dec', degrees: 120, by: 'Dr Vikram Iyer'),
+          ],
+          goal: null,
+          goalSet: null,
+        ),
+        (
+          direction: 'External rotation',
+          points: [
+            (date: '6 Oct', degrees: 20, by: 'Dr Vikram Iyer'),
+            (date: '17 Nov', degrees: 34, by: 'Dr Vikram Iyer'),
+            (date: '15 Dec', degrees: 45, by: 'Dr Vikram Iyer'),
+          ],
+          goal: null,
+          goalSet: null,
+        ),
+      ],
+    ),
+    (
+      joint: 'Right knee',
+      lines: [
+        (
+          direction: 'Flexion',
+          points: [
+            (date: '17 Nov', degrees: 118, by: 'Dr Vikram Iyer'),
+            (date: '15 Dec', degrees: 126, by: 'Dr Vikram Iyer'),
+          ],
+          goal: null,
+          goalSet: null,
+        ),
+      ],
+    ),
+  ];
+}
+
+/// S6. Range of movement per joint and direction over visits: ink points, one indigo line, her goal if she set one.
+class ProJoints extends StatefulWidget {
+  const ProJoints({super.key, this.first = false});
+
+  /// Only the first visit's measurement.
+  final bool first;
+
+  @override
+  State<ProJoints> createState() => _ProJointsState();
+}
+
+class _ProJointsState extends State<ProJoints> {
+  var _joint = 0;
+  var _line = 0;
+  final _added = <String, int>{};
+  final _goals = <String, int>{};
+
+  String get _key => '$_joint/$_line';
+
+  List<RomPoint> _points(RomLine l) => [
+    ...(widget.first ? l.points.take(1) : l.points),
+    if (_added[_key] case final d?) (date: RomWords.today, degrees: d, by: 'Dr Vikram Iyer'),
+  ];
+
+  Future<void> _number(String title, void Function(int) onSave) => showPorcelainSheet<void>(
+    context,
+    title: title,
+    builder: (context) => _Degrees(onSave: onSave),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final joint = RomWords.joints[_joint];
+    final line = joint.lines[_line];
+    final pts = _points(line);
+    final goal = _goals[_key] ?? line.goal;
+    final goalSet = _goals.containsKey(_key) ? RomWords.today : line.goalSet;
+    final last = pts.last;
+    return DetailScaffold(
+      title: RomWords.title,
+      onBack: () => back(context),
+      hero: Txt.label(RomWords.who, muted: true),
+      sections: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, j) in RomWords.joints.indexed)
+              PzChip(
+                j.joint,
+                on: i == _joint,
+                palette: p.palette,
+                onTap: () => setState(() {
+                  _joint = i;
+                  _line = 0;
+                }),
+              ),
+          ],
+        ),
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, l) in joint.lines.indexed)
+                    ChoiceCapsule(
+                      label: l.direction,
+                      selected: i == _line,
+                      expand: false,
+                      onTap: () => setState(() => _line = i),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('${last.degrees}°', style: PorcelainText.display.copyWith(color: c.ink)),
+                  if (pts.length > 1)
+                    Txt.label(RomWords.since(last.degrees - pts.first.degrees, pts.first.date), muted: true),
+                ],
+              ),
+              Txt.caption('${last.date} · ${last.by}'),
+              const SizedBox(height: 12),
+              Semantics(
+                label:
+                    '${line.direction}: ${[for (final pt in pts) '${pt.degrees} degrees on ${pt.date}'].join(', ')}.'
+                    '${goal == null ? '' : ' ${RomWords.goal(goal)}.'}',
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 200,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _RomPainter(
+                          points: pts,
+                          goal: goal,
+                          ink: c.ink,
+                          line: p.palette.deep,
+                          hair: c.hairline,
+                          muted: c.muted,
+                          card: c.card,
+                          text: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (pts.length == 1) Txt.label(RomWords.firstLine, muted: true),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Txt.label(goal == null ? RomWords.noGoal : '${RomWords.goal(goal)} · ${RomWords.goalSet(goalSet!)}'),
+                  TextLink(
+                    label: goal == null ? RomWords.setGoal : RomWords.changeGoal,
+                    onPressed: () => _number(
+                      goal == null ? RomWords.setGoal : RomWords.changeGoal,
+                      (d) => setState(() => _goals[_key] = d),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (!_added.containsKey(_key))
+              CapsuleButton(
+                label: RomWords.add,
+                onPressed: () => _number('${joint.joint} · ${line.direction}', (d) => setState(() => _added[_key] = d)),
+              ),
+            CapsuleButton(label: RomWords.physio, tone: CapsuleTone.white, onPressed: () => to(context, 'S40')),
+          ],
+        ),
+        Txt.label(RomWords.measured, muted: true),
+        Txt.label(RomWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+/// Degrees typed as measured, 0 to 360, whole numbers only.
+class _Degrees extends StatefulWidget {
+  const _Degrees({required this.onSave});
+
+  final void Function(int) onSave;
+
+  @override
+  State<_Degrees> createState() => _DegreesState();
+}
+
+class _DegreesState extends State<_Degrees> {
+  final _field = TextEditingController();
+  String? _wrong;
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PzInput(controller: _field, hint: 'Degrees', keyboardType: TextInputType.number),
+        if (_wrong case final w?) ...[const SizedBox(height: 8), Txt.label(w, color: c.warningDeep)],
+        const SizedBox(height: 16),
+        CapsuleButton(
+          label: RomWords.save,
+          expand: true,
+          onPressed: () {
+            final d = int.tryParse(_field.text.trim().replaceAll('°', ''));
+            if (d == null || d < 0 || d > 360) {
+              setState(() => _wrong = 'Type the degrees as measured, a whole number from 0 to 360.');
+              return;
+            }
+            widget.onSave(d);
+            Navigator.of(context).maybePop();
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _RomPainter extends CustomPainter {
+  _RomPainter({
+    required this.points,
+    required this.goal,
+    required this.ink,
+    required this.line,
+    required this.hair,
+    required this.muted,
+    required this.card,
+    required this.text,
+  });
+
+  final List<RomPoint> points;
+  final int? goal;
+  final Color ink;
+  final Color line;
+  final Color hair;
+  final Color muted;
+  final Color card;
+  final TextScaler text;
+
+  TextPainter _label(String s, Color colour) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: colour, fontSize: text.scale(12).clamp(12, 16)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = math.max(180, ([...points.map((p) => p.degrees), goal ?? 0].reduce(math.max) / 45).ceil() * 45);
+    const left = 40.0;
+    final bottomLabel = _label('6 Oct', muted).height + 6;
+    final chart = Rect.fromLTRB(left, 8, size.width - 8, size.height - bottomLabel);
+    double y(num d) => chart.bottom - chart.height * d / top;
+    final grid = Paint()
+      ..color = hair
+      ..strokeWidth = 1;
+    for (var d = 0; d <= top; d += 45) {
+      canvas.drawLine(Offset(chart.left, y(d)), Offset(chart.right, y(d)), grid);
+      final t = _label('$d°', muted);
+      t.paint(canvas, Offset(chart.left - t.width - 6, y(d) - t.height / 2));
+    }
+    if (goal case final g?) {
+      final dash = Paint()
+        ..color = ink
+        ..strokeWidth = 1.4;
+      for (var x = chart.left; x < chart.right; x += 9) {
+        canvas.drawLine(Offset(x, y(g)), Offset(math.min(x + 5, chart.right), y(g)), dash);
+      }
+    }
+    final n = points.length;
+    double x(int i) => n == 1 ? chart.center.dx : chart.left + 12 + (chart.width - 24) * i / (n - 1);
+    if (n > 1) {
+      final path = Path()..moveTo(x(0), y(points[0].degrees));
+      for (var i = 1; i < n; i++) {
+        path.lineTo(x(i), y(points[i].degrees));
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+    for (var i = 0; i < n; i++) {
+      final o = Offset(x(i), y(points[i].degrees));
+      canvas.drawCircle(o, 5, Paint()..color = card);
+      canvas.drawCircle(o, 4, Paint()..color = ink);
+    }
+    // dates under the first and the last point only, so they never collide
+    for (final i in {0, n - 1}) {
+      final t = _label(points[i].date, muted);
+      final dx = (x(i) - t.width / 2).clamp(chart.left, size.width - t.width);
+      t.paint(canvas, Offset(dx, chart.bottom + 6));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RomPainter old) =>
+      old.points != points || old.goal != goal || old.ink != ink || old.line != line || old.text != text;
 }
