@@ -44,7 +44,7 @@ bool _playsOnPurpose(ScreenEntry e) =>
     e.part == 'Opening and getting in' || e.id.endsWith('-loading') || e.id.endsWith('-arriving');
 
 /// One-time moments longer than the usual wait: the check waits them out, then holds them to the same rule.
-const _longMoments = {'P1', 'P1-back'};
+const _longMoments = {'P1', 'P1-back', 'P4', 'P4-flag', 'P4-video', 'P4-late', 'P4-yes'};
 
 /// Drawn and seen: not under something fully faded out or put offstage (a text field's selection handles wait there).
 bool _seen(RenderObject o) {

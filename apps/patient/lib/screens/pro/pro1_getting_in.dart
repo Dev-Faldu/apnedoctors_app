@@ -61,6 +61,11 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('P3d-dark', 'A quick selfie: too dark', (c) => const ProSelfie(stage: SelfieState.again)),
   _e('P3d-unsure', 'A quick selfie: a person checks the match', (c) => const ProSelfie(stage: SelfieState.unsure)),
   _e('P3d-person', 'A video check with a person', (c) => const ProVideoCheck()),
+  _e('P4', 'Under review', (c) => const ProReview()),
+  _e('P4-flag', 'Under review: a pre-check found something', (c) => const ProReview(stage: Review.flag)),
+  _e('P4-video', 'Under review: a video check booked', (c) => const ProReview(stage: Review.video)),
+  _e('P4-late', 'Under review: taking longer than usual', (c) => const ProReview(stage: Review.late)),
+  _e('P4-yes', 'Approved', (c) => const ProReview(stage: Review.yes)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -2124,4 +2129,319 @@ class _ProVideoCheckState extends State<ProVideoCheck> {
       ),
     );
   }
+}
+
+// ------------------------------------------------------------------------------------------------------ P4 under review
+
+/// P4's states in the atlas.
+enum Review { waiting, flag, video, late, yes }
+
+abstract final class ReviewWords {
+  static const title = 'With a person now';
+  static const line = 'Every check is done. A person at ApneDoctors looks at it all and decides.';
+  static const usually = 'Usually about 1 day, from the last 30 reviews.';
+  static const lateLine =
+      'Taking longer than usual. Nothing more is needed from you; we’ll say here the moment it’s decided.';
+  static const yesTitle = 'Approved, Dr Mehta';
+  static const yesLine = 'Your registration is verified. Patients see you once your Pro is set up.';
+  static const heading = 'BEFORE A PERSON LOOKS';
+  static const register = 'Found in the register';
+  static const registerSub = 'Gujarat state medical council · G-24518';
+  static const names = 'Names match';
+  static const namesSub = 'The register, your certificate, degree and ID';
+  static const namesFlag = 'A person checks the name on your degree';
+  static const namesFlagSub = 'It says Anjali R. Shah; the paper you added shows the change';
+  static const live = 'Live, and matches your ID';
+  static const liveVideo = 'Video check booked';
+  static const liveVideoSub = 'Tomorrow, 10:00 am, about 3 minutes';
+  static const once = 'Not on another account';
+  static const onceSub = 'One registration, one Pro';
+  static const papers = 'Papers look right';
+  static const papersSub = 'Their dates and format';
+  static const person = 'A person decides';
+  static const decided = 'Approved by a person';
+  static const decidedSub = 'Today, 11:20 am';
+  static const meanwhile = 'Set up your Pro while you wait';
+  static const meanwhileLine = 'Nothing you set up is shown to patients until you’re approved.';
+  static const setUp = 'Set up your Pro';
+  static const asPatient = 'Use ApneDoctors as a patient';
+}
+
+/// P4. Under review: the pre-checks fill in, then a person decides; set up your Pro meanwhile.
+class ProReview extends StatefulWidget {
+  const ProReview({super.key, this.stage = Review.waiting});
+
+  final Review stage;
+
+  /// How long the beads take to fill, once.
+  static const fill = Duration(milliseconds: 1500);
+
+  @override
+  State<ProReview> createState() => _ProReviewState();
+}
+
+class _ProReviewState extends State<ProReview> with SingleTickerProviderStateMixin {
+  late final AnimationController _fill = AnimationController(vsync: this, duration: ProReview.fill);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_fill.isAnimating || _fill.value > 0) return;
+    if (porcelainMotion(context)) {
+      _fill.forward();
+    } else {
+      _fill.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final stage = widget.stage;
+    final yes = stage == Review.yes;
+    final checks = <_Check>[
+      const _Check(ReviewWords.register, ReviewWords.registerSub),
+      stage == Review.flag
+          ? const _Check(ReviewWords.namesFlag, ReviewWords.namesFlagSub, flag: true)
+          : const _Check(ReviewWords.names, ReviewWords.namesSub),
+      stage == Review.video
+          ? const _Check(ReviewWords.liveVideo, ReviewWords.liveVideoSub, flag: true)
+          : const _Check(ReviewWords.live, null),
+      const _Check(ReviewWords.once, ReviewWords.onceSub),
+      const _Check(ReviewWords.papers, ReviewWords.papersSub),
+      yes
+          ? const _Check(ReviewWords.decided, ReviewWords.decidedSub)
+          : _Check(ReviewWords.person, stage == Review.late ? null : ReviewWords.usually),
+    ];
+    return FullMoment(
+      hero: _Looking(done: yes),
+      title: yes ? ReviewWords.yesTitle : ReviewWords.title,
+      line: switch (stage) {
+        Review.yes => ReviewWords.yesLine,
+        Review.late => ReviewWords.lateLine,
+        _ => ReviewWords.line,
+      },
+      actions: [
+        AnimatedBuilder(
+          animation: _fill,
+          builder: (context, _) {
+            // the five pre-checks fill once; the last bead is the person, live until they decide
+            final filled = (_fill.value * 5).floor().clamp(0, 5);
+            return _CheckCard(checks: checks, filled: yes ? 6 : filled);
+          },
+        ),
+        const SizedBox(height: 6),
+        if (yes)
+          CapsuleButton(label: ReviewWords.setUp, large: true, expand: true, onPressed: () => to(context, 'S1'))
+        else ...[
+          CapsuleButton(label: ReviewWords.meanwhile, large: true, expand: true, onPressed: () => to(context, 'S1')),
+          Text(
+            ReviewWords.meanwhileLine,
+            textAlign: TextAlign.center,
+            style: PorcelainText.body.copyWith(color: c.muted),
+          ),
+          TextLink(label: ReviewWords.asPatient, onPressed: () => to(context, 'P1-back')),
+        ],
+      ],
+    );
+  }
+}
+
+class _Check {
+  const _Check(this.title, this.sub, {this.flag = false});
+  final String title;
+  final String? sub;
+
+  /// Something for the person to look at (never a refusal).
+  final bool flag;
+}
+
+/// The pre-checks as a line of beads on a white card; the person's bead is live until they decide.
+class _CheckCard extends StatelessWidget {
+  const _CheckCard({required this.checks, required this.filled});
+
+  final List<_Check> checks;
+
+  /// How many beads are done.
+  final int filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.card),
+        border: Border.all(color: c.hairline),
+        boxShadow: p.shadows.floatCard,
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(ReviewWords.heading, style: PorcelainText.caption.copyWith(color: c.muted, letterSpacing: 1.4)),
+          ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < checks.length; i++)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 3),
+                        _ReviewBead(done: i < filled, now: i == filled, flag: checks[i].flag && i < filled),
+                        if (i < checks.length - 1)
+                          Expanded(child: Container(width: 1.5, color: i < filled - 1 ? c.ink : c.hairlineStrong)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            checks[i].title,
+                            style: PorcelainText.row.copyWith(
+                              color: checks[i].flag && i < filled ? c.warningDeep : (i <= filled ? c.ink : c.muted),
+                            ),
+                          ),
+                          if (checks[i].sub case final s?) Text(s, style: PorcelainText.body.copyWith(color: c.muted)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewBead extends StatelessWidget {
+  const _ReviewBead({required this.done, required this.now, required this.flag});
+
+  final bool done;
+  final bool now;
+  final bool flag;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    if (now) return const SizedBox(width: 16, height: 16, child: Center(child: LiveDot(size: 10)));
+    return Container(
+      width: 16,
+      height: 16,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done ? (flag ? c.warning : c.ink) : c.card,
+        border: done
+            ? (flag ? Border.all(color: c.warningDeep, width: 1.5) : null)
+            : Border.all(color: c.hairlineStrong, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: done && !flag ? RisoIcon(RisoGlyph.check, size: 10, color: c.inkOn, printed: false) : null,
+    );
+  }
+}
+
+/// The a in its disc while a person looks: a thin indigo arc turning slowly round it, at paint time; decided, the ring
+/// closes and stays.
+class _Looking extends StatefulWidget {
+  const _Looking({required this.done});
+  final bool done;
+
+  @override
+  State<_Looking> createState() => _LookingState();
+}
+
+class _LookingState extends State<_Looking> with SingleTickerProviderStateMixin {
+  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final want = !widget.done && porcelainMotion(context);
+    if (want && !_turn.isAnimating) _turn.repeat();
+    if (!want && _turn.isAnimating) _turn.stop();
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 132,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                size: const Size.square(132),
+                painter: _TurningArc(_turn, p.palette.deep, closed: widget.done),
+              ),
+            ),
+            ACircle(size: 104, child: LivingA(size: 52, eyes: c.brandEyes)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TurningArc extends CustomPainter {
+  _TurningArc(this.t, this.colour, {required this.closed}) : super(repaint: t);
+  final Animation<double> t;
+  final Color colour;
+  final bool closed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(3);
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    if (closed) {
+      canvas.drawOval(rect, paint);
+      return;
+    }
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..color = colour.withValues(alpha: .12)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+    canvas.drawArc(rect, -math.pi / 2 + 2 * math.pi * t.value, math.pi * .55, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(_TurningArc old) => old.colour != colour || old.closed != closed;
 }

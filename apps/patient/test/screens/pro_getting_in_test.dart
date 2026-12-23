@@ -14,6 +14,8 @@
 // is masked on the phone (P3c-03); a file too big is refused with what to do (P3c-04).
 // P3d, a quick selfie: asked first, and a video check with a person instead (P3d-01); too dark is said with what to do
 // (P3d-02); deleted once we decide, said on the ask and the camera (P3d-03); a doubtful match goes to a person (P3d-04).
+// P4, under review: a pre-check never decides, what it found goes to the person (P4-01); the time is a median, never a
+// promise, and past it is said (P4-02); she sets up her Pro meanwhile, shown to no patient until approved (P4-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -343,5 +345,49 @@ void main() {
     expect(find.text(SelfieWords.unsure), findsOneWidget);
     await _tap(tester, SelfieWords.go);
     expect(find.text('opened P4'), findsOneWidget);
+  });
+
+  testWidgets('P4-01: a pre-check never decides; what it found goes to the person', (tester) async {
+    setPhone(tester, const Size(390, 1300));
+    await tester.pumpWidget(proPage(const ProReview(stage: Review.flag)));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.namesFlag), findsOneWidget);
+    expect(find.text(ReviewWords.person), findsOneWidget);
+    expect(find.text(ReviewWords.decided), findsNothing);
+    expect(find.textContaining('refused'), findsNothing);
+
+    await tester.pumpWidget(proPage(const ProReview(stage: Review.video)));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.liveVideo), findsOneWidget);
+    expect(find.text(ReviewWords.liveVideoSub), findsOneWidget);
+  });
+
+  testWidgets('P4-02: the time is the last 30 reviews’ median, never a promise; past it, said plainly', (tester) async {
+    setPhone(tester, const Size(390, 1300));
+    await tester.pumpWidget(proPage(const ProReview()));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.usually), findsOneWidget);
+    expect(find.textContaining('guarantee'), findsNothing);
+
+    await tester.pumpWidget(proPage(const ProReview(stage: Review.late)));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.lateLine), findsOneWidget);
+    expect(find.text(ReviewWords.usually), findsNothing);
+  });
+
+  testWidgets('P4-03: she sets up her Pro while she waits; approved, it goes on to the same set-up', (tester) async {
+    setPhone(tester, const Size(390, 1300));
+    await tester.pumpWidget(proPage(const ProReview()));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.meanwhileLine), findsOneWidget);
+    await _tap(tester, ReviewWords.meanwhile);
+    expect(find.text('opened S1'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProReview(stage: Review.yes)));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.yesTitle), findsOneWidget);
+    expect(find.text(ReviewWords.decided), findsOneWidget);
+    await _tap(tester, ReviewWords.setUp);
+    expect(find.text('opened S1'), findsOneWidget);
   });
 }

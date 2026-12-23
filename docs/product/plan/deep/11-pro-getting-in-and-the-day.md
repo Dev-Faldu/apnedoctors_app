@@ -205,6 +205,21 @@ time names the time, or Take the selfie instead.
 **A person always approves.** The **expected time** comes from the real median time of the last 30 reviews ("usually
 about 1 day").
 
+**Built (Porcelain, atlas P4, P4-flag, P4-video, P4-late, P4-yes):** a Full moment, "With a person now". The a in its
+disc with a thin indigo arc turning slowly round it while a person looks (at paint time); decided, the ring closes. A
+white card, BEFORE A PERSON LOOKS: the pre-checks as beads that fill once (found in the register, names match, live and
+matches your ID, not on another account, papers look right), then "A person decides" with a live dot and "Usually about
+1 day, from the last 30 reviews". While she waits: Set up your Pro while you wait (S1), "Nothing you set up is shown to
+patients until you're approved", or Use ApneDoctors as a patient. Approved: "Approved, Dr Mehta", the last bead "Approved
+by a person, today, 11:20 am", Set up your Pro.
+
+**Edge cases (as built):**
+- P4-01: a pre-check never approves or refuses; what it found (another name on a paper, a video check booked) is a
+  `warning` bead for the person.
+- P4-02: the time is the median of the last 30 reviews, never a promise; past it: "Taking longer than usual. Nothing
+  more is needed from you."
+- P4-03: she sets up her Pro (S1–S3) while she waits; nothing is shown to patients until a person approves.
+
 ---
 
 ## P4b. One thing to fix
