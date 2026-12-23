@@ -251,6 +251,23 @@ them), the WHO 2007 and IAP 2015 charts, both schedules checked by a paediatrici
 - **The law, built in:** under the PCPNDT Act, **no tool ever records or shows the baby's sex.** Ultrasound centres
   file Form F (I2).
 
+**Built (Porcelain, atlas S9):** Dr Farah Khan's "Pregnancy line" for Sneha Desai, 28: "26 weeks today", from the dating
+scan on 4 Aug, due date 16 March. Forty week beads in two rows of twenty with week numbers (1, 10, 20; 21, 30, 40):
+past weeks small and muted, today the Now dot, every stop on her plan a bigger bead (done in ink, to come as a ring,
+missed in `warning`). A missed visit leads the page: "Missed · week 24", "Was 24 Nov. Reminded 25 Nov and 1 Dec; not
+booked yet.", Remind or Book (a free token offered, she chooses). Then her plan, set 18 Aug, every stop at its week
+(dating scan, first visit with bloods, NT scan, visits, anomaly scan, the glucose test in its 24–28 week window, growth
+scan) with when it happened or is due and what was filed. The law on the page: "Under the PCPNDT Act no tool here
+records or shows the baby's sex. There is no field for it, on any scan." Results as filed; no word says what one means.
+
+**Edge cases (as built):**
+- S9-01: every visit, scan and test from her plan sits on the line at its week, with what was filed.
+- S9-02: a missed visit is flagged first, with what the agent already did and Remind or Book.
+- S9-03: no tool records or shows the baby's sex; the page says so and no field or word exists for it (a test checks).
+
+**Waits:** her plan from the pad (P12–P25), the ultrasound centre's report through ApneOS, Form F (I2), reminders by
+push, an obstetrician's review of the plan's stops before release.
+
 ---
 
 ## Senses and skin

@@ -35,6 +35,11 @@
 // z-score means (S8-01). Vaccines due from the national schedule or IAP's (her choice) against what's recorded: Mark
 // given records it today, Remind sends the parents her words; a schedule switch changes the list, never the record
 // (S8-02). A child's first visit is a dot with its z-score (S8-03).
+//
+// S9, OB-GYN (Dr Farah Khan, CIMS Hospital): the pregnancy line, forty week beads with today's Now dot, every visit,
+// scan and test from her own plan at its week, done in ink, coming up as rings, a test in its window waiting (S9-01);
+// a missed visit in `warning` with what the agent did (reminders sent) and Remind or Book (S9-02); the law built in:
+// under the PCPNDT Act no tool ever records or shows the baby's sex, said on the page, and no field exists for it (S9-03).
 
 import 'dart:math' as math;
 
@@ -63,6 +68,7 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S8', 'Paediatrics: growth on WHO charts, vaccines due', (c) => const ProGrowth()),
   _e('S8-iap', 'Paediatrics: on IAP’s vaccine schedule', (c) => const ProGrowth(iap: true)),
   _e('S8-first', 'Paediatrics: a child’s first visit', (c) => const ProGrowth(first: true)),
+  _e('S9', 'OB-GYN: the pregnancy line', (c) => const ProPregnancy()),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -1872,4 +1878,275 @@ class _GrowthPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GrowthPainter old) =>
       old.points != points || old.curves != curves || old.ink != ink || old.line != line || old.text != text;
+}
+
+// ----------------------------------------------------------------------------------------------------------------- S9
+
+typedef PlanStop = ({int week, String what, Check state, String line});
+
+abstract final class PregWords {
+  static const title = 'Pregnancy line';
+  static const who = 'Sneha Desai, 28';
+  static const week = '26 weeks today';
+  static const dating = 'From your dating scan on 4 Aug · due date 16 March';
+  static const plan = 'Your plan, set 18 Aug';
+  static const key = 'One bead a week. Bigger beads are stops on your plan: done in ink, to come as rings.';
+  static const missed = 'Missed';
+  static const remind = 'Remind';
+  static const book = 'Book';
+  static const reminded = 'Reminder sent to Sneha at 10:42.';
+  static const offered = 'Offered Sneha Thursday 11:10, a free token. She chooses.';
+  static const law =
+      'Under the PCPNDT Act no tool here records or shows the baby’s sex. There is no field for it, on any scan.';
+  static const rule = 'Every stop is from your plan; results as filed. Nothing here says what a result means.';
+  static const stops = <PlanStop>[
+    (week: 8, what: 'Dating scan', state: Check.done, line: '4 Aug · CIMS imaging · your due date set'),
+    (week: 10, what: 'First visit, booking bloods', state: Check.done, line: '18 Aug · bloods filed 19 Aug'),
+    (week: 12, what: 'NT scan', state: Check.done, line: '1 Sept · report filed'),
+    (week: 16, what: 'Visit', state: Check.done, line: '29 Sept'),
+    (week: 20, what: 'Anomaly scan', state: Check.done, line: '27 Oct · report filed'),
+    (week: 24, what: 'Visit', state: Check.missing, line: 'Was 24 Nov. Reminded 25 Nov and 1 Dec; not booked yet.'),
+    (week: 26, what: 'Glucose test', state: Check.waiting, line: 'Ordered by you · window 24–28 weeks, to 22 Dec'),
+    (week: 28, what: 'Visit', state: Check.waiting, line: '22 Dec'),
+    (week: 32, what: 'Growth scan', state: Check.waiting, line: '19 Jan'),
+    (week: 36, what: 'Visit', state: Check.waiting, line: '16 Feb'),
+  ];
+}
+
+/// S9. The pregnancy line from her plan: forty week beads, every stop at its week, a missed visit flagged.
+class ProPregnancy extends StatefulWidget {
+  const ProPregnancy({super.key});
+
+  @override
+  State<ProPregnancy> createState() => _ProPregnancyState();
+}
+
+class _ProPregnancyState extends State<ProPregnancy> {
+  var _done = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final missed = PregWords.stops.where((s) => s.state == Check.missing);
+    return DetailScaffold(
+      title: PregWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(PregWords.who, bold: true),
+          Text(PregWords.week, style: PorcelainText.display.copyWith(color: c.ink)),
+          Txt.caption(PregWords.dating),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                label:
+                    'Week 26 of 40. ${[for (final st in PregWords.stops) 'Week ${st.week}: ${st.what}, ${st.state.name}'].join('. ')}',
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 120,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _BeadsPainter(
+                          now: 26,
+                          stops: {for (final st in PregWords.stops) st.week: st.state},
+                          ink: c.ink,
+                          ring: c.hairlineStrong,
+                          past: c.muted,
+                          warn: c.warning,
+                          warnDeep: c.warningDeep,
+                          brand: c.brand,
+                          card: c.card,
+                          text: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Txt.caption(PregWords.key),
+            ],
+          ),
+        ),
+        for (final m in missed)
+          Container(
+            padding: const EdgeInsets.all(PorcelainSpace.s4),
+            decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Txt.label('${PregWords.missed} · week ${m.week}', color: c.warningDeep, bold: true),
+                const SizedBox(height: 2),
+                Txt.sub(m.what, bold: true),
+                Text(m.line, style: PorcelainText.body.copyWith(color: c.ink)),
+                const SizedBox(height: 10),
+                if (_done.isNotEmpty)
+                  Semantics(liveRegion: true, child: TakenPill(label: _done))
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      CapsuleButton(
+                        label: PregWords.remind,
+                        onPressed: () => setState(() => _done = PregWords.reminded),
+                      ),
+                      CapsuleButton(
+                        label: PregWords.book,
+                        tone: CapsuleTone.white,
+                        onPressed: () => setState(() => _done = PregWords.offered),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        Section(
+          PregWords.plan,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final st in PregWords.stops)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(padding: const EdgeInsets.only(top: 4), child: CheckBead(st.state)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Txt.sub('Week ${st.week} · ${st.what}', bold: true),
+                              Text(
+                                st.line,
+                                style: PorcelainText.body.copyWith(
+                                  color: st.state == Check.missing ? c.warningDeep : c.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(PorcelainSpace.s4),
+          decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              RisoIcon(RisoGlyph.lock, size: 22, color: c.ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(PregWords.law, style: PorcelainText.body.copyWith(color: c.ink)),
+              ),
+            ],
+          ),
+        ),
+        Txt.label(PregWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+/// Forty week beads in two rows of twenty: past small and muted, today the Now dot, stops on the plan bigger in their
+/// state (done ink, to come a ring, missed `warning`).
+class _BeadsPainter extends CustomPainter {
+  _BeadsPainter({
+    required this.now,
+    required this.stops,
+    required this.ink,
+    required this.ring,
+    required this.past,
+    required this.warn,
+    required this.warnDeep,
+    required this.brand,
+    required this.card,
+    required this.text,
+  });
+
+  final TextScaler text;
+  final int now;
+  final Map<int, Check> stops;
+  final Color ink;
+  final Color ring;
+  final Color past;
+  final Color warn;
+  final Color warnDeep;
+  final Color brand;
+  final Color card;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gap = size.width / 20;
+    final labelH = _label('40').height;
+    final rowH = (size.height - 2 * labelH) / 2;
+    for (var w = 1; w <= 40; w++) {
+      final row = (w - 1) ~/ 20;
+      final o = Offset(gap * ((w - 1) % 20 + .5), row * (rowH + labelH) + rowH / 2);
+      final stop = stops[w];
+      final r = stop == null ? math.min(gap * .2, 3.5) : math.min(gap * .4, 8.0);
+      if (w == now) {
+        canvas.drawCircle(o, math.max(r, 6) + 5, Paint()..color = brand.withValues(alpha: .18));
+        canvas.drawCircle(o, math.max(r, 6), Paint()..color = brand);
+      } else {
+        switch (stop) {
+          case Check.done:
+            canvas.drawCircle(o, r, Paint()..color = ink);
+          case Check.missing:
+            canvas.drawCircle(o, r, Paint()..color = warn);
+            canvas.drawCircle(
+              o,
+              r,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.5
+                ..color = warnDeep,
+            );
+          case Check.waiting:
+            canvas.drawCircle(o, r, Paint()..color = card);
+            canvas.drawCircle(
+              o,
+              r,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.5
+                ..color = ring,
+            );
+          case null:
+            canvas.drawCircle(o, r, Paint()..color = w < now ? past : ring);
+        }
+      }
+      if (w % 10 == 0 || w == 1 || w == 21) {
+        final t = _label('$w');
+        t.paint(canvas, Offset((o.dx - t.width / 2).clamp(0, size.width - t.width), o.dy + rowH / 2 - 2));
+      }
+    }
+  }
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: past, fontSize: text.scale(12).clamp(12, 15)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  bool shouldRepaint(_BeadsPainter old) => old.now != now || old.ink != ink || old.brand != brand || old.text != text;
 }

@@ -10,6 +10,8 @@
 // their own (S7-02); nobody past in words (S7-03).
 // S8: growth as z-scores on the WHO standards, the standard named, no words for a number (S8-01); vaccines on her chosen
 // schedule against the record (S8-02); a first visit is a dot and asks for the card (S8-03).
+// S9: the pregnancy line from her plan (S9-01); a missed visit flagged with Remind or Book (S9-02); no tool records or
+// shows the baby's sex (S9-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -314,5 +316,43 @@ void main() {
     expect(find.text(GrowthWords.firstRecorded), findsOneWidget);
     await _tap(tester, GrowthWords.askCard);
     expect(find.text(GrowthWords.askedCard), findsOneWidget);
+  });
+
+  testWidgets('S9-01: the pregnancy line from her plan, every stop at its week, results as filed', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProPregnancy()));
+    await tester.pumpAndSettle();
+    expect(find.text(PregWords.week), findsOneWidget);
+    expect(find.text(PregWords.dating), findsOneWidget);
+    for (final st in PregWords.stops) {
+      expect(find.text('Week ${st.week} · ${st.what}'), findsOneWidget);
+    }
+    expect(find.text(PregWords.rule), findsOneWidget);
+  });
+
+  testWidgets('S9-02: a missed visit is flagged first, with what was done and Remind or Book', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProPregnancy()));
+    await tester.pumpAndSettle();
+    expect(find.text('${PregWords.missed} · week 24'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('${PregWords.missed} · week 24')).dy,
+      lessThan(tester.getTopLeft(find.text(PregWords.plan)).dy),
+    );
+    await _tap(tester, PregWords.book);
+    expect(find.text(PregWords.offered), findsOneWidget);
+  });
+
+  testWidgets('S9-03: no tool records or shows the baby’s sex; the page says so', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProPregnancy()));
+    await tester.pumpAndSettle();
+    expect(find.text(PregWords.law), findsOneWidget);
+    for (final word in ['boy', 'girl', 'male', 'female', 'gender']) {
+      expect(find.textContaining(RegExp('\\b$word\\b', caseSensitive: false)), findsNothing, reason: word);
+    }
+    for (final st in PregWords.stops) {
+      expect(st.line.toLowerCase(), isNot(contains('sex')));
+    }
   });
 }
