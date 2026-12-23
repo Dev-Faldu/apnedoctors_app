@@ -375,6 +375,26 @@ it; the rotating desk QR (a signed, expiring code) and push for "your turn" with
 **Intelligence:** built from structured events only; each line links to its source. **It never suggests a diagnosis or
 a treatment.**
 
+**Built (Porcelain, atlas MBRIEF, MBRIEF-quiet):** a sheet over Today at the time she chose. "7:30 am, as you chose. 14
+patients today, and what changed since each one's last visit." Anyone worse first: Meera Joshi said Worse in the
+next-morning check-in, a `warning` pill. Reports waiting for your note: each with what was tested, the lab and how many
+values are outside the lab's own range, and its clock ("Goes to Priya in 22 h"); "Unsigned reports still go to the
+patient on time, as printed. Sign first to add your note." Since their last visit: today's patients as rows with chips
+(new report, doses 13 of 14 days, first visit, worse check-in, new medicine from another doctor), each row opening their
+brief (PBRIEF); "10 more, nothing new" opens the list. When it comes: 6:30, 7:30, 8:30 or only on Today, one choice.
+"Built only from visits, reports, check-ins and doses, each from where it came. It never suggests a diagnosis or a
+treatment." Start my day. Nothing new: said in words, never an empty sheet. Today's sample day agrees with it (Meera's
+check-in, Rakesh's report).
+
+**Edge cases (as built):**
+- MBRIEF-01: anyone worse comes first; every row comes from a structured event and opens where it came from; never a
+  diagnosis or a treatment.
+- MBRIEF-02: reports waiting carry their release clocks; unsigned ones still reach the patient on time, as printed; the
+  marks are the lab's.
+- MBRIEF-03: nothing new for anyone is said in words; the time is one choice.
+
+**Waits:** the events from the server (visits, reports, check-ins, doses, shared prescriptions) and push at her time.
+
 ---
 
 ## SCHED. Schedule and hours (NEW)
