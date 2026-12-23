@@ -46,6 +46,9 @@
 // S33: each Barthel item's level chosen in the index's words, with who and when (S33-01); the total only once all ten are
 // in, then added to the line (S33-02); what she does, not what she could (S33-03); the FIM needs its licence (S33-04);
 // an item not scored yet in warning, never guessed (S33-05).
+// S34: stages cleared only by her, with when (S34-01); sooner than 24 hours asks first, never refuses (S34-02); full
+// contact only with her signed clearance (S34-03); his words that it came back are put to her, never moved for her
+// (S34-04); his coach sees only the stage, with his yes (S34-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1047,5 +1050,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(BarthelWords.fimLine), findsOneWidget);
     expect(find.text(BarthelWords.saved), findsOneWidget);
+  });
+
+  test('S34-02 (unit): the consensus’s 24 hours, counted from when the stage began', () {
+    expect(PlayWords.early(PlayWords.cleared.last), isFalse);
+    expect(PlayWords.since(PlayWords.cleared.last), 'Since 7 Dec, 10:00 · 24 hours');
+    expect(PlayWords.early(PlayWords.now), isTrue);
+    expect(
+      PlayWords.soon(PlayWords.now),
+      startsWith('It’s been 0 hours. The consensus asks at least 24 hours a step.'),
+    );
+  });
+
+  testWidgets('S34-01/03: she clears stage 4; full contact needs her signed clearance', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProReturnToPlay()));
+    await tester.pumpAndSettle();
+    expect(find.text('Cleared by you, 7 Dec, 10:00'), findsOneWidget);
+    await _tap(tester, 'Clear stage 4');
+    expect(find.text('Cleared by you, 8 Dec, 10:14'), findsOneWidget);
+    await _tap(tester, PlayWords.contact);
+    expect(find.text(PlayWords.contactLine), findsOneWidget);
+    expect(find.textContaining('It’s been 0 hours.'), findsOneWidget);
+    await tester.tap(_onSheet(PlayWords.sign).first);
+    await tester.pumpAndSettle();
+    expect(find.text(PlayWords.signedLine), findsOneWidget);
+    expect(find.text('Clear stage 6'), findsOneWidget);
+  });
+
+  testWidgets('S34-02/04: his words put to her; back a stage restarts its clock and asks before an early clear', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProReturnToPlay(back: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(PlayWords.backLog.$2), findsOneWidget);
+    expect(find.text(PlayWords.backReached), findsOneWidget);
+    expect(find.text('Clear stage 4'), findsNothing);
+    await _tap(tester, PlayWords.backTo);
+    expect(find.text(PlayWords.wentBack), findsOneWidget);
+    expect(find.text('Since 8 Dec, 10:14 · 0 hours'), findsOneWidget);
+    await _tap(tester, 'Clear stage 3');
+    expect(find.textContaining('It’s been 0 hours.'), findsOneWidget);
+    await tester.tap(_onSheet('Wait').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Clear stage 3'), findsOneWidget);
+    expect(find.text('Cleared by you, 8 Dec, 10:14'), findsNothing);
+  });
+
+  testWidgets('S34-04/05: keeping him is her call too; the coach switch is hers', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProReturnToPlay(back: true)));
+    await tester.pumpAndSettle();
+    await _tap(tester, PlayWords.keep);
+    expect(find.text(PlayWords.kept), findsOneWidget);
+    expect(find.text('Clear stage 4'), findsOneWidget);
+    expect(find.text(PlayWords.coachLine), findsOneWidget);
+    await _tap(tester, PlayWords.coach);
+    expect(tester.widget<ToggleRow>(find.byType(ToggleRow)).on, isFalse);
   });
 }

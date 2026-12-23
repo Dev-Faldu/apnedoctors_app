@@ -94,6 +94,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S32-notes', 'Psychiatry: private notes opened', (c) => const ProPsychiatry(notes: true)),
   _e('S33', 'Rehab: the Barthel Index, half scored', (c) => const ProRehab()),
   _e('S33-done', 'Rehab: the Barthel Index, all ten scored', (c) => const ProRehab(done: true)),
+  _e('S34', 'Sports medicine: return to play, stage by stage', (c) => const ProReturnToPlay()),
+  _e('S34-back', 'Sports medicine: his words say it came back', (c) => const ProReturnToPlay(back: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -7488,5 +7490,371 @@ class _ProRehabState extends State<ProRehab> {
         ],
       );
     },
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S34
+
+typedef PlayStage = ({String name, String does});
+
+abstract final class PlayWords {
+  static const title = 'Return to play';
+  static const who = 'Aditya Rao, 19 · football';
+  static const away = 'While you were away: he logged stage 4 at 18:10 yesterday and 8:30 today.';
+  static const awayBack = 'While you were away: his words from stage 4 reached you at 8:31.';
+  static final now = DateTime(2026, 12, 8, 10, 14);
+  static final setOn = DateTime(2026, 12, 1, 18, 0);
+  static final cleared = [DateTime(2026, 12, 2, 11, 0), DateTime(2026, 12, 4, 10, 30), DateTime(2026, 12, 7, 10, 0)];
+
+  static const set = 'Stages you set on 1 Dec: the Amsterdam 2022 consensus’s six steps, in its words.';
+  static const source =
+      'Patricios and others, British Journal of Sports Medicine, 2023 (Amsterdam 2022 consensus). Each '
+      'step usually takes at least 24 hours.';
+  static const stages = <PlayStage>[
+    (name: 'Symptom-limited activity', does: 'Daily activities that don’t make symptoms worse.'),
+    (
+      name: 'Aerobic exercise',
+      does: 'Light, then moderate: walking or a stationary bike, up to about 70% of maximum heart rate.',
+    ),
+    (
+      name: 'Individual sport-specific exercise',
+      does: 'Running and drills away from the team. Nothing with a risk of a blow to the head.',
+    ),
+    (name: 'Non-contact training drills', does: 'Harder drills with the team, such as passing. No contact.'),
+    (name: 'Full contact practice', does: 'Normal training, only after a doctor clears it.'),
+    (name: 'Return to sport', does: 'Normal game play.'),
+  ];
+
+  static const logs = <(String, String)>[
+    ('7 Dec, 18:10', '“Passing drills with the team, no contact. Felt fine.”'),
+    ('8 Dec, 8:30', '“Slept fine. Nothing new.”'),
+  ];
+  static const backLog = ('8 Dec, 8:30', '“Headache came back after the sprints last evening.”');
+  static const backReached = 'Reached you at 8:31. He was told to stop and rest, and that you’d been told.';
+  static const backTo = 'Back to stage 3';
+  static const keep = 'Keep him at stage 4';
+  static const kept = 'Kept at stage 4 by you, 10:14.';
+  static const wentBack = 'Back at stage 3 from 10:14, by you.';
+
+  static const coach = 'Tell his coach when you clear a stage';
+  static const coachLine = 'Only the stage, never his words. He said yes on 1 Dec.';
+  static const words = 'In the consensus’s own words';
+  static const contact = 'Clear for full contact';
+  static const contactLine =
+      'Your medical clearance for full contact practice, signed with your registration '
+      '(Maharashtra Medical Council 2011/04/1876).';
+  static const sign = 'Sign and clear';
+  static const signedLine = 'Signed by you for full contact.';
+
+  static String when(DateTime t) {
+    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${t.day} ${m[t.month - 1]}, ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  static int hours(DateTime from) => now.difference(from).inHours;
+
+  /// The consensus's own minimum; she can still clear sooner, after being asked.
+  static bool early(DateTime from) => now.difference(from) < const Duration(hours: 24);
+
+  static String since(DateTime from) {
+    final h = hours(from);
+    return 'Since ${when(from)} · ${h == 1 ? '1 hour' : '$h hours'}';
+  }
+
+  static String soon(DateTime from) {
+    final h = hours(from);
+    return 'It’s been ${h == 1 ? '1 hour' : '$h hours'}. The consensus asks at least 24 hours a step. Clear it anyway?';
+  }
+}
+
+/// S34. Return to play as stage beads she clears one by one.
+class ProReturnToPlay extends StatefulWidget {
+  const ProReturnToPlay({super.key, this.back = false});
+
+  final bool back;
+
+  @override
+  State<ProReturnToPlay> createState() => _ProReturnToPlayState();
+}
+
+class _ProReturnToPlayState extends State<ProReturnToPlay> {
+  late final List<DateTime> _cleared = [...PlayWords.cleared];
+  final Set<int> _signed = {};
+  String? _choice;
+  bool _coach = true;
+
+  /// When she moved him back, the stage starts again from then.
+  DateTime? _from;
+
+  int get _at => _cleared.length;
+  DateTime get _start => _from ?? (_at == 0 ? PlayWords.setOn : _cleared.last);
+
+  void _add() {
+    _cleared.add(PlayWords.now);
+    _from = null;
+  }
+
+  Future<void> _clear(BuildContext context) async {
+    final k = _at;
+    final early = PlayWords.early(_start);
+    if (k == 4) {
+      await showPorcelainSheet<void>(
+        context,
+        title: PlayWords.contact,
+        builder: (sheet) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Txt.sub(PlayWords.contactLine),
+            if (early) ...[const SizedBox(height: 10), Txt.label(PlayWords.soon(_start), bold: true)],
+            const SizedBox(height: 14),
+            CapsuleButton(
+              label: PlayWords.sign,
+              expand: true,
+              onPressed: () {
+                setState(() {
+                  _signed.add(k);
+                  _add();
+                });
+                Navigator.of(sheet).pop();
+              },
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    if (!early) {
+      setState(_add);
+      return;
+    }
+    await showPorcelainSheet<void>(
+      context,
+      title: 'Clear stage ${k + 1}?',
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub(PlayWords.soon(_start)),
+          const SizedBox(height: 14),
+          CapsuleButton(
+            label: 'Clear stage ${k + 1}',
+            expand: true,
+            onPressed: () {
+              setState(_add);
+              Navigator.of(sheet).pop();
+            },
+          ),
+          const SizedBox(height: 8),
+          CapsuleButton(
+            label: 'Wait',
+            tone: CapsuleTone.white,
+            expand: true,
+            onPressed: () => Navigator.of(sheet).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DetailScaffold(
+      title: PlayWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(PlayWords.who, bold: true),
+          Txt.label(widget.back ? PlayWords.awayBack : PlayWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final (i, st) in PlayWords.stages.indexed) _stage(context, i, st)],
+          ),
+        ),
+        Txt.label(PlayWords.set, muted: true),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(label: PlayWords.words, tone: CapsuleTone.white, onPressed: () => _words(context)),
+        ),
+        PorcelainCard(
+          child: ToggleRow(
+            PlayWords.coach,
+            subtitle: PlayWords.coachLine,
+            on: _coach,
+            onChanged: (v) => setState(() => _coach = v),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _stage(BuildContext context, int i, PlayStage st) {
+    final c = Porcelain.of(context).colors;
+    final done = i < _at;
+    final current = i == _at;
+    final last = i == PlayWords.stages.length - 1;
+    final bead = 26 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+    final backHere = widget.back && current && _choice == null;
+    final Widget mark;
+    if (done) {
+      mark = Container(
+        width: bead,
+        height: bead,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle),
+        child: RisoIcon(RisoGlyph.check, size: bead * .6, color: c.card),
+      );
+    } else if (current) {
+      mark = Container(
+        width: bead,
+        height: bead,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: c.card,
+          shape: BoxShape.circle,
+          border: Border.all(color: backHere ? c.warning : c.ink, width: 2),
+        ),
+        child: const NowDot(),
+      );
+    } else {
+      mark = Container(
+        width: bead,
+        height: bead,
+        decoration: BoxDecoration(
+          color: c.card,
+          shape: BoxShape.circle,
+          border: Border.all(color: c.hairlineStrong, width: 1.5),
+        ),
+      );
+    }
+    return Semantics(
+      container: true,
+      label:
+          'Stage ${i + 1}, ${st.name}, ${done
+              ? 'cleared ${PlayWords.when(_cleared[i])}'
+              : current
+              ? 'now'
+              : 'to come'}',
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: bead,
+              child: Column(
+                children: [
+                  mark,
+                  if (!last) Expanded(child: Container(width: 2, color: done ? c.ink : c.hairlineStrong)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: last ? 0 : 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Txt.label('Stage ${i + 1}', muted: true),
+                    Txt.sub(st.name, bold: current || done),
+                    if (done) ...[
+                      Txt.label('Cleared by you, ${PlayWords.when(_cleared[i])}'),
+                      if (_signed.contains(i)) Txt.caption(PlayWords.signedLine),
+                    ],
+                    if (current) ..._now(context, i),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _now(BuildContext context, int i) {
+    final c = Porcelain.of(context).colors;
+    final logs = i == 3
+        ? [PlayWords.logs.first, if (widget.back) PlayWords.backLog else PlayWords.logs.last]
+        : const <(String, String)>[];
+    return [
+      Txt.label(PlayWords.since(_start), muted: true),
+      if (_choice == PlayWords.backTo) Txt.label(PlayWords.wentBack),
+      const SizedBox(height: 4),
+      Txt.caption(PlayWords.stages[i].does),
+      for (final (k, l) in logs.indexed) ...[
+        const SizedBox(height: 8),
+        Container(
+          padding: widget.back && k == 1 ? const EdgeInsets.all(10) : EdgeInsets.zero,
+          decoration: widget.back && k == 1
+              ? BoxDecoration(
+                  color: c.warning.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                )
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt.caption('His words, ${l.$1}'),
+              Txt.sub(l.$2),
+              if (widget.back && k == 1) Txt.label(PlayWords.backReached, color: c.warningDeep),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 10),
+      if (widget.back && i == 3 && _choice == null)
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            CapsuleButton(
+              label: PlayWords.backTo,
+              onPressed: () => setState(() {
+                _choice = PlayWords.backTo;
+                _cleared.removeLast();
+                _from = PlayWords.now;
+              }),
+            ),
+            CapsuleButton(
+              label: PlayWords.keep,
+              tone: CapsuleTone.white,
+              onPressed: () => setState(() => _choice = PlayWords.keep),
+            ),
+          ],
+        )
+      else ...[
+        if (_choice == PlayWords.keep && i == 3) ...[TakenPill(label: PlayWords.kept), const SizedBox(height: 8)],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: i == 4 ? PlayWords.contact : 'Clear stage ${i + 1}',
+            onPressed: () => _clear(context),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  Future<void> _words(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: PlayWords.words,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, st) in PlayWords.stages.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Txt.sub('${i + 1}. ${st.name}', bold: true), Txt.label(st.does)],
+            ),
+          ),
+        Txt.caption(PlayWords.source),
+      ],
+    ),
   );
 }

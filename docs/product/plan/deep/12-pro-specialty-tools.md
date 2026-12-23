@@ -878,6 +878,31 @@ app asks first).
 - **Return to play, stage by stage**: the stages the doctor sets (for concussion, following the international consensus
   stages). Each stage is cleared by her.
 
+**Built (Porcelain, atlas S34, S34-back):** Dr Sameer Khan's "Return to play" for Aditya Rao, 19, football, and the
+agent's line ("While you were away: he logged stage 4 at 18:10 yesterday and 8:30 today."). The six stages as beads on a
+thread: cleared ones ink with a tick ("Cleared by you, 7 Dec, 10:00"), the stage now with the Now dot ("Since 7 Dec, 10:00
+· 24 hours", what the stage is in the consensus's words, his words from it as he wrote them with when), stages to come
+hollow. Clear stage 4; sooner than 24 hours asks "It's been 0 hours. The consensus asks at least 24 hours a step. Clear it
+anyway?" with Clear or Wait. Stage 5 is "Clear for full contact": her medical clearance signed with her registration
+("Signed by you for full contact."). "Stages you set on 1 Dec: the Amsterdam 2022 consensus's six steps, in its words.",
+"In the consensus's own words" (each step and its source, Patricios and others, BJSM 2023). Tell his coach when you clear a
+stage ("Only the stage, never his words. He said yes on 1 Dec."). His words that it came back: on a warning ground with
+"Reached you at 8:31. He was told to stop and rest, and that you'd been told.", then Back to stage 3 (the stage starts
+again from 10:14, "Back at stage 3 from 10:14, by you.") or Keep him at stage 4 ("Kept at stage 4 by you, 10:14.");
+nothing moves him for her.
+
+**Edge cases (as built):**
+- S34-01: each stage is the one she set, in its source's words, and only she clears it, with when.
+- S34-02: a stage cleared sooner than the consensus's 24 hours asks her first and never refuses; going back starts the
+  stage's clock again.
+- S34-03: full contact practice needs her signed clearance.
+- S34-04: his words are shown as he wrote them; words that symptoms came back are put to her (back a stage or keep him),
+  never acted on for her and never read for meaning.
+- S34-05: his coach sees only the stage, with his yes, and only while her switch is on.
+
+**Waits:** his logs from his own app, his coach's view (the coach's own app or a link), other stage sets she writes
+herself.
+
 ### S40. Physiotherapy
 - **A home exercise plan with videos** from our exercise library, reviewed by physiotherapists.
 - **Whether the patient is doing it**: their ticks.
