@@ -222,6 +222,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **S15 Cardiology: ECGs, home pressure, the stent card**: in Porcelain: ECGs as cards with no reading of ours, his home pressures as typed with the mean named, the stent card from the implant scan on his medical ID, his watch only with his yes *(atlas S15, S15-watch; S15-01–S15-04)*
 - [~] **S16 Cardiothoracic: the ICU handover in SBAR**: in Porcelain: situation and background from the chart with every line's time, a newer chart value shown before it's used, assessment and recommendation blank for him alone, the handover waiting for both *(atlas S16; S16-01–S16-03)*
 - [~] **S17 Neurology: the seizure diary**: in Porcelain: every entry as logged in his words with who logged it, counts by week or month from the dates as ink bars, zero said honestly, her prescription change at its real day *(atlas S17, S17-month, S17-none; S17-01–S17-03)*
+- [~] **S18 Neurosurgery: scans side by side**: in Porcelain: the one dark viewer card in Pro, two studies named with where and when, scrolling locked by position in the head, one study shown alone *(atlas S18, S18-one; S18-01–S18-03)*
 - [x] **Your practice and hours (PR9)**: Fee, clinic, kind of doctor, languages, visit length, free follow-up, room, what’s on site, the clinic on the map, the desk code; each day closed or one or two times
 - [x] **Today's patients (P5)**: The day's tokens with their words, checked in, running late; call them in, start, seen, didn't come
 - [ ] **P6 Question inbox**: Patients' free questions to answer

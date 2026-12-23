@@ -353,6 +353,24 @@ sync on the live service, her prescriptions from the pad.
 ### S18. Neurosurgery
 - **Scans side by side**: a DICOM viewer (OHIF, open source) with scrolling locked between two studies.
 
+**Built (Porcelain, atlas S18, S18-one):** Dr Aman Gupta's "Scans side by side" for Vinod Sharma, 58, MRI brain, axial
+T2. The one dark surface in Pro: a viewer card drawn from the night palette's own tokens (day or night), two studies
+side by side, each named with where and when ("Before · 2 Sept · Sterling imaging", "Now · 8 Dec · CIMS imaging"), the
+slice said under each ("Slice 12 of 24"), previous and next for each, and a drag up or down on a scan moving through it.
+"Scroll them together" (on): the other study follows by position in the head, not by slice number, so a 24-slice and a
+30-slice study stay level; turned off, each moves alone; turned on again, the second lines up with the first. One study
+so far: it's shown alone, "The side by side opens when there are two." The full viewer (OHIF, every series from the
+PACS) switches on soon. "Images as the scanners made them. Nothing here reads them; the reports are the radiologists'."
+The slices here are drawn stand-ins until the PACS connects.
+
+**Edge cases (as built):**
+- S18-01: each study is named with where and when, and each pane says which slice it shows.
+- S18-02: locked, studies follow by position in the head (studies with different slice counts stay level); unlocked,
+  each moves alone; re-locked, they line up.
+- S18-03: one study is shown alone, with no lock, and says the side by side needs two.
+
+**Waits:** the hospital's PACS through ApneOS (DICOMweb), OHIF for the full viewer, the radiologists' reports.
+
 ### S19. Nephrology
 - **The dialysis week**: sessions, as recorded by the unit.
 - **Kidney test trends**, with eGFR worked out by CKD-EPI 2021.
