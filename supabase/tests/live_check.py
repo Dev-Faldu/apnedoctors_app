@@ -90,6 +90,11 @@ status, body = public('POST', '/rest/v1/rpc/my_fam', {})
 check('the public cannot read anyone’s fam', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/access_log?select=*')
 check('the public cannot read who looked', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/net_people', {})
+check('the public cannot search the network', status in (401, 403, 404), f'{status} {body}')
+for table in ('net_messages', 'referrals'):
+    status, body = public('GET', f'/rest/v1/{table}?select=*')
+    check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')
 
 if TOKEN:
     def query(sql):
