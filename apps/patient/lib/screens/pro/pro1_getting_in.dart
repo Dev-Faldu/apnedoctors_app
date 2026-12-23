@@ -47,6 +47,13 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('P3-taken', 'Your registration: verified on another account', (c) => const ProRegistration(stage: Reg.taken)),
   _e('P3b', 'Found in the register', (c) => const ProFound()),
   _e('P3b-differs', 'Found in the register: another name', (c) => const ProFound(differs: true)),
+  _e('P3c', 'Three papers', (c) => const ProPapers()),
+  _e('P3c-reading', 'Three papers: reading the certificate', (c) => const ProPapers(stage: Papers.reading)),
+  _e('P3c-two', 'Three papers: two read', (c) => const ProPapers(stage: Papers.two)),
+  _e('P3c-done', 'Three papers: all three read and matched', (c) => const ProPapers(stage: Papers.done)),
+  _e('P3c-name', 'Three papers: another name on the degree', (c) => const ProPapers(stage: Papers.name)),
+  _e('P3c-number', 'Three papers: another number on the certificate', (c) => const ProPapers(stage: Papers.number)),
+  _e('P3c-big', 'Three papers: a file too big', (c) => const ProPapers(stage: Papers.big)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -1327,4 +1334,498 @@ class _StampRings extends CustomPainter {
 
   @override
   bool shouldRepaint(_StampRings old) => old.colour != colour;
+}
+
+// ----------------------------------------------------------------------------------------------------- P3c three papers
+
+/// P3c's states in the atlas.
+enum Papers { none, reading, two, done, name, number, big }
+
+/// The three papers a clinician sends.
+enum Paper { certificate, degree, id }
+
+/// Where a paper stands.
+enum PaperState { empty, reading, read, nameDiffers, numberDiffers, tooBig, changeAdded }
+
+abstract final class PaperWords {
+  static const question = 'Three papers';
+  static const line = 'Take a photo of each, or choose a file. Each is read and checked against the register.';
+  static String title(Paper p) => switch (p) {
+    Paper.certificate => 'Registration certificate',
+    Paper.degree => 'Your degree',
+    Paper.id => 'A photo ID',
+  };
+  static String what(Paper p) => switch (p) {
+    Paper.certificate => 'From the Gujarat state medical council',
+    Paper.degree => 'MBBS or your highest degree',
+    Paper.id => 'Aadhaar, PAN, passport, voter ID or driving licence',
+  };
+  static const take = 'Take a photo';
+  static const file = 'Choose a file';
+  static String reading(Paper p) => switch (p) {
+    Paper.certificate => 'Reading your certificate…',
+    Paper.degree => 'Reading your degree…',
+    Paper.id => 'Reading your ID…',
+  };
+  static const asRegister = 'Anjali Mehta, as on the register';
+  static const numberTyped = 'G-24518, the number you typed';
+  static const degreeRead = 'MBBS, 2010, B. J. Medical College';
+  static const idName = 'Anjali Mehta';
+  static const masked = 'Aadhaar, masked on this phone: XXXX XXXX 4821';
+  static const maskRule = 'Only a masked Aadhaar is kept. Its first 8 digits are hidden here, before it’s sent.';
+  static const otherName = 'It says Anjali R. Shah, not the name on the register.';
+  static const otherNameWhat =
+      'If your name changed, add the paper that shows it: a marriage certificate or a gazette notice.';
+  static const addChange = 'Add that paper';
+  static const changeAdded = 'The paper that shows your name changed';
+  static const otherNumber = 'The certificate says G-24581. You typed G-24518.';
+  static const again = 'Take it again';
+  static const changeNumber = 'Change my number';
+  static const tooBig = 'This file is 14 MB. Use a PDF, JPG or PNG under 10 MB.';
+  static const go = 'Continue';
+  static const left = 'Continue once all three are read.';
+  static const person = 'A person looks at all three too, before Pro opens.';
+}
+
+/// P3c. Three papers, each read and checked as it comes in.
+class ProPapers extends StatefulWidget {
+  const ProPapers({super.key, this.stage = Papers.none});
+
+  final Papers stage;
+
+  /// How long the sample reading takes.
+  static const read = Duration(milliseconds: 1800);
+
+  @override
+  State<ProPapers> createState() => _ProPapersState();
+}
+
+class _ProPapersState extends State<ProPapers> {
+  late final Map<Paper, PaperState> _state = {
+    Paper.certificate: switch (widget.stage) {
+      Papers.none => PaperState.empty,
+      Papers.reading => PaperState.reading,
+      Papers.number => PaperState.numberDiffers,
+      _ => PaperState.read,
+    },
+    Paper.degree: switch (widget.stage) {
+      Papers.none || Papers.reading => PaperState.empty,
+      Papers.name => PaperState.nameDiffers,
+      _ => PaperState.read,
+    },
+    Paper.id: switch (widget.stage) {
+      Papers.done || Papers.name || Papers.number => PaperState.read,
+      Papers.big => PaperState.tooBig,
+      _ => PaperState.empty,
+    },
+  };
+  final _timers = <Paper, Timer>{};
+
+  @override
+  void dispose() {
+    for (final t in _timers.values) {
+      t.cancel();
+    }
+    super.dispose();
+  }
+
+  void _take(Paper p, {PaperState then = PaperState.read}) {
+    setState(() => _state[p] = PaperState.reading);
+    _timers[p]?.cancel();
+    _timers[p] = Timer(ProPapers.read, () {
+      if (mounted) setState(() => _state[p] = then);
+    });
+  }
+
+  bool get _ready =>
+      _state.values.every((s) => s == PaperState.read || s == PaperState.changeAdded || s == PaperState.nameDiffers);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return FlowStepScaffold(
+      question: PaperWords.question,
+      line: PaperWords.line,
+      onBack: () => back(context),
+      step: 2,
+      total: 4,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final p in Paper.values) ...[
+            _PaperCard(
+              paper: p,
+              state: _state[p]!,
+              onTake: () => _take(p),
+              onAddChange: () => _take(p, then: PaperState.changeAdded),
+              onChangeNumber: () => to(context, 'P3'),
+            ),
+            const SizedBox(height: 14),
+          ],
+          const SizedBox(height: 4),
+          Text(PaperWords.person, style: PorcelainText.body.copyWith(color: c.muted)),
+        ],
+      ),
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CapsuleButton(
+            label: PaperWords.go,
+            expand: true,
+            large: true,
+            onPressed: _ready ? () => to(context, 'P3d') : null,
+            semanticLabel: _ready ? null : '${PaperWords.go}. ${PaperWords.left}',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One paper: its sheet fills in as it's taken; what was read and checked, line by line.
+class _PaperCard extends StatelessWidget {
+  const _PaperCard({
+    required this.paper,
+    required this.state,
+    required this.onTake,
+    required this.onAddChange,
+    required this.onChangeNumber,
+  });
+
+  final Paper paper;
+  final PaperState state;
+  final VoidCallback onTake;
+  final VoidCallback onAddChange;
+  final VoidCallback onChangeNumber;
+
+  RisoGlyph get _glyph => switch (paper) {
+    Paper.certificate => RisoGlyph.records,
+    Paper.degree => RisoGlyph.degree,
+    Paper.id => RisoGlyph.idcard,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final motion = porcelainMotion(context);
+    Widget ok(String text) => _Line(text: text, good: true);
+    Widget warn(String text) => _Line(text: text, good: false);
+    // a Wrap, not a Row: at large text on a small phone the capsule takes the line and the link goes under it
+    Widget takeRow() => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        CapsuleButton(label: PaperWords.take, icon: RisoGlyph.camera, tone: CapsuleTone.white, onPressed: onTake),
+        TextLink(label: PaperWords.file, onPressed: onTake),
+      ],
+    );
+    final List<Widget> lines = switch (state) {
+      PaperState.empty => const [],
+      PaperState.reading => [
+        Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              const LiveDot(),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(PaperWords.reading(paper), style: PorcelainText.body.copyWith(color: c.muted)),
+              ),
+            ],
+          ),
+        ),
+      ],
+      PaperState.read || PaperState.changeAdded => switch (paper) {
+        Paper.certificate => [ok(PaperWords.asRegister), ok(PaperWords.numberTyped)],
+        Paper.degree => [
+          ok(PaperWords.degreeRead),
+          if (state == PaperState.changeAdded) ok(PaperWords.changeAdded) else ok(PaperWords.asRegister),
+        ],
+        Paper.id => [
+          ok(PaperWords.idName),
+          ok(PaperWords.masked),
+          Text(PaperWords.maskRule, style: PorcelainText.body.copyWith(color: c.muted)),
+        ],
+      },
+      PaperState.nameDiffers => [
+        ok(PaperWords.degreeRead),
+        warn(PaperWords.otherName),
+        Text(PaperWords.otherNameWhat, style: PorcelainText.body.copyWith(color: c.muted)),
+      ],
+      PaperState.numberDiffers => [ok(PaperWords.asRegister), warn(PaperWords.otherNumber)],
+      PaperState.tooBig => [warn(PaperWords.tooBig)],
+    };
+    final Widget? actions = switch (state) {
+      PaperState.empty || PaperState.tooBig => takeRow(),
+      PaperState.nameDiffers => Wrap(
+        children: [
+          CapsuleButton(
+            label: PaperWords.addChange,
+            icon: RisoGlyph.camera,
+            tone: CapsuleTone.white,
+            onPressed: onAddChange,
+          ),
+        ],
+      ),
+      PaperState.numberDiffers => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          CapsuleButton(label: PaperWords.again, icon: RisoGlyph.camera, tone: CapsuleTone.white, onPressed: onTake),
+          TextLink(label: PaperWords.changeNumber, onPressed: onChangeNumber),
+        ],
+      ),
+      _ => null,
+    };
+    final done = state == PaperState.read || state == PaperState.changeAdded;
+    return Semantics(
+      container: true,
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(PorcelainRadius.card),
+          border: Border.all(color: c.hairline),
+          boxShadow: p.shadows.floatCard,
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: AnimatedSize(
+          duration: motion ? PorcelainTimes.glide : const Duration(microseconds: 1),
+          curve: PorcelainCurves.easeOutSoft,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Sheet(
+                    glyph: _glyph,
+                    taken: state != PaperState.empty && state != PaperState.tooBig,
+                    reading: state == PaperState.reading,
+                    done: done,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(PaperWords.title(paper), style: PorcelainText.row.copyWith(color: c.ink)),
+                        const SizedBox(height: 2),
+                        Text(PaperWords.what(paper), style: PorcelainText.body.copyWith(color: c.muted)),
+                        if (lines.isNotEmpty) const SizedBox(height: 10),
+                        for (final w in lines) Padding(padding: const EdgeInsets.only(bottom: 6), child: w),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (actions != null) ...[const SizedBox(height: 12), actions],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A line of what was read: a mint check when it matches, `warning` when it doesn't.
+class _Line extends StatelessWidget {
+  const _Line({required this.text, required this.good});
+
+  final String text;
+  final bool good;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final ink = good ? c.mintDeep : c.warningDeep;
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: RisoIcon(good ? RisoGlyph.check : RisoGlyph.allergy, size: 16, color: ink, printed: false),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: PorcelainText.body.copyWith(color: good ? c.ink : ink)),
+        ),
+      ],
+    );
+    if (good) return row;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+      decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+      child: Semantics(liveRegion: true, child: row),
+    );
+  }
+}
+
+/// The paper itself, small: a dashed outline waiting with its riso mark, then a white sheet with lines of print and a
+/// mint check once it's read; a light crosses it while it's read.
+class _Sheet extends StatefulWidget {
+  const _Sheet({required this.glyph, required this.taken, required this.reading, required this.done});
+
+  final RisoGlyph glyph;
+  final bool taken;
+  final bool reading;
+  final bool done;
+
+  @override
+  State<_Sheet> createState() => _SheetState();
+}
+
+class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
+  late final AnimationController _light = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Sheet old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final want = widget.reading && porcelainMotion(context);
+    if (want && !_light.isAnimating) _light.repeat();
+    if (!want && _light.isAnimating) _light.stop();
+  }
+
+  @override
+  void dispose() {
+    _light.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final motion = porcelainMotion(context);
+    final sheet = widget.taken
+        ? Transform.rotate(
+            key: const ValueKey('taken'),
+            angle: -.06,
+            child: Container(
+              width: 46,
+              height: 58,
+              decoration: BoxDecoration(
+                color: c.card,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: c.hairline),
+                boxShadow: p.shadows.floatChrome,
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: CustomPaint(painter: _PrintLines(c.faint))),
+                  if (widget.reading)
+                    Positioned.fill(
+                      child: RepaintBoundary(child: CustomPaint(painter: _LightBand(_light, c.card))),
+                    ),
+                ],
+              ),
+            ),
+          )
+        : CustomPaint(
+            key: const ValueKey('empty'),
+            painter: _DashedSheet(c.dotIdle),
+            child: SizedBox(
+              width: 46,
+              height: 58,
+              child: Center(child: RisoIcon(widget.glyph, size: 22, color: c.muted)),
+            ),
+          );
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 52,
+        height: 64,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            AnimatedSwitcher(
+              duration: motion ? PorcelainTimes.glide : Duration.zero,
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: ScaleTransition(scale: Tween(begin: .85, end: 1.0).animate(a), child: child),
+              ),
+              child: sheet,
+            ),
+            if (widget.done)
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: c.mint,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.card, width: 2),
+                  ),
+                  alignment: Alignment.center,
+                  child: RisoIcon(RisoGlyph.check, size: 12, color: c.mintDeep, printed: false),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PrintLines extends CustomPainter {
+  _PrintLines(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = colour
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    canvas.drawLine(Offset(8, 11), Offset(w * .62, 11), paint..strokeWidth = 3);
+    for (var i = 0; i < 5; i++) {
+      final y = 22.0 + i * 6.5;
+      canvas.drawLine(Offset(8, y), Offset(w - (i.isEven ? 8 : 14), y), paint..strokeWidth = 1.6);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PrintLines old) => old.colour != colour;
+}
+
+class _DashedSheet extends CustomPainter {
+  _DashedSheet(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)));
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 7) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 4, m.length)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedSheet old) => old.colour != colour;
 }

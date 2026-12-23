@@ -143,6 +143,22 @@ person can check") goes to the documents; Not me goes back to her number.
 - If the ID is an Aadhaar card, **only a masked Aadhaar is kept** (UIDAI's rule: the first 8 digits hidden).
 - An unmasked one is masked on the phone before upload.
 
+**Built (Porcelain, atlas P3c, P3c-reading, P3c-two, P3c-done, P3c-name, P3c-number, P3c-big):** "Three papers", step 3
+of 4. Three white cards (registration certificate, degree, a photo ID), each with its paper drawn small: a dashed
+outline with its riso mark while it waits, a white sheet with lines of print once taken (a light crosses it while it's
+read), a mint check when read and matched. Take a photo or Choose a file; what was read comes in line by line under its
+title, each with a mint check ("Anjali Mehta, as on the register", "G-24518, the number you typed", "MBBS, 2010, B. J.
+Medical College"); the ID's Aadhaar shows only masked ("XXXX XXXX 4821") with why. New riso marks: camera, degree, ID
+card. Continue waits for all three; "A person looks at all three too, before Pro opens."
+
+**Edge cases (as built):**
+- P3c-01: another name on a paper ("Anjali R. Shah") is said in a `warning` row with what to add (a marriage certificate
+  or a gazette notice); it doesn't block, a person checks.
+- P3c-02: another number on the certificate than the one typed is never taken quietly: Take it again or Change my
+  number; Continue waits.
+- P3c-03: an Aadhaar is masked on the phone before it's sent; no whole Aadhaar number is ever on screen.
+- P3c-04: a file over 10 MB, or not PDF, JPG or PNG, is refused on the phone with what to use instead.
+
 ---
 
 ## P3d. A quick selfie

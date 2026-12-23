@@ -90,6 +90,15 @@ enum RisoGlyph {
   /// Pro's studio: a video camera (board ProToday's bar).
   studio,
 
+  /// Take a photo: a camera with its lens.
+  camera,
+
+  /// A degree: a graduation cap.
+  degree,
+
+  /// A photo ID card.
+  idcard,
+
   /// A call.
   phone,
 
@@ -334,6 +343,29 @@ const _glyphs = <RisoGlyph, _GlyphData>{
     stroke: 1.6,
     printOffset: 1.2,
     printKind: PorcelainKind.later,
+  ),
+  RisoGlyph.camera: _GlyphData(
+    lines: ['M3.5 9a2 2 0 0 1 2-2h2.2l1.6-2.2h5.4L16.3 7h2.2a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z'],
+    print: 'M3.5 9a2 2 0 0 1 2-2h2.2l1.6-2.2h5.4L16.3 7h2.2a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z',
+    rings: [(12, 13, 3.4)],
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.visit,
+  ),
+  RisoGlyph.degree: _GlyphData(
+    lines: ['M2.5 9.5L12 5l9.5 4.5L12 14z', 'M6.5 11.8v3.7c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3v-3.7M21.5 9.5v5'],
+    print: 'M2.5 9.5L12 5l9.5 4.5L12 14z',
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.later,
+  ),
+  RisoGlyph.idcard: _GlyphData(
+    lines: ['M3.5 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z', 'M13.5 10h4M13.5 13.5h3'],
+    print: 'M3.5 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z',
+    rings: [(8.5, 10.5, 2)],
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.fam,
   ),
   RisoGlyph.phone: _GlyphData(
     lines: [

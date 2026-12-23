@@ -9,6 +9,9 @@
 // account, refused, and a person checks if it's hers (P3-03).
 // P3b, found in the register: the register's words as printed, her name matched (order and initials aside), another
 // name said and a person checks (P3b-01); yes goes on to the documents, not me back to her number (P3b-02).
+// P3c, three papers: each read and checked as it comes in; Continue waits for all three; another name asks for the
+// paper that shows the change (P3c-01); another number on the certificate is never taken quietly (P3c-02); an Aadhaar
+// is masked on the phone (P3c-03); a file too big is refused with what to do (P3c-04).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -216,5 +219,69 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, FoundWords.notMe);
     expect(find.text('opened P3'), findsOneWidget);
+  });
+
+  Finder goOn() => find.widgetWithText(CapsuleButton, PaperWords.go);
+
+  testWidgets('P3c: each paper is read as it comes in; Continue waits for all three', (tester) async {
+    setPhone(tester, const Size(390, 1500));
+    await tester.pumpWidget(proPage(const ProPapers()));
+    await tester.pumpAndSettle();
+    expect(tester.widget<CapsuleButton>(goOn()).onPressed, isNull);
+    expect(find.text(PaperWords.take), findsNWidgets(3));
+
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text(PaperWords.take).first);
+      await tester.pump();
+      expect(find.textContaining('Reading your'), findsOneWidget);
+      await tester.pump(ProPapers.read);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(PaperWords.numberTyped), findsOneWidget);
+    expect(find.text(PaperWords.degreeRead), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(goOn()).onPressed, isNotNull);
+    await tester.tap(goOn());
+    await tester.pumpAndSettle();
+    expect(find.text('opened P3d'), findsOneWidget);
+  });
+
+  testWidgets('P3c-01: another name on a paper asks for the paper that shows the change', (tester) async {
+    setPhone(tester, const Size(390, 1500));
+    await tester.pumpWidget(proPage(const ProPapers(stage: Papers.name)));
+    await tester.pumpAndSettle();
+    expect(find.text(PaperWords.otherName), findsOneWidget);
+    expect(find.text(PaperWords.otherNameWhat), findsOneWidget);
+    await tester.tap(find.text(PaperWords.addChange));
+    await tester.pump(ProPapers.read);
+    await tester.pumpAndSettle();
+    expect(find.text(PaperWords.changeAdded), findsOneWidget);
+    expect(find.text(PaperWords.otherName), findsNothing);
+  });
+
+  testWidgets('P3c-02: another number on the certificate is never taken quietly', (tester) async {
+    setPhone(tester, const Size(390, 1500));
+    await tester.pumpWidget(proPage(const ProPapers(stage: Papers.number)));
+    await tester.pumpAndSettle();
+    expect(find.text(PaperWords.otherNumber), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(goOn()).onPressed, isNull);
+    await tester.tap(find.text(PaperWords.changeNumber));
+    await tester.pumpAndSettle();
+    expect(find.text('opened P3'), findsOneWidget);
+  });
+
+  testWidgets('P3c-03 and P3c-04: an Aadhaar is kept masked; a file too big is refused with what to do', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1500));
+    await tester.pumpWidget(proPage(const ProPapers(stage: Papers.done)));
+    await tester.pumpAndSettle();
+    expect(find.text(PaperWords.masked), findsOneWidget);
+    expect(find.text(PaperWords.maskRule), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d{4} \d{4} \d{4}')), findsNothing, reason: 'never a whole Aadhaar number');
+
+    await tester.pumpWidget(proPage(const ProPapers(stage: Papers.big)));
+    await tester.pumpAndSettle();
+    expect(find.text(PaperWords.tooBig), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(goOn()).onPressed, isNull);
   });
 }
