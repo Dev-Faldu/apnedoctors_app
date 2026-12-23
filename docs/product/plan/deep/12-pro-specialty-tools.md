@@ -284,6 +284,28 @@ count saved on the live record, a rheumatologist's review.
 - **Home blood pressure trends** (M9 readings).
 - **The stent card**: stent type, size, date and lot, from the implant scan, also on the patient's medical ID.
 
+**Built (Porcelain, atlas S15, S15-watch):** Dr Sanjay Kapoor's "Heart" for Prakash Mehta, 63. ECGs as cards, each a
+picture of the page (the paper's grid, a trace) standing for the machine's own image, with its kind in Pro's pill
+(12-lead, Single lead), when and where from (CIMS ECG room; his watch, shared with his yes; Mehta Clinic); opened, a
+sheet with the page larger, "The machine's PDF, as it printed" or "His watch, single lead, 30 seconds", Open the PDF
+(switches on with his records), and "We don't read ECGs. What it shows is your call." No reading of ours, not even the
+watch's own label. Home blood pressure "As he typed them in his app, 25 Nov to 8 Dec": each reading as two ink dots
+joined on mmHg gridlines, and "Average of 12 readings: 134/83 mmHg (the mean of each number)". The stent card, a white
+hero card from the implant scan: "Drug-eluting stent, everolimus", "3.0 × 23 mm", "LAD, as the procedure note says",
+placed 2 Dec 2026 in the CIMS cath lab, lot and GTIN, and "On his medical ID since 2 Dec, with his yes. His lock screen
+shows it in an emergency." His watch not shared: "His watch ECGs aren't shared with you.", Ask for his watch ECGs
+("They come in only with his yes, through Apple Health.").
+
+**Edge cases (as built):**
+- S15-01: every ECG is a card with its source and time; nothing reads it (a test checks for rhythm and diagnosis words).
+- S15-02: home pressures exactly as typed; the average is the mean of each number, named as such.
+- S15-03: the stent card carries type, size, date, lot and where it came from, and says it's on his medical ID.
+- S15-04: his watch's ECGs come in only with his yes; asking says so and changes nothing until he says yes.
+
+**Waits:** ECG PDFs from machines through ApneOS, Apple Watch ECGs through HealthKit (an Apple developer account), his
+M9 readings on the live service, the implant scan from the cath lab (S5-scan's barcode reading), his medical ID on the
+patient's phone.
+
 ### S16. Cardiothoracic
 - **The ICU handover drafted from the chart** (ApneOS) in SBAR (situation, background, assessment, recommendation).
   The assessment and recommendation are left blank for the doctor.

@@ -70,6 +70,12 @@
 // hands as their own rows so every knuckle is a full-size target (S14-01). DAS28-ESR, DAS28-CRP and CDAI worked out
 // live from their published formulas, each named, as a trend with the scale's own published bands labelled as the
 // scale's (S14-02). Her global from her own app, his own on a stepper; Save keeps today's point (S14-03).
+//
+// S15, cardiology (Dr Sanjay Kapoor, CIMS Hospital): ECGs as cards, the machine's PDF or his watch's single lead (only
+// with his yes), each with where and when it came from and no reading of ours, not even the watch's label (S15-01); his
+// home blood pressure as he typed it (M9), each reading as two dots joined, the average worked out and named (S15-02);
+// the stent card from the implant scan, also on his medical ID, white with type, size, date and lot (S15-03). His watch
+// not shared: asked, it comes in only with his yes.
 
 import 'dart:math' as math;
 
@@ -111,6 +117,8 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S13-growing', 'Infectious disease: still growing', (c) => const ProCulture(growing: true)),
   _e('S14', 'Rheumatology: the 28-joint count and its scores', (c) => const ProJointCount()),
   _e('S14-cdai', 'Rheumatology: CDAI', (c) => const ProJointCount(scale: RaScale.cdai)),
+  _e('S15', 'Cardiology: ECGs, home pressure, the stent card', (c) => const ProHeart()),
+  _e('S15-watch', 'Cardiology: his watch not shared yet', (c) => const ProHeart(watch: false)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -3861,4 +3869,388 @@ class _BandTrendPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BandTrendPainter old) =>
       old.points != points || old.bands != bands || old.top != top || old.ink != ink || old.text != text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S15
+
+typedef Ecg = ({String kind, String from, String when, bool watch});
+
+typedef BpReading = ({String when, int sys, int dia});
+
+abstract final class HeartWords {
+  static const title = 'Heart';
+  static const who = 'Prakash Mehta, 63';
+  static const ecgs = 'ECGs';
+  static const pdf = 'The machine’s PDF, as it printed';
+  static const watchLead = 'His watch, single lead, 30 seconds';
+  static const open = 'Open the PDF';
+  static const opens = 'The PDF opens in your phone’s viewer once his records are live.';
+  static const noReading = 'We don’t read ECGs. What it shows is your call.';
+  static const askWatch = 'Ask for his watch ECGs';
+  static const askedWatch = 'Asked at 10:42. They come in only with his yes, through Apple Health.';
+  static const notShared = 'His watch ECGs aren’t shared with you.';
+  static const pressure = 'Home blood pressure';
+  static const pressureFrom = 'As he typed them in his app, 25 Nov to 8 Dec';
+  static String average(int n, int sys, int dia) => 'Average of $n readings: $sys/$dia mmHg (the mean of each number)';
+  static const stent = 'The stent card';
+  static const stentKind = 'Drug-eluting stent, everolimus';
+  static const stentSize = '3.0 × 23 mm';
+  static const stentWhere = 'LAD, as the procedure note says';
+  static const stentDate = 'Placed 2 Dec 2026, CIMS cath lab';
+  static const stentLot = 'Lot 24K1092 · GTIN 08717648200311';
+  static const stentFrom = 'From the implant scan, 2 Dec';
+  static const onId = 'On his medical ID since 2 Dec, with his yes. His lock screen shows it in an emergency.';
+  static const rule = 'ECGs as the machines made them; pressures as he typed them. Nothing here reads them.';
+  static const list = <Ecg>[
+    (kind: '12-lead', from: 'CIMS ECG room', when: '2 Dec, 9:14 am', watch: false),
+    (kind: 'Single lead', from: 'His watch, shared with his yes', when: '6 Dec, 11:52 pm', watch: true),
+    (kind: '12-lead', from: 'Mehta Clinic', when: '14 Oct, 11:30 am', watch: false),
+  ];
+  static const readings = <BpReading>[
+    (when: '25 Nov, am', sys: 142, dia: 88),
+    (when: '26 Nov, am', sys: 138, dia: 86),
+    (when: '27 Nov, pm', sys: 146, dia: 90),
+    (when: '28 Nov, am', sys: 136, dia: 84),
+    (when: '30 Nov, am', sys: 140, dia: 88),
+    (when: '1 Dec, pm', sys: 134, dia: 82),
+    (when: '3 Dec, am', sys: 130, dia: 80),
+    (when: '4 Dec, am', sys: 132, dia: 82),
+    (when: '5 Dec, pm', sys: 128, dia: 80),
+    (when: '6 Dec, am', sys: 131, dia: 81),
+    (when: '7 Dec, am', sys: 126, dia: 78),
+    (when: '8 Dec, am', sys: 128, dia: 79),
+  ];
+
+  static ({int sys, int dia}) mean(List<BpReading> rs) => (
+    sys: (rs.map((r) => r.sys).reduce((a, b) => a + b) / rs.length).round(),
+    dia: (rs.map((r) => r.dia).reduce((a, b) => a + b) / rs.length).round(),
+  );
+}
+
+/// S15. ECGs as cards, his home blood pressure as typed, and the stent card from the implant scan.
+class ProHeart extends StatefulWidget {
+  const ProHeart({super.key, this.watch = true});
+
+  /// Whether he shares his watch ECGs.
+  final bool watch;
+
+  @override
+  State<ProHeart> createState() => _ProHeartState();
+}
+
+class _ProHeartState extends State<ProHeart> {
+  var _asked = false;
+
+  List<Ecg> get _ecgs => [
+    for (final e in HeartWords.list)
+      if (widget.watch || !e.watch) e,
+  ];
+
+  Future<void> _open(Ecg e) => showPorcelainSheet<void>(
+    context,
+    title: '${e.kind} · ${e.when}',
+    builder: (context) {
+      final c = Porcelain.of(context).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(e.from, muted: true),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 150,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _EcgPainter(grid: c.stack1, trace: c.ink, beats: e.watch ? 9 : 6),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Txt.label(e.watch ? HeartWords.watchLead : HeartWords.pdf),
+          const SizedBox(height: 10),
+          if (!e.watch) SoonCard(title: HeartWords.open, line: HeartWords.opens),
+          const SizedBox(height: 8),
+          Txt.caption(HeartWords.noReading),
+        ],
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final avg = HeartWords.mean(HeartWords.readings);
+    return DetailScaffold(
+      title: HeartWords.title,
+      onBack: () => back(context),
+      hero: Txt.sub(HeartWords.who, bold: true),
+      sections: [
+        Section(
+          HeartWords.ecgs,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final e in _ecgs) ...[
+                Pressable(
+                  onTap: () => _open(e),
+                  semanticLabel: '${e.kind} ECG, ${e.from}, ${e.when}',
+                  child: PorcelainCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: 64,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              size: Size.infinite,
+                              painter: _EcgPainter(grid: c.stack1, trace: c.ink, beats: e.watch ? 7 : 5),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            KindPill(label: e.kind, palette: p.palette),
+                            Txt.sub(e.when, bold: true),
+                          ],
+                        ),
+                        Txt.label(e.from, muted: true),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (!widget.watch)
+                PorcelainCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.sub(HeartWords.notShared, bold: true),
+                      const SizedBox(height: 10),
+                      if (_asked)
+                        Semantics(liveRegion: true, child: TakenPill(label: HeartWords.askedWatch))
+                      else
+                        CapsuleButton(
+                          label: HeartWords.askWatch,
+                          tone: CapsuleTone.white,
+                          onPressed: () => setState(() => _asked = true),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Section(
+          HeartWords.pressure,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(HeartWords.pressureFrom, muted: true),
+                const SizedBox(height: 10),
+                Semantics(
+                  label: [for (final r in HeartWords.readings) '${r.when}: ${r.sys} over ${r.dia}'].join('. '),
+                  child: ExcludeSemantics(
+                    child: SizedBox(
+                      height: 190,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          size: Size.infinite,
+                          painter: _PressurePainter(
+                            readings: HeartWords.readings,
+                            ink: c.ink,
+                            hair: c.hairline,
+                            muted: c.muted,
+                            card: c.card,
+                            text: MediaQuery.textScalerOf(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Txt.sub(HeartWords.average(HeartWords.readings.length, avg.sys, avg.dia), bold: true),
+              ],
+            ),
+          ),
+        ),
+        Section(
+          HeartWords.stent,
+          child: Container(
+            padding: const EdgeInsets.all(PorcelainSpace.s5),
+            decoration: BoxDecoration(
+              color: c.card,
+              borderRadius: BorderRadius.circular(PorcelainRadius.hero),
+              border: Border.all(color: c.hairlineStrong),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const ProIconCircle(RisoGlyph.heart),
+                    const SizedBox(width: 12),
+                    Expanded(child: Txt.label(HeartWords.stentFrom, muted: true)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(HeartWords.stentKind, style: PorcelainText.title.copyWith(color: c.ink)),
+                const SizedBox(height: 6),
+                Text(HeartWords.stentSize, style: PorcelainText.display.copyWith(color: c.ink)),
+                const SizedBox(height: 6),
+                Txt.sub(HeartWords.stentWhere),
+                Txt.sub(HeartWords.stentDate),
+                const SizedBox(height: 10),
+                Txt.label(HeartWords.stentLot, muted: true),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(padding: EdgeInsets.only(top: 3), child: CheckBead(Check.done)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Txt.label(HeartWords.onId)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        Txt.label(HeartWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+/// A picture of an ECG page: the paper's grid and a trace, standing for the machine's own image.
+class _EcgPainter extends CustomPainter {
+  _EcgPainter({required this.grid, required this.trace, required this.beats});
+
+  final Color grid;
+  final Color trace;
+  final int beats;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final g = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (var x = 0.0; x <= size.width; x += 10) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), g);
+    }
+    for (var y = 0.0; y <= size.height; y += 10) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), g);
+    }
+    final mid = size.height * .58;
+    final a = size.height * .42;
+    final beat = size.width / beats;
+    final path = Path()..moveTo(0, mid);
+    for (var i = 0; i < beats; i++) {
+      final x0 = i * beat;
+      for (final (fx, fy) in const [
+        (.12, 0.0),
+        (.18, -.12),
+        (.24, 0.0),
+        (.34, 0.0),
+        (.37, .1),
+        (.41, -1.0),
+        (.45, .28),
+        (.49, 0.0),
+        (.62, 0.0),
+        (.7, -.2),
+        (.78, 0.0),
+        (1.0, 0.0),
+      ]) {
+        path.lineTo(x0 + beat * fx, mid + a * fy);
+      }
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = trace
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EcgPainter old) => old.grid != grid || old.trace != trace || old.beats != beats;
+}
+
+/// Home pressures as typed: each reading two ink dots joined, mmHg gridlines, the first and last dates.
+class _PressurePainter extends CustomPainter {
+  _PressurePainter({
+    required this.readings,
+    required this.ink,
+    required this.hair,
+    required this.muted,
+    required this.card,
+    required this.text,
+  });
+
+  final List<BpReading> readings;
+  final Color ink;
+  final Color hair;
+  final Color muted;
+  final Color card;
+  final TextScaler text;
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: muted, fontSize: text.scale(12).clamp(12, 16)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const lo = 60.0;
+    const hi = 180.0;
+    final left = _label('180').width + 8;
+    final bottom = _label('8 Dec').height + 6;
+    final chart = Rect.fromLTRB(left, 6, size.width - 6, size.height - bottom);
+    double y(double v) => chart.bottom - chart.height * (v - lo) / (hi - lo);
+    double x(int i) => chart.left + 10 + (chart.width - 20) * i / (readings.length - 1);
+    for (final v in [60, 100, 140, 180]) {
+      canvas.drawLine(
+        Offset(chart.left, y(v.toDouble())),
+        Offset(chart.right, y(v.toDouble())),
+        Paint()
+          ..color = hair
+          ..strokeWidth = 1,
+      );
+      final t = _label('$v');
+      t.paint(canvas, Offset(chart.left - t.width - 6, y(v.toDouble()) - t.height / 2));
+    }
+    for (final (i, r) in readings.indexed) {
+      final top = Offset(x(i), y(r.sys.toDouble()));
+      final under = Offset(x(i), y(r.dia.toDouble()));
+      canvas.drawLine(
+        top,
+        under,
+        Paint()
+          ..color = ink
+          ..strokeWidth = 2,
+      );
+      for (final o in [top, under]) {
+        canvas.drawCircle(o, 4.5, Paint()..color = card);
+        canvas.drawCircle(o, 3.5, Paint()..color = ink);
+      }
+    }
+    for (final i in [0, readings.length - 1]) {
+      final t = _label(readings[i].when.split(',').first);
+      t.paint(canvas, Offset((x(i) - t.width / 2).clamp(0, size.width - t.width), chart.bottom + 6));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PressurePainter old) => old.readings != readings || old.ink != ink || old.text != text;
 }

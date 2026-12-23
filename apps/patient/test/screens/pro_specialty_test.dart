@@ -22,6 +22,8 @@
 // yes (S13-02); no rules or still growing, said so (S13-03).
 // S14: 28 joints, tapped through their marks (S14-01); DAS28 and CDAI from their formulas with the scales' own bands
 // (S14-02); his global and Save (S14-03).
+// S15: ECGs as cards with no reading (S15-01); home pressure as typed with the mean named (S15-02); the stent card on his
+// medical ID (S15-03); his watch only with his yes (S15-04).
 
 import 'dart:math' as math;
 
@@ -637,5 +639,47 @@ void main() {
     expect(find.text('21.0'), findsOneWidget);
     await _tap(tester, RaWords.save);
     expect(find.text(RaWords.saved), findsOneWidget);
+  });
+
+  test('S15-02: the average is the mean of each number, rounded', () {
+    expect(HeartWords.mean([(when: 'a', sys: 120, dia: 80), (when: 'b', sys: 131, dia: 85)]), (sys: 126, dia: 83));
+    final m = HeartWords.mean(HeartWords.readings);
+    expect(HeartWords.average(12, m.sys, m.dia), 'Average of 12 readings: 134/83 mmHg (the mean of each number)');
+  });
+
+  testWidgets('S15-01: each ECG is a card with where and when; opened, it says we don’t read it', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProHeart()));
+    await tester.pumpAndSettle();
+    for (final e in HeartWords.list) {
+      expect(find.text(e.from), findsOneWidget);
+    }
+    await tester.tap(find.text(HeartWords.list.first.from));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(HeartWords.noReading)), findsOneWidget);
+    for (final word in ['sinus', 'rhythm', 'normal', 'abnormal', 'fibrillation', 'ischemi', 'infarct']) {
+      expect(find.textContaining(RegExp(word, caseSensitive: false)), findsNothing, reason: word);
+    }
+  });
+
+  testWidgets('S15-02 and S15-03: pressure as typed with its mean; the stent card on his medical ID', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProHeart()));
+    await tester.pumpAndSettle();
+    expect(find.text(HeartWords.pressureFrom), findsOneWidget);
+    expect(find.textContaining('Average of 12 readings'), findsOneWidget);
+    for (final line in [HeartWords.stentKind, HeartWords.stentSize, HeartWords.stentDate, HeartWords.stentLot]) {
+      expect(find.text(line), findsOneWidget, reason: line);
+    }
+    expect(find.text(HeartWords.onId), findsOneWidget);
+  });
+
+  testWidgets('S15-04: his watch ECGs come in only with his yes; asking says so', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProHeart(watch: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Single lead'), findsNothing);
+    await _tap(tester, HeartWords.askWatch);
+    expect(find.text(HeartWords.askedWatch), findsOneWidget);
   });
 }
