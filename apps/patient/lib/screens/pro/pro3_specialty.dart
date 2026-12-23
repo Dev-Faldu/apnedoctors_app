@@ -75,7 +75,12 @@
 // with his yes), each with where and when it came from and no reading of ours, not even the watch's label (S15-01); his
 // home blood pressure as he typed it (M9), each reading as two dots joined, the average worked out and named (S15-02);
 // the stent card from the implant scan, also on his medical ID, white with type, size, date and lot (S15-03). His watch
-// not shared: asked, it comes in only with his yes.
+// not shared: asked, it comes in only with his yes (S15-04).
+//
+// S16, cardiothoracic (Dr Rohit Bansal, CIMS Hospital): the ICU handover in SBAR, drafted from the chart in ApneOS while
+// he was in OT; situation and background copied with the time of every line (S16-01); assessment and recommendation
+// left blank, written only by him, and the handover waits for both (S16-02); a newer chart value since the draft is
+// shown in `warning` with Use the newer, never swapped quietly (S16-03).
 
 import 'dart:math' as math;
 
@@ -119,6 +124,7 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S14-cdai', 'Rheumatology: CDAI', (c) => const ProJointCount(scale: RaScale.cdai)),
   _e('S15', 'Cardiology: ECGs, home pressure, the stent card', (c) => const ProHeart()),
   _e('S15-watch', 'Cardiology: his watch not shared yet', (c) => const ProHeart(watch: false)),
+  _e('S16', 'Cardiothoracic: the ICU handover in SBAR', (c) => const ProHandover()),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -4253,4 +4259,211 @@ class _PressurePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PressurePainter old) => old.readings != readings || old.ink != ink || old.text != text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S16
+
+typedef ChartLine = ({String text, String at});
+
+abstract final class SbarWords {
+  static const title = 'ICU handover';
+  static const who = 'Ramesh Shah, 67 · ICU, bed 3';
+  static const drafted = 'Drafted from the chart at 7:30 pm, while you were in OT. For the 8 pm handover.';
+  static const to = 'To Dr Kavita Sen, ICU nights';
+  static const situation = 'Situation';
+  static const background = 'Background';
+  static const assessment = 'Assessment';
+  static const recommendation = 'Recommendation';
+  static const fromChart = 'From the chart';
+  static const yours = 'Only you write this. Tap to write.';
+  static const byYou = 'Written by you';
+  static const newer = 'Newer on the chart, 7:40 pm';
+  static const newerLine = 'Pulse 96 · BP 112/70 · SpO2 95% on 2 L';
+  static const useNewer = 'Use the newer';
+  static const used = 'Updated from the chart, 7:40 pm.';
+  static String waiting(List<String> parts) => 'Waiting for your ${parts.join(' and ')}.';
+  static const handOver = 'Hand over to Dr Kavita Sen';
+  static const handed = 'Handed over at 7:52 pm. Dr Sen has it in her inbox; you’ll see when she opens it.';
+  static const rule =
+      'Situation and background are copied from the chart with each line’s time. Assessment and recommendation are '
+      'yours alone; nothing fills them.';
+  static const s = <ChartLine>[
+    (text: 'Day 2 after coronary bypass, three grafts, on 6 Dec (your op note).', at: '6 Dec'),
+    (text: 'Off the ventilator at 6:40 am today, by Dr Sen.', at: '8 Dec, 6:40 am'),
+  ];
+  static const b = <ChartLine>[
+    (text: 'Allergies: none recorded.', at: '6 Dec'),
+    (text: 'Drains: 2, 340 mL since 6 am.', at: '7:00 pm'),
+    (text: 'Urine: 1,180 mL since 6 am.', at: '7:00 pm'),
+    (text: 'On the chart now: noradrenaline stopped at 2:10 pm; aspirin 75 mg once a day from today.', at: '2:10 pm'),
+  ];
+  static const vitals = (text: 'Pulse 92 · BP 118/72 · SpO2 96% on 2 L · 37.4 °C', at: '7:00 pm');
+  static const vitalsNew = (text: 'Pulse 96 · BP 112/70 · SpO2 95% on 2 L · 37.4 °C', at: '7:40 pm');
+}
+
+/// S16. The ICU handover in SBAR: S and B from the chart with every line's time; A and R are his alone.
+class ProHandover extends StatefulWidget {
+  const ProHandover({super.key});
+
+  @override
+  State<ProHandover> createState() => _ProHandoverState();
+}
+
+class _ProHandoverState extends State<ProHandover> {
+  var _newer = false;
+  String? _a;
+  String? _r;
+  var _editing = '';
+  var _handed = false;
+
+  Widget _part(BuildContext context, String letter, String name, Widget body) {
+    final p = Porcelain.of(context);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: p.palette.fill, shape: BoxShape.circle),
+                child: Text(letter, style: PorcelainText.title.copyWith(color: p.palette.deep, height: 1)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Txt.sub(name, bold: true)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          body,
+        ],
+      ),
+    );
+  }
+
+  Widget _lines(List<ChartLine> lines) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final l in lines)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.text, style: PorcelainText.body.copyWith(color: Porcelain.of(context).colors.ink)),
+              Txt.caption('${SbarWords.fromChart}, ${l.at}'),
+            ],
+          ),
+        ),
+    ],
+  );
+
+  Widget _blank(String key, String? value, ValueChanged<String?> set) {
+    if (_editing == key) {
+      return ProEditField(
+        text: value ?? '',
+        lines: 4,
+        onSave: (t) => setState(() {
+          set(t.trim().isEmpty ? null : t.trim());
+          _editing = '';
+        }),
+      );
+    }
+    final c = Porcelain.of(context).colors;
+    return Pressable(
+      onTap: _handed ? null : () => setState(() => _editing = key),
+      semanticLabel: value == null
+          ? '${key == 'A' ? SbarWords.assessment : SbarWords.recommendation}: empty. '
+                '${SbarWords.yours}'
+          : null,
+      child: value == null
+          ? DashedBox(
+              child: Padding(
+                padding: const EdgeInsets.all(PorcelainSpace.s4),
+                child: SizedBox(width: double.infinity, child: Txt.label(SbarWords.yours, muted: true)),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(value, style: PorcelainText.body.copyWith(color: c.ink)),
+                Txt.caption(SbarWords.byYou),
+              ],
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final missing = [
+      if (_a == null) SbarWords.assessment.toLowerCase(),
+      if (_r == null) SbarWords.recommendation.toLowerCase(),
+    ];
+    return DetailScaffold(
+      title: SbarWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(SbarWords.who, bold: true),
+          Txt.label(SbarWords.to),
+          Txt.label(SbarWords.drafted, muted: true),
+        ],
+      ),
+      sections: [
+        _part(context, 'S', SbarWords.situation, _lines(SbarWords.s)),
+        _part(
+          context,
+          'B',
+          SbarWords.background,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _lines([...SbarWords.b, _newer ? SbarWords.vitalsNew : SbarWords.vitals]),
+              const SizedBox(height: 8),
+              if (_newer)
+                Semantics(liveRegion: true, child: TakenPill(label: SbarWords.used))
+              else
+                Container(
+                  padding: const EdgeInsets.all(PorcelainSpace.s4),
+                  decoration: BoxDecoration(
+                    color: c.warning,
+                    borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.label(SbarWords.newer, color: c.warningDeep, bold: true),
+                      Text(SbarWords.newerLine, style: PorcelainText.body.copyWith(color: c.ink)),
+                      const SizedBox(height: 8),
+                      CapsuleButton(
+                        label: SbarWords.useNewer,
+                        tone: CapsuleTone.white,
+                        onPressed: _handed ? null : () => setState(() => _newer = true),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _part(context, 'A', SbarWords.assessment, _blank('A', _a, (v) => _a = v)),
+        _part(context, 'R', SbarWords.recommendation, _blank('R', _r, (v) => _r = v)),
+        if (_handed)
+          Semantics(liveRegion: true, child: TakenPill(label: SbarWords.handed))
+        else ...[
+          if (missing.isNotEmpty) Txt.label(SbarWords.waiting(missing), color: c.warningDeep, bold: true),
+          CapsuleButton(
+            label: SbarWords.handOver,
+            large: true,
+            expand: true,
+            onPressed: missing.isEmpty && _editing.isEmpty ? () => setState(() => _handed = true) : null,
+          ),
+        ],
+        Txt.label(SbarWords.rule, muted: true),
+      ],
+    );
+  }
 }

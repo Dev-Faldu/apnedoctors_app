@@ -310,6 +310,24 @@ patient's phone.
 - **The ICU handover drafted from the chart** (ApneOS) in SBAR (situation, background, assessment, recommendation).
   The assessment and recommendation are left blank for the doctor.
 
+**Built (Porcelain, atlas S16):** Dr Rohit Bansal's "ICU handover" for Ramesh Shah, 67, ICU bed 3, to Dr Kavita Sen
+(ICU nights), "Drafted from the chart at 7:30 pm, while you were in OT. For the 8 pm handover." Four cards, each with
+its letter in Pro's circle. Situation and Background copied from the chart, every line with "From the chart" and its
+time (day 2 after the bypass, off the ventilator at 6:40 am, allergies, drains, urine, what's on the chart now, the
+vitals). A newer chart value since the draft shows in `warning` ("Newer on the chart, 7:40 pm", the new vitals) with Use
+the newer; it's never swapped quietly. Assessment and Recommendation are dashed blanks, "Only you write this. Tap to
+write."; written, "Written by you". "Waiting for your assessment and recommendation." until both are in; then Hand
+over to Dr Kavita Sen ("Handed over at 7:52 pm. Dr Sen has it in her inbox; you'll see when she opens it.").
+
+**Edge cases (as built):**
+- S16-01: situation and background are copied from the chart only, every line with its time.
+- S16-02: assessment and recommendation start blank and are written only by him; blank words never count; the
+  handover waits for both, and for any open edit.
+- S16-03: a chart value newer than the draft is shown beside it and used only when he says so.
+
+**Waits:** the chart from ApneOS (vitals, drains, the medicine chart), the receiving doctor's inbox and read receipt on
+the live service.
+
 ### S17. Neurology
 - **The patient's seizure diary, synced** (logged in the patient app: when, how long, what happened, in their words).
 - **A frequency chart** by week and month.

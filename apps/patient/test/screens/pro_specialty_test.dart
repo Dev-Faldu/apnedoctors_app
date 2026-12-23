@@ -24,6 +24,8 @@
 // (S14-02); his global and Save (S14-03).
 // S15: ECGs as cards with no reading (S15-01); home pressure as typed with the mean named (S15-02); the stent card on his
 // medical ID (S15-03); his watch only with his yes (S15-04).
+// S16: S and B from the chart with times (S16-01); A and R his alone, the handover waits for both (S16-02); a newer
+// chart value is shown, never swapped quietly (S16-03).
 
 import 'dart:math' as math;
 
@@ -681,5 +683,54 @@ void main() {
     expect(find.text('Single lead'), findsNothing);
     await _tap(tester, HeartWords.askWatch);
     expect(find.text(HeartWords.askedWatch), findsOneWidget);
+  });
+
+  testWidgets('S16-01: situation and background copied from the chart, every line with its time', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProHandover()));
+    await tester.pumpAndSettle();
+    for (final l in [...SbarWords.s, ...SbarWords.b, SbarWords.vitals]) {
+      expect(find.text(l.text), findsOneWidget, reason: l.text);
+      expect(find.text('${SbarWords.fromChart}, ${l.at}'), findsWidgets, reason: l.at);
+    }
+  });
+
+  testWidgets('S16-02: assessment and recommendation start blank; the handover waits for both', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProHandover()));
+    await tester.pumpAndSettle();
+    CapsuleButton hand() => tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, SbarWords.handOver));
+    expect(find.text(SbarWords.yours), findsNWidgets(2));
+    expect(hand().onPressed, isNull);
+    await tester.tap(find.text(SbarWords.yours).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Stable after extubation; drains settling.');
+    await _tap(tester, 'Save');
+    expect(find.text(SbarWords.waiting(['recommendation'])), findsOneWidget);
+    expect(hand().onPressed, isNull);
+    await tester.tap(find.text(SbarWords.yours));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), '   ');
+    await _tap(tester, 'Save');
+    expect(find.text(SbarWords.yours), findsOneWidget, reason: 'blank words never count');
+    await tester.tap(find.text(SbarWords.yours));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Drain output hourly; call me if over 200 mL an hour.');
+    await _tap(tester, 'Save');
+    expect(find.text(SbarWords.byYou), findsNWidgets(2));
+    await _tap(tester, SbarWords.handOver);
+    expect(find.text(SbarWords.handed), findsOneWidget);
+  });
+
+  testWidgets('S16-03: a newer chart value is shown and used only when he says so', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProHandover()));
+    await tester.pumpAndSettle();
+    expect(find.text(SbarWords.vitals.text), findsOneWidget);
+    expect(find.text(SbarWords.newer), findsOneWidget);
+    await _tap(tester, SbarWords.useNewer);
+    expect(find.text(SbarWords.vitalsNew.text), findsOneWidget);
+    expect(find.text(SbarWords.vitals.text), findsNothing);
+    expect(find.text(SbarWords.used), findsOneWidget);
   });
 }
