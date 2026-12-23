@@ -462,6 +462,31 @@ through the live service, her number from her account.
 - **The bed board** with each patient's key lines.
 - **Monitor alerts coming through ApneOS** (monitors connected by the hospital's device gateway, HL7).
 
+**Built (Porcelain, atlas S22, S22-quiet, S22-off):** Dr Priyanka Menon's "ICU bed board" for ICU 2, Apollo Hospitals,
+"8 beds · 6 in use"; the agent's line "While you were away: Nurse Ravi took 2 alerts. One is open." Alerts from the
+monitors as rows in each monitor's own words ("SpO2 LOW 88", "PEAK PRESSURE HIGH"), with the bed, the time and the
+device; open ones first, edged in `warning` with a live dot and I'm on it ("You took it at 7:40 pm. The nurse at the bed
+sees that."); the taken ones below ("Taken by Nurse Ravi at 7:22 pm"). "In each monitor's own words. The alarm limits
+are the monitors', as the ward set them." The beds as tiles, two a row (one a row at large text): the bed number in a
+Pro circle (grey when empty), the patient and their day, support and its setting ("Oxygen by mask, 6 L/min"), the key
+lines (HR, BP, SpO2) as charted, each a whole piece that never breaks at a slash, and "Charted 7:00 pm"; a bed with an
+open alert carries the live dot and a `warning` edge; a line past the ward's interval says so in `warning` ("Charted
+4:10 pm, 3 hours ago") under "ICU 2 charts vitals every hour." Empty beds say how ("Cleaned 6:10 pm, ready"). A bed opens
+its lines and its alerts with Write the handover (S16). "Key lines as charted, with their times. Nothing here reads or
+grades them." No open alerts: "No open alerts. 14 today, every one taken." Monitors not connected: "Alerts show here once
+the hospital's device gateway sends them to ApneOS. Nothing is shown until then.", the board still from the chart.
+
+**Edge cases (as built):**
+- S22-01: every key line shows when it was charted; one older than two of the ward's charting intervals says how long
+  ago, in `warning`, never a judgement of the value.
+- S22-02: alerts are the monitors' own words and limits; open ones come first, newest first; I'm on it records who and
+  when, and the bed's dot goes.
+- S22-03: with the gateway not connected nothing is shown as an alert (never made up from the chart); the board stays.
+- S22-04: a bed opens its lines, its alerts and the handover; an empty bed opens nothing.
+
+**Waits:** ApneOS and the hospital's device gateway (HL7 from the monitors), the chart from the hospital's EMR, the
+ward's own charting interval, an acknowledgement reaching the nurse at the bed.
+
 ### S30. Emergency
 - **The triage board** in the hospital's triage scale (for example ESI), **linked to the ApneOS ER**, with ambulances on
   the way and their summaries.

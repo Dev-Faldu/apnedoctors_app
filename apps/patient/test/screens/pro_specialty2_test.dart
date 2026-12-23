@@ -9,6 +9,10 @@
 // S21: cycles as he set them, a move saying who moved it (S21-01); the labs her protocol asks, a slip sent only on his
 // yes (S21-02); severe answers first with when they reached him (S21-03); her words screened with the app's own screen,
 // what she was shown, Call her (S21-04).
+// S22: key lines as charted with their times, one past the ward's interval in words (S22-01); monitor alerts in their
+// own words, open first, taken by whom and when, I'm on it recorded (S22-02); the gateway not connected: no alert made
+// up, the board still from the chart (S22-03); a bed opens its lines and the handover, an empty bed opens nothing
+// (S22-04).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -318,5 +322,81 @@ void main() {
     }
     await _tap(tester, ChemoWords.call);
     expect(dialled, [ChemoWords.phone]);
+  });
+
+  test('S22-01 (unit): a line is late only past two of the ward\'s intervals, and says how long ago', () {
+    final four = IcuWords.beds.firstWhere((b) => b.bed == 4);
+    final one = IcuWords.beds.firstWhere((b) => b.bed == 1);
+    expect(IcuWords.late(four), isTrue);
+    expect(IcuWords.charted(four), 'Charted 4:10 pm, 3 hours ago');
+    expect(IcuWords.late(one), isFalse);
+    expect(IcuWords.charted(one), 'Charted 7:00 pm');
+    expect(IcuWords.support(IcuWords.beds[1]), 'Oxygen by mask, 6 L/min');
+    expect(IcuWords.vitals(one), 'HR 96, BP 118/72, SpO2 95%');
+  });
+
+  test('S22-02 (unit): open alerts first, newest first; then the taken ones', () {
+    final o = IcuWords.ordered(IcuWords.alerts, {});
+    expect([for (final a in o) a.bed], [2, 5, 1]);
+    final taken = IcuWords.ordered(IcuWords.alerts, {IcuWords.alerts.first.atMin});
+    expect([for (final a in taken) a.bed], [2, 5, 1], reason: 'all taken: newest first');
+  });
+
+  testWidgets('S22-01: every key line with its time; the late one in words', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProIcu()));
+    await tester.pumpAndSettle();
+    expect(find.text('Charted 4:10 pm, 3 hours ago'), findsOneWidget);
+    expect(find.text('Charted 7:00 pm'), findsNWidgets(5));
+    expect(find.text(IcuWords.intervalLine), findsOneWidget);
+    expect(find.text('6 L/min'), findsOneWidget, reason: 'a setting is one whole piece');
+  });
+
+  testWidgets('S22-02: an open alert in the monitor\'s words; I\'m on it says who and when', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProIcu()));
+    await tester.pumpAndSettle();
+    expect(find.text('SpO2 LOW 88'), findsOneWidget);
+    expect(find.text('Taken by Nurse Ravi at 7:22 pm'), findsOneWidget);
+    expect(find.text(IcuWords.limits), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').endsWith('An alert is open')),
+      findsOneWidget,
+    );
+    await _tap(tester, IcuWords.take);
+    expect(find.text(IcuWords.taken(IcuWords.now)), findsOneWidget);
+    expect(find.text(IcuWords.take), findsNothing);
+    expect(find.text(IcuWords.quietLine), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').endsWith('An alert is open')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('S22-03: monitors not connected: no alert is shown, the beds still are', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProIcu(gateway: false)));
+    await tester.pumpAndSettle();
+    expect(find.text(IcuWords.offTitle), findsOneWidget);
+    expect(find.text('SpO2 LOW 88'), findsNothing);
+    expect(find.text(IcuWords.take), findsNothing);
+    expect(find.text('Suresh Nair, 58'), findsOneWidget);
+    expect(find.text(IcuWords.away), findsNothing);
+  });
+
+  testWidgets('S22-04: a bed opens its lines and the handover; an empty bed opens nothing', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProIcu()));
+    await tester.pumpAndSettle();
+    await _press(tester, 'Bed 6, empty. Cleaned 6:10 pm, ready');
+    expect(find.byType(PorcelainSheet), findsNothing);
+    final two = find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').startsWith('Bed 2, Anita'));
+    await tester.ensureVisible(two);
+    await tester.pumpAndSettle();
+    await tester.tap(two);
+    await tester.pumpAndSettle();
+    expect(find.byType(PorcelainSheet), findsOneWidget);
+    expect(_onSheet('7:36 pm · Bedside monitor: SpO2 LOW 88'), findsOneWidget);
+    expect(_onSheet(IcuWords.handover), findsOneWidget);
   });
 }

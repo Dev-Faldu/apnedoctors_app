@@ -27,6 +27,12 @@
 // to her app only on his yes (S21-02); her side-effect diary in the words of PRO-CTCAE's answers, severe entries on top
 // with when they reached him (S21-03); her own words screened on her phone with the app's crisis screen, the entry on top
 // with what she was shown first and Call her (S21-04). Every cycle done: the course said done, no labs due.
+//
+// S22, critical care (Dr Priyanka Menon, Apollo Hospitals, ICU 2): the bed board as tiles, each patient's key lines as
+// charted with the time, a line past the ward's charting interval shown in `warning` (S22-01); monitor alerts as live
+// rows in the monitor's own words, open ones first, an acknowledgement saying who and when (S22-02); the device gateway
+// not connected said so, the board still from the chart, no alert ever made up (S22-03). Alarm limits are the monitors'
+// own, as the ward set them; nothing here judges a reading.
 
 import 'dart:math' as math;
 
@@ -55,6 +61,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S21', 'Oncology: the cycle calendar, labs and her diary', (c) => const ProChemo()),
   _e('S21-crisis', 'Oncology: words screened in her diary', (c) => const ProChemo(crisis: true)),
   _e('S21-done', 'Oncology: every cycle done', (c) => const ProChemo(done: true)),
+  _e('S22', 'Critical care: the bed board and monitor alerts', (c) => const ProIcu()),
+  _e('S22-quiet', 'Critical care: no open alerts', (c) => const ProIcu(quiet: true)),
+  _e('S22-off', 'Critical care: monitors not connected yet', (c) => const ProIcu(gateway: false)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -1915,4 +1924,445 @@ class _CycleLine extends CustomPainter {
 
   @override
   bool shouldRepaint(_CycleLine old) => old.given != given || old.ink != ink || old.text != text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S22
+
+typedef IcuBed = ({
+  int bed,
+  String? who,
+  int? day,
+  String? support,
+  String? setting,
+  List<(String, String)>? vitals,
+  int? chartedMin,
+  String? empty,
+});
+
+typedef MonitorAlert = ({int bed, int atMin, String words, String from, String? ackBy, int? ackMin});
+
+abstract final class IcuWords {
+  static const title = 'ICU bed board';
+  static const ward = 'ICU 2, Apollo Hospitals · 8 beds · 6 in use';
+  static const away = 'While you were away: Nurse Ravi took 2 alerts. One is open.';
+  static const now = 19 * 60 + 40;
+  static const interval = 60;
+  static const intervalLine = 'ICU 2 charts vitals every hour.';
+  static String time(int m) {
+    final h = (m ~/ 60) % 12 == 0 ? 12 : (m ~/ 60) % 12;
+    return '$h:${(m % 60).toString().padLeft(2, '0')} ${m < 720 ? 'am' : 'pm'}';
+  }
+
+  static String support(IcuBed b) => b.setting == null ? b.support! : '${b.support}, ${b.setting}';
+  static String vitals(IcuBed b) => [for (final (k, v) in b.vitals!) '$k $v'].join(', ');
+
+  static bool late(IcuBed b) => b.chartedMin != null && now - b.chartedMin! > 2 * interval;
+  static String charted(IcuBed b) {
+    final ago = (now - b.chartedMin!) ~/ 60;
+    return late(b) ? 'Charted ${time(b.chartedMin!)}, $ago hours ago' : 'Charted ${time(b.chartedMin!)}';
+  }
+
+  static const beds = <IcuBed>[
+    (
+      bed: 1,
+      who: 'Suresh Nair, 58',
+      day: 3,
+      support: 'Ventilator',
+      setting: 'SIMV',
+      vitals: [('HR', '96'), ('BP', '118/72'), ('SpO2', '95%')],
+      chartedMin: 19 * 60,
+      empty: null,
+    ),
+    (
+      bed: 2,
+      who: 'Anita Desai, 44',
+      day: 1,
+      support: 'Oxygen by mask',
+      setting: '6 L/min',
+      vitals: [('HR', '104'), ('BP', '132/80'), ('SpO2', '92%')],
+      chartedMin: 19 * 60,
+      empty: null,
+    ),
+    (
+      bed: 3,
+      who: 'Harish Rao, 71',
+      day: 6,
+      support: 'Ventilator',
+      setting: 'pressure support',
+      vitals: [('HR', '88'), ('BP', '108/64'), ('SpO2', '96%')],
+      chartedMin: 19 * 60,
+      empty: null,
+    ),
+    (
+      bed: 4,
+      who: 'Meena Kulkarni, 63',
+      day: 2,
+      support: 'Oxygen by prongs',
+      setting: '2 L/min',
+      vitals: [('HR', '82'), ('BP', '126/78'), ('SpO2', '97%')],
+      chartedMin: 16 * 60 + 10,
+      empty: null,
+    ),
+    (
+      bed: 5,
+      who: 'Vikram Joshi, 35',
+      day: 1,
+      support: 'Ventilator',
+      setting: 'assist control',
+      vitals: [('HR', '128'), ('BP', '140/86'), ('SpO2', '94%')],
+      chartedMin: 19 * 60,
+      empty: null,
+    ),
+    (
+      bed: 6,
+      who: null,
+      day: null,
+      support: null,
+      setting: null,
+      vitals: null,
+      chartedMin: null,
+      empty: 'Cleaned 6:10 pm, ready',
+    ),
+    (
+      bed: 7,
+      who: 'Farida Begum, 52',
+      day: 4,
+      support: 'Room air',
+      setting: null,
+      vitals: [('HR', '78'), ('BP', '122/76'), ('SpO2', '98%')],
+      chartedMin: 19 * 60,
+      empty: null,
+    ),
+    (
+      bed: 8,
+      who: null,
+      day: null,
+      support: null,
+      setting: null,
+      vitals: null,
+      chartedMin: null,
+      empty: 'Being cleaned since 6:40 pm',
+    ),
+  ];
+
+  static const alerts = <MonitorAlert>[
+    (bed: 2, atMin: 19 * 60 + 36, words: 'SpO2 LOW 88', from: 'Bedside monitor', ackBy: null, ackMin: null),
+    (
+      bed: 5,
+      atMin: 19 * 60 + 21,
+      words: 'HR HIGH 132',
+      from: 'Bedside monitor',
+      ackBy: 'Nurse Ravi',
+      ackMin: 19 * 60 + 22,
+    ),
+    (
+      bed: 1,
+      atMin: 19 * 60 + 5,
+      words: 'PEAK PRESSURE HIGH',
+      from: 'Ventilator',
+      ackBy: 'Nurse Ravi',
+      ackMin: 19 * 60 + 5,
+    ),
+  ];
+  static const alertsTitle = 'Alerts from the monitors';
+  static const limits = 'In each monitor’s own words. The alarm limits are the monitors’, as the ward set them.';
+  static const take = 'I’m on it';
+  static String taken(int m) => 'You took it at ${time(m)}. The nurse at the bed sees that.';
+  static const quietLine = 'No open alerts. 14 today, every one taken.';
+  static const offTitle = 'Monitors aren’t connected yet';
+  static const offLine =
+      'Alerts show here once the hospital’s device gateway sends them to ApneOS. Nothing is shown until then.';
+  static const bedsTitle = 'Beds';
+  static const handover = 'Write the handover';
+  static const rule = 'Key lines as charted, with their times. Nothing here reads or grades them.';
+
+  /// Open alerts first, newest first; then the taken ones, newest first.
+  static List<MonitorAlert> ordered(List<MonitorAlert> all, Set<int> taken) {
+    bool open(MonitorAlert a) => a.ackBy == null && !taken.contains(a.atMin);
+    final l = [...all]..sort((a, b) => b.atMin.compareTo(a.atMin));
+    return [...l.where(open), ...l.where((a) => !open(a))];
+  }
+}
+
+/// S22. The ICU bed board and the monitors' alerts.
+class ProIcu extends StatefulWidget {
+  const ProIcu({super.key, this.quiet = false, this.gateway = true});
+
+  final bool quiet;
+  final bool gateway;
+
+  @override
+  State<ProIcu> createState() => _ProIcuState();
+}
+
+class _ProIcuState extends State<ProIcu> {
+  final _taken = <int>{};
+
+  List<MonitorAlert> get _alerts => !widget.gateway
+      ? const []
+      : widget.quiet
+      ? [
+          for (final a in IcuWords.alerts)
+            if (a.ackBy != null) a,
+        ]
+      : IcuWords.alerts;
+
+  bool _open(int bed) => _alerts.any((a) => a.bed == bed && a.ackBy == null && !_taken.contains(a.atMin));
+
+  Future<void> _bed(IcuBed b) => showPorcelainSheet<void>(
+    context,
+    title: 'Bed ${b.bed} · ${b.who}',
+    builder: (context) {
+      final c = Porcelain.of(context).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label('Day ${b.day} in ICU 2', muted: true),
+          const SizedBox(height: 10),
+          _IcuLines(b, big: true),
+          Txt.label(IcuWords.charted(b), color: IcuWords.late(b) ? c.warningDeep : null, muted: !IcuWords.late(b)),
+          for (final a in _alerts.where((a) => a.bed == b.bed)) ...[
+            const SizedBox(height: 10),
+            Txt.label('${IcuWords.time(a.atMin)} · ${a.from}: ${a.words}', muted: true),
+          ],
+          const SizedBox(height: 16),
+          CapsuleButton(
+            label: IcuWords.handover,
+            expand: true,
+            onPressed: () {
+              Navigator.of(context).pop();
+              to(this.context, 'S16');
+            },
+          ),
+        ],
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final ordered = IcuWords.ordered(_alerts, _taken);
+    final open = ordered.where((a) => a.ackBy == null && !_taken.contains(a.atMin)).toList();
+    return DetailScaffold(
+      title: IcuWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(IcuWords.ward, bold: true),
+          if (widget.gateway && !widget.quiet) Txt.label(IcuWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        Section(
+          IcuWords.alertsTitle,
+          child: !widget.gateway
+              ? SoonCard(title: IcuWords.offTitle, line: IcuWords.offLine)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (open.isEmpty)
+                      PorcelainCard(child: Txt.sub(IcuWords.quietLine, bold: true))
+                    else
+                      for (final a in open) ...[_alert(context, a, open: true), const SizedBox(height: 10)],
+                    if (open.isEmpty) const SizedBox(height: 10),
+                    PorcelainCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, a) in ordered.where((a) => !open.contains(a)).indexed) ...[
+                            if (i > 0)
+                              Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                            _alert(context, a, open: false),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Txt.caption(IcuWords.limits),
+                  ],
+                ),
+        ),
+        Section(
+          IcuWords.bedsTitle,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final wide = MediaQuery.textScalerOf(context).scale(16) < 24 && box.maxWidth >= 320;
+              final w = wide ? (box.maxWidth - 10) / 2 : box.maxWidth;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Txt.label(IcuWords.intervalLine, muted: true),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [for (final b in IcuWords.beds) SizedBox(width: w, child: _tile(context, b))],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        Txt.label(IcuWords.rule, muted: true),
+      ],
+    );
+  }
+
+  Widget _alert(BuildContext context, MonitorAlert a, {required bool open}) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final mine = _taken.contains(a.atMin);
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (open) const LiveDot(),
+            KindPill(label: 'Bed ${a.bed}', palette: p.palette),
+            Txt.sub(a.words, bold: true),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Txt.caption('${IcuWords.time(a.atMin)} · ${a.from}'),
+        if (open) ...[
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(label: IcuWords.take, onPressed: () => setState(() => _taken.add(a.atMin))),
+          ),
+        ] else
+          Txt.label(
+            mine ? IcuWords.taken(IcuWords.now) : 'Taken by ${a.ackBy} at ${IcuWords.time(a.ackMin!)}',
+            muted: true,
+          ),
+      ],
+    );
+    if (!open) return body;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.card),
+        border: Border.all(color: c.warning, width: 1.5),
+      ),
+      child: body,
+    );
+  }
+
+  Widget _tile(BuildContext context, IcuBed b) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final alert = _open(b.bed);
+    final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+    final number = Container(
+      width: 34 * grow,
+      height: 34 * grow,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: b.who == null ? c.stack1 : p.palette.fill, shape: BoxShape.circle),
+      child: Text(
+        '${b.bed}',
+        style: PorcelainText.row.copyWith(
+          color: b.who == null ? c.muted : p.palette.deep,
+          height: 1,
+          fontSize: PorcelainText.row.fontSize! * grow,
+        ),
+        textScaler: TextScaler.noScaling,
+      ),
+    );
+    final inner = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [number, const Spacer(), if (alert) const LiveDot()]),
+        const SizedBox(height: 10),
+        if (b.who == null) ...[
+          Txt.sub('Empty', bold: true, muted: true),
+          Txt.caption(b.empty!),
+        ] else ...[
+          Txt.sub(b.who!, bold: true),
+          Txt.caption('Day ${b.day}'),
+          const SizedBox(height: 6),
+          _IcuLines(b),
+          const SizedBox(height: 4),
+          Text(
+            IcuWords.charted(b),
+            style: PorcelainText.caption.copyWith(color: IcuWords.late(b) ? c.warningDeep : c.muted),
+          ),
+        ],
+      ],
+    );
+    return Pressable(
+      onTap: b.who == null ? null : () => _bed(b),
+      semanticLabel: b.who == null
+          ? 'Bed ${b.bed}, empty. ${b.empty}'
+          : 'Bed ${b.bed}, ${b.who}. ${IcuWords.support(b)}. ${IcuWords.vitals(b)}. '
+                '${IcuWords.charted(b)}${alert ? '. An alert is open' : ''}',
+      child: Container(
+        padding: const EdgeInsets.all(PorcelainSpace.s4),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(PorcelainRadius.card),
+          border: Border.all(
+            color: alert ? c.warning : (IcuWords.late(b) ? c.warning : c.hairline),
+            width: alert ? 1.5 : 1,
+          ),
+        ),
+        child: inner,
+      ),
+    );
+  }
+}
+
+/// A bed's support and key lines, each piece whole on its line: "6 L/min" never breaks at its slash.
+class _IcuLines extends StatelessWidget {
+  const _IcuLines(this.b, {this.big = false});
+
+  final IcuBed b;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final base = (big ? PorcelainText.sub : PorcelainText.label).copyWith(color: c.ink);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 5,
+          children: [
+            Text(b.setting == null ? b.support! : '${b.support},', style: base),
+            if (b.setting != null) Text(b.setting!, style: base),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Wrap(
+          spacing: 12,
+          runSpacing: 2,
+          children: [
+            for (final (k, v) in b.vitals!)
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$k ',
+                      style: TextStyle(color: c.muted),
+                    ),
+                    TextSpan(
+                      text: v,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+                style: base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
