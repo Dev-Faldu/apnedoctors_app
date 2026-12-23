@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../shared/headline_fit.dart';
 import '../../shared/widgets/living_a.dart';
 import '../atlas.dart';
 import '../kit.dart';
@@ -69,6 +70,17 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('P4b', 'One thing to fix', (c) => const ProFix()),
   _e('P4b-read', 'One thing to fix: taken again and read', (c) => const ProFix(stage: Fix.read)),
   _e('P4b-still', 'One thing to fix: still cut off', (c) => const ProFix(stage: Fix.still)),
+  _e('S1', 'We read it from your registration', (c) => const ProSpecialty()),
+  _e(
+    'S1-ortho',
+    'We read it from your registration: an orthopaedic surgeon',
+    (c) => const ProSpecialty(qualifications: [('MS (Orthopaedics)', '2014'), ('MBBS', '2008')]),
+  ),
+  _e(
+    'S1-unknown',
+    'We read it from your registration: a qualification we don’t know yet',
+    (c) => const ProSpecialty(qualifications: [('MD (Aviation Medicine)', '2015'), ('MBBS', '2011')]),
+  ),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -2756,4 +2768,342 @@ class _FixPaperPainter extends CustomPainter {
       old.warn != warn ||
       old.corner != corner ||
       old.cut != cut;
+}
+
+// ----------------------------------------------------------------------------------- S1 read from your registration
+
+/// A specialty read from a qualification: what Pro calls it, and how the sentence names her.
+typedef Specialty = ({String name, String as});
+
+/// The fixed table from a qualification, as the register prints it, to a specialty. Postgraduate qualifications win; a
+/// first degree alone means its own kind of practice. Extended by a person, never by the doctor.
+const specialtyTable = <String, Specialty>{
+  'MD (General Medicine)': (name: 'General medicine', as: 'a general physician'),
+  'MS (Orthopaedics)': (name: 'Orthopaedics', as: 'an orthopaedic surgeon'),
+  'MS (General Surgery)': (name: 'General surgery', as: 'a general surgeon'),
+  'MD (Paediatrics)': (name: 'Paediatrics', as: 'a paediatrician'),
+  'MS (Obstetrics and Gynaecology)': (name: 'Obstetrics and gynaecology', as: 'an obstetrician and gynaecologist'),
+  'MD (Dermatology)': (name: 'Dermatology', as: 'a dermatologist'),
+  'MD (Psychiatry)': (name: 'Psychiatry', as: 'a psychiatrist'),
+  'MS (ENT)': (name: 'ENT', as: 'an ENT surgeon'),
+  'MS (Ophthalmology)': (name: 'Ophthalmology', as: 'an eye surgeon'),
+  'MD (Anaesthesiology)': (name: 'Anaesthesia', as: 'an anaesthetist'),
+  'MD (Radiodiagnosis)': (name: 'Radiology', as: 'a radiologist'),
+  'MD (Pathology)': (name: 'Pathology', as: 'a pathologist'),
+  'DM (Cardiology)': (name: 'Cardiology', as: 'a cardiologist'),
+  'DM (Neurology)': (name: 'Neurology', as: 'a neurologist'),
+  'DM (Nephrology)': (name: 'Nephrology', as: 'a nephrologist'),
+  'DM (Endocrinology)': (name: 'Endocrinology', as: 'an endocrinologist'),
+  'MDS': (name: 'Dentistry', as: 'a dental specialist'),
+  'BDS': (name: 'Dentistry', as: 'a dentist'),
+  'BAMS': (name: 'Ayurveda', as: 'an Ayurveda doctor'),
+  'BHMS': (name: 'Homoeopathy', as: 'a homoeopath'),
+  'MBBS': (name: 'General practice', as: 'a general practitioner'),
+};
+
+/// The first degrees, which give a specialty only when nothing after them does.
+const _firstDegrees = {'MBBS', 'BDS', 'BAMS', 'BHMS'};
+
+/// What a register entry's qualifications mean, through [specialtyTable] only: each specialty once, with the line that
+/// gave it; and any postgraduate qualification the table doesn't know yet, for a person to set up.
+({List<(String, Specialty)> read, List<String> unknown}) readSpecialties(List<String> qualifications) {
+  final read = <(String, Specialty)>[];
+  final unknown = <String>[];
+  final higher = qualifications.where((q) => !_firstDegrees.contains(q)).toList();
+  for (final q in higher) {
+    final s = specialtyTable[q];
+    if (s == null) {
+      unknown.add(q);
+    } else if (!read.any((r) => r.$2.name == s.name)) {
+      read.add((q, s));
+    }
+  }
+  if (higher.isEmpty) {
+    for (final q in qualifications) {
+      final s = specialtyTable[q];
+      if (s != null && !read.any((r) => r.$2.name == s.name)) read.add((q, s));
+    }
+  }
+  return (read: read, unknown: unknown);
+}
+
+abstract final class SpecialtyWords {
+  static const title = 'We read it from your registration';
+  static const from = 'FROM THE REGISTER';
+  static const council = 'Gujarat state medical council';
+  static const yourPro = 'YOUR PRO';
+  static String setUp(List<Specialty> s) => 'We’ve set you up as ${s.map((x) => x.as).join(' and ')}.';
+  static const coreOnly = 'Your Pro opens with the core tools: Today, briefs, the pad, the inbox, letters.';
+  static String unknown(String q) =>
+      'We can’t match $q to a specialty yet. A person sets it up from your register entry.';
+  static const how = 'How we read it';
+  static String line(String q, Specialty s) => '$q → ${s.name}';
+  static const howNote = 'From a fixed table of qualifications. Your Pro follows your register entry, not a choice.';
+  static const wrong = 'Something not right?';
+  static const change = 'Tell us';
+  static const sheetTitle = 'What’s not right?';
+  static const readWrong = 'My specialty is read wrong';
+  static const newer = 'I have a qualification the register doesn’t show yet';
+  static const sent = 'Sent. A person checks it against the register. Your Pro stays as it is until then.';
+  static const go = 'Next';
+}
+
+/// S1. Her qualifications as the register prints them, down to the specialty they mean.
+class ProSpecialty extends StatelessWidget {
+  const ProSpecialty({super.key, this.qualifications});
+
+  /// The register's qualifications, newest first; Dr Mehta's by default.
+  final List<(String, String)>? qualifications;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final quals = qualifications ?? [for (final (q, year, _) in ProSample.qualifications.reversed) (q, year)];
+    final read = readSpecialties([for (final (q, _) in quals) q]);
+    final specialties = [for (final (_, s) in read.read) s];
+    final known = read.unknown.isEmpty && specialties.isNotEmpty;
+    return DetailScaffold(
+      title: SpecialtyWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              SpecialtyWords.from,
+              style: PorcelainText.caption.copyWith(color: p.palette.deep, letterSpacing: 1.4),
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < quals.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: FitText(
+                '${quals[i].$1}, ${quals[i].$2}',
+                style: (i == 0 ? PorcelainText.title : PorcelainText.row).copyWith(color: i == 0 ? c.ink : c.muted),
+              ),
+            ),
+          Text(SpecialtyWords.council, style: PorcelainText.body.copyWith(color: c.muted)),
+          const _DownLine(),
+          _SpecialtyBadge(
+            names: known ? [for (final s in specialties) s.name] : const [],
+            line: known
+                ? SpecialtyWords.setUp(specialties)
+                : SpecialtyWords.unknown(read.unknown.isEmpty ? quals.first.$1 : read.unknown.first),
+          ),
+        ],
+      ),
+      sections: [
+        Container(
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(PorcelainRadius.card),
+            border: Border.all(color: c.hairline),
+            boxShadow: p.shadows.floatCard,
+          ),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(SpecialtyWords.how, style: PorcelainText.row.copyWith(color: c.ink)),
+              const SizedBox(height: 8),
+              for (final (q, s) in read.read)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(SpecialtyWords.line(q, s), style: PorcelainText.body.copyWith(color: c.ink)),
+                ),
+              for (final q in read.unknown)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('$q → a person sets it up', style: PorcelainText.body.copyWith(color: c.warningDeep)),
+                ),
+              const SizedBox(height: 4),
+              Text(SpecialtyWords.howNote, style: PorcelainText.body.copyWith(color: c.muted)),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(SpecialtyWords.wrong, style: PorcelainText.body.copyWith(color: c.muted)),
+            ),
+            TextLink(label: SpecialtyWords.change, onPressed: () => _tellUs(context)),
+          ],
+        ),
+      ],
+      action: CapsuleButton(label: SpecialtyWords.go, large: true, expand: true, onPressed: () => to(context, 'S2')),
+    );
+  }
+
+  Future<void> _tellUs(BuildContext context) =>
+      showPorcelainSheet<void>(context, title: SpecialtyWords.sheetTitle, builder: (context) => const _TellUs());
+}
+
+class _TellUs extends StatefulWidget {
+  const _TellUs();
+
+  @override
+  State<_TellUs> createState() => _TellUsState();
+}
+
+class _TellUsState extends State<_TellUs> {
+  String? _what;
+  bool _sent = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    if (_sent) {
+      return Semantics(liveRegion: true, child: _Line(text: SpecialtyWords.sent, good: true));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final w in [SpecialtyWords.readWrong, SpecialtyWords.newer]) ...[
+          ChoiceCapsule(label: w, selected: _what == w, onTap: () => setState(() => _what = w)),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 6),
+        CapsuleButton(
+          label: SpecialtyWords.change,
+          expand: true,
+          large: true,
+          onPressed: _what == null ? null : () => setState(() => _sent = true),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          SpecialtyWords.howNote,
+          textAlign: TextAlign.center,
+          style: PorcelainText.body.copyWith(color: c.muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// A thin indigo line drawn down once, from what the register says to what it means.
+class _DownLine extends StatelessWidget {
+  const _DownLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final deep = Porcelain.of(context).palette.deep;
+    final motion = porcelainMotion(context);
+    Widget line(double t) => CustomPaint(size: const Size(24, 40), painter: _DownPainter(deep, t));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ExcludeSemantics(
+          child: motion
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  curve: PorcelainCurves.easeOutSoft,
+                  builder: (context, t, _) => line(t),
+                )
+              : line(1),
+        ),
+      ),
+    );
+  }
+}
+
+class _DownPainter extends CustomPainter {
+  _DownPainter(this.colour, this.t);
+  final Color colour;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = colour
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    const x = 12.0;
+    final end = 4 + (size.height - 8) * t;
+    canvas.drawLine(const Offset(x, 4), Offset(x, end), paint);
+    if (t > .9) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x - 5, end - 5)
+          ..lineTo(x, end)
+          ..lineTo(x + 5, end - 5),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DownPainter old) => old.t != t || old.colour != colour;
+}
+
+/// What it means: the specialty on Pro's indigo, big, with the sentence.
+class _SpecialtyBadge extends StatelessWidget {
+  const _SpecialtyBadge({required this.names, required this.line});
+
+  final List<String> names;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final pro = p.palette;
+    final c = p.colors;
+    final known = names.isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: known ? pro.fill : c.warning,
+        borderRadius: BorderRadius.circular(PorcelainRadius.card - 4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              SpecialtyWords.yourPro,
+              style: PorcelainText.caption.copyWith(color: known ? pro.deep : c.warningDeep, letterSpacing: 1.4),
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (known)
+            for (final n in names) FitText(n, style: PorcelainText.greeting.copyWith(color: pro.deep)),
+          const SizedBox(height: 4),
+          Text(line, style: PorcelainText.body.copyWith(color: known ? pro.deep : c.warningDeep)),
+          if (!known) ...[
+            const SizedBox(height: 6),
+            Text(SpecialtyWords.coreOnly, style: PorcelainText.body.copyWith(color: c.warningDeep)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Text that grows with large text only until its longest word fills the line, so a long word ("Orthopaedics") never
+/// breaks in two on a small phone.
+class FitText extends StatelessWidget {
+  const FitText(this.text, {super.key, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final most = HeadlineFit.grow(style, HeadlineFit.longestWord(style, text), box.maxWidth);
+      return Text(
+        text,
+        style: style,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
+      );
+    },
+  );
 }

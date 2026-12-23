@@ -18,6 +18,8 @@
 // promise, and past it is said (P4-02); she sets up her Pro meanwhile, shown to no patient until approved (P4-03).
 // P4b, one thing to fix: only what was named opens (P4b-01); Send waits for a new photo (P4b-02); the new one is read
 // before it goes, and still wrong is said with what to do (P4b-03).
+// S1, read from your registration: the specialty only from the fixed table, the line shown (S1-01); a qualification
+// the table doesn't know goes to a person, core tools meanwhile (S1-02); wrong or newer, a person corrects it (S1-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -424,5 +426,54 @@ void main() {
     expect(find.text(FixWords.still), findsOneWidget);
     expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, FixWords.send)).onPressed, isNull);
     expect(find.text(FixWords.take), findsOneWidget);
+  });
+
+  test('S1-01: the specialty comes only from the table; a postgraduate qualification wins over the first degree', () {
+    List<String> names(List<String> q) => [for (final (_, s) in readSpecialties(q).read) s.name];
+    expect(names(['MD (General Medicine)', 'MBBS']), ['General medicine']);
+    expect(names(['MBBS']), ['General practice']);
+    expect(names(['DM (Cardiology)', 'MD (General Medicine)', 'MBBS']), ['Cardiology', 'General medicine']);
+    expect(names(['BDS']), ['Dentistry']);
+    expect(names(['MDS', 'BDS']), ['Dentistry'], reason: 'each specialty once');
+    final odd = readSpecialties(['MD (Aviation Medicine)', 'MBBS']);
+    expect(odd.read, isEmpty, reason: 'never falls back to the first degree when a higher one is unknown');
+    expect(odd.unknown, ['MD (Aviation Medicine)']);
+  });
+
+  testWidgets('S1-01 and S1-02: what the register says, the line it used; an unknown one goes to a person', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProSpecialty()));
+    await tester.pumpAndSettle();
+    expect(find.text('MD (General Medicine), 2013'), findsOneWidget);
+    expect(find.text('General medicine'), findsOneWidget);
+    expect(find.text('We’ve set you up as a general physician.'), findsOneWidget);
+    expect(find.text('MD (General Medicine) → General medicine'), findsOneWidget);
+    await _tap(tester, SpecialtyWords.go);
+    expect(find.text('opened S2'), findsOneWidget);
+
+    await tester.pumpWidget(
+      proPage(const ProSpecialty(qualifications: [('MD (Aviation Medicine)', '2015'), ('MBBS', '2011')])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(SpecialtyWords.unknown('MD (Aviation Medicine)')), findsOneWidget);
+    expect(find.text(SpecialtyWords.coreOnly), findsOneWidget);
+    expect(find.text('General practice'), findsNothing);
+  });
+
+  testWidgets('S1-03: wrong or newer than the register is told to a person; nothing changes until then', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProSpecialty()));
+    await tester.pumpAndSettle();
+    await _tap(tester, SpecialtyWords.change);
+    final send = find.widgetWithText(CapsuleButton, SpecialtyWords.change);
+    expect(tester.widget<CapsuleButton>(send).onPressed, isNull);
+    await _tap(tester, SpecialtyWords.newer);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.text(SpecialtyWords.sent), findsOneWidget);
   });
 }

@@ -252,6 +252,25 @@ Correct it if it's wrong.
 Medicine → general medicine; DM Cardiology → cardiology; MDS → dentistry; BAMS → Ayurveda; …), with several specialties
 allowed.
 
+**Built (Porcelain, atlas S1, S1-ortho, S1-unknown):** a Detail page. The hero card, FROM THE REGISTER: her
+qualifications as the register prints them (the highest big), the council, then a thin indigo line drawn down once to
+YOUR PRO: the specialty big in Pro's indigo ("General medicine") and "We've set you up as a general physician." How we
+read it: the table's own line ("MD (General Medicine) → General medicine") and "From a fixed table of qualifications.
+Your Pro follows your register entry, not a choice." Something not right? Tell us: read wrong, or a qualification the
+register doesn't show yet; a person checks it against the register and nothing changes until then. The table lives in
+code (`specialtyTable`, `readSpecialties`): postgraduate qualifications win, each specialty once, a first degree alone
+means its own practice (MBBS → general practice); a person extends it, never the doctor. New: `FitText`, words that grow
+with large text only until the longest fills the line.
+
+**Edge cases (as built):**
+- S1-01: the specialty comes only from the table, the line shown; several postgraduate qualifications give several
+  specialties; she never picks it.
+- S1-02: a qualification the table doesn't know is set up by a person; core tools meanwhile; never a fall back to the
+  first degree.
+- S1-03: read wrong or newer than the register: she tells us, a person corrects it from the register.
+
+**Waits:** a doctor (or the councils' lists, NMC and NBEMS) to check the table before release.
+
 ---
 
 ## S2. How do you practise?
