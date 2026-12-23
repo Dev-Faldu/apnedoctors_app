@@ -28,6 +28,13 @@
 // message drafted in her voice, hers to change, sent only by her) and Book (a free token offered; they choose) (S7-01);
 // reviews coming up this fortnight, and the ones that closed on their own while she was away (the patient booked)
 // (S7-02); nobody past a review is said in words (S7-03).
+//
+// S8, paediatrics (Dr Neha Patel, Rainbow Children's): growth on the WHO Child Growth Standards (2006) to 5 years, then
+// the WHO 2007 reference or the IAP 2015 charts (her choice): the child's points in ink joined by one indigo line, the
+// −2, 0 and +2 curves as hairlines, every measurement with its z-score and the standard named; no word says what a
+// z-score means (S8-01). Vaccines due from the national schedule or IAP's (her choice) against what's recorded: Mark
+// given records it today, Remind sends the parents her words; a schedule switch changes the list, never the record
+// (S8-02). A child's first visit is a dot with its z-score (S8-03).
 
 import 'dart:math' as math;
 
@@ -53,6 +60,9 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S6-first', 'Ortho, no surgery: the first measurement', (c) => const ProJoints(first: true)),
   _e('S7', 'General medicine: reviews past the date you set', (c) => const ProReviews()),
   _e('S7-none', 'General medicine: no one past a review', (c) => const ProReviews(none: true)),
+  _e('S8', 'Paediatrics: growth on WHO charts, vaccines due', (c) => const ProGrowth()),
+  _e('S8-iap', 'Paediatrics: on IAP’s vaccine schedule', (c) => const ProGrowth(iap: true)),
+  _e('S8-first', 'Paediatrics: a child’s first visit', (c) => const ProGrowth(first: true)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -1433,4 +1443,433 @@ class _ProReviewsState extends State<ProReviews> {
       ],
     );
   }
+}
+
+// ----------------------------------------------------------------------------------------------------------------- S8
+
+/// The WHO Child Growth Standards (2006), girls: the −2, 0 and +2 SD values at these ages (months), as published in the
+/// weight-for-age and length-for-age tables. The full LMS tables replace these with the real tool.
+abstract final class WhoGirls {
+  static const ages = [0, 3, 6, 9, 12, 18, 24];
+  static const weight = (
+    minus2: [2.4, 4.5, 5.7, 6.5, 7.0, 8.1, 9.0],
+    median: [3.2, 5.8, 7.3, 8.2, 8.9, 10.2, 11.5],
+    plus2: [4.2, 7.5, 9.3, 10.5, 11.5, 13.2, 14.8],
+  );
+  static const length = (
+    minus2: [45.4, 55.6, 61.2, 65.3, 68.9, 74.9, 80.0],
+    median: [49.1, 59.8, 65.7, 70.1, 74.0, 80.7, 86.4],
+    plus2: [52.9, 64.0, 70.3, 75.0, 79.2, 86.5, 92.9],
+  );
+
+  static double at(List<double> curve, double months) {
+    for (var i = 1; i < ages.length; i++) {
+      if (months <= ages[i]) {
+        final t = (months - ages[i - 1]) / (ages[i] - ages[i - 1]);
+        return curve[i - 1] + (curve[i] - curve[i - 1]) * t;
+      }
+    }
+    return curve.last;
+  }
+
+  /// The z-score between the published curves at that age.
+  static double z(({List<double> minus2, List<double> median, List<double> plus2}) c, double months, double x) {
+    final m2 = at(c.minus2, months);
+    final m0 = at(c.median, months);
+    final p2 = at(c.plus2, months);
+    return x <= m0 ? -2 + 2 * (x - m2) / (m0 - m2) : 2 * (x - m0) / (p2 - m0);
+  }
+}
+
+typedef Measure = ({int months, double kg, double cm, String when});
+
+enum GrowthChart { weight, length }
+
+typedef DueVaccine = ({String name, String window});
+
+abstract final class GrowthWords {
+  static const title = 'Growth and vaccines';
+  static const who = 'Myra Joshi · 1 year 6 months · girl';
+  static const today = 'Weighed and measured today';
+  static const chartWeight = 'Weight for age';
+  static const chartLength = 'Length for age';
+  static const standard = 'WHO Child Growth Standards (2006), girls, 0–5 years';
+  static const after5 = 'After 5 years: IAP 2015 charts, your choice';
+  static const change = 'Change';
+  static const after5Who = 'WHO 2007 reference';
+  static const after5Iap = 'IAP 2015 charts for Indian children';
+  static String z(double v) => 'z ${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(1)}';
+  static const visits = 'Every measurement';
+  static const firstLine = 'The first measurement. The line draws from the next visit.';
+  static const vaccines = 'Vaccines due';
+  static const national = 'National schedule';
+  static const iap = 'IAP 2023';
+  static const nationalSource = 'Universal Immunisation Programme (MoHFW), at 16–24 months';
+  static const iapSource = 'IAP schedule (2023), at 15–18 months';
+  static const notRecorded = 'Not recorded yet';
+  static const markGiven = 'Mark given';
+  static const given = 'Given today · recorded';
+  static const remind = 'Remind her parents';
+  static const reminded = 'Her parents were sent your reminder at 10:42.';
+  static const recorded = '14 recorded, the last on 9 Sept.';
+  static const firstRecorded =
+      'Nothing recorded yet, so nothing can be shown as due. Every dose shows here once her vaccination card is added.';
+  static const askCard = 'Ask her parents for her card';
+  static const askedCard = 'Asked her parents at 10:42 to bring or photograph her card.';
+  static const rule =
+      'z-scores from the WHO standards; schedules as published. Nothing here says what a number means. A schedule '
+      'switch changes what’s due, never what’s recorded.';
+  static const measures = <Measure>[
+    (months: 0, kg: 3.0, cm: 49.0, when: 'Birth'),
+    (months: 2, kg: 5.0, cm: 56.5, when: '2 months'),
+    (months: 4, kg: 6.2, cm: 61.0, when: '4 months'),
+    (months: 6, kg: 7.0, cm: 64.5, when: '6 months'),
+    (months: 9, kg: 7.8, cm: 69.0, when: '9 months'),
+    (months: 12, kg: 8.5, cm: 72.5, when: '1 year'),
+    (months: 15, kg: 9.2, cm: 76.0, when: '15 months'),
+    (months: 18, kg: 9.8, cm: 79.0, when: 'Today, 18 months'),
+  ];
+  static const nationalDue = <DueVaccine>[
+    (name: 'DPT, booster 1', window: '16–24 months'),
+    (name: 'MR, dose 2', window: '16–24 months'),
+    (name: 'OPV, booster', window: '16–24 months'),
+    (name: 'Vitamin A, dose 2', window: '16 months on, every 6 months'),
+  ];
+  static const iapDue = <DueVaccine>[
+    (name: 'MMR, dose 2', window: '15 months'),
+    (name: 'Varicella, dose 1', window: '15 months'),
+    (name: 'DTwP or DTaP, booster 1', window: '16–18 months'),
+    (name: 'Hib, booster 1', window: '16–18 months'),
+    (name: 'IPV, booster 1', window: '16–18 months'),
+  ];
+}
+
+/// S8. Growth on the WHO charts as z-scores, and vaccines due on the schedule she chooses.
+class ProGrowth extends StatefulWidget {
+  const ProGrowth({super.key, this.iap = false, this.first = false});
+
+  final bool iap;
+
+  /// The child's first visit: one measurement, nothing recorded.
+  final bool first;
+
+  @override
+  State<ProGrowth> createState() => _ProGrowthState();
+}
+
+class _ProGrowthState extends State<ProGrowth> {
+  var _chart = GrowthChart.weight;
+  late var _iap = widget.iap;
+  var _after5Iap = true;
+  final _given = <String>{};
+  var _reminded = false;
+
+  List<Measure> get _measures => widget.first ? [GrowthWords.measures.last] : GrowthWords.measures;
+
+  ({List<double> minus2, List<double> median, List<double> plus2}) get _curves =>
+      _chart == GrowthChart.weight ? WhoGirls.weight : WhoGirls.length;
+
+  double _value(Measure m) => _chart == GrowthChart.weight ? m.kg : m.cm;
+  String _unit(double v) => _chart == GrowthChart.weight ? '${v.toStringAsFixed(1)} kg' : '${v.toStringAsFixed(1)} cm';
+  double _z(Measure m) => WhoGirls.z(_curves, m.months.toDouble(), _value(m));
+
+  Future<void> _after5() => showPorcelainSheet<void>(
+    context,
+    title: 'After 5 years',
+    builder: (context) => StatefulBuilder(
+      builder: (context, set) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (iap, label) in [(false, GrowthWords.after5Who), (true, GrowthWords.after5Iap)]) ...[
+            ChoiceCapsule(
+              label: label,
+              selected: _after5Iap == iap,
+              onTap: () {
+                set(() {});
+                setState(() => _after5Iap = iap);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final ms = _measures;
+    final last = ms.last;
+    final due = _iap ? GrowthWords.iapDue : GrowthWords.nationalDue;
+    return DetailScaffold(
+      title: GrowthWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(GrowthWords.who, bold: true), Txt.label(GrowthWords.today, muted: true)],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (k, label) in [
+                    (GrowthChart.weight, GrowthWords.chartWeight),
+                    (GrowthChart.length, GrowthWords.chartLength),
+                  ])
+                    PzChip(label, on: _chart == k, palette: p.palette, onTap: () => setState(() => _chart = k)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(_unit(_value(last)), style: PorcelainText.display.copyWith(color: c.ink)),
+                  KindPill(label: GrowthWords.z(_z(last)), palette: p.palette),
+                ],
+              ),
+              Txt.caption(GrowthWords.standard),
+              const SizedBox(height: 12),
+              Semantics(
+                label: [for (final m in ms) '${m.when}: ${_unit(_value(m))}, ${GrowthWords.z(_z(m))}'].join('. '),
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 220,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _GrowthPainter(
+                          points: [for (final m in ms) (m.months.toDouble(), _value(m))],
+                          curves: _curves,
+                          ink: c.ink,
+                          line: p.palette.deep,
+                          hair: c.hairline,
+                          curve: c.hairlineStrong,
+                          muted: c.muted,
+                          card: c.card,
+                          text: MediaQuery.textScalerOf(context),
+                          unit: _chart == GrowthChart.weight ? 'kg' : 'cm',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (ms.length == 1) ...[const SizedBox(height: 8), Txt.label(GrowthWords.firstLine, muted: true)],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Txt.label(_after5Iap ? GrowthWords.after5 : 'After 5 years: WHO 2007 reference, your choice'),
+                  TextLink(label: GrowthWords.change, onPressed: _after5),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Section(
+          GrowthWords.visits,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final m in ms.reversed.take(4))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Txt.sub(m.when, bold: true),
+                        Text(_unit(_value(m)), style: PorcelainText.body.copyWith(color: c.ink)),
+                        Txt.label(GrowthWords.z(_z(m)), muted: true),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Section(
+          GrowthWords.vaccines,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (iap, label) in [(false, GrowthWords.national), (true, GrowthWords.iap)])
+                      PzChip(label, on: _iap == iap, palette: p.palette, onTap: () => setState(() => _iap = iap)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Txt.caption(_iap ? GrowthWords.iapSource : GrowthWords.nationalSource),
+                const SizedBox(height: 8),
+                if (!widget.first)
+                  for (final v in due)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: CheckBead(_given.contains(v.name) ? Check.done : Check.waiting),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Txt.sub(v.name, bold: true),
+                                Txt.label(
+                                  '${v.window} · ${_given.contains(v.name) ? GrowthWords.given : GrowthWords.notRecorded}',
+                                  muted: true,
+                                ),
+                                if (!_given.contains(v.name))
+                                  TextLink(
+                                    label: GrowthWords.markGiven,
+                                    onPressed: () => setState(() => _given.add(v.name)),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                const SizedBox(height: 8),
+                Txt.label(widget.first ? GrowthWords.firstRecorded : GrowthWords.recorded, muted: true),
+                const SizedBox(height: 12),
+                if (_reminded)
+                  Semantics(
+                    liveRegion: true,
+                    child: TakenPill(label: widget.first ? GrowthWords.askedCard : GrowthWords.reminded),
+                  )
+                else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: CapsuleButton(
+                      label: widget.first ? GrowthWords.askCard : GrowthWords.remind,
+                      onPressed: () => setState(() => _reminded = true),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Txt.label(GrowthWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+class _GrowthPainter extends CustomPainter {
+  _GrowthPainter({
+    required this.points,
+    required this.curves,
+    required this.ink,
+    required this.line,
+    required this.hair,
+    required this.curve,
+    required this.muted,
+    required this.card,
+    required this.text,
+    required this.unit,
+  });
+
+  final List<(double, double)> points;
+  final ({List<double> minus2, List<double> median, List<double> plus2}) curves;
+  final Color ink;
+  final Color line;
+  final Color hair;
+  final Color curve;
+  final Color muted;
+  final Color card;
+  final TextScaler text;
+  final String unit;
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: muted, fontSize: text.scale(12).clamp(12, 16)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lo = (curves.minus2.first / 5).floor() * 5.0;
+    final hi = (curves.plus2.last / 5).ceil() * 5.0;
+    final step = unit == 'kg' ? 5.0 : 10.0;
+    final left = _label('${hi.toInt()}').width + 10;
+    final right = _label('+2').width + 10;
+    final bottom = _label('24 mo').height + 6;
+    final chart = Rect.fromLTRB(left, 8, size.width - right, size.height - bottom);
+    double x(double months) => chart.left + chart.width * months / 24;
+    double y(double v) => chart.bottom - chart.height * (v - lo) / (hi - lo);
+    final grid = Paint()
+      ..color = hair
+      ..strokeWidth = 1;
+    for (var v = (lo / step).ceil() * step; v <= hi; v += step) {
+      canvas.drawLine(Offset(chart.left, y(v)), Offset(chart.right, y(v)), grid);
+      final t = _label('${v.toInt()}');
+      t.paint(canvas, Offset(chart.left - t.width - 6, y(v) - t.height / 2));
+    }
+    for (final m in [0, 6, 12, 18, 24]) {
+      final t = _label(m == 24 ? '24 mo' : '$m');
+      t.paint(canvas, Offset((x(m.toDouble()) - t.width / 2).clamp(0, size.width - t.width), chart.bottom + 6));
+    }
+    // the WHO curves, as hairlines, labelled at their ends
+    for (final (c, label) in [(curves.minus2, '−2'), (curves.median, '0'), (curves.plus2, '+2')]) {
+      final path = Path()..moveTo(x(0), y(c.first));
+      for (var m = 1.0; m <= 24; m += 1) {
+        path.lineTo(x(m), y(WhoGirls.at(c, m)));
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = curve
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = label == '0' ? 1.6 : 1.1,
+      );
+      final t = _label(label);
+      t.paint(canvas, Offset(chart.right + 6, y(c.last) - t.height / 2));
+    }
+    if (points.length > 1) {
+      final path = Path()..moveTo(x(points.first.$1), y(points.first.$2));
+      for (final pt in points.skip(1)) {
+        path.lineTo(x(pt.$1), y(pt.$2));
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+    for (final pt in points) {
+      final o = Offset(x(pt.$1), y(pt.$2));
+      canvas.drawCircle(o, 4.5, Paint()..color = card);
+      canvas.drawCircle(o, 3.5, Paint()..color = ink);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GrowthPainter old) =>
+      old.points != points || old.curves != curves || old.ink != ink || old.line != line || old.text != text;
 }

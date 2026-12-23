@@ -8,6 +8,8 @@
 // measurement is a dot (S6-03).
 // S7: only her reviews, past first, Remind drafted and sent only by her, Book offers (S7-01); coming up and closed on
 // their own (S7-02); nobody past in words (S7-03).
+// S8: growth as z-scores on the WHO standards, the standard named, no words for a number (S8-01); vaccines on her chosen
+// schedule against the record (S8-02); a first visit is a dot and asks for the card (S8-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -250,5 +252,67 @@ void main() {
     expect(find.text(ReviewWords.noneHero), findsOneWidget);
     expect(find.text(ReviewWords.remind), findsNothing);
     expect(find.text(ReviewWords.closed), findsNothing);
+  });
+
+  test('S8-01: z-scores sit on the WHO curves: the median is 0, the −2 and +2 curves are −2 and +2', () {
+    expect(WhoGirls.z(WhoGirls.weight, 12, 8.9), closeTo(0, 1e-9));
+    expect(WhoGirls.z(WhoGirls.weight, 12, 7.0), closeTo(-2, 1e-9));
+    expect(WhoGirls.z(WhoGirls.weight, 12, 11.5), closeTo(2, 1e-9));
+    expect(WhoGirls.z(WhoGirls.length, 18, 80.7), closeTo(0, 1e-9));
+    expect(GrowthWords.z(-0.44), 'z −0.4');
+    expect(GrowthWords.z(1.25), 'z +1.3');
+  });
+
+  testWidgets('S8-01: every measurement with its z-score and the standard named; no word for what it means', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProGrowth()));
+    await tester.pumpAndSettle();
+    expect(find.text('9.8 kg'), findsWidgets);
+    expect(find.text(GrowthWords.standard), findsOneWidget);
+    expect(find.textContaining('z '), findsWidgets);
+    for (final word in ['underweight', 'normal', 'stunted', 'healthy', 'low', 'high']) {
+      expect(find.textContaining(RegExp(word, caseSensitive: false)), findsNothing, reason: word);
+    }
+    await _tap(tester, GrowthWords.chartLength);
+    expect(find.text('79.0 cm'), findsWidgets);
+    await _tap(tester, GrowthWords.change);
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(GrowthWords.after5Who)));
+    await tester.pumpAndSettle();
+    expect(find.text('After 5 years: WHO 2007 reference, your choice'), findsOneWidget);
+  });
+
+  testWidgets('S8-02: vaccines due on her chosen schedule, against the record; a switch never changes the record', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2100));
+    await tester.pumpWidget(proPage(const ProGrowth()));
+    await tester.pumpAndSettle();
+    expect(find.text(GrowthWords.nationalSource), findsOneWidget);
+    for (final v in GrowthWords.nationalDue) {
+      expect(find.text(v.name), findsOneWidget);
+    }
+    await _tap(tester, GrowthWords.markGiven);
+    expect(find.text('${GrowthWords.nationalDue.first.window} · ${GrowthWords.given}'), findsOneWidget);
+    await _tap(tester, GrowthWords.iap);
+    expect(find.text(GrowthWords.iapSource), findsOneWidget);
+    expect(find.text(GrowthWords.iapDue.first.name), findsOneWidget);
+    expect(find.text(GrowthWords.recorded), findsOneWidget);
+    await _tap(tester, GrowthWords.remind);
+    expect(find.text(GrowthWords.reminded), findsOneWidget);
+  });
+
+  testWidgets('S8-03: a first visit is one dot with its z-score; nothing shown as due until her card is in', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProGrowth(first: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(GrowthWords.firstLine), findsOneWidget);
+    expect(find.text(GrowthWords.markGiven), findsNothing);
+    expect(find.text(GrowthWords.firstRecorded), findsOneWidget);
+    await _tap(tester, GrowthWords.askCard);
+    expect(find.text(GrowthWords.askedCard), findsOneWidget);
   });
 }

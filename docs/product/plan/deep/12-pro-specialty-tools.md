@@ -223,6 +223,28 @@ it.
   Indian children (the doctor chooses), as z-scores.
 - **Vaccines due**, from the national schedule or the IAP schedule (her choice), against what's recorded.
 
+**Built (Porcelain, atlas S8, S8-iap, S8-first):** Dr Neha Patel's "Growth and vaccines" for Myra Joshi, 1 year 6
+months, girl. Weight for age or Length for age as chips; the latest measurement as the page's big number with its
+z-score in Pro's pill ("9.8 kg", "z −0.4"), the standard named ("WHO Child Growth Standards (2006), girls, 0–5 years"),
+then the chart: the WHO −2, 0 and +2 curves as hairlines labelled at their ends, her points in ink joined by one indigo
+line, months under it. After 5 years: the WHO 2007 reference or the IAP 2015 charts, her choice (Change). Every
+measurement with its z-score. Vaccines due on the National schedule (UIP, MoHFW, 16–24 months: DPT booster 1, MR dose 2,
+OPV booster, Vitamin A dose 2) or IAP 2023 (15–18 months: MMR dose 2, Varicella dose 1, DTwP or DTaP booster 1, Hib
+booster 1, IPV booster 1), her choice; each with its window and Not recorded yet, Mark given ("Given today ·
+recorded"); "14 recorded, the last on 9 Sept."; Remind her parents. A first visit: one dot with its z-score, and
+"Nothing recorded yet, so nothing can be shown as due" with Ask her parents for her card. No word anywhere says what a
+z-score means; a schedule switch changes what's due, never what's recorded.
+
+**Edge cases (as built):**
+- S8-01: every measurement has its z-score on the WHO standards, the standard named; no judgement word (a test checks
+  for "underweight", "normal", "stunted" and others).
+- S8-02: vaccines due on the schedule she chose, against the record; Mark given records today; switching schedule never
+  changes the record.
+- S8-03: a first visit is one dot with its z-score; nothing shows as due until her vaccination card is added.
+
+**Waits:** the WHO LMS tables in full (the atlas draws the published −2, 0, +2 values at seven ages and reads z between
+them), the WHO 2007 and IAP 2015 charts, both schedules checked by a paediatrician before release, the CDSCO check.
+
 ### S9. OB-GYN
 - **Visits, scans and tests on one line** (the pregnancy line), from her plan.
 - **Missed visits flagged.**
