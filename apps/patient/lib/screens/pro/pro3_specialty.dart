@@ -64,6 +64,12 @@
 // stewardship policy and antibiogram, entered by CIMS in ApneOS), each labelled as CIMS's with its version, word for
 // word; a restricted start waits for his yes or his question (S13-02); none entered: nothing flagged, said so; still
 // growing: the lab's stage, nothing guessed (S13-03).
+//
+// S14, rheumatology (Dr Ritu Malhotra, Sterling Hospital): the 28-joint count on a body diagram facing you (his right on
+// your left, said on it), each joint tapped through none, tender, swollen and both, told apart by shape not colour; the
+// hands as their own rows so every knuckle is a full-size target (S14-01). DAS28-ESR, DAS28-CRP and CDAI worked out
+// live from their published formulas, each named, as a trend with the scale's own published bands labelled as the
+// scale's (S14-02). Her global from her own app, his own on a stepper; Save keeps today's point (S14-03).
 
 import 'dart:math' as math;
 
@@ -103,6 +109,8 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S13', 'Infectious disease: a culture with the hospital’s rules', (c) => const ProCulture()),
   _e('S13-norules', 'Infectious disease: no hospital rules entered', (c) => const ProCulture(rules: false)),
   _e('S13-growing', 'Infectious disease: still growing', (c) => const ProCulture(growing: true)),
+  _e('S14', 'Rheumatology: the 28-joint count and its scores', (c) => const ProJointCount()),
+  _e('S14-cdai', 'Rheumatology: CDAI', (c) => const ProJointCount(scale: RaScale.cdai)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -3310,4 +3318,547 @@ class _ProCultureState extends State<ProCulture> {
       ],
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S14
+
+enum JointMark { none, tender, swollen, both }
+
+enum RaScale { esr, crp, cdai }
+
+typedef RaPoint = ({String date, double value});
+
+abstract final class RaWords {
+  static const title = 'Joint count';
+  static const who = 'Nirmala Joshi, 46';
+  static const facing = 'Facing you: her right is on your left.';
+  static const herRight = 'Her right';
+  static const herLeft = 'Her left';
+  static const hands = <String>['Her right hand', 'Her left hand'];
+  static const mcp = 'Knuckles (MCP)';
+  static const pip = 'Middle joints (PIP; the thumb’s IP)';
+  static const fingers = ['1', '2', '3', '4', '5'];
+  static const fingerKey = '1 is the thumb, 5 the little finger.';
+  static const key = 'Tap a joint: tender (filled), swollen (ring), both, then clear.';
+  static String counts(int t, int s) => '$t tender · $s swollen, of 28';
+  static const esrLine = 'ESR 22 mm/h, lab, 7 Dec';
+  static const crpLine = 'CRP 9 mg/L, lab, 7 Dec';
+  static const herGlobal = 'Her global: 50 of 100, from her app this morning';
+  static const yourGlobal = 'Your global, 0 to 10';
+  static const save = 'Save today’s count';
+  static const saved = 'Saved to Nirmala’s record at 10:42, with today’s scores.';
+  static const rule = 'Scores from their published formulas. The bands are each scale’s own, labelled as theirs.';
+  static const esr = 22.0; // mm/h
+  static const crp = 9.0; // mg/L
+  static const gh = 50.0; // her global, 0–100
+
+  static String name(RaScale s) => switch (s) {
+    RaScale.esr => 'DAS28-ESR',
+    RaScale.crp => 'DAS28-CRP',
+    RaScale.cdai => 'CDAI',
+  };
+
+  static String formula(RaScale s) => switch (s) {
+    RaScale.esr => 'DAS28-ESR = 0.56√tender + 0.28√swollen + 0.70 ln(ESR) + 0.014 × her global (Prevoo, 1995).',
+    RaScale.crp =>
+      'DAS28-CRP = 0.56√tender + 0.28√swollen + 0.36 ln(CRP + 1) + 0.014 × her global + 0.96 (DAS28 authors, 2003).',
+    RaScale.cdai => 'CDAI = tender + swollen + her global (0–10) + yours (0–10) (Aletaha and Smolen, 2005).',
+  };
+
+  /// The scale's own published bands, as (upper bound, name); the last has no bound.
+  static List<(double, String)> bands(RaScale s) => s == RaScale.cdai
+      ? const [(2.8, 'remission'), (10, 'low'), (22, 'moderate'), (double.infinity, 'high')]
+      : const [(2.6, 'remission'), (3.2, 'low'), (5.1, 'moderate'), (double.infinity, 'high')];
+
+  /// The scale's own published band for [v]: DAS28 remission below 2.6, low to 3.2, moderate to 5.1, high above;
+  /// CDAI remission at 2.8 or less, low to 10, moderate to 22, high above.
+  static String band(RaScale s, double v) {
+    final (n, range) = s == RaScale.cdai
+        ? (v <= 2.8
+              ? ('remission', '2.8 or less')
+              : v <= 10
+              ? ('low', 'above 2.8 to 10')
+              : v <= 22
+              ? ('moderate', 'above 10 to 22')
+              : ('high', 'above 22'))
+        : (v < 2.6
+              ? ('remission', 'below 2.6')
+              : v <= 3.2
+              ? ('low', '2.6 to 3.2')
+              : v <= 5.1
+              ? ('moderate', 'above 3.2 to 5.1')
+              : ('high', 'above 5.1'));
+    return '${name(s)}’s own band: $n, $range';
+  }
+
+  static double das28Esr(int t, int sw, double esr, double gh) =>
+      .56 * math.sqrt(t) + .28 * math.sqrt(sw) + .70 * math.log(esr) + .014 * gh;
+  static double das28Crp(int t, int sw, double crp, double gh) =>
+      .56 * math.sqrt(t) + .28 * math.sqrt(sw) + .36 * math.log(crp + 1) + .014 * gh + .96;
+  static double cdai(int t, int sw, double pt, double ev) => t + sw + pt + ev;
+
+  static const history = <RaScale, List<RaPoint>>{
+    RaScale.esr: [
+      (date: '12 Aug', value: 5.62),
+      (date: '2 Sept', value: 5.48),
+      (date: '7 Oct', value: 5.10),
+      (date: '4 Nov', value: 4.71),
+    ],
+    RaScale.crp: [
+      (date: '12 Aug', value: 5.21),
+      (date: '2 Sept', value: 5.02),
+      (date: '7 Oct', value: 4.80),
+      (date: '4 Nov', value: 4.42),
+    ],
+    RaScale.cdai: [
+      (date: '12 Aug', value: 31),
+      (date: '2 Sept', value: 28),
+      (date: '7 Oct', value: 24),
+      (date: '4 Nov', value: 19),
+    ],
+  };
+
+  /// The big joints on the figure, as (name, x, y) in the figure's box (0–1), her right on the viewer's left.
+  static const big = <(String, double, double)>[
+    ('Right shoulder', .33, .2),
+    ('Left shoulder', .67, .2),
+    ('Right elbow', .24, .38),
+    ('Left elbow', .76, .38),
+    ('Right wrist', .18, .55),
+    ('Left wrist', .82, .55),
+    ('Right knee', .41, .78),
+    ('Left knee', .59, .78),
+  ];
+
+  static List<String> all() => [
+    for (final (n, _, _) in big) n,
+    for (final side in ['Right', 'Left'])
+      for (final kind in ['MCP', 'PIP'])
+        for (final f in fingers) '$side $kind $f',
+  ];
+
+  static const today = <String, JointMark>{
+    'Right wrist': JointMark.both,
+    'Left wrist': JointMark.tender,
+    'Right MCP 2': JointMark.both,
+    'Right MCP 3': JointMark.both,
+    'Left MCP 2': JointMark.both,
+    'Right PIP 2': JointMark.tender,
+    'Right PIP 3': JointMark.tender,
+  };
+}
+
+/// S14. The 28-joint count on a body diagram; DAS28 and CDAI from their formulas, as a trend with the scales' bands.
+class ProJointCount extends StatefulWidget {
+  const ProJointCount({super.key, this.scale = RaScale.esr});
+
+  final RaScale scale;
+
+  @override
+  State<ProJointCount> createState() => _ProJointCountState();
+}
+
+class _ProJointCountState extends State<ProJointCount> {
+  final _marks = Map<String, JointMark>.of(RaWords.today);
+  late var _scale = widget.scale;
+  var _yours = 4;
+  var _saved = false;
+
+  int get _tender => _marks.values.where((m) => m == JointMark.tender || m == JointMark.both).length;
+  int get _swollen => _marks.values.where((m) => m == JointMark.swollen || m == JointMark.both).length;
+
+  double get _score => switch (_scale) {
+    RaScale.esr => RaWords.das28Esr(_tender, _swollen, RaWords.esr, RaWords.gh),
+    RaScale.crp => RaWords.das28Crp(_tender, _swollen, RaWords.crp, RaWords.gh),
+    RaScale.cdai => RaWords.cdai(_tender, _swollen, RaWords.gh / 10, _yours.toDouble()),
+  };
+
+  String _fmt(double v) => _scale == RaScale.cdai ? v.toStringAsFixed(1) : v.toStringAsFixed(2);
+
+  void _cycle(String joint) => setState(() {
+    final m = _marks[joint] ?? JointMark.none;
+    _marks[joint] = JointMark.values[(m.index + 1) % JointMark.values.length];
+    _saved = false;
+  });
+
+  Widget _joint(String id, String label) {
+    final m = _marks[id] ?? JointMark.none;
+    final c = Porcelain.of(context).colors;
+    return Pressable(
+      onTap: () => _cycle(id),
+      semanticLabel:
+          '$label: ${m == JointMark.both
+              ? 'tender and swollen'
+              : m.name == 'none'
+              ? 'clear'
+              : m.name}',
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: CustomPaint(
+            size: const Size(26, 26),
+            painter: _JointMarkPainter(mark: m, ink: c.ink, hair: c.hairlineStrong, card: c.card),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final score = _score;
+    final points = [...RaWords.history[_scale]!, (date: 'Today', value: score)];
+    return DetailScaffold(
+      title: RaWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(RaWords.who, bold: true),
+          Semantics(liveRegion: true, child: Txt.label(RaWords.counts(_tender, _swollen), bold: true)),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [Txt.caption(RaWords.herRight), const Spacer(), Txt.caption(RaWords.herLeft)]),
+              AspectRatio(
+                aspectRatio: .78,
+                child: LayoutBuilder(
+                  builder: (context, box) => Stack(
+                    children: [
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(painter: _FigurePainter(body: c.stack1)),
+                        ),
+                      ),
+                      for (final (name, x, y) in RaWords.big)
+                        Positioned(left: box.maxWidth * x - 22, top: box.maxHeight * y - 22, child: _joint(name, name)),
+                    ],
+                  ),
+                ),
+              ),
+              Txt.caption(RaWords.facing),
+              for (final (i, hand) in RaWords.hands.indexed) ...[
+                const SizedBox(height: 16),
+                Txt.sub(hand, bold: true),
+                for (final kind in ['MCP', 'PIP']) ...[
+                  const SizedBox(height: 4),
+                  Txt.label(kind == 'MCP' ? RaWords.mcp : RaWords.pip, muted: true),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final f in RaWords.fingers)
+                        Column(
+                          children: [
+                            _joint(
+                              '${i == 0 ? 'Right' : 'Left'} $kind $f',
+                              '${i == 0 ? 'Right' : 'Left'} $kind, finger $f',
+                            ),
+                            ExcludeSemantics(child: Txt.caption(f)),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+              const SizedBox(height: 8),
+              Txt.caption(RaWords.fingerKey),
+              Txt.caption(RaWords.key),
+            ],
+          ),
+        ),
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final sc in RaScale.values)
+                    PzChip(
+                      RaWords.name(sc),
+                      on: _scale == sc,
+                      palette: p.palette,
+                      onTap: () => setState(() => _scale = sc),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Semantics(
+                liveRegion: true,
+                child: Text(_fmt(score), style: PorcelainText.display.copyWith(color: c.ink)),
+              ),
+              Txt.label(RaWords.band(_scale, double.parse(_fmt(score))), bold: true),
+              const SizedBox(height: 6),
+              Txt.label(switch (_scale) {
+                RaScale.esr => '${RaWords.counts(_tender, _swollen)} · ${RaWords.esrLine}',
+                RaScale.crp => '${RaWords.counts(_tender, _swollen)} · ${RaWords.crpLine}',
+                RaScale.cdai => RaWords.counts(_tender, _swollen),
+              }, muted: true),
+              Txt.label(RaWords.herGlobal, muted: true),
+              if (_scale == RaScale.cdai) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: Txt.sub(RaWords.yourGlobal, bold: true)),
+                    _Step(
+                      value: _yours,
+                      onChanged: (v) => setState(() {
+                        _yours = v;
+                        _saved = false;
+                      }),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              Semantics(
+                label: [for (final pt in points) '${pt.date}: ${_fmt(pt.value)}'].join('. '),
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 190,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _BandTrendPainter(
+                          points: points,
+                          bands: RaWords.bands(_scale),
+                          top: _scale == RaScale.cdai ? 40 : 8,
+                          ink: c.ink,
+                          line: p.palette.deep,
+                          band: c.stack1,
+                          muted: c.muted,
+                          card: c.card,
+                          text: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Txt.caption(RaWords.formula(_scale)),
+              const SizedBox(height: 14),
+              if (_saved)
+                Semantics(liveRegion: true, child: TakenPill(label: RaWords.saved))
+              else
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(label: RaWords.save, onPressed: () => setState(() => _saved = true)),
+                ),
+            ],
+          ),
+        ),
+        Txt.label(RaWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+/// A whole number from 0 to 10 with − and +, one adjustable control for a screen reader.
+class _Step extends StatelessWidget {
+  const _Step({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    Widget button(String label, String glyph, int to) => Pressable(
+      onTap: to < 0 || to > 10 ? null : () => onChanged(to),
+      semanticLabel: label,
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: c.hairlineStrong),
+        ),
+        child: Text(glyph, style: PorcelainText.title.copyWith(color: c.ink, height: 1)),
+      ),
+    );
+    return Semantics(
+      value: '$value of 10',
+      increasedValue: value < 10 ? '${value + 1} of 10' : null,
+      decreasedValue: value > 0 ? '${value - 1} of 10' : null,
+      onIncrease: value < 10 ? () => onChanged(value + 1) : null,
+      onDecrease: value > 0 ? () => onChanged(value - 1) : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: button('Lower', '−', value - 1)),
+          SizedBox(
+            width: 44,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: PorcelainText.title.copyWith(color: c.ink),
+            ),
+          ),
+          ExcludeSemantics(child: button('Raise', '+', value + 1)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FigurePainter extends CustomPainter {
+  _FigurePainter({required this.body});
+
+  final Color body;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final limb = Paint()
+      ..color = body
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = w * .075;
+    canvas.drawCircle(Offset(w * .5, h * .08), h * .062, Paint()..color = body);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTRB(w * .35, h * .16, w * .65, h * .56), Radius.circular(w * .08)),
+      Paint()..color = body,
+    );
+    for (final side in [-1.0, 1.0]) {
+      double x(double v) => w * (.5 + side * (.5 - v));
+      canvas.drawPath(
+        Path()
+          ..moveTo(x(.33), h * .2)
+          ..lineTo(x(.24), h * .38)
+          ..lineTo(x(.18), h * .55)
+          ..lineTo(x(.16), h * .62),
+        limb,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(x(.44), h * .55)
+          ..lineTo(x(.41), h * .78)
+          ..lineTo(x(.41), h * .97),
+        limb,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FigurePainter old) => old.body != body;
+}
+
+class _JointMarkPainter extends CustomPainter {
+  _JointMarkPainter({required this.mark, required this.ink, required this.hair, required this.card});
+
+  final JointMark mark;
+  final Color ink;
+  final Color hair;
+  final Color card;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(o, r - 1, Paint()..color = card);
+    final swollen = mark == JointMark.swollen || mark == JointMark.both;
+    final tender = mark == JointMark.tender || mark == JointMark.both;
+    canvas.drawCircle(
+      o,
+      r - (swollen ? 2.5 : 4),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = swollen ? 4 : 1.5
+        ..color = swollen ? ink : hair,
+    );
+    if (tender) canvas.drawCircle(o, r * .38, Paint()..color = ink);
+  }
+
+  @override
+  bool shouldRepaint(_JointMarkPainter old) => old.mark != mark || old.ink != ink;
+}
+
+/// A score over visits: the scale's own bands as alternating stack-1 strips named at their right, ink dots joined by
+/// one indigo line, the first and last dates under it.
+class _BandTrendPainter extends CustomPainter {
+  _BandTrendPainter({
+    required this.points,
+    required this.bands,
+    required this.top,
+    required this.ink,
+    required this.line,
+    required this.band,
+    required this.muted,
+    required this.card,
+    required this.text,
+  });
+
+  final List<RaPoint> points;
+  final List<(double, String)> bands;
+  final double top;
+  final Color ink;
+  final Color line;
+  final Color band;
+  final Color muted;
+  final Color card;
+  final TextScaler text;
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: muted, fontSize: text.scale(12).clamp(12, 16)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final names = [for (final (_, n) in bands) _label(n)];
+    final right = names.map((t) => t.width).reduce(math.max) + 10;
+    final bottom = _label('Today').height + 6;
+    final chart = Rect.fromLTRB(4, 6, size.width - right, size.height - bottom);
+    double y(double v) => chart.bottom - chart.height * v.clamp(0, top) / top;
+    var lo = 0.0;
+    for (final (i, (hi, _)) in bands.indexed) {
+      final h = math.min(hi, top);
+      final rect = Rect.fromLTRB(chart.left, y(h), chart.right, y(lo));
+      if (i.isEven) canvas.drawRect(rect, Paint()..color = band);
+      final t = names[i];
+      t.paint(canvas, Offset(chart.right + 8, rect.center.dy - t.height / 2));
+      lo = h;
+    }
+    double x(int i) => chart.left + 14 + (chart.width - 28) * i / math.max(points.length - 1, 1);
+    final path = Path()..moveTo(x(0), y(points.first.value));
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(x(i), y(points[i].value));
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+    for (var i = 0; i < points.length; i++) {
+      final o = Offset(x(i), y(points[i].value));
+      canvas.drawCircle(o, 5, Paint()..color = card);
+      canvas.drawCircle(o, 4, Paint()..color = ink);
+    }
+    for (final i in [0, points.length - 1]) {
+      final t = _label(points[i].date);
+      t.paint(canvas, Offset((x(i) - t.width / 2).clamp(0, size.width - t.width), chart.bottom + 6));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BandTrendPainter old) =>
+      old.points != points || old.bands != bands || old.top != top || old.ink != ink || old.text != text;
 }

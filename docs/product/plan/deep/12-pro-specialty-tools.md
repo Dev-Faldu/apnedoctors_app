@@ -257,6 +257,28 @@ antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in Apn
 - **DAS28** (ESR or CRP) and **CDAI** worked out from their published formulas, as a trend, with each scale's own
   published bands labelled as the scale's.
 
+**Built (Porcelain, atlas S14, S14-cdai):** Dr Ritu Malhotra's "Joint count" for Nirmala Joshi, 46: "7 tender · 4
+swollen, of 28", live. A soft body figure facing you ("Her right" on the left, "Her left" on the right, "Facing you: her
+right is on your left.") with the shoulders, elbows, wrists and knees as marks; each hand as its own rows (knuckles, and
+the middle joints with the thumb's IP), fingers 1 (thumb) to 5, so every joint is a 44 px target. A tap goes through
+clear, tender (a filled dot), swollen (a thick ring), both, clear: told apart by shape, never colour. Then DAS28-ESR,
+DAS28-CRP or CDAI as chips: the score as the page's big number, the scale's own band labelled as the scale's ("DAS28-ESR's
+own band: moderate, above 3.2 to 5.1"), what went in (the counts, ESR 22 mm/h or CRP 9 mg/L from the lab on 7 Dec, her
+global 50 of 100 from her app this morning; for CDAI his global on a − / + stepper), the trend since 12 Aug with the
+scale's bands as stack-1 strips named at their right, and the formula with its source (Prevoo 1995; the DAS28 authors
+2003; Aletaha and Smolen 2005). Save today's count keeps today's point.
+
+**Edge cases (as built):**
+- S14-01: 28 joints exactly; a tap cycles clear, tender, swollen, both; the counts and the score follow at once; left
+  and right are the patient's, said on the figure.
+- S14-02: each score from its published formula, named with its source; the band is the scale's own cut-off (DAS28
+  below 2.6, to 3.2, to 5.1, above; CDAI 2.8 or less, to 10, to 22, above), labelled as the scale's.
+- S14-03: CDAI takes his own global on a stepper (0–10, one adjustable control for a screen reader); Save keeps today's
+  point, and any change after it asks for Save again.
+
+**Waits:** ESR and CRP from the lab through ApneOS, her global from her own app (a patient screen, not built yet), the
+count saved on the live record, a rheumatologist's review.
+
 ### S15. Cardiology
 - **ECG images** (PDFs from machines; Apple Watch ECGs through HealthKit, with the patient's yes).
 - **Home blood pressure trends** (M9 readings).

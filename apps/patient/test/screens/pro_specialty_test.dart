@@ -20,13 +20,15 @@
 // (S12-02); no interpretation words (S12-03).
 // S13: the culture as printed (S13-01); flags only from the hospital's rules, labelled, a restricted start waits for his
 // yes (S13-02); no rules or still growing, said so (S13-03).
+// S14: 28 joints, tapped through their marks (S14-01); DAS28 and CDAI from their formulas with the scales' own bands
+// (S14-02); his global and Save (S14-03).
 
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, ChoiceCapsule, PorcelainSheet;
+import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, ChoiceCapsule, PorcelainSheet, Pressable;
 import 'package:apnedoctors/screens/pro/pro3_specialty.dart';
 import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
@@ -573,5 +575,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(CultureWords.growingLine), findsOneWidget);
     expect(find.text(CultureWords.organism), findsNothing);
+  });
+
+  test('S14-02: DAS28 and CDAI follow their published formulas; bands are the scales’ own cut-offs', () {
+    expect(RaWords.all(), hasLength(28));
+    expect(RaWords.das28Esr(7, 4, 22, 50), closeTo(.56 * math.sqrt(7) + .28 * 2 + .70 * math.log(22) + .7, 1e-12));
+    expect(RaWords.das28Crp(0, 0, 0, 0), closeTo(.96, 1e-12));
+    expect(RaWords.cdai(7, 4, 5, 4), 20);
+    expect(RaWords.band(RaScale.esr, 2.59), contains('remission'));
+    expect(RaWords.band(RaScale.esr, 2.6), contains('low'));
+    expect(RaWords.band(RaScale.esr, 3.2), contains('low'));
+    expect(RaWords.band(RaScale.esr, 5.1), contains('moderate'));
+    expect(RaWords.band(RaScale.esr, 5.11), contains('high'));
+    expect(RaWords.band(RaScale.cdai, 2.8), contains('remission'));
+    expect(RaWords.band(RaScale.cdai, 22), contains('moderate'));
+    expect(RaWords.band(RaScale.cdai, 22.1), contains('high'));
+    expect(RaWords.band(RaScale.crp, 4), startsWith('DAS28-CRP’s own band'));
+  });
+
+  testWidgets('S14-01: tapping a joint cycles tender, swollen, both, clear; the counts and score follow', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProJointCount()));
+    await tester.pumpAndSettle();
+    expect(find.text(RaWords.counts(7, 4)), findsWidgets);
+    final knee = find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').startsWith('Right knee:'));
+    await tester.tap(knee);
+    await tester.pumpAndSettle();
+    expect(find.text(RaWords.counts(8, 4)), findsWidgets);
+    await tester.tap(knee);
+    await tester.pumpAndSettle();
+    expect(find.text(RaWords.counts(7, 5)), findsWidgets);
+    await tester.tap(knee);
+    await tester.pumpAndSettle();
+    expect(find.text(RaWords.counts(8, 5)), findsWidgets);
+    expect(find.text(RaWords.das28Esr(8, 5, RaWords.esr, RaWords.gh).toStringAsFixed(2)), findsOneWidget);
+    await tester.tap(knee);
+    await tester.pumpAndSettle();
+    expect(find.text(RaWords.counts(7, 4)), findsWidgets);
+  });
+
+  testWidgets('S14-02: each scale shows its formula and its own band, labelled as the scale’s', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProJointCount()));
+    await tester.pumpAndSettle();
+    expect(find.text(RaWords.formula(RaScale.esr)), findsOneWidget);
+    expect(find.textContaining('DAS28-ESR’s own band'), findsOneWidget);
+    await _tap(tester, 'DAS28-CRP');
+    expect(find.text(RaWords.formula(RaScale.crp)), findsOneWidget);
+    expect(find.text(RaWords.das28Crp(7, 4, RaWords.crp, RaWords.gh).toStringAsFixed(2)), findsOneWidget);
+  });
+
+  testWidgets('S14-03: CDAI takes his global on a stepper; Save keeps today’s point', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProJointCount(scale: RaScale.cdai)));
+    await tester.pumpAndSettle();
+    expect(find.text('20.0'), findsOneWidget);
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Raise'));
+    await tester.pumpAndSettle();
+    expect(find.text('21.0'), findsOneWidget);
+    await _tap(tester, RaWords.save);
+    expect(find.text(RaWords.saved), findsOneWidget);
   });
 }
