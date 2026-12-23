@@ -84,6 +84,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S28-signed', 'Gastroenterology: the report signed', (c) => const ProScope(signed: true)),
   _e('S29', 'Anaesthesia: the pre-anaesthetic check', (c) => const ProPreAnaesthetic()),
   _e('S29-signed', 'Anaesthesia: the check signed', (c) => const ProPreAnaesthetic(signed: true)),
+  _e('S30', 'Emergency: the triage board', (c) => const ProTriage()),
+  _e('S30-stale', 'Emergency: the ER board not answering', (c) => const ProTriage(stale: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -5726,6 +5728,389 @@ class _ProPreAnaestheticState extends State<ProPreAnaesthetic> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S30
+
+typedef ErPatient = ({
+  String name,
+  String where,
+  String arrived,
+  int level,
+  int? was,
+  String triagedBy,
+  String note,
+  String? seenBy,
+});
+typedef Ambulance = ({String unit, String eta, String sent, String words, bool fresh});
+
+abstract final class TriageWords {
+  static const title = 'Emergency';
+  static const now = '10:14';
+  static const place = 'Shalby ER · from ApneOS · 10:14';
+  static const stalePlace = 'Shalby ER · from ApneOS';
+  static const stale = 'Can’t reach the ER board. Showing it as read at 10:12; nothing new is made up.';
+  static const away =
+      'While you were away: ambulance 2 sent its crew’s words at 10:12. Fatima Khan was re-triaged at '
+      '10:11.';
+  static const scale = 'Emergency Severity Index (ESI), as Shalby ER triages';
+  static const esiWords = 'In ESI’s own words';
+  static const esiSource = 'From the Emergency Severity Index Implementation Handbook (ENA, 2023), in short.';
+  static const esiDefs = [
+    'Needs an immediate life-saving intervention.',
+    'A high-risk situation, or new confusion, lethargy or disorientation, or severe pain or distress.',
+    'Needs two or more different resources.',
+    'Needs one resource.',
+    'Needs no resources.',
+  ];
+
+  /// Shalby ER's own times to a doctor for each level, in minutes; 0 is at once.
+  static const times = [0, 10, 30, 60, 120];
+  static const timesNote =
+      'The times to a doctor are Shalby ER’s own, set by the ER: at once, 10, 30, 60 and 120 '
+      'minutes.';
+  static const onWay = 'On the way';
+  static const notTriaged = 'Not triaged yet. The triage nurse decides at the door.';
+  static const crew = 'The crew’s words';
+  static const ready = 'Ask the desk to ready a bay';
+  static const asked = 'Desk asked, 10:14';
+  static const take = 'I’ll see them';
+  static const mine = 'You, from 10:14';
+  static const rule = 'Levels are the triage nurse’s, never ours. Nothing here is coloured by level.';
+
+  static const patients = <ErPatient>[
+    (
+      name: 'Suresh Patel, 64',
+      where: 'Resus 1',
+      arrived: '10:02',
+      level: 1,
+      was: null,
+      triagedBy: 'Nurse Rekha, 10:02',
+      note: 'By ambulance. Not answering when spoken to.',
+      seenBy: 'Dr Mehul Shah',
+    ),
+    (
+      name: 'Pooja Nair, 29',
+      where: 'Bay 3',
+      arrived: '9:51',
+      level: 2,
+      was: null,
+      triagedBy: 'Nurse Rekha, 9:53',
+      note: 'Pain she calls ten out of ten.',
+      seenBy: 'You',
+    ),
+    (
+      name: 'Harish Kumar, 71',
+      where: 'Bay 5',
+      arrived: '10:08',
+      level: 2,
+      was: null,
+      triagedBy: 'Nurse Rekha, 10:10',
+      note: 'Confused since this morning, his son says.',
+      seenBy: null,
+    ),
+    (
+      name: 'Anil Mehra, 45',
+      where: 'Bay 7',
+      arrived: '9:30',
+      level: 3,
+      was: null,
+      triagedBy: 'Nurse Joseph, 9:34',
+      note: 'Belly pain since last night.',
+      seenBy: null,
+    ),
+    (
+      name: 'Fatima Khan, 33',
+      where: 'Chair 2',
+      arrived: '10:00',
+      level: 3,
+      was: 4,
+      triagedBy: 'Nurse Joseph, 10:11',
+      note: 'Fever for three days; now dizzy standing up.',
+      seenBy: null,
+    ),
+    (
+      name: 'Rohan Das, 19',
+      where: 'Chair 4',
+      arrived: '9:45',
+      level: 4,
+      was: null,
+      triagedBy: 'Nurse Joseph, 9:47',
+      note: 'Cut on his left hand, bleeding stopped.',
+      seenBy: null,
+    ),
+    (
+      name: 'Meena Iyer, 8',
+      where: 'Chair 6',
+      arrived: '10:05',
+      level: 5,
+      was: null,
+      triagedBy: 'Nurse Joseph, 10:06',
+      note: 'With her mother. Rash on her arm since yesterday.',
+      seenBy: null,
+    ),
+  ];
+
+  static const ambulances = <Ambulance>[
+    (
+      unit: '108 · GJ-01-GA-4412',
+      eta: 'about 6 min',
+      sent: '10:09',
+      words: 'Woman, about 70, fell at home, can’t stand, awake and talking.',
+      fresh: false,
+    ),
+    (
+      unit: 'Shalby ambulance 2',
+      eta: 'about 15 min',
+      sent: '10:12',
+      words: 'Man, 52, breathless since morning, on oxygen 4 litres.',
+      fresh: true,
+    ),
+  ];
+
+  static int mins(String from, [String to = now]) {
+    int m(String t) => int.parse(t.split(':')[0]) * 60 + int.parse(t.split(':')[1]);
+    return m(to) - m(from);
+  }
+
+  /// The wait past the ER's own time, said with both numbers; null when within it or already seen.
+  static String? past(ErPatient p) {
+    if (p.seenBy != null) return null;
+    final waited = mins(p.arrived);
+    final limit = times[p.level - 1];
+    if (waited <= limit) return null;
+    return limit == 0
+        ? 'Waiting $waited min; Shalby’s time for ESI ${p.level} is at once.'
+        : 'Waiting $waited min, past Shalby’s $limit for ESI ${p.level}.';
+  }
+
+  static String waiting(ErPatient p) => switch (p.seenBy) {
+    null => 'Not seen by a doctor yet',
+    'You' => 'Seen by you',
+    final who => 'Seen by $who',
+  };
+}
+
+/// S30. The triage board in the hospital's own scale, linked to the ApneOS ER, with ambulances on the way.
+class ProTriage extends StatefulWidget {
+  const ProTriage({super.key, this.stale = false});
+
+  final bool stale;
+
+  @override
+  State<ProTriage> createState() => _ProTriageState();
+}
+
+class _ProTriageState extends State<ProTriage> {
+  final Set<int> _mine = {};
+  final Set<int> _desk = {};
+
+  Future<void> _esi() => showPorcelainSheet<void>(
+    context,
+    title: TriageWords.esiWords,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, d) in TriageWords.esiDefs.indexed) ...[
+          Txt.sub('ESI ${i + 1}', bold: true),
+          Txt.sub(d),
+          const SizedBox(height: 8),
+        ],
+        Txt.caption(TriageWords.esiSource),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final stale = widget.stale;
+    return DetailScaffold(
+      title: TriageWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (!stale) const LiveDot(),
+              Txt.sub(stale ? TriageWords.stalePlace : TriageWords.place, bold: true),
+            ],
+          ),
+          if (stale)
+            Text(TriageWords.stale, style: PorcelainText.label.copyWith(color: c.warningDeep))
+          else
+            Txt.label(TriageWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (!stale) Section(TriageWords.onWay, child: _ambulances(context)),
+        _summary(context),
+        for (var level = 1; level <= 5; level++) _level(context, level),
+        Txt.caption(TriageWords.timesNote),
+        Txt.label(TriageWords.rule, muted: true),
+      ],
+    );
+  }
+
+  Widget _summary(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Txt.caption(TriageWords.scale),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var level = 1; level <= 5; level++)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  borderRadius: BorderRadius.circular(PorcelainRadius.pill),
+                  border: Border.all(color: c.hairline),
+                ),
+                child: Txt.label(
+                  'ESI $level · ${TriageWords.patients.where((p) => p.level == level).length}',
+                  bold: true,
+                ),
+              ),
+          ],
+        ),
+        Pressable(
+          onTap: _esi,
+          semanticLabel: TriageWords.esiWords,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Txt.label(TriageWords.esiWords, bold: true),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ambulances(BuildContext context) {
+    return Column(
+      children: [
+        for (final (i, a) in TriageWords.ambulances.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [if (a.fresh) const NewDot(), Txt.sub(a.unit, bold: true), Txt.label(a.eta, muted: true)],
+                ),
+                const SizedBox(height: 8),
+                Txt.caption('${TriageWords.crew}, ${a.sent}'),
+                Txt.sub('“${a.words}”'),
+                const SizedBox(height: 6),
+                Txt.caption(TriageWords.notTriaged),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _desk.contains(i)
+                      ? TakenPill(label: TriageWords.asked)
+                      : CapsuleButton(
+                          label: TriageWords.ready,
+                          tone: CapsuleTone.white,
+                          onPressed: () => setState(() => _desk.add(i)),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _level(BuildContext context, int level) {
+    final c = Porcelain.of(context).colors;
+    final here = [
+      for (final (i, p) in TriageWords.patients.indexed)
+        if (p.level == level) (i, p),
+    ];
+    final limit = TriageWords.times[level - 1];
+    return Section(
+      'ESI $level · ${limit == 0 ? 'a doctor at once' : 'a doctor within $limit min'}',
+      child: here.isEmpty
+          ? PorcelainCard(child: Txt.sub('Nobody at ESI $level now.'))
+          : Column(
+              children: [
+                for (final (k, (i, p)) in here.indexed) ...[
+                  if (k > 0) const SizedBox(height: 10),
+                  PorcelainCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [Txt.sub(p.name, bold: true), Txt.label(p.where, muted: true)],
+                        ),
+                        Txt.label('Came in ${p.arrived} · ${TriageWords.mins(p.arrived)} min ago', muted: true),
+                        const SizedBox(height: 6),
+                        Txt.sub('“${p.note}”'),
+                        Txt.caption('Triage note'),
+                        const SizedBox(height: 6),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              if (p.was case final was?)
+                                TextSpan(
+                                  text: 'ESI $was ',
+                                  style: TextStyle(color: c.muted, decoration: TextDecoration.lineThrough),
+                                ),
+                              TextSpan(
+                                text: 'ESI ${p.level}',
+                                style: TextStyle(color: c.ink, fontWeight: FontWeight.w700),
+                              ),
+                              TextSpan(
+                                text: ' · ${p.was == null ? 'set' : 're-triaged'} by ${p.triagedBy}',
+                                style: TextStyle(color: c.muted),
+                              ),
+                            ],
+                          ),
+                          style: PorcelainText.label,
+                        ),
+                        const SizedBox(height: 6),
+                        if (_mine.contains(i))
+                          Txt.sub(TriageWords.mine, bold: true)
+                        else
+                          Txt.sub(TriageWords.waiting(p)),
+                        if (!_mine.contains(i))
+                          if (TriageWords.past(p) case final line?)
+                            Text(line, style: PorcelainText.sub.copyWith(color: c.warningDeep)),
+                        if (p.seenBy == null && !widget.stale) ...[
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _mine.contains(i)
+                                ? CapsuleButton(
+                                    label: 'Undo',
+                                    tone: CapsuleTone.white,
+                                    onPressed: () => setState(() => _mine.remove(i)),
+                                  )
+                                : CapsuleButton(label: TriageWords.take, onPressed: () => setState(() => _mine.add(i))),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }

@@ -640,6 +640,30 @@ ward's own charting interval, an acknowledgement reaching the nurse at the bed.
 - **The triage board** in the hospital's triage scale (for example ESI), **linked to the ApneOS ER**, with ambulances on
   the way and their summaries.
 
+**Built (Porcelain, atlas S30, S30-stale):** Dr Arjun Desai's "Emergency", "Shalby ER · from ApneOS · 10:14" with the live
+dot, and the agent's line ("While you were away: ambulance 2 sent its crew's words at 10:12. Fatima Khan was re-triaged
+at 10:11."). On the way: each ambulance with its unit and time ("about 6 min"), the crew's words quoted with when they
+sent them, "Not triaged yet. The triage nurse decides at the door.", and Ask the desk to ready a bay ("Desk asked,
+10:14"). The scale named ("Emergency Severity Index (ESI), as Shalby ER triages") with a count at each level and "In
+ESI's own words" (the handbook's levels, in short, with the source). Then each level as its own section with the ER's
+own time ("ESI 3 · a doctor within 30 min"): each person's name and age, where they are, when they came in and how long
+ago, the triage note in the nurse's words, the level with who set it and when ("ESI 4" struck, "ESI 3 · re-triaged by
+Nurse Joseph, 10:11"), seen by whom or "Not seen by a doctor yet", a wait past the ER's own time in `warning` with both
+numbers ("Waiting 44 min, past Shalby's 30 for ESI 3."), and I'll see them ("You, from 10:14", Undo). Nothing is coloured
+by level. "The times to a doctor are Shalby ER's own, set by the ER: at once, 10, 30, 60 and 120 minutes." "Levels are
+the triage nurse's, never ours. Nothing here is coloured by level." The ER not answering: "Can't reach the ER board.
+Showing it as read at 10:12; nothing new is made up.", no ambulances and nothing to take.
+
+**Edge cases (as built):**
+- S30-01: each level is the one the triage nurse set, with who and when; a re-triage shows the old level struck.
+- S30-02: ambulances on the way carry the crew's words and their time; they aren't triaged until the door.
+- S30-03: a wait past the ER's own time for that level shows in `warning` with both numbers; nothing is coloured by level.
+- S30-04: I'll see them takes a patient for you, with Undo.
+- S30-05: the ER not answering shows the board as last read with the time, and nothing to act on.
+
+**Waits:** the ApneOS ER (triage, beds, who's seen whom) and ambulance crews' messages (108 and the hospital's own),
+"I'll see them" on everyone's board, the desk's bay request.
+
 ---
 
 ## Women and children

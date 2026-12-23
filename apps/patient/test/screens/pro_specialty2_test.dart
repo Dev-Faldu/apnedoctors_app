@@ -34,6 +34,9 @@
 // S29: her history with its sources (S29-01); the airway only as entered, gaps in warning (S29-02); results as printed,
 // one not back said, the ECG hers to read (S29-03); fasting worked out from her rule, sent only with her yes (S29-04);
 // the ASA grade hers, never computed; signing waits for it and the airway (S29-05).
+// S30: each level the triage nurse's, a re-triage showing both (S30-01); ambulances with the crew's words, not triaged
+// until the door (S30-02); a wait past the ER's own time in warning with both numbers (S30-03); I'll see them with Undo
+// (S30-04); the ER not answering shows the board as last read (S30-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -841,5 +844,51 @@ void main() {
     expect(find.text(AnaesWords.sent), findsOneWidget);
     await _press(tester, AnaesWords.asaWords);
     expect(find.text(AnaesWords.asaSource), findsOneWidget);
+  });
+
+  test('S30-03 (unit): a wait past the ER’s own time is said with both numbers; within it, nothing', () {
+    final anil = TriageWords.patients.firstWhere((p) => p.name.startsWith('Anil'));
+    final harish = TriageWords.patients.firstWhere((p) => p.name.startsWith('Harish'));
+    final pooja = TriageWords.patients.firstWhere((p) => p.name.startsWith('Pooja'));
+    expect(TriageWords.past(anil), 'Waiting 44 min, past Shalby’s 30 for ESI 3.');
+    expect(TriageWords.past(harish), isNull);
+    expect(TriageWords.past(pooja), isNull);
+    expect(TriageWords.waiting(pooja), 'Seen by you');
+  });
+
+  testWidgets('S30-01/02: levels as the nurse set them, a re-triage shows both; ambulances in the crew’s words', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 3600));
+    await tester.pumpWidget(proPage(const ProTriage()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('re-triaged by Nurse Joseph, 10:11', findRichText: true), findsOneWidget);
+    expect(find.text('“Man, 52, breathless since morning, on oxygen 4 litres.”'), findsOneWidget);
+    expect(find.text(TriageWords.notTriaged), findsNWidgets(2));
+    await _tap(tester, TriageWords.ready);
+    expect(find.text(TriageWords.asked), findsOneWidget);
+    await _press(tester, TriageWords.esiWords);
+    expect(find.text(TriageWords.esiSource), findsOneWidget);
+  });
+
+  testWidgets('S30-03/04: the long wait in warning; I’ll see them takes it, with Undo', (tester) async {
+    setPhone(tester, const Size(390, 3600));
+    await tester.pumpWidget(proPage(const ProTriage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting 44 min, past Shalby’s 30 for ESI 3.'), findsOneWidget);
+    expect(find.text(TriageWords.take), findsNWidgets(5));
+    await _tap(tester, TriageWords.take);
+    expect(find.text(TriageWords.mine), findsOneWidget);
+    await _tap(tester, 'Undo');
+    expect(find.text(TriageWords.mine), findsNothing);
+  });
+
+  testWidgets('S30-05: the ER not answering: the board as last read, nothing to act on', (tester) async {
+    setPhone(tester, const Size(390, 3600));
+    await tester.pumpWidget(proPage(const ProTriage(stale: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(TriageWords.stale), findsOneWidget);
+    expect(find.text(TriageWords.take), findsNothing);
+    expect(find.text(TriageWords.onWay), findsNothing);
   });
 }
