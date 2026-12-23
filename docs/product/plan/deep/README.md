@@ -33,6 +33,7 @@ intelligence in each. These files are the layer under it. For every screen they 
 | [`17-real-people-real-doctors.md`](17-real-people-real-doctors.md) | Real people, real doctors: names, ages and genders proved from a government source, doctors checked at their register, every specialty its own Pro (founder, 2026-12-14) |
 | [`18-care-from-abroad.md`](18-care-from-abroad.md) | Care in India, from abroad: people from other countries find a verified doctor, an all-in written price and the whole trip, and the same doctor follows them home; one app with two homes, picked by where you live (AB0–AB16; founder, 2026-12-14) |
 | [`19-the-agent.md`](19-the-agent.md) | **The agent: the whole app as one AI agent, like Claude Duet, in depth** (founder, 2026-12-16): its anatomy, the world model, every signal, open loops, ranking, the interruption budget, every skill, jobs that run while you're away, agents talking to agents, surfaces, care threads, memory, risk tiers and the yes, safety, Pro and partners, a day hour by hour, how it's built, what needs a paid model, measures, AG-01–AG-20 |
+| [`20-network-machines-ai.md`](20-network-machines-ai.md) | **The network, the machines and the doctors' AI** (founder, 2026-12-23): the founder's answers, who can reach whom and every step of each change, the doctor network (NET1–NET8), referrals for patients (REFYES, REF), devices (DEV), machines and the bridge (MC1–MC3, LM1, LM2, IM1, BR1), decision support for verified doctors (CDS1), plans and AI tiers, NETMOD and CDSREV |
 
 ---
 

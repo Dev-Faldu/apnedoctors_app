@@ -52,13 +52,19 @@ agents, care threads, risk tiers). It looks like an AI company in 2026, never a 
 - Check every screen at 360×640 and 390×844, text at 100% and 200%.
 
 **Health and safety (non-negotiable)**
-- The app never diagnoses, names conditions, or suggests or doses medicines. Only verified doctors do.
+- The app never diagnoses, names conditions, or suggests or doses medicines to patients. Only verified doctors do.
+- For verified doctors only (founder, 2026-12-23), the AI may suggest what to consider, each line with its source; the
+  doctor decides and types any dose; never shown to patients; test accounts only until a lawyer and a doctors' panel
+  sign it off ([`deep/20`](docs/product/plan/deep/20-network-machines-ai.md) section 4).
+- Patients never talk to other patients, in any form. Nothing about a patient moves between people without the
+  patient's yes.
 - Crisis and emergency messages are screened before any reply and routed to Tele-MANAS 14416 and 112.
   Abuse goes to 1098 / 181, sextortion to 1930.
 - No calorie counting, weight targets or restriction language. No made-up numbers or fake urgency.
 - Ages 13+. 13–17 need verified parental consent (DPDP) before chat, public posts or medicines.
 
 **Data and security**
+- Deploys (founder, 2026-12-23): a migration or server function is deployed once its tests pass, and said in the update.
 - Supabase: row-level security on every table; clients call security-definer functions that check the
   rules first. Internal functions are revoked from public/anon/authenticated, granted to service_role only.
 - Migrations are append-only. Never edit one that has shipped.

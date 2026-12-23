@@ -655,6 +655,49 @@ judgements.
 
 ---
 
+# The network, the machines and the doctors' AI: 24 screens, all NEW (founder, 2026-12-23)
+
+Founder: "All the pro once can form grps or dm make conversational so that if one patient have some diffent problem
+then they can reach out directly to this doctor give something to doctors pro so that tjey can transfer and all
+everythign thats happened in a hospotal", "Whole indian doctors connected", "Whole patents connected to each doctors",
+"Patients cannot talk to other patients okay privacy reasons", "Find how data will come from all the docotrs portal like
+though machines how will gou connext and all", "Add ai so that for pro once is bestttttt for them to do anything".
+In depth, with the founder's answers: [`deep/20-network-machines-ai.md`](deep/20-network-machines-ai.md).
+
+### Pro: the network (everyone verified: doctors, pharmacists, lab staff, nurses, hospital desks)
+- **The network (NET1).** One search across every verified person; never ranked by who pays.
+- **Messages (NET2).** A patient's identity only inside a referral or a transfer.
+- **Groups (NET3).** By specialty, city, hospital or one case.
+- **A case to discuss (NET4).** The AI removes who the patient is; the doctor checks before it goes.
+- **Refer a patient (NET5).** Why, in the doctor's words; nothing moves before the patient's yes.
+- **Referrals (NET6).** In and out, accepted with times, the letter back.
+- **Transfer of care (NET7).** The handover drafted from the chart, a bed asked, the ambulance.
+- **Shift handover (NET8).** Read and acknowledged by the next person.
+
+### Patient: referrals and devices
+- **A doctor wants to refer you (REFYES).** Exactly what goes, to whom; Yes or Not now.
+- **Your referral (REF).** Where it stands and the times offered.
+- **Your devices (DEV).** Home BP, sugar, oxygen, weight and temperature over Bluetooth, saved as measured.
+
+### Pro: machines and the AI
+- **Your machines (MC1).** Every device the bridge found in the clinic.
+- **A reading arrives (MC2).** From the machine onto the patient's page, marked with the machine and the time.
+- **Connect a machine (MC3).** Plug in, pick, a test reading, confirmed once.
+- **Ask the evidence (CDS1).** Verified doctors only: what to consider, every line with its source; the doctor decides.
+- **The assistant's plan (AIPLAN).** Basic for every doctor; the advanced assistant on Pro.
+
+### Partners and ApneOS: machines
+- **Lab machines (LM1).** Each analyser, its test codes mapped once by a person.
+- **A result held (LM2).** A value that jumps from the last is held for a person.
+- **Imaging node (IM1).** Studies in from the scanners, matched to the order.
+- **The bridge (BR1).** Every bridge box in the hospital and its machines.
+
+### Trust console
+- **The network's reports (NETMOD).** A person decides.
+- **The doctors' AI review (CDSREV).** The panel's sign-off and the release gate.
+
+---
+
 ## Totals
 
 | App | Screens |
@@ -664,4 +707,5 @@ judgements.
 | Partners | 36 |
 | ApneOS | 20 |
 | Trust and safety console | 15 |
-| **Total** | **412** |
+| The network, the machines and the doctors' AI (NEW, 2026-12-23) | 24 |
+| **Total** | **436** |

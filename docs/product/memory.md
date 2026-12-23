@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-22 (all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
+Last updated: 2026-12-23 (the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
 J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
@@ -16,6 +16,44 @@ screens in the plan's order, getting in from Welcome to the first Today (J-01–
 app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
+
+## THE WHOLE APP AT ONCE: THE NETWORK, THE MACHINES, THE DOCTORS' AI (founder, 2026-12-23, newest; wins over below)
+- The founder, after seeing Pro: "i saw what you build in every personal screens is just i guess 1%", "i have doubt
+  that everythign is not coneect dtafbase backend with the frontend", "All the pro once can form grps or dm … transfer
+  and all everythign thats happened in a hospotal", "Whole indian doctors connected", "Whole patents connected to each
+  doctors", "Patients cannot talk to other patients okay privacy reasons", "Find how data will come from all the docotrs
+  portal like though machines", "Add ai so that for pro once is bestttttt", then "from this point you will be doing
+  completely whole app at once". The founder's words in full: [`plan/deep/20-network-machines-ai.md`](plan/deep/20-network-machines-ai.md).
+- **Said honestly to the founder:** every Porcelain Pro screen (P1–P5, the day, S1–S42) runs on sample data; not one
+  talks to the database yet. The patient side's seven flows are live (getting in, Today and booking, the visit day and
+  Care, medicines, records, fam, her space). The older doctor screens (application, review, practice and hours, Today
+  P5, the old pad) are live and do reach patients. 0 verified doctors and 0 real patients; no machine connected.
+- **The founder's answers (asked first):**
+  - **Deploys:** a migration or server function is deployed once its tests pass, without asking each time; said in the
+    update. (Replaces "ask before each deploy".)
+  - **All five apps together:** patient, Pro, Partners, ApneOS, the trust console.
+  - **The assistant stays on NVIDIA's trial for now;** a private paid endpoint (Claude's API proposed: Haiku 5.5 basic,
+    Sonnet 5.6 or Opus 5.6 advanced) before real patients.
+  - **The AI may suggest diagnoses and medicines to verified doctors only,** each line with its source, the doctor
+    deciding and typing any dose. Never to patients. A lawyer (a medical device under the Medical Devices Rules, 2017)
+    and a doctors' panel before launch; test accounts only until then.
+  - **Fam stays exactly as it is** ("its fucking most amazing feature for genz"). Fam isn't chat.
+  - **The network is everyone verified:** doctors, pharmacists, lab staff, nurses, hospital desks, each seeing only
+    their role's part. Patients never talk to other patients, in any form; the women's circles idea is gone.
+  - **Machines:** the bridge is built against standard simulators (ASTM, HL7 v2 MLLP, DICOM) now, live with the first
+    lab the founder brings; only with the lab's permission and the machine's own interface, never around a maker's lock.
+  - **Plans at the proposed prices:** Free; Plus ₹99/month or ₹999/year; Family ₹199/month or ₹1,999/year (up to 5);
+    Pro ₹499/month or ₹4,990/year; a 7-day trial each; paying says "switches on soon" until Razorpay.
+  - **Dec 31 is a closed test in one city;** the public release in January.
+  - **The company is being registered** (ABDM, DigiLocker, Razorpay and a Play company account follow).
+  - **Signing in: both,** Google first (the founder sends the keys), SMS once DLT is approved.
+- **Plan:** 24 new screens (436 in all): NET1–NET8, REFYES, REF, DEV, MC1–MC3, CDS1, AIPLAN, LM1, LM2, IM1, BR1, NETMOD,
+  CDSREV. Who can reach whom, and every step of a referral, transfer, message, group and machine result, is the map in
+  deep 20 section 1; each step gets a test.
+- **Order of the run:** the decisions and the `ask` redeploy (AI-19); Pro's Porcelain screens wired to the live database
+  (replacing the older doctor screens in the real app); the network; the rest of Pro (pad, studio, money, assistant,
+  account, CDS1, plans, the specialty tools saving); the machines; Partners, ApneOS and the trust console; the patient
+  screens left. Still one screen at a time inside the run, without stopping between them.
 
 ## ALL OF PRO, THEN EVERY PATIENT SCREEN, ONE BY ONE (founder, 2026-12-22, newest; wins over the order below)
 - Founder: "build all 100 screens of pro and then finish all the screens of pateitn side eveyr single screen do it
