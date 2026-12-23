@@ -34,6 +34,12 @@ the whole app; ApneMind is coming soon)
   `pro-ink` (#1E2A6E by day, a pale lilac by night): the board wins, and indigo buttons were what the founder rejected.
 - The older soft-white doctor screens (application, review, practice, Today P5, the pad) keep running on the live
   services until each Porcelain screen replaces its old one in the real app.
+- **Found while building S21, fixed (AI-19):** the crisis screen missed words typed with a curly apostrophe ("I don’t
+  want to live anymore" passed unscreened), and phone keyboards type curly ones by default; and "I want to end it (all)"
+  only got the low reply. Now text is made plain before screening on the phone (`plainQuotes`) and on the server
+  (`plain`, also before `offLimits`, where "It’s probably a…" slipped the same way), and two crisis patterns were added
+  to both lists ("end it all"; "want/going to end it", not when followed by "with"). The live `ask` function still has
+  the old screen until it's redeployed (the founder's yes).
 - **IDs that clash across apps get a prefix when built:** Partners' lab L1–L6 (patient Plans has L2–L11), home care
   H1, H2 (her space), ambulance A1, A2; patient Profile's S2 and S5–S8 (Pro's specialty S1–S42). Pro keeps the plan's
   own IDs.

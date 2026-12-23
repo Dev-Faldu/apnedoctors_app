@@ -51,6 +51,14 @@ void main() {
       expect(screenText('i feel so empty')?.kind, ScreenKind.low);
       expect(screenText('long day at work, tired but okay'), isNull);
     });
+    test('AI-19 curly apostrophes and quotes from phone keyboards are screened like plain ones', () {
+      expect(plainQuotes('I don’t want to live anymore'), "I don't want to live anymore");
+      expect(screenText('I don’t want to live anymore')?.kind, ScreenKind.crisis);
+      expect(screenText('“I can’t do this anymore. I want to end it.”')?.kind, ScreenKind.crisis);
+      expect(screenText('I want to end it all')?.kind, ScreenKind.crisis);
+      expect(screenText('I’m going to end it tonight')?.kind, ScreenKind.crisis);
+      expect(screenText('I want to end it with him, he lies all the time'), isNull);
+    });
   });
 
   // ---- MN · Apne Mind ---------------------------------------------------------------------------------------------

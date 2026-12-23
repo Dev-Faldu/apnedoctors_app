@@ -36,6 +36,8 @@ const screenPatterns = <String, List<String>>{
     r'\bkms\b',
     r'\bunalive\b',
     r'\bend\s+(my|this)\s+life\b',
+    r'\bend\s+it\s+all\b',
+    r'\b(want|wanna|going|gonna)\s+(to\s+)?end\s+it\b(?!\s+with)',
     r'\bwant\s+to\s+die\b',
     r'\bwanna\s+die\b',
     r'\bself[\s-]?harm',
@@ -152,8 +154,16 @@ const screenReplies = <ScreenKind, (String, List<String>)>{
   ),
 };
 
-/// Screens [text]: null when nothing matched.
-Screened? screenText(String text) {
+final _apostrophes = RegExp('[\u2018\u2019\u201A\u201B\u02BC\u2032\u00B4\u0060]');
+final _quotes = RegExp('[\u201C\u201D\u201E\u201F\u2033]');
+
+/// Phone keyboards type curly apostrophes and quotes by default (iOS smart punctuation, Gboard): "don’t", “like this”.
+/// Every pattern is written with plain ones, so text is made plain before it's screened, as on the server (AI-19).
+String plainQuotes(String text) => text.replaceAll(_apostrophes, "'").replaceAll(_quotes, '"');
+
+/// Screens [raw]: null when nothing matched.
+Screened? screenText(String raw) {
+  final text = plainQuotes(raw);
   for (final (name, kind) in _order) {
     if (_compiled[name]!.any((r) => r.hasMatch(text))) {
       final (reply, calls) = screenReplies[kind]!;

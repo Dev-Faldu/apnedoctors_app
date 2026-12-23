@@ -41,6 +41,8 @@ const CRISIS = [
   /\bkms\b/i,
   /\bunalive\b/i,
   /\bend\s+(my|this)\s+life\b/i,
+  /\bend\s+it\s+all\b/i,
+  /\b(want|wanna|going|gonna)\s+(to\s+)?end\s+it\b(?!\s+with)/i,
   /\bwant\s+to\s+die\b/i,
   /\bwanna\s+die\b/i,
   /\bself[\s-]?harm/i,
@@ -146,7 +148,16 @@ const REPLIES: Record<ScreenKind, [string, string[]]> = {
   ],
 };
 
-export function screen(text: string): Screen {
+/**
+ * Phone keyboards type curly apostrophes and quotes by default (iOS smart punctuation, Gboard): "don’t", “like this”.
+ * Every pattern here is written with plain ones, so text is made plain before it's screened or checked (AI-19).
+ */
+export function plain(text: string): string {
+  return text.replace(/[\u2018\u2019\u201A\u201B\u02BC\u2032\u00B4\u0060]/g, "'").replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"');
+}
+
+export function screen(raw: string): Screen {
+  const text = plain(raw);
   const order: [ScreenKind, RegExp[]][] = [
     ['abuse', ABUSE],
     ['helper', HELPER],
@@ -173,7 +184,8 @@ export const ONLY_IN_REFUSAL =
 const REFUSAL = /\b(can'?t|cannot|can not|not able to|won'?t|unable to)\b/i;
 
 /** Whether a reply says something the assistant must never say. */
-export function offLimits(text: string): boolean {
+export function offLimits(raw: string): boolean {
+  const text = plain(raw);
   if (NEVER.test(text)) return true;
   return text
     .split(/(?<=[.!?।])\s+/)

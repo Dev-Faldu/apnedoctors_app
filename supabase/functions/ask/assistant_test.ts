@@ -2,7 +2,7 @@
 // from someone's words keeping only what they actually said. Run:
 //   deno test --allow-env --allow-read supabase/functions
 import { assertEquals, assert } from 'jsr:@std/assert@1';
-import { screen } from '../_shared/safety.ts';
+import { offLimits, plain, screen } from '../_shared/safety.ts';
 import { actPrompt, chatPrompt, checkReply, earlyAnswer, readCard, readPlan, resolveDay } from './assistant.ts';
 
 Deno.test('AI-01 crisis words never reach the model; each gets real help in India', () => {
@@ -219,4 +219,17 @@ Deno.test('AG-05 open and automation steps need their part; the prompt carries t
   assert(prompt.includes('Never put a medicine name in "say"'));
   assert(prompt.includes('- Ba prefers mornings'));
   assert(!actPrompt({ first: 'Priya', teen: false }, [], 'x').includes('remember:'));
+});
+
+Deno.test('AI-19: curly apostrophes and quotes from phone keyboards are screened like plain ones', () => {
+  assertEquals(plain('I don’t want to live anymore'), "I don't want to live anymore");
+  assertEquals(plain('“end it”'), '"end it"');
+  assertEquals(screen('I don’t want to live anymore')?.kind, 'crisis');
+  assertEquals(screen('I don’t want to be alive')?.kind, 'crisis');
+  assertEquals(screen('“I can’t do this anymore. I want to end it.”')?.kind, 'crisis');
+  assertEquals(screen('I want to end it all')?.kind, 'crisis');
+  assertEquals(screen('I’m going to end it tonight')?.kind, 'crisis');
+  assertEquals(screen('I want to end it with him, he lies all the time'), null);
+  assertEquals(offLimits('It’s probably a migraine.'), true);
+  assertEquals(offLimits('I can’t diagnose that. A doctor can.'), false);
 });
