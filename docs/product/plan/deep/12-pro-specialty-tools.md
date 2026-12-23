@@ -1004,6 +1004,33 @@ from what's done (Razorpay).
 - **Refraction becomes a glasses prescription**: sphere, cylinder, axis, add, and pupil distance.
 - **Sent to the optician** (O1) with the patient's yes.
 
+**Built (Porcelain, atlas S42, S42-sent):** Ms Kavya Iyer's "Refraction" for Arjun Mehta, 47, and the agent's line ("While
+you were away: he asked at 9:05 whether his new glasses prescription is ready."). "Measured at 10:02. Check each value,
+then sign." Each eye: sphere, cylinder and axis (in degrees), each with − and + (one adjustable control for a screen
+reader) and last time's value beside it ("Last, 12 Oct 2025: −1.50"); both eyes: add and pupil distance; "Sphere and
+cylinder in 0.25 dioptre steps, written in minus cylinder. Axis 1 to 180 degrees." No cylinder: "Axis: none without a
+cylinder." A new cylinder: the axis says "Set it" in `warning` and "Still to set: the right eye's axis." until she sets
+it. The glasses prescription in its written form ("Right −1.75 / −0.50 × 180", "+0.50 DS", "Add +1.25 · PD 63 mm"); "In
+plus cylinder, by transposition: sphere plus cylinder, the cylinder's sign changed, the axis turned 90 degrees." with
+each eye; "For reading: sphere plus add." with each eye. Sign the prescription ("Signed 10:14 with your registration.
+His copy is in his records."; then "A signed prescription doesn't change. Write a new one if it must."). To an
+optician: "He picks; you ask. Nothing goes without his yes.", two opticians or "He'll take his copy himself", Ask him to
+send it ("Asked him at 10:14. It goes to Clear Vision Opticians only when he says yes."), and when he does: "He said yes
+at 10:20. Sent to Clear Vision Opticians. They see this prescription, nothing else."
+
+**Edge cases (as built):**
+- S42-01: every value in its standard steps (sphere and cylinder 0.25 dioptres, axis 1 to 180 degrees, PD 0.5 mm); a
+  cylinder needs an axis, none is chosen for her, and signing waits for it.
+- S42-02: written in minus cylinder as measured; the plus-cylinder form by transposition, with the rule named.
+- S42-03: the reading power is sphere plus add, worked out and named; the add is hers.
+- S42-04: a signed prescription doesn't change; his copy is his; it goes to an optician only with his yes, to the one he
+  picks, and the optician sees that prescription only.
+- S42-05: last time's values sit beside each, with their date, as numbers only.
+
+**Waits:** the optician's side (O1), his yes in his app, her registration (optometrists come under the National
+Commission for Allied and Healthcare Professions Act 2021; its state councils' registers), an autorefractor or phoropter
+sending its readings.
+
 ### S38. Ayurveda
 - **Prakriti** assessment with a published questionnaire she chooses.
 - **A pad that prescribes from Ayurveda only**: classical formulations, coded with the Ministry of AYUSH's NAMASTE

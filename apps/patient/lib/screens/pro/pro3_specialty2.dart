@@ -107,6 +107,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S38-signed', 'Ayurveda: the prescription signed', (c) => const ProAyurveda(signed: true)),
   _e('S39', 'Homoeopathy: case notes and the potency log', (c) => const ProHomoeopathy()),
   _e('S39-signed', 'Homoeopathy: today’s remedy signed', (c) => const ProHomoeopathy(signed: true)),
+  _e('S42', 'Optometry: refraction to a glasses prescription', (c) => const ProRefraction()),
+  _e('S42-sent', 'Optometry: signed and sent with his yes', (c) => const ProRefraction(sent: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -9824,4 +9826,423 @@ class _ProHomoeopathyState extends State<ProHomoeopathy> {
       );
     },
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S42
+
+typedef EyeRx = ({int sph, int cyl, int? axis});
+
+abstract final class RefractionWords {
+  static const title = 'Refraction';
+  static const who = 'Arjun Mehta, 47';
+  static const away = 'While you were away: he asked at 9:05 whether his new glasses prescription is ready.';
+  static const measured = 'Measured at 10:02. Check each value, then sign.';
+  static const steps = 'Sphere and cylinder in 0.25 dioptre steps, written in minus cylinder. Axis 1 to 180 degrees.';
+  static const lastOn = '12 Oct 2025';
+
+  /// Hundredths of a dioptre; the axis in degrees; PD in tenths of a millimetre.
+  static const EyeRx right = (sph: -175, cyl: -50, axis: 180);
+  static const EyeRx left = (sph: -150, cyl: -75, axis: 175);
+  static const add = 125;
+  static const pd = 630;
+  static const EyeRx lastRight = (sph: -150, cyl: -50, axis: 180);
+  static const EyeRx lastLeft = (sph: -125, cyl: -50, axis: 170);
+  static const lastAdd = 75;
+  static const lastPd = 630;
+
+  static final sphValues = [for (var v = -2000; v <= 2000; v += 25) v];
+  static final cylValues = [for (var v = -600; v <= 0; v += 25) v];
+  static final axisValues = [for (var v = 1; v <= 180; v++) v];
+  static final addValues = [0, for (var v = 75; v <= 350; v += 25) v];
+  static final pdValues = [for (var v = 500; v <= 750; v += 5) v];
+
+  static String dioptres(int v, {String zero = 'Plano'}) {
+    if (v == 0) return zero;
+    final a = v.abs();
+    return '${v > 0 ? '+' : '−'}${a ~/ 100}.${(a % 100).toString().padLeft(2, '0')}';
+  }
+
+  static String pdText(int v) => '${v ~/ 10}${v % 10 == 0 ? '' : '.${v % 10}'} mm';
+
+  /// The standard written form: sphere / cylinder × axis, or DS when there's no cylinder.
+  static String line(EyeRx e) =>
+      e.cyl == 0 ? '${dioptres(e.sph)} DS' : '${dioptres(e.sph)} / ${dioptres(e.cyl)} ×\u00A0${e.axis ?? '?'}';
+
+  /// Transposition: sphere plus cylinder, the cylinder's sign changed, the axis turned 90 degrees.
+  static EyeRx transpose(EyeRx e) {
+    if (e.cyl == 0 || e.axis == null) return e;
+    final axis = e.axis! <= 90 ? e.axis! + 90 : e.axis! - 90;
+    return (sph: e.sph + e.cyl, cyl: -e.cyl, axis: axis);
+  }
+
+  /// The reading power: sphere plus add, cylinder and axis kept.
+  static EyeRx reading(EyeRx e, int add) => (sph: e.sph + add, cyl: e.cyl, axis: e.axis);
+
+  static List<String> missing(EyeRx r, EyeRx l) => [
+    if (r.cyl != 0 && r.axis == null) 'the right eye’s axis',
+    if (l.cyl != 0 && l.axis == null) 'the left eye’s axis',
+  ];
+
+  static const transposeNote =
+      'In plus cylinder, by transposition: sphere plus cylinder, the cylinder’s sign changed, the axis turned 90 degrees.';
+  static const readingNote = 'For reading: sphere plus add.';
+  static const sign = 'Sign the prescription';
+  static const signed = 'Signed 10:14 with your registration. His copy is in his records.';
+  static const locked = 'A signed prescription doesn’t change. Write a new one if it must.';
+  static const opticians = ['Clear Vision Opticians, Andheri West', 'Nayan Optics, Juhu'];
+  static const himself = 'He’ll take his copy himself';
+  static const send = 'Ask him to send it';
+  static const pickFirst = 'He picks; you ask. Nothing goes without his yes.';
+  static const ownCopy = 'His copy is in his records. Nothing goes to an optician.';
+  static const onlyThis = 'An optician sees this prescription only, never his records.';
+  static String asked(String to) => 'Asked him at 10:14. It goes to $to only when he says yes.';
+  static String sent(String to) => 'He said yes at 10:20. Sent to $to. They see this prescription, nothing else.';
+}
+
+/// S42. The refraction as measured, a glasses prescription from it, and the optician only with his yes.
+class ProRefraction extends StatefulWidget {
+  const ProRefraction({super.key, this.sent = false});
+
+  final bool sent;
+
+  @override
+  State<ProRefraction> createState() => _ProRefractionState();
+}
+
+class _ProRefractionState extends State<ProRefraction> {
+  EyeRx _r = RefractionWords.right;
+  EyeRx _l = RefractionWords.left;
+  int _add = RefractionWords.add;
+  int _pd = RefractionWords.pd;
+  late bool _signed = widget.sent;
+  late String? _to = widget.sent ? RefractionWords.opticians.first : null;
+  late bool _asked = widget.sent;
+
+  void _setCyl(bool right, int v) => setState(() {
+    final e = right ? _r : _l;
+    // A new cylinder needs her axis; none is chosen for her.
+    final EyeRx next = (sph: e.sph, cyl: v, axis: v == 0 || e.cyl == 0 ? null : e.axis);
+    if (right) {
+      _r = next;
+    } else {
+      _l = next;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = RefractionWords.missing(_r, _l);
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: RefractionWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(RefractionWords.who, bold: true), Txt.label(RefractionWords.away, muted: true)],
+      ),
+      sections: [
+        Txt.label(_signed ? RefractionWords.locked : RefractionWords.measured, muted: true),
+        for (final right in [true, false]) Section(right ? 'Right eye' : 'Left eye', child: _eye(context, right)),
+        Section(
+          'Both eyes',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _row(
+                  context,
+                  'Add',
+                  RefractionWords.addValues,
+                  _add,
+                  (v) => RefractionWords.dioptres(v, zero: 'None'),
+                  RefractionWords.dioptres(RefractionWords.lastAdd),
+                  (v) => setState(() => _add = v),
+                ),
+                Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                _row(
+                  context,
+                  'Pupil distance',
+                  RefractionWords.pdValues,
+                  _pd,
+                  RefractionWords.pdText,
+                  RefractionWords.pdText(RefractionWords.lastPd),
+                  (v) => setState(() => _pd = v),
+                ),
+                const SizedBox(height: 8),
+                Txt.caption(RefractionWords.steps),
+              ],
+            ),
+          ),
+        ),
+        Section('Glasses prescription', child: _paper(context, missing)),
+        if (_signed) Section('To an optician', child: _optician(context)),
+      ],
+    );
+  }
+
+  Widget _eye(BuildContext context, bool right) {
+    final c = Porcelain.of(context).colors;
+    final e = right ? _r : _l;
+    final last = right ? RefractionWords.lastRight : RefractionWords.lastLeft;
+    void set(EyeRx v) => setState(() {
+      if (right) {
+        _r = v;
+      } else {
+        _l = v;
+      }
+    });
+    final side = right ? 'right' : 'left';
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _row(
+            context,
+            'Sphere',
+            RefractionWords.sphValues,
+            e.sph,
+            RefractionWords.dioptres,
+            RefractionWords.dioptres(last.sph),
+            (v) => set((sph: v, cyl: e.cyl, axis: e.axis)),
+            spoken: '$side sphere',
+          ),
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+          _row(
+            context,
+            'Cylinder',
+            RefractionWords.cylValues,
+            e.cyl,
+            (v) => RefractionWords.dioptres(v, zero: 'None'),
+            RefractionWords.dioptres(last.cyl, zero: 'None'),
+            (v) => _setCyl(right, v),
+            spoken: '$side cylinder',
+          ),
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+          if (e.cyl == 0)
+            Txt.label('Axis: none without a cylinder.', muted: true)
+          else
+            _row(
+              context,
+              'Axis, in degrees',
+              RefractionWords.axisValues,
+              e.axis,
+              (v) => '$v',
+              '${last.axis}',
+              (v) => set((sph: e.sph, cyl: e.cyl, axis: v)),
+              spoken: '$side axis',
+              wrap: true,
+              start: 90,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    String name,
+    List<int> values,
+    int? value,
+    String Function(int) text,
+    String last,
+    ValueChanged<int> onChanged, {
+    String? spoken,
+    bool wrap = false,
+    int? start,
+  }) {
+    final c = Porcelain.of(context).colors;
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: 6,
+      spacing: 12,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [Txt.sub(name, bold: true), Txt.caption('Last, ${RefractionWords.lastOn}: $last')],
+        ),
+        _ListStep(
+          name: spoken ?? name,
+          values: values,
+          value: value,
+          text: text,
+          wrap: wrap,
+          start: start,
+          empty: 'Set it',
+          emptyColor: c.warningDeep,
+          onChanged: _signed ? null : onChanged,
+        ),
+      ],
+    );
+  }
+
+  Widget _paper(BuildContext context, List<String> missing) {
+    final c = Porcelain.of(context).colors;
+    final ready = missing.isEmpty;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub('Right  ${RefractionWords.line(_r)}', bold: true),
+          Txt.sub('Left  ${RefractionWords.line(_l)}', bold: true),
+          Txt.sub('Add  ${RefractionWords.dioptres(_add, zero: 'None')}  ·  PD  ${RefractionWords.pdText(_pd)}'),
+          if (ready) ...[
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+            Txt.caption(RefractionWords.transposeNote),
+            Txt.label('Right  ${RefractionWords.line(RefractionWords.transpose(_r))}'),
+            Txt.label('Left  ${RefractionWords.line(RefractionWords.transpose(_l))}'),
+            if (_add > 0) ...[
+              const SizedBox(height: 8),
+              Txt.caption(RefractionWords.readingNote),
+              Txt.label('Right  ${RefractionWords.line(RefractionWords.reading(_r, _add))}'),
+              Txt.label('Left  ${RefractionWords.line(RefractionWords.reading(_l, _add))}'),
+            ],
+          ],
+          const SizedBox(height: 12),
+          if (_signed)
+            TakenPill(label: RefractionWords.signed)
+          else ...[
+            if (!ready) ...[
+              Txt.label('Still to set: ${missing.join(', ')}.', color: c.warningDeep),
+              const SizedBox(height: 8),
+            ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: RefractionWords.sign,
+                onPressed: ready ? () => setState(() => _signed = true) : null,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _optician(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    if (_asked && _to != null) {
+      return widget.sent
+          ? TakenPill(label: RefractionWords.sent(_to!))
+          : PorcelainCard(child: Txt.sub(RefractionWords.asked(_to!)));
+    }
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(RefractionWords.pickFirst, muted: true),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final o in [...RefractionWords.opticians, RefractionWords.himself])
+                PzChip(o, on: _to == o, palette: p.palette, onTap: () => setState(() => _to = o)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_to == RefractionWords.himself)
+            Txt.sub(RefractionWords.ownCopy)
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: RefractionWords.send,
+                onPressed: _to == null ? null : () => setState(() => _asked = true),
+              ),
+            ),
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+          Txt.caption(RefractionWords.onlyThis),
+        ],
+      ),
+    );
+  }
+}
+
+/// One of a list of values with − and +; one adjustable control for a screen reader. Empty until she sets it.
+class _ListStep extends StatelessWidget {
+  const _ListStep({
+    required this.name,
+    required this.values,
+    required this.value,
+    required this.text,
+    required this.onChanged,
+    required this.empty,
+    required this.emptyColor,
+    this.wrap = false,
+    this.start,
+  });
+
+  final String name;
+  final List<int> values;
+  final int? value;
+  final String Function(int) text;
+  final ValueChanged<int>? onChanged;
+  final String empty;
+  final Color emptyColor;
+  final bool wrap;
+  final int? start;
+
+  int? _move(int by) {
+    if (value == null) return start ?? values[values.length ~/ 2];
+    final i = values.indexOf(value!) + by;
+    if (i < 0) return wrap ? values.last : null;
+    if (i >= values.length) return wrap ? values.first : null;
+    return values[i];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final down = onChanged == null ? null : _move(-1);
+    final up = onChanged == null ? null : _move(1);
+    Widget button(bool lower, int? to) => Pressable(
+      onTap: to == null ? null : () => onChanged!(to),
+      semanticLabel: '${lower ? 'Lower' : 'Raise'} $name',
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: to == null ? c.hairline : c.hairlineStrong),
+        ),
+        child: Text(
+          lower ? '−' : '+',
+          style: PorcelainText.title.copyWith(color: to == null ? c.muted : c.ink, height: 1),
+        ),
+      ),
+    );
+    final shown = value == null ? empty : text(value!);
+    return Semantics(
+      label: name,
+      value: shown,
+      increasedValue: up == null ? null : text(up),
+      decreasedValue: down == null ? null : text(down),
+      onIncrease: up == null ? null : () => onChanged!(up),
+      onDecrease: down == null ? null : () => onChanged!(down),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: button(true, down)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 96),
+            child: ExcludeSemantics(
+              child: Text(
+                shown,
+                textAlign: TextAlign.center,
+                style: PorcelainText.title.copyWith(
+                  color: value == null ? emptyColor : c.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          ExcludeSemantics(child: button(false, up)),
+        ],
+      ),
+    );
+  }
 }

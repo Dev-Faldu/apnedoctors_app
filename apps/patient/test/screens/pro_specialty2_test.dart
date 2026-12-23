@@ -64,6 +64,9 @@
 // S39: case notes in her words (S39-01); the potency log keeps his words as written (S39-02); only the pharmacopoeia's
 // remedies (S39-03); the potency is hers and signing waits for remedy, potency and her words (S39-04); earlier
 // potencies of the same remedy beside it (S39-05).
+// S42: values in standard steps, a cylinder needs her axis (S42-01); plus cylinder by transposition (S42-02); reading
+// power is sphere plus add (S42-03); signed doesn't change, and the optician only with his yes (S42-04); last time's
+// values beside each (S42-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1383,5 +1386,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Given before'), findsNothing);
     expect(find.text('Pulsatilla'), findsOneWidget);
+  });
+
+  test('S42-01/02/03 (unit): written forms, transposition and sphere plus add', () {
+    expect(RefractionWords.dioptres(-175), '−1.75');
+    expect(RefractionWords.dioptres(125), '+1.25');
+    expect(RefractionWords.dioptres(0), 'Plano');
+    expect(RefractionWords.line(RefractionWords.right), '−1.75 / −0.50 ×\u00A0180');
+    expect(RefractionWords.line((sph: 50, cyl: 0, axis: null)), '+0.50 DS');
+    expect(RefractionWords.transpose(RefractionWords.right), (sph: -225, cyl: 50, axis: 90));
+    expect(RefractionWords.transpose(RefractionWords.left), (sph: -225, cyl: 75, axis: 85));
+    expect(RefractionWords.transpose((sph: 100, cyl: -50, axis: 30)), (sph: 50, cyl: 50, axis: 120));
+    expect(RefractionWords.reading(RefractionWords.left, 125), (sph: -25, cyl: -75, axis: 175));
+    expect(RefractionWords.pdText(635), '63.5 mm');
+    expect(RefractionWords.missing((sph: 0, cyl: -50, axis: null), RefractionWords.left), ['the right eye’s axis']);
+  });
+
+  testWidgets('S42-01/05: a new cylinder waits for her axis; last time sits beside each value', (tester) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProRefraction()));
+    await tester.pumpAndSettle();
+    expect(find.text('Last, 12 Oct 2025: −1.50'), findsOneWidget);
+    await _press(tester, 'Raise right sphere');
+    expect(find.textContaining('Right  −1.50 / −0.50'), findsOneWidget);
+    // Cylinder to none and back: the axis is hers to set again.
+    await _press(tester, 'Raise right cylinder');
+    await _press(tester, 'Raise right cylinder');
+    expect(find.text('Axis: none without a cylinder.'), findsOneWidget);
+    // No cylinder: the plus-cylinder form is the same DS line.
+    expect(find.textContaining('Right  −1.50 DS'), findsNWidgets(2));
+    await _press(tester, 'Lower right cylinder');
+    expect(find.text('Set it'), findsOneWidget);
+    expect(find.text('Still to set: the right eye’s axis.'), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, RefractionWords.sign)).onPressed, isNull);
+    await _press(tester, 'Raise right axis');
+    expect(find.text('Still to set: the right eye’s axis.'), findsNothing);
+    await _press(tester, 'Lower right axis');
+    expect(find.textContaining('Right  −1.50 / −0.25 ×\u00A089'), findsOneWidget);
+  });
+
+  testWidgets('S42-04: signed doesn’t change; the optician he picks only with his yes, or his own copy', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProRefraction()));
+    await tester.pumpAndSettle();
+    await _tap(tester, RefractionWords.sign);
+    expect(find.text(RefractionWords.signed), findsOneWidget);
+    expect(find.text(RefractionWords.locked), findsOneWidget);
+    final raise = find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Raise right sphere');
+    expect(tester.widget<Pressable>(raise).onTap, isNull);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, RefractionWords.send)).onPressed, isNull);
+    await tester.tap(find.widgetWithText(PzChip, RefractionWords.himself));
+    await tester.pumpAndSettle();
+    expect(find.text(RefractionWords.ownCopy), findsOneWidget);
+    await tester.tap(find.widgetWithText(PzChip, RefractionWords.opticians[1]));
+    await tester.pumpAndSettle();
+    await _tap(tester, RefractionWords.send);
+    expect(find.text(RefractionWords.asked(RefractionWords.opticians[1])), findsOneWidget);
+    await tester.pumpWidget(proPage(const ProRefraction(sent: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(RefractionWords.sent(RefractionWords.opticians.first)), findsOneWidget);
   });
 }
