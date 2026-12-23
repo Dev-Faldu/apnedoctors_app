@@ -1,0 +1,162 @@
+// Pro, the day (deep 11 P5–LETTERS; look 6e), one screen at a time.
+// P5, Today from board ProToday: Call in is one tap and the card follows the patient in place, each step with Undo
+// (P5-01); an arrival by the desk code lands as a live row and brings their card forward without reordering (P5-02);
+// paused, people already booked keep their tokens (P5-03); the brief counts what changed, the first day asks for hours
+// and the end of the day says so (P5-04).
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:apnedoctors/core/porcelain/widgets.dart';
+import 'package:apnedoctors/screens/pro/pro2_the_day.dart';
+
+import '../support/fonts.dart';
+import '../support/harness.dart';
+import '../support/pro_harness.dart';
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  final f = find.text(text);
+  await tester.ensureVisible(f.first);
+  await tester.pumpAndSettle();
+  await tester.tap(f.first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('P5: the board as drawn: the clinic, the day’s line, the next patient with the brief inside, Needs you', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProToday()));
+    await tester.pumpAndSettle();
+    for (final words in [
+      ProTodayWords.open,
+      'Mehta Clinic',
+      ProTodayWords.greeting(ProDayKind.ordinary),
+      '14 patients today. 3 are waiting.',
+      'Priya Sharma, 22',
+      '10:40, token 14',
+      '1 of 14',
+      'Follow-up from 18 Nov',
+      ProTodayWords.openBrief,
+      ProTodayWords.callIn,
+      ProTodayWords.needsYou,
+      '5 replies drafted',
+      '2 reports to sign',
+    ]) {
+      expect(find.text(words), findsOneWidget, reason: words);
+    }
+    expect(find.textContaining('Brief ready.', findRichText: true), findsOneWidget);
+    for (final tab in ['Today', 'Patients', 'Inbox', 'Studio']) {
+      expect(find.text(tab), findsOneWidget, reason: tab);
+    }
+    await _tap(tester, ProTodayWords.openBrief);
+    expect(find.text('opened PBRIEF'), findsOneWidget);
+  });
+
+  testWidgets('P5-01: Call in, here, in the room, seen; Undo brings them back; didn’t come moves on', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProToday()));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, ProTodayWords.callIn);
+    expect(find.text(ProTodayWords.called), findsOneWidget);
+    expect(find.textContaining('Priya’s phone shows it’s their turn', findRichText: true), findsOneWidget);
+    await _tap(tester, ProTodayWords.here('Priya'));
+    expect(find.text(ProTodayWords.room), findsOneWidget);
+    expect(find.text(ProTodayWords.write), findsOneWidget);
+    await _tap(tester, ProTodayWords.seen);
+    expect(find.text(ProTodayWords.seenAt('Priya Sharma')), findsOneWidget);
+    expect(find.text('14 patients today. 1 seen, 2 waiting.'), findsOneWidget);
+    expect(find.text('Ananya Iyer, 34'), findsOneWidget);
+    expect(find.text('2 of 14'), findsOneWidget);
+
+    await _tap(tester, 'Undo');
+    expect(find.text('Priya Sharma, 22'), findsOneWidget);
+    expect(find.text(ProTodayWords.room), findsOneWidget, reason: 'back in the room, where she was');
+    expect(find.text('14 patients today. 3 are waiting.'), findsOneWidget);
+
+    await _tap(tester, ProTodayWords.write);
+    expect(find.text('opened P12'), findsOneWidget);
+  });
+
+  testWidgets('P5-01: didn’t come is kept with Undo; someone not here yet has no Call in', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProToday(stage: ProTurn.called)));
+    await tester.pumpAndSettle();
+    await _tap(tester, ProTodayWords.didntCome);
+    expect(find.text(ProTodayWords.missed('Priya Sharma')), findsOneWidget);
+    expect(find.text('Ananya Iyer, 34'), findsOneWidget);
+
+    // swipe to the last card: Rakesh hasn't checked in, so there's nothing to call
+    for (final front in ['Ananya Iyer, 34', 'Meera Joshi, 29']) {
+      await tester.fling(find.text(front), const Offset(-300, 0), 800);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Rakesh Patel, 58'), findsOneWidget);
+    expect(find.text(ProTodayWords.notHere), findsOneWidget);
+    expect(find.text(ProTodayWords.callIn), findsNothing);
+  });
+
+  testWidgets('P5-02: an arrival by the desk code is a live row; tapping it brings their card forward', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProToday()));
+    await tester.pumpAndSettle();
+    expect(find.text(ProTodayWords.arrived('Ananya Iyer')), findsOneWidget);
+    expect(find.text(ProTodayWords.byDesk('10:38')), findsOneWidget);
+    await _tap(tester, ProTodayWords.arrived('Ananya Iyer'));
+    await tester.ensureVisible(find.text('Ananya Iyer, 34'));
+    expect(find.text('Ananya Iyer, 34'), findsOneWidget);
+    expect(find.text('2 of 14'), findsOneWidget, reason: 'her place in the day stays as it was');
+  });
+
+  testWidgets('P5-03: pausing new bookings keeps everyone already booked', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProToday()));
+    await tester.pumpAndSettle();
+    await _tap(tester, ProTodayWords.pause);
+    expect(find.text(ProTodayWords.paused), findsOneWidget);
+    expect(find.text(ProTodayWords.pausedLine), findsOneWidget);
+    expect(find.text('Priya Sharma, 22'), findsOneWidget);
+    await _tap(tester, ProTodayWords.pause);
+    expect(find.text(ProTodayWords.open), findsOneWidget);
+
+    await _tap(tester, ProTodayWords.deskCode);
+    expect(find.text('MEHT · 4X'), findsOneWidget);
+    expect(find.text(ProTodayWords.printSoon), findsOneWidget, reason: 'never a print button that does nothing');
+  });
+
+  testWidgets('P5-04: the first day asks for hours; the end of the day says so; the brief only counts', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProToday(day: ProDayKind.first)));
+    await tester.pumpAndSettle();
+    expect(find.text(ProTodayWords.firstLine), findsOneWidget);
+    expect(find.text(ProTodayWords.needsYou), findsNothing);
+    await _tap(tester, ProTodayWords.firstGo);
+    expect(find.text('opened SCHED'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProToday(day: ProDayKind.done)));
+    await tester.pumpAndSettle();
+    expect(find.text(ProTodayWords.greeting(ProDayKind.done)), findsOneWidget);
+    expect(find.text(ProTodayWords.doneTitle), findsOneWidget);
+    expect(find.text(ProTodayWords.closed), findsOneWidget);
+
+    for (final p in ProDaySample.queue) {
+      expect(
+        p.brief,
+        contains(RegExp(r'since last visit|own words')),
+        reason: 'a count of what changed, never a verdict',
+      );
+    }
+  });
+
+  testWidgets('P5: the bar goes to Patients, Inbox, Studio and the assistant', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProToday()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Patients'));
+    await tester.pumpAndSettle();
+    expect(find.text('opened PLIST'), findsOneWidget);
+  });
+}

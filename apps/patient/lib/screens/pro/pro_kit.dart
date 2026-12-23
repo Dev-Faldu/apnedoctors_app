@@ -4,6 +4,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../../shared/headline_fit.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
@@ -173,4 +174,25 @@ class ProNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Text that grows with large text only until its longest word fills the line, so a long word ("Orthopaedics") never
+/// breaks in two on a small phone.
+class FitText extends StatelessWidget {
+  const FitText(this.text, {super.key, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final most = HeadlineFit.grow(style, HeadlineFit.longestWord(style, text), box.maxWidth);
+      return Text(
+        text,
+        style: style,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
+      );
+    },
+  );
 }

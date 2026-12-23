@@ -330,6 +330,34 @@ to my review.
 **Change:** **the glass Assistant orb** (the doctor's assistant, PAI1) and the queue with **one tap to call the next
 patient in** (already one tap), plus the patient's arrival through the rotating desk QR (V3).
 
+**Built (Porcelain, atlas P5, P5-called, P5-room, P5-paused, P5-first, P5-done; `pro2_the_day.dart`):** board
+ProToday, built as drawn. The chrome pill (the live dot, "OPD open", her clinic), the bell with its new dot and her
+initials on Pro's indigo; the Pro pill and the date; "Good morning, Dr Mehta" (her name kept whole when it wraps) and the
+day's line ("14 patients today. 3 are waiting."); the float stack with the next patient in front, the brief inside the
+card ("Brief ready. 3 things since last visit: blood test in, 2 values out of range, doses taken 13 of 14 days."), Open
+brief in ink and Call in in white; "Needs you": 5 replies drafted (red-flag messages are hers to write) and 2 reports to
+sign (released in 22 h if not signed). Below the fold: Just now, an arrival by the desk code as a live row ("Ananya Iyer
+checked in, by the desk code at 10:38"); Your day, one bead per token on a thread (seen mint, didn't come hollow, in the
+room ink, waiting in Pro's indigo, to come faint) with the counts in words and See the whole list (PLIST); Your desk,
+the desk code (a sheet with the QR and MEHT · 4X; the printable poster switches on soon) and Pause new bookings. The
+card follows the patient in place: Call in → "Called in" with the live dot ("Priya's phone shows it's their turn"),
+Priya's here or Didn't come → "In the room" with the Now dot, Write prescription (P12) or Seen → the next card, with
+Undo above the stack. Someone not here yet has no Call in. Her first day: "No patients booked yet." and Set my hours
+(SCHED). The end of the day: "That's everyone", tomorrow at a glance. The sample patient is the sample world's Priya
+Sharma, 22 (the board draws "Priya Shah, 21"); the date follows the sample world.
+
+**Edge cases (as built):**
+- P5-01: Call in is one tap; called, here, in the room, seen and didn't come each move the card in place, and the last
+  one can be undone.
+- P5-02: an arrival by the desk code lands as a live row while Today is open; tapping it brings their card forward
+  without reordering the day.
+- P5-03: pausing new bookings keeps everyone already booked; the pill says "Bookings paused".
+- P5-04: the brief counts what changed and where it came from, never a condition or a medicine; the first day asks for
+  hours; the end of the day says so plainly.
+
+**Waits:** the old Today (`features/book/day_screen.dart`) keeps running on the live queue until this one is wired to
+it; the rotating desk QR (a signed, expiring code) and push for "your turn" with the server.
+
 ---
 
 ## MBRIEF. Morning brief (NEW)
