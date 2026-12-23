@@ -650,6 +650,29 @@ masking marks, the report itself to open.
 - **Vision (Snellen or logMAR) and eye pressure trends for each eye.**
 - **Images** (fundus, OCT) from devices as DICOM.
 
+**Built (Porcelain, atlas S26, S26-logmar, S26-first):** Dr Meera Shah's "Eyes" for Sushila Pandya, 63, "5 visits since
+Jan", and the agent's line ("While you were away: the right eye's OCT of 2 Dec came in from the device. Today's left
+pressure, 23, is over the target you set for it, 16."). As recorded or logMAR as chips; logMAR says how it is worked out
+("logMAR is log10 of the Snellen fraction turned over: 6/12 is log10(12 ÷ 6) = 0.30."). Each eye in its own column (OD,
+OS; one under the other on a narrow phone or at large text): vision with glasses big with its date and a small line over
+the five visits, every value in words under it; pressure in mmHg big with how it was taken, its small line with the
+target she set for that eye dashed ("Dashed: your target for this eye, 16 or under, set 6 Jan."), a reading taken another
+way drawn hollow and said ("9 Sep was non-contact, not Goldmann: drawn hollow."); no reading is coloured by the target.
+Images: fundus and OCT tiles as the devices sent them; one opens in a sheet beside the earlier one of its kind ("From
+Topcon TRC-NW8, as DICOM, 2 Dec", "Beside it: 14 Jun"); one not sent yet is a dashed tile in `warning` ("OCT, 2 Dec: the
+device hasn't sent it yet"). "Readings as taken. The target lines are yours; nothing here grades a reading." A first
+visit: "First visit. Trends start with the next one.", the target in words, today's images only.
+
+**Edge cases (as built):**
+- S26-01: vision shows as recorded; logMAR is worked out from it by the standard formula, which is named.
+- S26-02: a pressure taken by another method is drawn hollow and said in words, never mixed in silently.
+- S26-03: each eye's target line is the one she set, labelled as hers with its date; no reading is coloured by it.
+- S26-04: an image the device hasn't sent is said in `warning`; a sent one opens beside the earlier one of its kind.
+- S26-05: a first visit has no trend, and it says so.
+
+**Waits:** the devices' DICOM through ApneOS (fundus cameras, OCT, the tonometer), the real images in a viewer, visual
+fields, refraction.
+
 ### S31. Dermatology
 - **Body map pins**, each with a photo series as **a photo timeline** (dermoscopy images where taken).
 

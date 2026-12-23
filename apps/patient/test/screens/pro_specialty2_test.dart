@@ -22,6 +22,9 @@
 // S25: thresholds as the audiometer sent them, right O solid, left X dashed (S25-01); one ear over time, each change a
 // signed number (S25-02); a frequency not tested is a gap said in warning, never filled (S25-03); the four-frequency
 // average worked out and named, no grade (S25-04); one test, nothing to compare, said so (S25-05).
+// S26: vision as recorded or logMAR by the formula, named (S26-01); another pressure method drawn hollow and said
+// (S26-02); the target line is hers, per eye (S26-03); an image not sent yet said in warning, a sent one opens
+// beside the last (S26-04); a first visit has no trend, said so (S26-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -604,5 +607,53 @@ void main() {
     expect(find.text(HearingWords.oneLine), findsOneWidget);
     expect(find.text('Left over time'), findsNothing);
     expect(find.text('12 Mar: right 20 dB HL, left 25 dB HL'), findsNothing);
+  });
+
+  test('S26-01 (unit): logMAR is log10 of the Snellen fraction turned over', () {
+    expect(EyeWords.logmar('6/6'), closeTo(0, 1e-9));
+    expect(EyeWords.vaShown('6/12', true), '0.30');
+    expect(EyeWords.vaShown('6/24', true), '0.60');
+    expect(EyeWords.vaShown('6/9', false), '6/9');
+  });
+
+  test('S26-02 (unit): a reading by another method is named, never mixed in silently', () {
+    expect(EyeWords.methodNotes(EyeWords.eyes[1], 0), ['9 Sep was non-contact, not Goldmann: drawn hollow.']);
+    expect(EyeWords.methodNotes(EyeWords.eyes[0], 0), isEmpty);
+    expect(EyeWords.methodNotes(EyeWords.eyes[1], 4), isEmpty);
+  });
+
+  testWidgets('S26-01/03: each eye with its own vision, pressure and target; logMAR on a tap', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProEyes()));
+    await tester.pumpAndSettle();
+    expect(find.text('Right eye'), findsOneWidget);
+    expect(find.text('Left eye'), findsOneWidget);
+    expect(find.text('6/24'), findsOneWidget);
+    expect(find.text('23'), findsOneWidget);
+    expect(find.text(EyeWords.targetLine(EyeWords.eyes[1])), findsOneWidget);
+    expect(find.text('9 Sep was non-contact, not Goldmann: drawn hollow.'), findsOneWidget);
+    await _tap(tester, EyeWords.logmarChip);
+    expect(find.text('0.60'), findsOneWidget);
+    expect(find.text(EyeWords.formula), findsOneWidget);
+  });
+
+  testWidgets('S26-04: the OCT not sent is said in words; a fundus opens beside the earlier one', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProEyes()));
+    await tester.pumpAndSettle();
+    expect(find.text('OCT, 2 Dec: the device hasn’t sent it yet'), findsOneWidget);
+    await _press(tester, 'Right eye, Fundus, 2 Dec');
+    expect(find.text('From Topcon TRC-NW8, as DICOM, 2 Dec'), findsOneWidget);
+    expect(find.text('Beside it: 14 Jun'), findsOneWidget);
+  });
+
+  testWidgets('S26-05: a first visit has no trend, said so', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProEyes(first: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(EyeWords.firstLine), findsOneWidget);
+    expect(find.text('Your target for this eye: 16 or under.'), findsOneWidget);
+    expect(find.textContaining('drawn hollow'), findsNothing);
+    expect(find.text('Fundus, 14 Jun'), findsNothing);
   });
 }

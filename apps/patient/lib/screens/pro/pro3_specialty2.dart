@@ -72,6 +72,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S25', 'ENT: hearing tests overlaid', (c) => const ProHearing()),
   _e('S25-compare', 'ENT: one ear over time', (c) => const ProHearing(mode: 2)),
   _e('S25-one', 'ENT: one test so far', (c) => const ProHearing(one: true)),
+  _e('S26', 'Ophthalmology: vision and pressure for each eye', (c) => const ProEyes()),
+  _e('S26-logmar', 'Ophthalmology: vision in logMAR', (c) => const ProEyes(logmar: true)),
+  _e('S26-first', 'Ophthalmology: a first visit', (c) => const ProEyes(first: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -3788,4 +3791,467 @@ class _Audiogram extends CustomPainter {
 
   @override
   bool shouldRepaint(_Audiogram old) => old.lines != lines || old.grid != grid || old.size != size;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S26
+
+typedef EyeImage = ({String kind, String date, String? device, bool fundus});
+typedef Eye = ({
+  String name,
+  String short,
+  List<String> va,
+  List<int> iop,
+  List<String> method,
+  int target,
+  List<EyeImage> images,
+});
+
+abstract final class EyeWords {
+  static const title = 'Eyes';
+  static const who = 'Sushila Pandya, 63';
+  static const visits = ['6 Jan', '17 Mar', '14 Jun', '9 Sep', '2 Dec'];
+  static const away =
+      'While you were away: the right eye’s OCT of 2 Dec came in from the device. Today’s left pressure, '
+      '23, is over the target you set for it, 16.';
+  static const recorded = 'As recorded';
+  static const logmarChip = 'logMAR';
+  static const vision = 'Vision, with glasses';
+  static const pressure = 'Pressure, mmHg';
+  static const images = 'Images';
+  static const formula = 'logMAR is log10 of the Snellen fraction turned over: 6/12 is log10(12 ÷ 6) = 0.30.';
+  static const firstLine = 'First visit. Trends start with the next one.';
+  static const rule = 'Readings as taken. The target lines are yours; nothing here grades a reading.';
+  static const goldmann = 'Goldmann';
+
+  static const eyes = <Eye>[
+    (
+      name: 'Right eye',
+      short: 'OD',
+      va: ['6/9', '6/9', '6/9', '6/12', '6/12'],
+      iop: [22, 19, 17, 18, 16],
+      method: ['Goldmann', 'Goldmann', 'Goldmann', 'Goldmann', 'Goldmann'],
+      target: 18,
+      images: [
+        (kind: 'Fundus', date: '2 Dec', device: 'Topcon TRC-NW8', fundus: true),
+        (kind: 'OCT', date: '2 Dec', device: 'Zeiss Cirrus 5000', fundus: false),
+        (kind: 'Fundus', date: '14 Jun', device: 'Topcon TRC-NW8', fundus: true),
+      ],
+    ),
+    (
+      name: 'Left eye',
+      short: 'OS',
+      va: ['6/9', '6/12', '6/12', '6/18', '6/24'],
+      iop: [26, 21, 18, 20, 23],
+      method: ['Goldmann', 'Goldmann', 'Goldmann', 'Non-contact', 'Goldmann'],
+      target: 16,
+      images: [
+        (kind: 'Fundus', date: '2 Dec', device: 'Topcon TRC-NW8', fundus: true),
+        (kind: 'OCT', date: '2 Dec', device: null, fundus: false),
+        (kind: 'Fundus', date: '14 Jun', device: 'Topcon TRC-NW8', fundus: true),
+      ],
+    ),
+  ];
+
+  static double logmar(String snellen) {
+    final parts = snellen.split('/');
+    return math.log(double.parse(parts[1]) / double.parse(parts[0])) / math.ln10;
+  }
+
+  static String vaShown(String snellen, bool asLogmar) => asLogmar ? logmar(snellen).toStringAsFixed(2) : snellen;
+
+  static String targetLine(Eye e) => 'Dashed: your target for this eye, ${e.target} or under, set 6 Jan.';
+
+  static List<String> methodNotes(Eye e, int from) => [
+    for (var i = from; i < e.method.length; i++)
+      if (e.method[i] != goldmann) '${visits[i]} was ${e.method[i].toLowerCase()}, not Goldmann: drawn hollow.',
+  ];
+}
+
+/// S26. Vision and pressure for each eye in two columns, with the devices' images.
+class ProEyes extends StatefulWidget {
+  const ProEyes({super.key, this.logmar = false, this.first = false});
+
+  final bool logmar;
+  final bool first;
+
+  @override
+  State<ProEyes> createState() => _ProEyesState();
+}
+
+class _ProEyesState extends State<ProEyes> {
+  late bool _logmar = widget.logmar;
+
+  int get _from => widget.first ? EyeWords.visits.length - 1 : 0;
+
+  Future<void> _openImage(Eye e, EyeImage im) => showPorcelainSheet<void>(
+    context,
+    title: '${e.name}, ${im.kind}',
+    builder: (context) {
+      final earlier = e.images.where((x) => x.kind == im.kind && x != im && x.device != null).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _EyeThumb(im, big: true)),
+              if (earlier.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Expanded(child: _EyeThumb(earlier.first, big: true)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          Txt.label('From ${im.device}, as DICOM, ${im.date}', muted: true),
+          if (earlier.isNotEmpty) Txt.label('Beside it: ${earlier.first.date}', muted: true),
+        ],
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return DetailScaffold(
+      title: EyeWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(
+            widget.first ? '${EyeWords.who} · first visit, 2 Dec' : '${EyeWords.who} · 5 visits since Jan',
+            bold: true,
+          ),
+          if (!widget.first) Txt.label(EyeWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PzChip(EyeWords.recorded, on: !_logmar, palette: p.palette, onTap: () => setState(() => _logmar = false)),
+            PzChip(EyeWords.logmarChip, on: _logmar, palette: p.palette, onTap: () => setState(() => _logmar = true)),
+          ],
+        ),
+        if (_logmar) Txt.caption(EyeWords.formula),
+        if (widget.first) PorcelainCard(child: Txt.sub(EyeWords.firstLine)),
+        LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= 340 && scale < 1.3;
+            final cols = [for (final e in EyeWords.eyes) _eye(context, e)];
+            return wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: cols[0]),
+                      const SizedBox(width: 10),
+                      Expanded(child: cols[1]),
+                    ],
+                  )
+                : Column(children: [cols[0], const SizedBox(height: 10), cols[1]]);
+          },
+        ),
+        Txt.label(EyeWords.rule, muted: true),
+      ],
+    );
+  }
+
+  Widget _eye(BuildContext context, Eye e) {
+    final c = Porcelain.of(context).colors;
+    final last = e.va.length - 1;
+    final from = _from;
+    final big = PorcelainText.title.copyWith(color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]);
+    final logs = [for (var i = from; i <= last; i++) EyeWords.logmar(e.va[i])];
+    final notes = EyeWords.methodNotes(e, from);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Txt.sub(e.name, bold: true),
+              KindPill(label: e.short, palette: Porcelain.of(context).palette),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Txt.caption(EyeWords.vision),
+          Text(EyeWords.vaShown(e.va[last], _logmar), style: big),
+          Txt.caption('2 Dec'),
+          if (!widget.first) ...[
+            const SizedBox(height: 6),
+            _spark(
+              context,
+              label:
+                  '${e.name} vision: ${[for (var i = 0; i <= last; i++) '${EyeWords.visits[i]} ${EyeWords.vaShown(e.va[i], _logmar)}'].join(', ')}',
+              values: logs,
+              lo: 0,
+              hi: 0.8,
+              hollow: const {},
+              line: null,
+            ),
+            const SizedBox(height: 4),
+            Txt.caption([for (var i = 0; i <= last; i++) EyeWords.vaShown(e.va[i], _logmar)].join(' · ')),
+          ],
+          const SizedBox(height: 14),
+          Txt.caption(EyeWords.pressure),
+          Text('${e.iop[last]}', style: big),
+          Txt.caption('${e.method[last]}, 2 Dec'),
+          if (!widget.first) ...[
+            const SizedBox(height: 6),
+            _spark(
+              context,
+              label:
+                  '${e.name} pressure: ${[for (var i = 0; i <= last; i++) '${EyeWords.visits[i]} ${e.iop[i]} ${e.method[i]}'].join(', ')}. '
+                  'Your target ${e.target}.',
+              values: [for (final v in e.iop) v.toDouble()],
+              lo: 10,
+              hi: 30,
+              hollow: {
+                for (var i = 0; i <= last; i++)
+                  if (e.method[i] != EyeWords.goldmann) i,
+              },
+              line: e.target.toDouble(),
+            ),
+            const SizedBox(height: 4),
+            Txt.caption(e.iop.join(' · ')),
+            Txt.caption(EyeWords.targetLine(e)),
+            for (final n in notes) Txt.caption(n),
+          ] else
+            Txt.caption('Your target for this eye: ${e.target} or under.'),
+          const SizedBox(height: 14),
+          Txt.caption(EyeWords.images),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final im in e.images)
+                if (!widget.first || im.date == '2 Dec') _imageTile(context, e, im),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _imageTile(BuildContext context, Eye e, EyeImage im) {
+    final c = Porcelain.of(context).colors;
+    final waiting = im.device == null;
+    final caption = waiting ? '${im.kind}, ${im.date}: the device hasn’t sent it yet' : '${im.kind}, ${im.date}';
+    final side = 64 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    final tile = SizedBox(
+      width: side,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          waiting
+              ? DashedBox(
+                  child: SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: Center(child: RisoIcon(RisoGlyph.clock, size: 22, color: c.warningDeep)),
+                  ),
+                )
+              : _EyeThumb(im),
+          const SizedBox(height: 4),
+          Text(caption, style: PorcelainText.caption.copyWith(color: waiting ? c.warningDeep : c.muted)),
+        ],
+      ),
+    );
+    if (waiting)
+      return Semantics(
+        label: '${e.name}. $caption',
+        child: ExcludeSemantics(child: tile),
+      );
+    return Pressable(onTap: () => _openImage(e, im), semanticLabel: '${e.name}, ${im.kind}, ${im.date}', child: tile);
+  }
+
+  Widget _spark(
+    BuildContext context, {
+    required String label,
+    required List<double> values,
+    required double lo,
+    required double hi,
+    required Set<int> hollow,
+    required double? line,
+  }) {
+    final c = Porcelain.of(context).colors;
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: const Size.fromHeight(44),
+            painter: _EyeSpark(
+              values: values,
+              lo: lo,
+              hi: hi,
+              hollow: hollow,
+              line: line,
+              ink: c.ink,
+              grid: c.hairline,
+              card: c.card,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small line of readings over the visits: dots, a hollow one for another method, her dashed target if she set one.
+class _EyeSpark extends CustomPainter {
+  _EyeSpark({
+    required this.values,
+    required this.lo,
+    required this.hi,
+    required this.hollow,
+    required this.line,
+    required this.ink,
+    required this.grid,
+    required this.card,
+  });
+
+  final List<double> values;
+  final double lo;
+  final double hi;
+  final Set<int> hollow;
+  final double? line;
+  final Color ink;
+  final Color grid;
+  final Color card;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const pad = 6.0;
+    double x(int i) => values.length == 1 ? size.width / 2 : pad + (size.width - 2 * pad) * i / (values.length - 1);
+    double y(double v) => pad + (size.height - 2 * pad) * (1 - ((v - lo) / (hi - lo)).clamp(0.0, 1.0));
+    canvas.drawLine(Offset(0, size.height - 1), Offset(size.width, size.height - 1), Paint()..color = grid);
+    if (line != null) {
+      final ly = y(line!);
+      final dash = Paint()
+        ..color = ink
+        ..strokeWidth = 1;
+      for (var t = 0.0; t < size.width; t += 7) {
+        canvas.drawLine(Offset(t, ly), Offset(math.min(t + 3.5, size.width), ly), dash);
+      }
+    }
+    final stroke = Paint()
+      ..color = ink
+      ..strokeWidth = 1.6;
+    for (var i = 1; i < values.length; i++) {
+      canvas.drawLine(Offset(x(i - 1), y(values[i - 1])), Offset(x(i), y(values[i])), stroke);
+    }
+    for (var i = 0; i < values.length; i++) {
+      final at = Offset(x(i), y(values[i]));
+      if (hollow.contains(i)) {
+        canvas.drawCircle(at, 4, Paint()..color = card);
+        canvas.drawCircle(
+          at,
+          4,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6,
+        );
+      } else {
+        canvas.drawCircle(at, 4, Paint()..color = ink);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EyeSpark old) => old.values != values || old.line != line || old.ink != ink;
+}
+
+/// A device image drawn as a stand-in: a fundus (the disc and its vessels) or an OCT line scan (its layers).
+class _EyeThumb extends StatelessWidget {
+  const _EyeThumb(this.im, {this.big = false});
+
+  final EyeImage im;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final warm = PorcelainKind.now.palette(c);
+    final art = RepaintBoundary(
+      child: CustomPaint(
+        painter: _EyeImagePainter(
+          fundus: im.fundus,
+          ground: PorcelainColors.night.surface,
+          fill: warm.fill,
+          deep: warm.deep,
+          ink: c.ink,
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+      child: big ? AspectRatio(aspectRatio: 1, child: art) : SizedBox(width: 64, height: 64, child: art),
+    );
+  }
+}
+
+class _EyeImagePainter extends CustomPainter {
+  _EyeImagePainter({
+    required this.fundus,
+    required this.ground,
+    required this.fill,
+    required this.deep,
+    required this.ink,
+  });
+
+  final bool fundus;
+  final Color ground;
+  final Color fill;
+  final Color deep;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+    final w = size.width;
+    final h = size.height;
+    if (fundus) {
+      final centre = Offset(w / 2, h / 2);
+      canvas.drawCircle(centre, w * 0.44, Paint()..color = fill);
+      final disc = Offset(w * 0.64, h * 0.47);
+      final vessel = Paint()
+        ..color = deep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, w * 0.018)
+        ..strokeCap = StrokeCap.round;
+      for (final (dx, dy) in [(-0.34, -0.22), (-0.36, 0.2), (-0.08, -0.36), (-0.1, 0.36)]) {
+        final path = Path()
+          ..moveTo(disc.dx, disc.dy)
+          ..quadraticBezierTo(disc.dx + w * dx * 0.4, disc.dy + h * dy * 0.9, disc.dx + w * dx, disc.dy + h * dy);
+        canvas.drawPath(path, vessel);
+      }
+      canvas.drawCircle(disc, w * 0.075, Paint()..color = Color.lerp(fill, PorcelainColors.day.card, 0.6)!);
+      canvas.drawCircle(Offset(w * 0.4, h * 0.5), w * 0.05, Paint()..color = deep.withValues(alpha: 0.5));
+    } else {
+      final band = Paint()
+        ..color = fill
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      for (var k = 0; k < 4; k++) {
+        band.strokeWidth = math.max(1.0, h * (k == 1 ? 0.05 : 0.025));
+        band.color = k.isEven ? fill : deep;
+        final path = Path()..moveTo(w * 0.04, h * (0.42 + k * 0.06));
+        for (var i = 1; i <= 20; i++) {
+          final t = i / 20;
+          final dip = math.exp(-math.pow((t - 0.5) * 6, 2)) * h * 0.1;
+          path.lineTo(w * (0.04 + 0.92 * t), h * (0.42 + k * 0.06) + dip);
+        }
+        canvas.drawPath(path, band);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EyeImagePainter old) => old.fundus != fundus || old.fill != fill;
 }
