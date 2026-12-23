@@ -207,6 +207,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **PVIDEO Video consult**: in Porcelain, VCALL's look dark at every hour: confirm who this is from the booking first, captions and scribe with their yes, the pad for video with the prohibited list as a grey row *(atlas PVIDEO, PVIDEO-call, PVIDEO-pad; PVIDEO-01–PVIDEO-03)*
 - [~] **INBOX Inbox**: in Porcelain, Pro's Inbox tab: a red flag first with Call and no draft (shown the emergency screen), replies drafted in her voice that never make the clinical call, Edit, Send with Undo, nothing waiting in words *(atlas INBOX, INBOX-clear; INBOX-01–INBOX-03)*
 - [~] **WATCH Follow-up watchlist**: in Porcelain: worse first with Call, Message and Book earlier, Same, Better, no answer (asked once), her own questions; Call says calls switch on soon *(atlas WATCH, WATCH-quiet; WATCH-01–WATCH-03, CALL-01)*
+- [~] **LETTERS Letters and certificates**: in Porcelain: drafts on her letterhead, a source on every line, every judgement a blank only she fills, signing waits for each, discharge summaries soon *(atlas LETTERS, LETTERS-none; LETTERS-01–LETTERS-03)*
 - [x] **Your practice and hours (PR9)**: Fee, clinic, kind of doctor, languages, visit length, free follow-up, room, what’s on site, the clinic on the map, the desk code; each day closed or one or two times
 - [x] **Today's patients (P5)**: The day's tokens with their words, checked in, running late; call them in, start, seen, didn't come
 - [ ] **P6 Question inbox**: Patients' free questions to answer

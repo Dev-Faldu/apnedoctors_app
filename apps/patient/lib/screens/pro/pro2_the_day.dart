@@ -73,6 +73,8 @@ final List<ScreenEntry> proDayScreens = [
   _e('INBOX-clear', 'Inbox: nothing waiting', (c) => const ProInbox(clear: true)),
   _e('WATCH', 'Follow-up watchlist', (c) => const ProWatch()),
   _e('WATCH-quiet', 'Follow-up watchlist: nobody worse', (c) => const ProWatch(quiet: true)),
+  _e('LETTERS', 'Letters and certificates', (c) => const ProLetters()),
+  _e('LETTERS-none', 'Letters: nothing waiting', (c) => const ProLetters(none: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -3701,6 +3703,212 @@ class _ProWatchState extends State<ProWatch> {
           ),
         ),
         Txt.label(WatchWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------ LETTERS
+
+/// One line of a letter: its words and where they came from, or a blank only she fills ([blank] is its label).
+typedef LetterLine = ({String text, String source, String? blank});
+
+typedef ProLetter = ({String kind, String to, String re, List<LetterLine> lines, String sent});
+
+abstract final class LettersWords {
+  static const title = 'Letters';
+  static const line =
+      'Drafted from the visit’s record and your own words, on your letterhead. Every judgement is left blank for you.';
+  static const head = 'Dr Anjali Mehta · MBBS, MD (General Medicine)';
+  static const headMore = 'Gujarat Medical Council G-24518 · Mehta Clinic, Ahmedabad';
+  static const fill = 'Fill in';
+  static const forYou = 'For you to write';
+  static String blanks(int n) => n == 1 ? '1 blank to fill before you sign' : '$n blanks to fill before you sign';
+  static const sign = 'Review and sign';
+  static const save = 'Save';
+  static const discharge = 'Discharge summaries';
+  static const dischargeLine = 'They come with hospital stays, through ApneOS. Switches on soon.';
+  static const rule = 'A letter states only what you confirm. Nothing is filled in for you.';
+  static const noneTitle = 'No letters waiting';
+  static const noneLine = 'A draft lands here after a visit that needs a referral or a certificate.';
+  static const list = <ProLetter>[
+    (
+      kind: 'Referral',
+      to: 'To Dr Suresh Iyer, Shalby Hospital, Ahmedabad',
+      re: 'About Priya Sharma, 22',
+      lines: [
+        (text: 'I saw Priya Sharma, 22, on 18 November and 8 December.', source: 'Your visits', blank: null),
+        (
+          text:
+              'Her blood test of 8 December, as printed: haemoglobin 10.9 g/dL (the lab’s range 12.0–15.5, marked L), '
+              'ferritin 9 ng/mL (15–150, marked L).',
+          source: 'Sterling Lab',
+          blank: null,
+        ),
+        (
+          text: 'She takes a medicine Dr Rao prescribed on 25 November, shared with me.',
+          source: 'Dr Rao’s prescription',
+          blank: null,
+        ),
+        (text: '', source: '', blank: 'Why I’m referring her'),
+        (
+          text: 'With her yes, this letter and her report reach you through ApneDoctors.',
+          source: 'Her yes, 8 Dec',
+          blank: null,
+        ),
+      ],
+      sent: 'Signed with your seal at 11:02. Sent to Dr Iyer, and to Priya’s records.',
+    ),
+    (
+      kind: 'Fitness certificate',
+      to: 'For Arjun Nair’s employer',
+      re: 'About Arjun Nair, 38',
+      lines: [
+        (text: 'I saw Arjun Nair, 38, on 4 December.', source: 'Your visit', blank: null),
+        (text: '', source: '', blank: 'Fit to return to work from'),
+        (text: '', source: '', blank: 'Restrictions, if any'),
+        (text: 'Asked for by Arjun, for his employer, on 7 December.', source: 'His request', blank: null),
+      ],
+      sent: 'Signed with your seal at 11:04. In Arjun’s records, for him to share.',
+    ),
+  ];
+}
+
+/// LETTERS. Referrals and certificates drafted on her letterhead; every judgement blank until she writes it.
+class ProLetters extends StatefulWidget {
+  const ProLetters({super.key, this.none = false});
+
+  final bool none;
+
+  @override
+  State<ProLetters> createState() => _ProLettersState();
+}
+
+class _ProLettersState extends State<ProLetters> {
+  final _filled = <String, String>{};
+  final _signed = <int>{};
+
+  Future<void> _fill(String key, String label) => showPorcelainSheet<void>(
+    context,
+    title: label,
+    builder: (context) => _EditPart(
+      text: _filled[key] ?? '',
+      onSave: (t) {
+        if (t.isNotEmpty) setState(() => _filled[key] = t);
+      },
+    ),
+  );
+
+  Widget _letter(int i) {
+    final c = Porcelain.of(context).colors;
+    final l = LettersWords.list[i];
+    final source = RolePalette(fill: c.stack1, deep: c.ink, print: c.ink);
+    final open = [
+      for (final (k, line) in l.lines.indexed)
+        if (line.blank != null && !_filled.containsKey('$i/$k')) k,
+    ];
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: KindPill(label: l.kind, palette: Porcelain.of(context).palette),
+          ),
+          const SizedBox(height: 12),
+          // her letterhead
+          Container(
+            padding: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: c.hairlineStrong)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [const Txt.label(LettersWords.head, bold: true), Txt.caption(LettersWords.headMore)],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Txt.label(l.to, muted: true),
+          Txt.sub(l.re, bold: true),
+          for (final (k, line) in l.lines.indexed) ...[
+            const SizedBox(height: 12),
+            if (line.blank case final label?)
+              Pressable(
+                onTap: _signed.contains(i) ? null : () => _fill('$i/$k', label),
+                semanticLabel: '$label. ${_filled['$i/$k'] ?? LettersWords.fill}',
+                child: DashedBox(
+                  radius: PorcelainRadius.chip,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt.label('$label:', bold: true),
+                        const SizedBox(height: 2),
+                        if (_filled['$i/$k'] case final v?)
+                          Text(v, style: PorcelainText.body.copyWith(color: c.ink))
+                        else
+                          Txt.label(LettersWords.fill, muted: true),
+                        const SizedBox(height: 6),
+                        KindPill(label: LettersWords.forYou, palette: PorcelainKind.later.palette(c)),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              Text(line.text, style: PorcelainText.body.copyWith(color: c.ink)),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: KindPill(label: line.source, palette: source),
+              ),
+            ],
+          ],
+          const SizedBox(height: 16),
+          if (_signed.contains(i))
+            Semantics(liveRegion: true, child: TakenPill(label: l.sent))
+          else ...[
+            if (open.isNotEmpty) ...[
+              Txt.label(LettersWords.blanks(open.length), color: c.warningDeep, bold: true),
+              const SizedBox(height: 8),
+            ],
+            CapsuleButton(
+              label: LettersWords.sign,
+              expand: true,
+              onPressed: open.isEmpty ? () => setState(() => _signed.add(i)) : null,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: LettersWords.title,
+      onBack: () => back(context),
+      hero: Text(LettersWords.line, style: PorcelainText.body.copyWith(color: c.ink)),
+      sections: [
+        if (widget.none)
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ProIconCircle(RisoGlyph.records),
+                const SizedBox(height: 12),
+                const Txt.title(LettersWords.noneTitle),
+                const SizedBox(height: 4),
+                Text(LettersWords.noneLine, style: PorcelainText.body.copyWith(color: c.muted)),
+              ],
+            ),
+          )
+        else
+          for (var i = 0; i < LettersWords.list.length; i++) _letter(i),
+        const SoonCard(title: LettersWords.discharge, line: LettersWords.dischargeLine),
+        Txt.label(LettersWords.rule, muted: true),
       ],
     );
   }

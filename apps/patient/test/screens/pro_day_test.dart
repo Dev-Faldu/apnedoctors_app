@@ -23,12 +23,14 @@
 // waiting in words (INBOX-03).
 // WATCH: worse first with actions (WATCH-01); answers as given, asked once (WATCH-02); nobody worse in words
 // (WATCH-03). CALL-01: Call says calls switch on soon, never a dead button.
+// LETTERS: every line with its source on her letterhead (LETTERS-01); every judgement blank, signing waits for each
+// (LETTERS-02); discharge summaries said soon, nothing waiting in words (LETTERS-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show PorcelainSheet, PzChip;
+import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, PorcelainSheet, PzChip;
 import 'package:apnedoctors/screens/pro/pro2_the_day.dart';
 
 import '../support/fonts.dart';
@@ -649,5 +651,46 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, InboxWords.call);
     expect(_onSheet(CallWords.flagged('Meera')), findsOneWidget);
+  });
+
+  testWidgets('LETTERS-01: drafts on her letterhead, every line with its source', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProLetters()));
+    await tester.pumpAndSettle();
+    expect(find.text(LettersWords.head), findsNWidgets(2));
+    for (final source in ['Your visits', 'Sterling Lab', 'Dr Rao’s prescription', 'Her yes, 8 Dec', 'His request']) {
+      expect(find.text(source), findsOneWidget, reason: source);
+    }
+  });
+
+  testWidgets('LETTERS-02: every judgement is blank; signing waits until she fills each one', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProLetters()));
+    await tester.pumpAndSettle();
+    expect(find.text(LettersWords.blanks(1)), findsOneWidget);
+    expect(find.text(LettersWords.blanks(2)), findsOneWidget);
+    final signs = find.widgetWithText(CapsuleButton, LettersWords.sign);
+    expect(tester.widget<CapsuleButton>(signs.first).onPressed, isNull);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Why I’m referring her')));
+    await tester.pumpAndSettle();
+    await tester.enterText(_sheetField(), 'For an opinion on her anaemia work-up.');
+    await _tapSheet(tester, LettersWords.save);
+    expect(find.text('For an opinion on her anaemia work-up.'), findsOneWidget);
+    expect(find.text(LettersWords.blanks(1)), findsNothing);
+    expect(find.text(LettersWords.blanks(2)), findsOneWidget, reason: 'the certificate still waits');
+    expect(tester.widget<CapsuleButton>(signs.first).onPressed, isNotNull);
+    await tester.tap(signs.first);
+    await tester.pumpAndSettle();
+    expect(find.text(LettersWords.list.first.sent), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, LettersWords.sign)).onPressed, isNull);
+  });
+
+  testWidgets('LETTERS-03: discharge summaries switch on soon; nothing waiting is said in words', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProLetters(none: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(LettersWords.noneTitle), findsOneWidget);
+    expect(find.text(LettersWords.discharge), findsOneWidget);
+    expect(find.text(LettersWords.head), findsNothing);
   });
 }
