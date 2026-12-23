@@ -31,6 +31,9 @@
 // S28: each MST term with the words he said, and the dictation untouched (S28-01); two fitting terms offered with his
 // own words, never chosen for him (S28-02); a site not dictated said in warning, never filled as normal (S28-03); an
 // image not placed asks for its site (S28-04); signing waits for every line; the conclusion is his words (S28-05).
+// S29: her history with its sources (S29-01); the airway only as entered, gaps in warning (S29-02); results as printed,
+// one not back said, the ECG hers to read (S29-03); fasting worked out from her rule, sent only with her yes (S29-04);
+// the ASA grade hers, never computed; signing waits for it and the airway (S29-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -783,5 +786,60 @@ void main() {
     await tester.tap(_onSheet('Duodenum').first);
     await tester.pumpAndSettle();
     expect(find.text(ScopeWords.notPlaced), findsNothing);
+  });
+
+  test('S29-04 (unit): fasting clock times from her rule and the list time, across midnight too', () {
+    expect(AnaesWords.clock(8, 30, 6), '2:30 am');
+    expect(AnaesWords.clock(8, 30, 2), '6:30 am');
+    expect(AnaesWords.clock(1, 0, 6), '7:00 pm');
+    expect(AnaesWords.clock(12, 15, 0), '12:15 pm');
+    expect(AnaesWords.solids, 'Nothing to eat after 2:30 am.');
+    expect(AnaesWords.draft, contains('until 6:30 am'));
+  });
+
+  testWidgets('S29-01/03: history with its sources; results as printed; INR not back; the ECG hers to read', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProPreAnaesthetic()));
+    await tester.pumpAndSettle();
+    expect(find.text('Her card'), findsOneWidget);
+    expect(find.text('Her answer, 7 Dec'), findsNWidgets(3));
+    expect(find.text('H, the lab’s mark'), findsOneWidget);
+    expect(find.text(AnaesWords.inrWait), findsOneWidget);
+    expect(find.text(AnaesWords.ecg), findsOneWidget);
+  });
+
+  testWidgets('S29-02/05: nothing filled in; no grade suggested; signing waits for the airway and her grade', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProPreAnaesthetic()));
+    await tester.pumpAndSettle();
+    expect(find.text(AnaesWords.asaNone), findsOneWidget);
+    expect(find.text(AnaesWords.still(['thyromental distance', 'teeth', 'ASA grade'])), findsOneWidget);
+    await _press(tester, 'Enter Thyromental distance');
+    await tester.enterText(find.byType(EditableText), '7 cm');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PzChip, 'Own'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PzChip, 'ASA II'));
+    await tester.pumpAndSettle();
+    expect(find.text(AnaesWords.grade(1, false)), findsOneWidget);
+    expect(find.text('Everything entered.'), findsOneWidget);
+    await _tap(tester, AnaesWords.sign);
+    expect(find.text(AnaesWords.signed), findsOneWidget);
+  });
+
+  testWidgets('S29-04/05: the fasting note goes only when sent; ASA in its own words', (tester) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProPreAnaesthetic()));
+    await tester.pumpAndSettle();
+    expect(find.text(AnaesWords.sent), findsNothing);
+    await _tap(tester, AnaesWords.send);
+    expect(find.text(AnaesWords.sent), findsOneWidget);
+    await _press(tester, AnaesWords.asaWords);
+    expect(find.text(AnaesWords.asaSource), findsOneWidget);
   });
 }

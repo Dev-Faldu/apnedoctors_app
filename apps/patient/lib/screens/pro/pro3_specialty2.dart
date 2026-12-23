@@ -82,6 +82,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S28', 'Gastroenterology: the scope report in MST terms', (c) => const ProScope()),
   _e('S28-said', 'Gastroenterology: as you said it', (c) => const ProScope(said: true)),
   _e('S28-signed', 'Gastroenterology: the report signed', (c) => const ProScope(signed: true)),
+  _e('S29', 'Anaesthesia: the pre-anaesthetic check', (c) => const ProPreAnaesthetic()),
+  _e('S29-signed', 'Anaesthesia: the check signed', (c) => const ProPreAnaesthetic(signed: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -5326,4 +5328,404 @@ class _ScopeView extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScopeView old) => old.seed != seed || old.wall != wall;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S29
+
+typedef LabRow = ({String name, String value, String unit, String range, String? mark});
+
+abstract final class AnaesWords {
+  static const title = 'Pre-anaesthetic check';
+  static const who = 'Kavita Joshi, 52';
+  static const list = 'Theatre 2 · Wed 9 Dec, 8:30 am · with Dr Rakesh Iyer';
+  static const away =
+      'While you were away: her blood results came in from the lab at 4:10 pm and are below. The '
+      'fasting note is drafted from your rule; it goes only when you send it.';
+
+  static const history = [
+    ('Earlier anaesthesia', 'Once, in 2019. She said there was no problem.', 'Her answer, 7 Dec'),
+    ('Stairs', 'She climbs two floors without stopping, she said.', 'Her answer, 7 Dec'),
+    ('Snoring', 'She said yes, loud.', 'Her answer, 7 Dec'),
+    ('Allergies', 'Penicillin.', 'Her card'),
+    ('Medicines', '2, as her doctors wrote them; the list is in her record.', 'Her medicines'),
+  ];
+  static const historyRule = 'Her own answers and her card, as given. Nothing here is our reading of them.';
+
+  static const mallampati = ['I', 'II', 'III', 'IV'];
+  static const neck = ['Full', 'Reduced'];
+  static const teeth = ['Own', 'Dentures', 'Loose'];
+  static const notEntered = 'Not entered';
+  static const airwayRule = 'Only what you enter after you see her. Nothing is filled in for you.';
+
+  static const labs = <LabRow>[
+    (name: 'Haemoglobin', value: '12.4', unit: 'g/dL', range: '11.5–15.5', mark: null),
+    (name: 'Platelets', value: '2.6', unit: 'lakh/cumm', range: '1.5–4.0', mark: null),
+    (name: 'Creatinine', value: '0.8', unit: 'mg/dL', range: '0.5–1.1', mark: null),
+    (name: 'Sugar, fasting', value: '104', unit: 'mg/dL', range: '70–100', mark: 'H'),
+    (name: 'Potassium', value: '4.1', unit: 'mmol/L', range: '3.5–5.1', mark: null),
+  ];
+  static const labFrom = 'From Shalby Labs, 8 Dec, 4:10 pm. Values, ranges and marks as the lab printed them.';
+  static const inrWait = 'INR: asked 7 Dec, 11:00 am. Not back yet.';
+  static const ecg = 'ECG, 12-lead, 7 Dec: the trace is in her record. Read by you; we don’t read ECGs.';
+
+  static const rule = 'Your rule, set 2 Mar: solids 6 hours, clear fluids 2 hours before the list starts.';
+  static const solidsH = 6;
+  static const fluidsH = 2;
+  static const startH = 8;
+  static const startM = 30;
+
+  /// The clock time [hoursBefore] hours before a list that starts at [h]:[m], across midnight too.
+  static String clock(int h, int m, int hoursBefore) {
+    final t = ((h - hoursBefore) % 24 + 24) % 24;
+    final h12 = t % 12 == 0 ? 12 : t % 12;
+    return '$h12:${m.toString().padLeft(2, '0')} ${t < 12 ? 'am' : 'pm'}';
+  }
+
+  static String get solids => 'Nothing to eat after ${clock(startH, startM, solidsH)}.';
+  static String get fluids => 'Clear fluids only until ${clock(startH, startM, fluidsH)}, then nothing by mouth.';
+  static String get draft =>
+      'Kavita, for your operation tomorrow at ${clock(startH, startM, 0)}: ${solids[0].toLowerCase()}${solids.substring(1)} '
+      '$fluids Dr Nisha Verma';
+  static const send = 'Send it to her';
+  static const sent = 'Sent to her phone at 5:46 pm.';
+  static const changeWords = 'Change the words';
+
+  static const asa = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  static const asaNone = 'Your grade. Never computed or suggested.';
+  static const asaWords = 'In ASA’s own words';
+  static const asaSource =
+      'From the ASA Physical Status Classification System (American Society of Anesthesiologists, '
+      'last amended 2020), word for word.';
+  static const asaDefs = [
+    'A normal healthy patient.',
+    'A patient with mild systemic disease.',
+    'A patient with severe systemic disease.',
+    'A patient with severe systemic disease that is a constant threat to life.',
+    'A moribund patient who is not expected to survive without the operation.',
+    'A declared brain-dead patient whose organs are being removed for donor purposes.',
+  ];
+  static const emergency = 'E · emergency';
+
+  static const sign = 'Sign the check';
+  static const signed = 'Signed 5:52 pm by Dr Nisha Verma. Ticked on her pre-op list.';
+  static const preOp = 'See her pre-op list';
+
+  static String grade(int i, bool e) => 'ASA ${asa[i]}${e ? 'E' : ''}, chosen by you at 5:48 pm.';
+
+  static String still(List<String> missing) => 'Still to enter: ${missing.join(', ')}.';
+}
+
+/// S29. The pre-anaesthetic check: her history, the airway you enter, results as printed, fasting from your rule, your grade.
+class ProPreAnaesthetic extends StatefulWidget {
+  const ProPreAnaesthetic({super.key, this.signed = false});
+
+  final bool signed;
+
+  @override
+  State<ProPreAnaesthetic> createState() => _ProPreAnaestheticState();
+}
+
+class _ProPreAnaestheticState extends State<ProPreAnaesthetic> {
+  late bool _signed = widget.signed;
+  late String? _mallampati = 'II';
+  late String? _mouth = '4 cm';
+  late String? _thyro = widget.signed ? '7 cm' : null;
+  late String? _neck = 'Full';
+  late String? _teeth = widget.signed ? 'Own' : null;
+  late int? _asa = widget.signed ? 1 : null;
+  late bool _e = false;
+  late bool _sent = widget.signed;
+  late String _draft = AnaesWords.draft;
+
+  List<String> get _missing => [
+    if (_mallampati == null) 'Mallampati',
+    if (_mouth == null) 'mouth opening',
+    if (_thyro == null) 'thyromental distance',
+    if (_neck == null) 'neck movement',
+    if (_teeth == null) 'teeth',
+    if (_asa == null) 'ASA grade',
+  ];
+
+  Future<void> _enter(String title, String? now, ValueChanged<String> save) => showPorcelainSheet<void>(
+    context,
+    title: title,
+    builder: (sheet) => ProEditField(
+      text: now ?? '',
+      lines: 1,
+      onSave: (v) {
+        if (v.trim().isEmpty) return;
+        setState(() => save(v.trim()));
+        Navigator.of(sheet).pop();
+      },
+    ),
+  );
+
+  Future<void> _asaSheet() => showPorcelainSheet<void>(
+    context,
+    title: AnaesWords.asaWords,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, d) in AnaesWords.asaDefs.indexed) ...[
+          Txt.sub('ASA ${AnaesWords.asa[i]}', bold: true),
+          Txt.sub(d),
+          const SizedBox(height: 8),
+        ],
+        Txt.caption(AnaesWords.asaSource),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: AnaesWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(AnaesWords.who, bold: true),
+          Txt.label(AnaesWords.list, muted: true),
+          if (!_signed) Txt.label(AnaesWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (_signed)
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(padding: const EdgeInsets.only(top: 2), child: CheckBead(Check.done, size: 18)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Txt.sub(AnaesWords.signed)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                CapsuleButton(label: AnaesWords.preOp, tone: CapsuleTone.white, onPressed: () => to(context, 'S23')),
+              ],
+            ),
+          ),
+        Section('Her history', child: _history(context)),
+        Section('Airway', child: _airway(context)),
+        Section('Results', child: _results(context)),
+        Section('Fasting', child: _fasting(context)),
+        Section('ASA grade', child: _grade(context)),
+        if (!_signed) ...[
+          if (_missing.isNotEmpty)
+            Text(AnaesWords.still(_missing), style: PorcelainText.sub.copyWith(color: c.warningDeep))
+          else
+            Txt.sub('Everything entered.'),
+          CapsuleButton(
+            label: AnaesWords.sign,
+            expand: true,
+            onPressed: _missing.isEmpty ? () => setState(() => _signed = true) : null,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _rule(BuildContext context) => Container(
+    height: 1,
+    margin: const EdgeInsets.symmetric(vertical: 10),
+    color: Porcelain.of(context).colors.hairline,
+  );
+
+  Widget _history(BuildContext context) => PorcelainCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (k, v, from)) in AnaesWords.history.indexed) ...[
+          if (i > 0) _rule(context),
+          Txt.caption(k.toUpperCase()),
+          Txt.sub(v),
+          Txt.caption(from),
+        ],
+        _rule(context),
+        Txt.caption(AnaesWords.historyRule),
+      ],
+    ),
+  );
+
+  Widget _airway(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    Widget chips(String label, List<String> options, String? now, ValueChanged<String> pick) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Txt.caption(label.toUpperCase()),
+        if (now == null) Text(AnaesWords.notEntered, style: PorcelainText.label.copyWith(color: c.warningDeep)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final o in options)
+              PzChip(o, on: now == o, palette: p.palette, onTap: _signed ? null : () => setState(() => pick(o))),
+          ],
+        ),
+      ],
+    );
+    Widget typed(String label, String? now, ValueChanged<String> save) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Txt.caption(label.toUpperCase()),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (now == null)
+              Text(AnaesWords.notEntered, style: PorcelainText.sub.copyWith(color: c.warningDeep))
+            else
+              Txt.sub(now, bold: true),
+            if (!_signed)
+              Pressable(
+                onTap: () => _enter(label, now, save),
+                semanticLabel: now == null ? 'Enter $label' : 'Change $label',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Txt.label(now == null ? 'Enter' : 'Change', bold: true),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          chips('Mallampati, as you see it', AnaesWords.mallampati, _mallampati, (v) => _mallampati = v),
+          _rule(context),
+          typed('Mouth opening', _mouth, (v) => _mouth = v),
+          _rule(context),
+          typed('Thyromental distance', _thyro, (v) => _thyro = v),
+          _rule(context),
+          chips('Neck movement', AnaesWords.neck, _neck, (v) => _neck = v),
+          _rule(context),
+          chips('Teeth', AnaesWords.teeth, _teeth, (v) => _teeth = v),
+          _rule(context),
+          Txt.caption(AnaesWords.airwayRule),
+        ],
+      ),
+    );
+  }
+
+  Widget _results(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, l) in AnaesWords.labs.indexed) ...[
+            if (i > 0) _rule(context),
+            Txt.label(l.name, bold: true),
+            Wrap(
+              spacing: 10,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${l.value} ${l.unit}',
+                  style: PorcelainText.sub.copyWith(color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+                Txt.label('Range ${l.range}', muted: true),
+                if (l.mark != null) Txt.label('${l.mark}, the lab’s mark', muted: true),
+              ],
+            ),
+          ],
+          _rule(context),
+          Text(AnaesWords.inrWait, style: PorcelainText.sub.copyWith(color: c.warningDeep)),
+          _rule(context),
+          Txt.sub(AnaesWords.ecg),
+          const SizedBox(height: 8),
+          Txt.caption(AnaesWords.labFrom),
+        ],
+      ),
+    );
+  }
+
+  Widget _fasting(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.caption(AnaesWords.rule),
+          const SizedBox(height: 8),
+          Txt.sub(AnaesWords.solids, bold: true),
+          Txt.sub(AnaesWords.fluids, bold: true),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+            child: Txt.sub(_draft),
+          ),
+          const SizedBox(height: 12),
+          if (_sent)
+            TakenPill(label: AnaesWords.sent)
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                CapsuleButton(label: AnaesWords.send, onPressed: () => setState(() => _sent = true)),
+                CapsuleButton(
+                  label: AnaesWords.changeWords,
+                  tone: CapsuleTone.white,
+                  onPressed: () => _enter(AnaesWords.changeWords, _draft, (v) => _draft = v),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _grade(BuildContext context) {
+    final p = Porcelain.of(context);
+    final a = _asa;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub(a == null ? AnaesWords.asaNone : AnaesWords.grade(a, _e), bold: a != null),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, g) in AnaesWords.asa.indexed)
+                PzChip(
+                  'ASA $g',
+                  on: _asa == i,
+                  palette: p.palette,
+                  onTap: _signed ? null : () => setState(() => _asa = i),
+                ),
+              PzChip(
+                AnaesWords.emergency,
+                on: _e,
+                palette: p.palette,
+                onTap: _signed ? null : () => setState(() => _e = !_e),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Pressable(
+            onTap: _asaSheet,
+            semanticLabel: AnaesWords.asaWords,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Txt.label(AnaesWords.asaWords, bold: true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

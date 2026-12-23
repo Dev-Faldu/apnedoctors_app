@@ -244,6 +244,34 @@ endpoint, its output checked against the MST list), the scope's images through A
 - **The pre-anaesthetic check in a structured form**: history, airway (entered), investigations, fasting.
 - **The risk grade (ASA) is the doctor's**, chosen by her, never computed.
 
+**Built (Porcelain, atlas S29, S29-signed):** Dr Nisha Verma's "Pre-anaesthetic check" for Kavita Joshi, 52, "Theatre 2 ·
+Wed 9 Dec, 8:30 am · with Dr Rakesh Iyer", and the agent's line ("While you were away: her blood results came in from the
+lab at 4:10 pm and are below. The fasting note is drafted from your rule; it goes only when you send it."). Her history
+from her own answers and card, each with its source ("Her answer, 7 Dec", "Her card"): earlier anaesthesia, stairs,
+snoring, allergies, medicines; "Her own answers and her card, as given. Nothing here is our reading of them." Airway only
+as she enters it: Mallampati I–IV as capsules, mouth opening and thyromental distance typed, neck movement and teeth as
+capsules; a field not entered says "Not entered" in `warning`; "Only what you enter after you see her. Nothing is filled
+in for you." Results as the lab printed them, with its range and "H, the lab's mark"; "INR: asked 7 Dec, 11:00 am. Not
+back yet." in `warning`; "ECG, 12-lead, 7 Dec: the trace is in her record. Read by you; we don't read ECGs." Fasting:
+"Your rule, set 2 Mar: solids 6 hours, clear fluids 2 hours before the list starts.", the clock times worked out from it
+and the list time ("Nothing to eat after 2:30 am." "Clear fluids only until 6:30 am, then nothing by mouth."), the note
+to her drafted in those words, Send it to her or Change the words ("Sent to her phone at 5:46 pm."). The ASA grade as
+capsules I–VI and "E · emergency", none chosen ("Your grade. Never computed or suggested."), then "ASA II, chosen by you
+at 5:48 pm."; "In ASA's own words" opens the classification word for word with its source. "Still to enter:
+thyromental distance, teeth, ASA grade." in `warning` until all are in; Sign the check: "Signed 5:52 pm by Dr Nisha
+Verma. Ticked on her pre-op list." with See her pre-op list (S23).
+
+**Edge cases (as built):**
+- S29-01: her history comes from her own answers and card, each with its source; nothing is our reading of them.
+- S29-02: the airway is only what she enters; a field not entered says so in `warning` and is never filled in.
+- S29-03: results as the lab printed them with its range and mark; one not back is said; the ECG is hers to read.
+- S29-04: fasting clock times are worked out from her rule and the list time (across midnight too); the note to the
+  patient goes only when she sends it.
+- S29-05: the ASA grade is hers, from capsules, never computed or suggested; signing waits for it and the airway.
+
+**Waits:** her pre-op answers on her phone, the lab's results and the ECG trace through ApneOS, sending the note (push
+or a text), the tick on S23's list from the signature.
+
 ---
 
 ## Medicine and its branches
