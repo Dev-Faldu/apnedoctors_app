@@ -69,6 +69,8 @@ final List<ScreenEntry> proDayScreens = [
   _e('PVIDEO', 'Video consult: confirm who this is', (c) => const ProVideo()),
   _e('PVIDEO-call', 'Video consult: in the call', (c) => const ProVideo(confirmed: true)),
   _e('PVIDEO-pad', 'Video consult: the pad for video', (c) => const ProVideoPad()),
+  _e('INBOX', 'Inbox', (c) => const ProInbox()),
+  _e('INBOX-clear', 'Inbox: nothing waiting', (c) => const ProInbox(clear: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -3180,4 +3182,298 @@ class _ProVideoPadState extends State<ProVideoPad> {
       ),
     );
   }
+}
+
+// -------------------------------------------------------------------------------------------------------------- INBOX
+
+typedef ProMessage = ({String name, int age, String when, String words, String draft});
+
+abstract final class InboxWords {
+  static const title = 'Inbox';
+  static String line(int flags, int drafts) {
+    final d = switch (drafts) {
+      0 => 'Every message answered.',
+      1 => '1 reply drafted for you.',
+      _ => '$drafts replies drafted for you.',
+    };
+    return flags == 0 ? d : '${flags == 1 ? '1 red flag' : '$flags red flags'}. $d';
+  }
+
+  static const flag = 'Red flag';
+  static const flagWords = '“The pain is much worse since last night and I fainted in the bathroom.”';
+  static const flagWho = 'Meera Joshi, 29 · 7:42 am';
+  static const flagShown =
+      'Meera was shown the emergency screen with 112 and 108 when she sent it. No reply is drafted.';
+  static const call = 'Call Meera';
+  static const page = 'Her page';
+  static const messages = 'Messages';
+  static const drafted = 'Drafted in your voice, from your own past replies';
+  static const edit = 'Edit';
+  static const send = 'Send';
+  static String sent(String first) => 'Sent to $first at 10:48';
+  static const rule =
+      'Drafts learn only from your own past replies and never make the clinical call. Nothing goes without you. Red '
+      'flags never get a draft.';
+  static const clearTitle = 'Nothing waiting';
+  static const clearLine = 'Every message is answered. New ones land here, red flags first.';
+  static const list = <ProMessage>[
+    (
+      name: 'Rohit Malhotra',
+      age: 41,
+      when: '2 days ago',
+      words: '“Is my report normal? I got it yesterday.”',
+      draft:
+          'Hi Rohit, thanks for sending it. I’d like to go over it with you in person. Thursday at 11:10 is free; would '
+          'that suit you? Dr Mehta',
+    ),
+    (
+      name: 'Nisha Kapoor',
+      age: 31,
+      when: 'Yesterday',
+      words: '“My gym is asking for a fitness certificate. Can you give me one?”',
+      draft: 'Hi Nisha, yes. Come in for a short visit so I can check and sign it. Tomorrow at 10:40 is free. Dr Mehta',
+    ),
+    (
+      name: 'Sana Shaikh',
+      age: 24,
+      when: 'This morning',
+      words: '“Thank you doctor, I’m much better now!”',
+      draft: 'So glad to hear it, Sana. Take care. Dr Mehta',
+    ),
+  ];
+}
+
+/// INBOX. Pro's Inbox tab: red flags first with no draft, then each message with a reply drafted in her voice.
+class ProInbox extends StatefulWidget {
+  const ProInbox({super.key, this.clear = false});
+
+  /// Nothing waiting.
+  final bool clear;
+
+  @override
+  State<ProInbox> createState() => _ProInboxState();
+}
+
+class _ProInboxState extends State<ProInbox> {
+  late final _drafts = [for (final m in InboxWords.list) m.draft];
+  final _sent = <int>{};
+
+  Future<void> _edit(int i) => showPorcelainSheet<void>(
+    context,
+    title: 'Reply to ${InboxWords.list[i].name.split(' ').first}',
+    builder: (context) => _EditReply(
+      text: _drafts[i],
+      onSend: (t) => setState(() {
+        if (t.isNotEmpty) _drafts[i] = t;
+        _sent.add(i);
+      }),
+    ),
+  );
+
+  Widget _flag() {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(color: c.sosSoft, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: c.sos, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Txt.label(InboxWords.flag, color: c.ink, bold: true)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Txt.label(InboxWords.flagWho, color: c.ink),
+          const SizedBox(height: 4),
+          Txt.sub(InboxWords.flagWords, color: c.ink),
+          const SizedBox(height: 8),
+          Txt.label(InboxWords.flagShown, color: c.ink),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              CapsuleButton(label: InboxWords.call, icon: RisoGlyph.phone, onPressed: () {}),
+              TextLink(label: InboxWords.page, onPressed: () => to(context, 'PPAGE')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _message(int i) {
+    final c = Porcelain.of(context).colors;
+    final m = InboxWords.list[i];
+    final first = m.name.split(' ').first;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _Who(m.name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Txt.sub('${m.name}, ${m.age}', bold: true), Txt.label(m.when, muted: true)],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Txt.sub(m.words),
+          const SizedBox(height: 10),
+          if (_sent.contains(i))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                liveRegion: true,
+                child: TakenPill(label: InboxWords.sent(first), onUndo: () => setState(() => _sent.remove(i))),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Txt.label(InboxWords.drafted, muted: true),
+                  const SizedBox(height: 4),
+                  Text(_drafts[i], style: PorcelainText.body.copyWith(color: c.ink)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      CapsuleButton(label: InboxWords.send, onPressed: () => setState(() => _sent.add(i))),
+                      TextLink(label: InboxWords.edit, onPressed: () => _edit(i)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final clear = widget.clear;
+    final waiting = InboxWords.list.length - _sent.length;
+    return PorcelainHomeScaffold(
+      topLeft: const _ClinicPill(state: 'OPD open', live: true),
+      topRight: Pressable(onTap: () => to(context, 'PROSET'), child: const _Initials()),
+      dateLine: Row(
+        children: [
+          KindPill(label: 'Pro', palette: p.palette),
+          const SizedBox(width: 8),
+          const Flexible(child: Txt.label(ProSample.today, muted: true)),
+        ],
+      ),
+      greeting: InboxWords.title,
+      rolling: clear
+          ? null
+          : Semantics(
+              liveRegion: true,
+              child: Text(InboxWords.line(1, waiting), style: PorcelainText.body.copyWith(color: c.muted)),
+            ),
+      sections: clear
+          ? [
+              PorcelainCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const ProIconCircle(RisoGlyph.chat),
+                    const SizedBox(height: 12),
+                    const Txt.title(InboxWords.clearTitle),
+                    const SizedBox(height: 4),
+                    Text(InboxWords.clearLine, style: PorcelainText.body.copyWith(color: c.muted)),
+                  ],
+                ),
+              ),
+            ]
+          : [
+              _flag(),
+              Section(
+                InboxWords.messages,
+                child: PorcelainCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < InboxWords.list.length; i++) ...[
+                        if (i > 0)
+                          Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 14)),
+                        _message(i),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Txt.label(InboxWords.rule, muted: true),
+            ],
+      caughtUp: null,
+      bar: PorcelainBar(
+        tabs: proTabs,
+        current: 2,
+        waiting: 1,
+        orbLabel: ProTodayWords.orb,
+        onTab: (i) => to(context, proTabIds[i]),
+        onAsk: () => to(context, 'PAI1'),
+      ),
+    );
+  }
+}
+
+/// A drafted reply in a sheet, hers to change before it goes; the sheet owns its field.
+class _EditReply extends StatefulWidget {
+  const _EditReply({required this.text, required this.onSend});
+
+  final String text;
+  final ValueChanged<String> onSend;
+
+  @override
+  State<_EditReply> createState() => _EditReplyState();
+}
+
+class _EditReplyState extends State<_EditReply> {
+  late final _field = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PzInput(controller: _field, lines: 4),
+      const SizedBox(height: 16),
+      CapsuleButton(
+        label: InboxWords.send,
+        expand: true,
+        onPressed: () {
+          widget.onSend(_field.text.trim());
+          Navigator.of(context).maybePop();
+        },
+      ),
+    ],
+  );
 }

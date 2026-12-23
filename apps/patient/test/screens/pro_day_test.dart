@@ -19,6 +19,8 @@
 // council, time, sent, audio deleted (SIGN-03).
 // PVIDEO: who this is confirmed first (PVIDEO-01); captions and scribe with their yes (PVIDEO-02); the prohibited list
 // greyed, never signed by video (PVIDEO-03).
+// INBOX: red flags first, no draft (INBOX-01); drafts in her voice, sent only by her, with Undo (INBOX-02); nothing
+// waiting in words (INBOX-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -561,5 +563,45 @@ void main() {
     expect(_onSheet(VideoWords.notAllowed), findsNothing);
     await _tapSheet(tester, VideoWords.askIn);
     expect(_onSheet(VideoWords.asked), findsOneWidget);
+  });
+
+  testWidgets('INBOX-01: a red flag comes first, with Call and no draft; they were shown the emergency screen', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1800));
+    await tester.pumpWidget(proPage(const ProInbox()));
+    await tester.pumpAndSettle();
+    expect(find.text(InboxWords.line(1, 3)), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(InboxWords.flag)).dy,
+      lessThan(tester.getTopLeft(find.text(InboxWords.messages)).dy),
+    );
+    expect(find.text(InboxWords.flagShown), findsOneWidget);
+    expect(find.text(InboxWords.drafted), findsNWidgets(3), reason: 'a draft for each message, none for the flag');
+    expect(find.text(InboxWords.call), findsOneWidget);
+  });
+
+  testWidgets('INBOX-02: she edits and sends; nothing goes without her; a send has Undo', (tester) async {
+    setPhone(tester, const Size(390, 1800));
+    await tester.pumpWidget(proPage(const ProInbox()));
+    await tester.pumpAndSettle();
+    await _tap(tester, InboxWords.edit);
+    await tester.enterText(_sheetField(), 'Hi Rohit, come in on Thursday at 11:10. Dr Mehta');
+    await _tapSheet(tester, InboxWords.send);
+    expect(find.text(InboxWords.sent('Rohit')), findsOneWidget);
+    expect(find.text(InboxWords.line(1, 2)), findsOneWidget);
+    await _tap(tester, 'Undo');
+    expect(find.text(InboxWords.sent('Rohit')), findsNothing);
+    expect(find.text('Hi Rohit, come in on Thursday at 11:10. Dr Mehta'), findsOneWidget);
+    expect(InboxWords.rule, contains('never make the clinical call'));
+  });
+
+  testWidgets('INBOX-03: nothing waiting is said in words; the bar is on Inbox', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProInbox(clear: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(InboxWords.clearTitle), findsOneWidget);
+    expect(find.text(InboxWords.flag), findsNothing);
+    expect(InboxWords.line(0, 0), 'Every message answered.');
   });
 }

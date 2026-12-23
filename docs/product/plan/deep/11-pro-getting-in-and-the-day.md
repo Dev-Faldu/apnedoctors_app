@@ -648,6 +648,24 @@ a pharmacist), the patient's yes for captions on their phone.
 - **replies drafted for everything else**, in her voice (learned from her own past replies, nobody else's)
 - she **edits and sends**; nothing is sent without her
 
+**Built (Porcelain, atlas INBOX, INBOX-clear):** Pro's Inbox tab (a Home page with Pro's bar on Inbox): "1 red flag. 3
+replies drafted for you." The red flag first in an SOS-soft card: Meera's words, the time, "Meera was shown the
+emergency screen with 112 and 108 when she sent it. No reply is drafted.", Call Meera, Her page. Then each message: who,
+when, their words, and under it a reply in a stack-1 box, "Drafted in your voice, from your own past replies", Send (ink)
+and Edit (a sheet with the words, Send). Sent: "Sent to Rohit at 10:48" with Undo. The drafts never make the clinical
+call: "Is my report normal?" gets an offer to go over it in person, a certificate gets a short visit. "Drafts learn only
+from your own past replies and never make the clinical call. Nothing goes without you. Red flags never get a draft."
+Nothing waiting: said in words.
+
+**Edge cases (as built):**
+- INBOX-01: red flags come first with no draft, Call them, and the patient already shown the emergency screen.
+- INBOX-02: every other message has a draft in her voice (her own replies only) that never makes the clinical call; she
+  edits and sends, nothing goes without her, a send has Undo.
+- INBOX-03: nothing waiting is said in words; the count line never says "0 replies".
+
+**Waits:** messages from the server, the red-flag screen on the patient's side (the safety layer), drafting on a private
+model endpoint trained on nothing but her own replies.
+
 ---
 
 ## WATCH. Follow-up watchlist (NEW)
