@@ -81,6 +81,11 @@
 // he was in OT; situation and background copied with the time of every line (S16-01); assessment and recommendation
 // left blank, written only by him, and the handover waits for both (S16-02); a newer chart value since the draft is
 // shown in `warning` with Use the newer, never swapped quietly (S16-03).
+//
+// S17, neurology (Dr Meera Pillai, Apollo Hospitals): his seizure diary synced from his app, every entry as logged, when,
+// how long and what happened in his words, with who logged it (his mother, with his yes) (S17-01); how many by week or
+// by month counted from the entries' dates, ink bars, zero weeks drawn as zero and said honestly, her own prescription
+// change marked from her prescriptions (S17-02); nothing logged since the diary started, said so (S17-03).
 
 import 'dart:math' as math;
 
@@ -125,6 +130,9 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S15', 'Cardiology: ECGs, home pressure, the stent card', (c) => const ProHeart()),
   _e('S15-watch', 'Cardiology: his watch not shared yet', (c) => const ProHeart(watch: false)),
   _e('S16', 'Cardiothoracic: the ICU handover in SBAR', (c) => const ProHandover()),
+  _e('S17', 'Neurology: the seizure diary and how often', (c) => const ProSeizures()),
+  _e('S17-month', 'Neurology: by month', (c) => const ProSeizures(byMonth: true)),
+  _e('S17-none', 'Neurology: nothing logged yet', (c) => const ProSeizures(none: true)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -4466,4 +4474,317 @@ class _ProHandoverState extends State<ProHandover> {
       ],
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S17
+
+typedef DiaryEntry = ({DateTime at, String howLong, String words, String by});
+
+abstract final class SeizureWords {
+  static const title = 'Seizure diary';
+  static const who = 'Aditya Verma, 24';
+  static const synced = 'Synced from his app this morning, 7:02 am';
+  static const started = 'He started the diary on 10 July.';
+  static const byWeek = 'By week';
+  static const byMonth = 'By month';
+  static String since(int n) => '$n logged since your last visit on 4 Nov.';
+  static const change = 'Your prescription changed, 4 Nov';
+  static String zero(bool month) =>
+      'A ${month ? 'month' : 'week'} with no entry shows 0. It can also mean nothing was logged.';
+  static const entries = 'Every entry, as logged';
+  static const none = 'Nothing logged since he started the diary on 10 July.';
+  static const noneLine = 'Entries show here the moment he or someone he allows logs one.';
+  static const rule = 'Counted from the dates he logged. His words are his own; nothing here reads them.';
+  static final today = DateTime(2026, 12, 8);
+  static final changed = DateTime(2026, 11, 4);
+  static const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+  static String day(DateTime d) => '${d.day} ${months[d.month - 1]}';
+  static String time(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'am' : 'pm'}';
+  }
+
+  static final list = <DiaryEntry>[
+    (
+      at: DateTime(2026, 12, 6, 7, 40),
+      howLong: 'About 2 minutes',
+      words: '“Woke up on the floor, bit my tongue. Tired all morning.”',
+      by: 'Logged by him',
+    ),
+    (
+      at: DateTime(2026, 11, 29, 22, 15),
+      howLong: 'About a minute',
+      words: '“He stared and didn’t answer, then his right hand shook.”',
+      by: 'Logged by his mother, Sunita, with his yes',
+    ),
+    (
+      at: DateTime(2026, 11, 18, 15, 20),
+      howLong: 'Under a minute',
+      words: '“A strange smell, then I lost a few seconds.”',
+      by: 'Logged by him',
+    ),
+    (at: DateTime(2026, 11, 2, 9, 5), howLong: 'About 2 minutes', words: '“At the bus stop.”', by: 'Logged by him'),
+    (at: DateTime(2026, 10, 28, 6, 50), howLong: 'About 3 minutes', words: '“In my sleep.”', by: 'Logged by him'),
+    (at: DateTime(2026, 10, 21, 13, 0), howLong: 'Under a minute', words: '“The smell again.”', by: 'Logged by him'),
+    (
+      at: DateTime(2026, 10, 14, 23, 30),
+      howLong: 'About 2 minutes',
+      words: '“After a late night.”',
+      by: 'Logged by him',
+    ),
+    (at: DateTime(2026, 10, 3, 8, 15), howLong: 'About a minute', words: '“At breakfast.”', by: 'Logged by him'),
+    (at: DateTime(2026, 9, 27, 21, 40), howLong: 'About 2 minutes', words: '“Watching TV.”', by: 'Logged by him'),
+    (at: DateTime(2026, 9, 22, 7, 10), howLong: 'About 2 minutes', words: '“Just after waking.”', by: 'Logged by him'),
+    (at: DateTime(2026, 8, 30, 18, 0), howLong: 'About a minute', words: '“At college.”', by: 'Logged by him'),
+    (at: DateTime(2026, 8, 12, 10, 30), howLong: 'Under a minute', words: '“The smell.”', by: 'Logged by him'),
+    (at: DateTime(2026, 7, 19, 16, 45), howLong: 'About 2 minutes', words: '“At home.”', by: 'Logged by him'),
+  ];
+
+  static DateTime monday(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
+
+  /// Counts for the last [n] weeks (Monday to Sunday), oldest first, with each week's Monday.
+  static List<(DateTime, int)> weeks(List<DiaryEntry> es, int n) {
+    final last = monday(today);
+    return [
+      for (var i = n - 1; i >= 0; i--)
+        () {
+          final start = DateTime(last.year, last.month, last.day - 7 * i);
+          final end = DateTime(start.year, start.month, start.day + 7);
+          return (start, es.where((e) => !e.at.isBefore(start) && e.at.isBefore(end)).length);
+        }(),
+    ];
+  }
+
+  /// Counts for the last [n] calendar months, oldest first.
+  static List<(DateTime, int)> monthsBack(List<DiaryEntry> es, int n) => [
+    for (var i = n - 1; i >= 0; i--)
+      () {
+        final m = DateTime(today.year, today.month - i);
+        return (m, es.where((e) => e.at.year == m.year && e.at.month == m.month).length);
+      }(),
+  ];
+}
+
+/// S17. His seizure diary as logged, and how often by week or month.
+class ProSeizures extends StatefulWidget {
+  const ProSeizures({super.key, this.byMonth = false, this.none = false});
+
+  final bool byMonth;
+  final bool none;
+
+  @override
+  State<ProSeizures> createState() => _ProSeizuresState();
+}
+
+class _ProSeizuresState extends State<ProSeizures> {
+  late var _month = widget.byMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final es = widget.none ? <DiaryEntry>[] : SeizureWords.list;
+    final bars = _month ? SeizureWords.monthsBack(es, 6) : SeizureWords.weeks(es, 12);
+    final since = es.where((e) => e.at.isAfter(SeizureWords.changed)).length;
+    final markAt = _month
+        ? null
+        : bars.indexWhere(
+            (b) => !SeizureWords.changed.isBefore(b.$1) && SeizureWords.changed.difference(b.$1).inDays < 7,
+          );
+    return DetailScaffold(
+      title: SeizureWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(SeizureWords.who, bold: true),
+          Txt.label(SeizureWords.synced, muted: true),
+          if (!widget.none) Txt.label(SeizureWords.since(since), bold: true),
+        ],
+      ),
+      sections: [
+        if (widget.none)
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Txt.sub(SeizureWords.none, bold: true), Txt.label(SeizureWords.noneLine, muted: true)],
+            ),
+          )
+        else ...[
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (m, label) in [(false, SeizureWords.byWeek), (true, SeizureWords.byMonth)])
+                      PzChip(label, on: _month == m, palette: p.palette, onTap: () => setState(() => _month = m)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Semantics(
+                  label: [
+                    for (final (d, n) in bars)
+                      '${_month ? SeizureWords.months[d.month - 1] : 'Week of ${SeizureWords.day(d)}'}: $n',
+                  ].join('. '),
+                  child: ExcludeSemantics(
+                    child: SizedBox(
+                      height: 200,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          size: Size.infinite,
+                          painter: _CountBars(
+                            bars: [
+                              for (final (d, n) in bars)
+                                (_month ? SeizureWords.months[d.month - 1] : SeizureWords.day(d), n),
+                            ],
+                            mark: markAt == null || markAt < 0
+                                ? null
+                                : markAt + SeizureWords.changed.difference(bars[markAt].$1).inDays / 7,
+                            ink: c.ink,
+                            hair: c.hairline,
+                            mark1: c.hairlineStrong,
+                            muted: c.muted,
+                            text: MediaQuery.textScalerOf(context),
+                            sparse: !_month,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (!_month) Txt.caption('Dashed: ${SeizureWords.change}.'),
+                Txt.caption(SeizureWords.zero(_month)),
+              ],
+            ),
+          ),
+          Section(
+            SeizureWords.entries,
+            child: PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, e) in es.indexed) ...[
+                    if (i > 0)
+                      Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Txt.sub('${SeizureWords.day(e.at)}, ${SeizureWords.time(e.at)}', bold: true),
+                        KindPill(label: e.howLong, palette: p.palette),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(e.words, style: PorcelainText.body.copyWith(color: c.ink)),
+                    Txt.caption(e.by),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+        Txt.label(SeizureWords.started, muted: true),
+        Txt.label(SeizureWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+/// Counts as ink bars on a baseline, the number above each, a zero as a short tick; an optional dashed mark before one.
+class _CountBars extends CustomPainter {
+  _CountBars({
+    required this.bars,
+    required this.mark,
+    required this.ink,
+    required this.hair,
+    required this.mark1,
+    required this.muted,
+    required this.text,
+    required this.sparse,
+  });
+
+  final List<(String, int)> bars;
+
+  /// Where the dashed mark falls, in bars from the left (a week's Wednesday is 2/7 into its bar's slot).
+  final double? mark;
+  final Color ink;
+  final Color hair;
+  final Color mark1;
+  final Color muted;
+  final TextScaler text;
+
+  /// Label only the first, last and marked bars (weeks); otherwise every bar (months).
+  final bool sparse;
+
+  TextPainter _label(String s, {Color? color}) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: color ?? muted, fontSize: text.scale(12).clamp(12, 16)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = bars.map((b) => b.$2).fold(1, math.max);
+    final lh = _label('0').height;
+    final chart = Rect.fromLTRB(2, lh + 6, size.width - 2, size.height - lh - 8);
+    final slot = chart.width / bars.length;
+    final w = math.min(slot * .56, 28.0);
+    canvas.drawLine(
+      Offset(chart.left, chart.bottom),
+      Offset(chart.right, chart.bottom),
+      Paint()
+        ..color = hair
+        ..strokeWidth = 1,
+    );
+    if (mark case final m?) {
+      final x = chart.left + slot * m;
+      for (var y = chart.top - lh; y < chart.bottom; y += 7) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(x, math.min(y + 4, chart.bottom)),
+          Paint()
+            ..color = mark1
+            ..strokeWidth = 1.4,
+        );
+      }
+    }
+    for (final (i, (label, n)) in bars.indexed) {
+      final cx = chart.left + slot * (i + .5);
+      if (n == 0) {
+        canvas.drawLine(
+          Offset(cx - w / 2, chart.bottom - 1),
+          Offset(cx + w / 2, chart.bottom - 1),
+          Paint()
+            ..color = ink
+            ..strokeWidth = 2,
+        );
+      } else {
+        final h = chart.height * n / top;
+        canvas.drawRRect(
+          RRect.fromRectAndCorners(
+            Rect.fromLTRB(cx - w / 2, chart.bottom - h, cx + w / 2, chart.bottom),
+            topLeft: const Radius.circular(6),
+            topRight: const Radius.circular(6),
+          ),
+          Paint()..color = ink,
+        );
+        final t = _label('$n', color: ink);
+        t.paint(canvas, Offset(cx - t.width / 2, chart.bottom - h - t.height - 2));
+      }
+      if (!sparse || i == 0 || i == bars.length - 1 || i == mark?.floor()) {
+        final t = _label(label);
+        t.paint(canvas, Offset((cx - t.width / 2).clamp(0, size.width - t.width), chart.bottom + 6));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CountBars old) => old.bars != bars || old.mark != mark || old.ink != ink || old.text != text;
 }

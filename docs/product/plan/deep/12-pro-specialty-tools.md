@@ -332,6 +332,24 @@ the live service.
 - **The patient's seizure diary, synced** (logged in the patient app: when, how long, what happened, in their words).
 - **A frequency chart** by week and month.
 
+**Built (Porcelain, atlas S17, S17-month, S17-none):** Dr Meera Pillai's "Seizure diary" for Aditya Verma, 24, "Synced
+from his app this morning, 7:02 am", "3 logged since your last visit on 4 Nov." By week (12 weeks, Monday to Sunday) or
+by month (6 months) as chips: ink bars with the count above, a zero as a short ink tick on the baseline; on the weeks, her
+own prescription change (from her prescriptions) as a dashed line at its day inside its week, drawn behind the bars;
+"A week with no entry shows 0. It can also mean nothing was logged." (a month, on the months). Then every entry as
+logged: the day and time, how long in Pro's pill ("About 2 minutes"), what happened in quotes in his words, and who
+logged it ("Logged by his mother, Sunita, with his yes"). Nothing logged: "Nothing logged since he started the diary
+on 10 July."
+
+**Edge cases (as built):**
+- S17-01: every entry exactly as logged, in his words, with who logged it.
+- S17-02: counts come from the logged dates (weeks Monday to Sunday, calendar months); a zero is drawn as zero and said
+  to possibly mean nothing was logged; her prescription change sits at its real day.
+- S17-03: nothing logged says so, with no chart.
+
+**Waits:** the diary on the patient's side (logging a seizure, someone logging for him with his yes; not built yet),
+sync on the live service, her prescriptions from the pad.
+
 ### S18. Neurosurgery
 - **Scans side by side**: a DICOM viewer (OHIF, open source) with scrolling locked between two studies.
 

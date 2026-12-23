@@ -26,6 +26,8 @@
 // medical ID (S15-03); his watch only with his yes (S15-04).
 // S16: S and B from the chart with times (S16-01); A and R his alone, the handover waits for both (S16-02); a newer
 // chart value is shown, never swapped quietly (S16-03).
+// S17: the diary as logged with who logged it (S17-01); counts by week and month from the dates, zero said honestly
+// (S17-02); nothing logged, said so (S17-03).
 
 import 'dart:math' as math;
 
@@ -732,5 +734,49 @@ void main() {
     expect(find.text(SbarWords.vitalsNew.text), findsOneWidget);
     expect(find.text(SbarWords.vitals.text), findsNothing);
     expect(find.text(SbarWords.used), findsOneWidget);
+  });
+
+  test('S17-02: weeks run Monday to Sunday and months by the calendar, counted from the logged dates', () {
+    expect(SeizureWords.monday(DateTime(2026, 12, 8)), DateTime(2026, 12, 7));
+    expect(SeizureWords.monday(DateTime(2026, 12, 6)), DateTime(2026, 11, 30));
+    final weeks = SeizureWords.weeks(SeizureWords.list, 12);
+    expect(weeks, hasLength(12));
+    expect(weeks.last.$1, DateTime(2026, 12, 7));
+    expect(weeks.first.$1, DateTime(2026, 9, 21));
+    expect(weeks.firstWhere((w) => w.$1 == DateTime(2026, 9, 21)).$2, 2, reason: '22 and 27 Sept');
+    expect(weeks.last.$2, 0);
+    final months = SeizureWords.monthsBack(SeizureWords.list, 6);
+    expect([for (final m in months) m.$2], [1, 2, 2, 4, 3, 1]);
+    expect(months.map((m) => m.$2).reduce((a, b) => a + b), SeizureWords.list.length);
+  });
+
+  testWidgets('S17-01: every entry as logged, in his words, with who logged it', (tester) async {
+    setPhone(tester, const Size(390, 3200));
+    await tester.pumpWidget(proPage(const ProSeizures()));
+    await tester.pumpAndSettle();
+    for (final e in SeizureWords.list) {
+      expect(find.text(e.words), findsOneWidget, reason: e.words);
+    }
+    expect(find.text('Logged by his mother, Sunita, with his yes'), findsOneWidget);
+    expect(find.text(SeizureWords.since(3)), findsOneWidget);
+  });
+
+  testWidgets('S17-02: by week or by month, with the zero said honestly for each', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProSeizures()));
+    await tester.pumpAndSettle();
+    expect(find.text(SeizureWords.zero(false)), findsOneWidget);
+    expect(find.text('Dashed: ${SeizureWords.change}.'), findsOneWidget);
+    await _tap(tester, SeizureWords.byMonth);
+    expect(find.text(SeizureWords.zero(true)), findsOneWidget);
+    expect(find.text('Dashed: ${SeizureWords.change}.'), findsNothing);
+  });
+
+  testWidgets('S17-03: nothing logged is said, with no chart', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProSeizures(none: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(SeizureWords.none), findsOneWidget);
+    expect(find.text(SeizureWords.byWeek), findsNothing);
   });
 }
