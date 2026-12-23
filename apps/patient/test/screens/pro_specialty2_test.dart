@@ -58,6 +58,9 @@
 // S37: FDI numbers as she faces the patient, removed teeth dashed (S37-01); plan rows only from her fees (S37-02); the
 // estimate is her fees added up (S37-03); nothing starts without the patient's yes, a change after sending says so
 // (S37-04); done rows keep their date (S37-05).
+// S38: her answers added up as the questionnaire says, with its source (S38-01); the Prakriti recorded is the vaidya's
+// choice (S38-02); the pad writes only formulations in the Ayurvedic Formulary of India (S38-03); every line in the
+// vaidya's words before signing (S38-04); NAMASTE's codes switch on soon (S38-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1277,5 +1280,54 @@ void main() {
     expect(find.text(TeethWords.changed), findsOneWidget);
     await _tap(tester, TeethWords.send);
     expect(find.text(TeethWords.sent), findsOneWidget);
+  });
+
+  test('S38-03 (unit): only the formulary’s formulations; anything else refused in words', () {
+    expect(AyurWords.refuse('triphala churna'), isNull);
+    expect(
+      AyurWords.refuse('Paracetamol 500'),
+      '“Paracetamol 500” isn’t in the Ayurvedic Formulary of India. This pad writes from Ayurveda only.',
+    );
+    expect(AyurWords.left(1), '1 line still needs your words.');
+  });
+
+  testWidgets('S38-01/02/04: counts as the questionnaire adds them; her Prakriti and every line are hers', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProAyurveda()));
+    await tester.pumpAndSettle();
+    expect(find.text('9 of 20'), findsOneWidget);
+    expect(find.text(AyurWords.notYet), findsOneWidget);
+    await tester.tap(find.widgetWithText(PzChip, 'Vata-Pitta'));
+    await tester.pumpAndSettle();
+    expect(find.text(AyurWords.notYet), findsNothing);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, AyurWords.sign)).onPressed, isNull);
+    await _press(tester, 'Avipattikara churna, ${AyurWords.howMuch}');
+    await tester.enterText(find.byType(EditableText), '3 g before lunch, with water, for 15 days.');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    await _tap(tester, AyurWords.sign);
+    expect(find.text(AyurWords.signed), findsOneWidget);
+  });
+
+  testWidgets('S38-03/05: an allopathic name is refused; a formulation from the list waits for her words', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProAyurveda()));
+    await tester.pumpAndSettle();
+    await _tap(tester, AyurWords.add);
+    await tester.enterText(find.byType(EditableText), 'Paracetamol 500');
+    await tester.tap(_onSheet('Add').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('isn’t in the Ayurvedic Formulary of India'), findsOneWidget);
+    expect(find.text('Paracetamol 500'), findsNothing);
+    await _tap(tester, AyurWords.add);
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Brahmi ghrita'));
+    await tester.pumpAndSettle();
+    expect(find.text('Brahmi ghrita'), findsOneWidget);
+    expect(find.text(AyurWords.left(2)), findsOneWidget);
+    expect(find.text(AyurWords.namasteLine), findsOneWidget);
   });
 }

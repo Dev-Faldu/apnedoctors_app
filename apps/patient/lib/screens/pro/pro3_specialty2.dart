@@ -103,6 +103,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S36-empty', 'Pathology: nothing to sign', (c) => const ProSignOff(empty: true)),
   _e('S37', 'Dentistry: the tooth chart and plan', (c) => const ProTeeth()),
   _e('S37-sent', 'Dentistry: the plan sent for her yes', (c) => const ProTeeth(sent: true)),
+  _e('S38', 'Ayurveda: Prakriti and the pad', (c) => const ProAyurveda()),
+  _e('S38-signed', 'Ayurveda: the prescription signed', (c) => const ProAyurveda(signed: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -9186,4 +9188,285 @@ class _TeethPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TeethPainter old) => true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S38
+
+typedef AyurLine = ({String name, String? words});
+
+abstract final class AyurWords {
+  static const title = 'Ayurveda';
+  static const who = 'Meera Pillai, 35';
+  static const away = 'While you were away: she answered the Prakriti questionnaire at 8:40, all 20 questions.';
+  static const questionnaire = 'Prakriti Parikshan, Ministry of Ayush (2024): the questionnaire you chose.';
+  static const counts = {'Vata': 7, 'Pitta': 9, 'Kapha': 4};
+  static const added = 'Her answers, added up as the questionnaire says: each answer counts towards one dosha.';
+  static const yours = 'Her Prakriti, as you record it';
+  static const prakriti = ['Vata', 'Pitta', 'Kapha', 'Vata-Pitta', 'Pitta-Kapha', 'Vata-Kapha', 'Sama'];
+  static const notYet = 'Not recorded yet. It’s yours to say, not the questionnaire’s.';
+
+  static const formulary = 'From the Ayurvedic Formulary of India. This pad writes from Ayurveda only.';
+  static const formulations = [
+    'Triphala churna',
+    'Ashwagandha churna',
+    'Chyavanaprasha',
+    'Dashamoola kwatha',
+    'Sitopaladi churna',
+    'Brahmi ghrita',
+    'Avipattikara churna',
+  ];
+  static const lines = <AyurLine>[
+    (name: 'Triphala churna', words: '3 g at bedtime, with warm water, for 30 days.'),
+    (name: 'Avipattikara churna', words: null),
+  ];
+  static const howMuch = 'Write how much, when, with what, and for how long';
+  static const typeOne = 'Not in the list? Type its name';
+  static const add = 'Add a formulation';
+  static const sign = 'Sign the prescription';
+  static const signed = 'Signed 10:14 with your registration. Sent to her app and her records.';
+  static const namaste = 'NAMASTE codes';
+  static const namasteLine =
+      'Her Ayurveda terms in your words get NAMASTE’s codes (Ministry of Ayush) once they’re loaded.';
+
+  /// Only formulations the formulary has; anything else (an allopathic medicine included) is refused.
+  static String? refuse(String name) {
+    final n = name.trim().toLowerCase();
+    if (formulations.any((f) => f.toLowerCase() == n)) return null;
+    return '“${name.trim()}” isn’t in the Ayurvedic Formulary of India. This pad writes from Ayurveda only.';
+  }
+
+  static String left(int n) => n == 1 ? '1 line still needs your words.' : '$n lines still need your words.';
+}
+
+/// S38. Prakriti from the questionnaire she chose, and a pad that writes from Ayurveda only.
+class ProAyurveda extends StatefulWidget {
+  const ProAyurveda({super.key, this.signed = false});
+
+  final bool signed;
+
+  @override
+  State<ProAyurveda> createState() => _ProAyurvedaState();
+}
+
+class _ProAyurvedaState extends State<ProAyurveda> {
+  late final List<AyurLine> _lines = widget.signed
+      ? [
+          AyurWords.lines.first,
+          (name: 'Avipattikara churna', words: '3 g before lunch and dinner, with water, for 15 days.'),
+        ]
+      : [...AyurWords.lines];
+  late String? _prakriti = widget.signed ? 'Vata-Pitta' : null;
+  late bool _signed = widget.signed;
+  String? _refused;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final total = AyurWords.counts.values.fold(0, (a, b) => a + b);
+    final missing = _lines.where((l) => l.words == null).length;
+    return DetailScaffold(
+      title: AyurWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(AyurWords.who, bold: true), Txt.label(AyurWords.away, muted: true)],
+      ),
+      sections: [
+        Section(
+          'Prakriti',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(AyurWords.questionnaire, muted: true),
+                const SizedBox(height: 10),
+                for (final e in AyurWords.counts.entries) ...[
+                  Row(
+                    children: [
+                      Expanded(child: Txt.sub(e.key, bold: true)),
+                      Txt.sub('${e.value} of $total'),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(PorcelainRadius.pill),
+                    child: SizedBox(
+                      height: 8,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: e.value,
+                            child: Container(color: c.ink),
+                          ),
+                          Expanded(
+                            flex: total - e.value,
+                            child: Container(color: c.stack1),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Txt.caption(AyurWords.added),
+                Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+                Txt.label(AyurWords.yours, bold: true),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final k in AyurWords.prakriti)
+                      PzChip(
+                        k,
+                        on: _prakriti == k,
+                        palette: p.palette,
+                        onTap: _signed ? null : () => setState(() => _prakriti = k),
+                      ),
+                  ],
+                ),
+                if (_prakriti == null) ...[
+                  const SizedBox(height: 8),
+                  Txt.label(AyurWords.notYet, color: c.warningDeep),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Section(
+          'The pad',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(AyurWords.formulary, muted: true),
+                for (final (i, l) in _lines.indexed) ...[
+                  Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                  Pressable(
+                    onTap: _signed ? null : () => _write(context, i),
+                    semanticLabel: '${l.name}, ${l.words ?? AyurWords.howMuch}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt.sub(l.name, bold: true),
+                        if (l.words case final w?) Txt.sub(w) else Txt.label(AyurWords.howMuch, color: c.warningDeep),
+                      ],
+                    ),
+                  ),
+                ],
+                Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                if (_refused case final r?) ...[Txt.label(r, color: c.warningDeep), const SizedBox(height: 8)],
+                if (_signed)
+                  TakenPill(label: AyurWords.signed)
+                else ...[
+                  if (missing > 0) ...[
+                    Txt.label(AyurWords.left(missing), color: c.warningDeep),
+                    const SizedBox(height: 8),
+                  ],
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      CapsuleButton(
+                        label: AyurWords.add,
+                        tone: CapsuleTone.white,
+                        icon: RisoGlyph.plus,
+                        onPressed: () => _add(context),
+                      ),
+                      CapsuleButton(
+                        label: AyurWords.sign,
+                        onPressed: missing == 0 && _lines.isNotEmpty ? () => setState(() => _signed = true) : null,
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SoonCard(title: AyurWords.namaste, line: AyurWords.namasteLine),
+      ],
+    );
+  }
+
+  Future<void> _write(BuildContext context, int i) => showPorcelainSheet<void>(
+    context,
+    title: _lines[i].name,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label('${AyurWords.howMuch}. In your words; nothing is filled in for you.', muted: true),
+        const SizedBox(height: 10),
+        ProEditField(
+          text: _lines[i].words ?? '',
+          lines: 3,
+          onSave: (v) {
+            if (v.trim().isEmpty) return;
+            setState(() => _lines[i] = (name: _lines[i].name, words: v.trim()));
+            Navigator.of(sheet).pop();
+          },
+        ),
+      ],
+    ),
+  );
+
+  void _put(String name) {
+    final why = AyurWords.refuse(name);
+    setState(() {
+      _refused = why;
+      if (why == null) {
+        final match = AyurWords.formulations.firstWhere((f) => f.toLowerCase() == name.trim().toLowerCase());
+        _lines.add((name: match, words: null));
+      }
+    });
+  }
+
+  Future<void> _add(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: AyurWords.add,
+    builder: (sheet) {
+      final c = Porcelain.of(sheet).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(AyurWords.formulary, muted: true),
+          const SizedBox(height: 10),
+          for (final f in AyurWords.formulations)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Pressable(
+                onTap: () {
+                  _put(f);
+                  Navigator.of(sheet).pop();
+                },
+                semanticLabel: f,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                    border: Border.all(color: c.hairlineStrong),
+                  ),
+                  child: Txt.sub(f),
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Txt.label(AyurWords.typeOne, bold: true),
+          const SizedBox(height: 6),
+          ProEditField(
+            text: '',
+            lines: 1,
+            label: 'Add',
+            onSave: (v) {
+              if (v.trim().isEmpty) return;
+              _put(v);
+              Navigator.of(sheet).pop();
+            },
+          ),
+        ],
+      );
+    },
+  );
 }

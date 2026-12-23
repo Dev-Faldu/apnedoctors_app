@@ -1009,6 +1009,34 @@ from what's done (Razorpay).
 - **A pad that prescribes from Ayurveda only**: classical formulations, coded with the Ministry of AYUSH's NAMASTE
   terms. Never an allopathic medicine.
 
+**Said honestly, a correction to the line above:** NAMASTE (the Ministry of Ayush's National AYUSH Morbidity and
+Standardized Terminologies Electronic portal) codes Ayurveda *diagnosis* terms, not formulations. So the pad names
+formulations as the Ayurvedic Formulary of India has them, and NAMASTE's codes go on the vaidya's own Ayurveda terms; no
+code is made up.
+
+**Built (Porcelain, atlas S38, S38-signed):** Vaidya Anand Kulkarni's "Ayurveda" for Meera Pillai, 35, and the agent's line
+("While you were away: she answered the Prakriti questionnaire at 8:40, all 20 questions."). Prakriti: "Prakriti
+Parikshan, Ministry of Ayush (2024): the questionnaire you chose.", her answers per dosha ("Vata 7 of 20", "Pitta 9 of
+20", "Kapha 4 of 20") as plain ink bars, "Her answers, added up as the questionnaire says: each answer counts towards one
+dosha."; "Her Prakriti, as you record it" as chips the vaidya picks, "Not recorded yet. It's yours to say, not the
+questionnaire's." in `warning` until then. The pad: "From the Ayurvedic Formulary of India. This pad writes from Ayurveda
+only.", each formulation with the vaidya's own words ("3 g at bedtime, with warm water, for 30 days.") or "Write how
+much, when, with what, and for how long" in `warning`; Add a formulation (the list, or "Not in the list? Type its name";
+anything not in the formulary: "“Paracetamol 500” isn't in the Ayurvedic Formulary of India. This pad writes from
+Ayurveda only."); "1 line still needs your words." until each has them, then Sign the prescription ("Signed 10:14 with
+your registration. Sent to her app and her records."). NAMASTE codes switch on soon.
+
+**Edge cases (as built):**
+- S38-01: her answers are added up as the questionnaire she chose says, with its name and source; no weighting of ours.
+- S38-02: the Prakriti recorded is the vaidya's own choice, never computed from the counts.
+- S38-03: the pad writes only formulations in the Ayurvedic Formulary of India; anything else, an allopathic medicine
+  included, is refused in words and never added.
+- S38-04: every line is in the vaidya's own words; nothing is filled in; signing waits for each line.
+- S38-05: NAMASTE's codes for her Ayurveda terms switch on soon, and say so.
+
+**Waits:** the questionnaire's own text and scoring loaded as published (with the Ministry's terms of use), the
+formulary's full list, NAMASTE's terms, the vaidya's registration (NCISM's central register), the patient's app.
+
 ### S39. Homoeopathy
 - **Case notes and a potency log**, **from homoeopathy only**.
 
