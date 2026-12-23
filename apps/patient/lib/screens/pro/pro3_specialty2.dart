@@ -101,6 +101,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S35-signed', 'Radiology: the report signed', (c) => const ProRadiology(signed: true)),
   _e('S36', 'Pathology: the sign-off queue', (c) => const ProSignOff()),
   _e('S36-empty', 'Pathology: nothing to sign', (c) => const ProSignOff(empty: true)),
+  _e('S37', 'Dentistry: the tooth chart and plan', (c) => const ProTeeth()),
+  _e('S37-sent', 'Dentistry: the plan sent for her yes', (c) => const ProTeeth(sent: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -8692,4 +8694,496 @@ class _WarnPill extends StatelessWidget {
       child: Txt.label(label, color: c.warningDeep, bold: true),
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S37
+
+typedef DentalFee = ({String name, int fee});
+typedef PlanRow = ({int? tooth, int fee, String? done});
+
+/// Indian grouping: 16,000; 1,25,000.
+String rupees(int n) {
+  final s = '$n';
+  if (s.length <= 3) return '₹$s';
+  final last = s.substring(s.length - 3);
+  var rest = s.substring(0, s.length - 3);
+  final parts = <String>[];
+  while (rest.length > 2) {
+    parts.insert(0, rest.substring(rest.length - 2));
+    rest = rest.substring(0, rest.length - 2);
+  }
+  if (rest.isNotEmpty) parts.insert(0, rest);
+  return '₹${parts.join(',')},$last';
+}
+
+abstract final class TeethWords {
+  static const title = 'Teeth';
+  static const who = 'Nikita Sharma, 26';
+  static const away =
+      'While you were away: she asked at 8:12 what her treatment will cost. The estimate below answers it '
+      'once you send it.';
+  static const facing = 'As you face her: her right is on your left. FDI numbers.';
+  static const fees = <DentalFee>[
+    (name: 'Filling, composite', fee: 1800),
+    (name: 'Root canal treatment', fee: 6500),
+    (name: 'Crown, ceramic', fee: 8000),
+    (name: 'Extraction', fee: 1200),
+    (name: 'Scaling and polishing', fee: 1500),
+    (name: 'Sealant', fee: 600),
+  ];
+  static const feesFrom = 'From your fee list, set 1 Nov.';
+  static const removed = {38: 'Removed before, 2021', 48: 'Removed before, 2021'};
+  static const plan = <PlanRow>[
+    (tooth: 16, fee: 0, done: '2 Dec'),
+    (tooth: 36, fee: 1, done: null),
+    (tooth: 36, fee: 2, done: null),
+    (tooth: null, fee: 4, done: null),
+  ];
+  static const wholeMouth = 'Whole mouth';
+  static const addWhole = 'Add for the whole mouth';
+  static const estimateNote = 'An estimate from your fees, not the bill. The bill is what’s done.';
+  static const send = 'Send the plan and estimate to her';
+  static const sent = 'Sent 10:14. Nothing starts until she says yes in her app.';
+  static const changed = 'Changed since you sent it. Send it again for her yes.';
+  static const nothing = 'Nothing planned for this tooth.';
+
+  static const _quadrant = {1: 'upper right', 2: 'upper left', 3: 'lower left', 4: 'lower right'};
+  static const _kind = {
+    1: 'central incisor',
+    2: 'lateral incisor',
+    3: 'canine',
+    4: 'first premolar',
+    5: 'second premolar',
+    6: 'first molar',
+    7: 'second molar',
+    8: 'third molar',
+  };
+
+  /// FDI: the first digit is the quadrant, the second the tooth counted from the middle.
+  static String name(int fdi) => '${_quadrant[fdi ~/ 10]} ${_kind[fdi % 10]}';
+
+  /// As she faces the patient: upper 18→11 then 21→28; lower 48→41 then 31→38.
+  static const upper = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
+  static const lower = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+
+  /// Where each tooth sits on the two arches in a chart of this size.
+  static Map<int, Offset> centres(Size size) {
+    final out = <int, Offset>{};
+    double weight(int t) => switch (t % 10) {
+      6 || 7 || 8 => 1.25,
+      4 || 5 => .95,
+      3 => .9,
+      2 => .8,
+      _ => .9,
+    };
+    final cx = size.width / 2;
+    final rx = size.width * .42;
+    final ry = size.height * .39;
+    for (final (row, upper) in [(upper, true), (lower, false)]) {
+      final total = row.fold<double>(0, (s, t) => s + weight(t));
+      var acc = 0.0;
+      for (final t in row) {
+        final mid = (acc + weight(t) / 2) / total;
+        acc += weight(t);
+        final a = math.pi * (1 - mid);
+        final cy = upper ? size.height * .47 : size.height * .53;
+        out[t] = Offset(cx + rx * math.cos(a), upper ? cy - ry * math.sin(a) : cy + ry * math.sin(a));
+      }
+    }
+    return out;
+  }
+
+  static int estimate(List<PlanRow> rows) =>
+      rows.where((r) => r.done == null).fold(0, (sum, r) => sum + fees[r.fee].fee);
+}
+
+/// S37. The tooth chart, a plan per tooth from her fees, the estimate, and the patient's yes.
+class ProTeeth extends StatefulWidget {
+  const ProTeeth({super.key, this.sent = false});
+
+  final bool sent;
+
+  @override
+  State<ProTeeth> createState() => _ProTeethState();
+}
+
+class _ProTeethState extends State<ProTeeth> {
+  final List<PlanRow> _plan = [...TeethWords.plan];
+  int _tooth = 36;
+  late bool _sent = widget.sent;
+  bool _changed = false;
+
+  static const _chartH = 310.0;
+
+  void _edit(void Function() f) => setState(() {
+    f();
+    if (_sent) {
+      _sent = false;
+      _changed = true;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final estimate = TeethWords.estimate(_plan);
+    final planned = {
+      for (final r in _plan)
+        if (r.tooth != null && r.done == null) r.tooth!,
+    };
+    final done = {
+      for (final r in _plan)
+        if (r.tooth != null && r.done != null) r.tooth!,
+    };
+    final text = MediaQuery.textScalerOf(context).scale(11).clamp(11.0, 13.0);
+    return DetailScaffold(
+      title: TeethWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(TeethWords.who, bold: true), Txt.label(TeethWords.away, muted: true)],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LayoutBuilder(
+                builder: (context, box) {
+                  final size = Size(box.maxWidth, _chartH);
+                  final centres = TeethWords.centres(size);
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (d) {
+                      final hit = centres.entries.reduce(
+                        (a, b) => (a.value - d.localPosition).distance < (b.value - d.localPosition).distance ? a : b,
+                      );
+                      if ((hit.value - d.localPosition).distance < 24) setState(() => _tooth = hit.key);
+                    },
+                    child: Semantics(
+                      label:
+                          'Tooth chart. Tooth $_tooth chosen. Planned: ${planned.isEmpty ? 'none' : planned.join(', ')}. '
+                          'Done: ${done.isEmpty ? 'none' : done.join(', ')}. Removed before: 38, 48.',
+                      child: ExcludeSemantics(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            size: size,
+                            painter: _TeethPainter(
+                              centres: centres,
+                              chosen: _tooth,
+                              planned: planned,
+                              done: done,
+                              removed: TeethWords.removed.keys.toSet(),
+                              ink: c.ink,
+                              muted: c.muted,
+                              line: c.hairlineStrong,
+                              card: c.card,
+                              plannedFill: c.lilac,
+                              plannedPrint: c.lilacPrint,
+                              doneFill: c.mint,
+                              text: text,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 6),
+              Txt.caption(TeethWords.facing),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  _Key(fill: c.lilac, label: 'Planned'),
+                  _Key(fill: c.mint, label: 'Done'),
+                  _Key(fill: c.card, label: 'Removed before', dashed: true),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Section('Tooth $_tooth · ${TeethWords.name(_tooth)}', child: _toothCard(context)),
+        Section('The plan', child: _planCard(context, estimate)),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, int i, PlanRow r) {
+    final f = TeethWords.fees[r.fee];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt.sub('${r.tooth ?? TeethWords.wholeMouth} · ${f.name}', bold: r.done == null),
+              Txt.label(
+                r.done == null ? '${rupees(f.fee)} · planned' : '${rupees(f.fee)} · done ${r.done}',
+                muted: true,
+              ),
+            ],
+          ),
+        ),
+        if (r.done == null)
+          Pressable(
+            onTap: () => _edit(() => _plan.removeAt(i)),
+            semanticLabel: 'Remove ${f.name}${r.tooth == null ? '' : ' on ${r.tooth}'}',
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: RisoIcon(RisoGlyph.close, size: 18, color: Porcelain.of(context).colors.muted),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _toothCard(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final rows = [
+      for (final (i, r) in _plan.indexed)
+        if (r.tooth == _tooth) (i, r),
+    ];
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (TeethWords.removed[_tooth] case final why?) Txt.label(why, muted: true),
+          if (rows.isEmpty) Txt.sub(TeethWords.nothing),
+          for (final (k, (i, r)) in rows.indexed) ...[
+            if (k > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+            _row(context, i, r),
+          ],
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: 'Add to tooth $_tooth',
+              tone: CapsuleTone.white,
+              icon: RisoGlyph.plus,
+              onPressed: () => _add(context, _tooth),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _planCard(BuildContext context, int estimate) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, r) in _plan.indexed) ...[
+            if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+            _row(context, i, r),
+          ],
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: TeethWords.addWhole,
+              tone: CapsuleTone.white,
+              icon: RisoGlyph.plus,
+              onPressed: () => _add(context, null),
+            ),
+          ),
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+          Txt.label('Estimate', muted: true),
+          Txt.title(rupees(estimate)),
+          Txt.caption(TeethWords.estimateNote),
+          const SizedBox(height: 12),
+          if (_sent)
+            TakenPill(label: TeethWords.sent)
+          else ...[
+            if (_changed) ...[Txt.label(TeethWords.changed, color: c.warningDeep), const SizedBox(height: 8)],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: TeethWords.send,
+                onPressed: estimate == 0 ? null : () => setState(() => _sent = true),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _add(BuildContext context, int? tooth) => showPorcelainSheet<void>(
+    context,
+    title: tooth == null ? TeethWords.addWhole : 'Add to tooth $tooth',
+    builder: (sheet) {
+      final c = Porcelain.of(sheet).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(TeethWords.feesFrom, muted: true),
+          const SizedBox(height: 10),
+          for (final (i, f) in TeethWords.fees.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Pressable(
+                onTap: () {
+                  _edit(() => _plan.add((tooth: tooth, fee: i, done: null)));
+                  Navigator.of(sheet).pop();
+                },
+                semanticLabel: '${f.name}, ${rupees(f.fee)}',
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                    border: Border.all(color: c.hairlineStrong),
+                  ),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 2,
+                    children: [Txt.sub(f.name, bold: true), Txt.sub(rupees(f.fee), muted: true)],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _Key extends StatelessWidget {
+  const _Key({required this.fill, required this.label, this.dashed = false});
+
+  final Color fill;
+  final String label;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: fill,
+            shape: BoxShape.circle,
+            border: Border.all(color: dashed ? c.hairlineStrong : c.ink, width: 1.2),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Txt.label(label),
+      ],
+    );
+  }
+}
+
+/// The two arches as she faces the patient: each tooth an ink outline, a pastel print where it's planned or done,
+/// a ring round the chosen one, dashes where a tooth was removed, its FDI number outside the arch.
+class _TeethPainter extends CustomPainter {
+  _TeethPainter({
+    required this.centres,
+    required this.chosen,
+    required this.planned,
+    required this.done,
+    required this.removed,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.card,
+    required this.plannedFill,
+    required this.plannedPrint,
+    required this.doneFill,
+    required this.text,
+  });
+
+  final Map<int, Offset> centres;
+  final int chosen;
+  final Set<int> planned;
+  final Set<int> done;
+  final Set<int> removed;
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final Color card;
+  final Color plannedFill;
+  final Color plannedPrint;
+  final Color doneFill;
+  final double text;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mid = Offset(size.width / 2, size.height / 2);
+    for (final e in centres.entries) {
+      final t = e.key;
+      final o = e.value;
+      final molar = t % 10 >= 6;
+      final k = (size.width / 300).clamp(1.0, 1.3);
+      final w = (molar ? 19.0 : (t % 10 >= 4 ? 15.0 : 13.0)) * k;
+      final h = (molar ? 18.0 : 17.0) * k;
+      final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: o, width: w, height: h),
+        Radius.circular(molar ? 6 : 7),
+      );
+      if (removed.contains(t)) {
+        final dash = Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4;
+        final path = Path()..addRRect(r);
+        for (final m in path.computeMetrics()) {
+          for (var d = 0.0; d < m.length; d += 6) {
+            canvas.drawPath(m.extractPath(d, d + 3), dash);
+          }
+        }
+      } else {
+        final fill = planned.contains(t) ? plannedFill : (done.contains(t) ? doneFill : card);
+        if (planned.contains(t) || done.contains(t)) {
+          canvas.drawRRect(r.shift(const Offset(2, 2)), Paint()..color = planned.contains(t) ? plannedPrint : fill);
+        }
+        canvas.drawRRect(r, Paint()..color = fill);
+        canvas.drawRRect(
+          r,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+      }
+      if (t == chosen) {
+        canvas.drawRRect(
+          r.inflate(4),
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
+      final out = o - mid;
+      final dir = out / (out.distance == 0 ? 1 : out.distance);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '$t',
+          style: PorcelainText.caption.copyWith(
+            color: t == chosen ? ink : muted,
+            fontSize: text,
+            height: 1,
+            fontWeight: t == chosen ? FontWeight.w700 : null,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final at = o + dir * (h / 2 + 6 + tp.height / 2);
+      tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TeethPainter old) => true;
 }

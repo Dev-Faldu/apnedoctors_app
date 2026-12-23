@@ -978,6 +978,28 @@ releasing to the doctor who asked and the patient's records, the director's scre
 ### S37. Dentistry
 - **A tooth chart** (FDI numbering), **a treatment plan** per tooth and **an estimate** from her fees.
 
+**Built (Porcelain, atlas S37, S37-sent):** Dr Rhea Kapoor's "Teeth" for Nikita Sharma, 26, and the agent's line ("While
+you were away: she asked at 8:12 what her treatment will cost. The estimate below answers it once you send it."). The
+chart: both arches as she faces the patient, 32 teeth as ink outlines with their FDI numbers outside the arch, a lilac
+print where something is planned, mint where it's done, dashes where a tooth was removed before, a ring round the chosen
+tooth; "As you face her: her right is on your left. FDI numbers.", and a key. The chosen tooth ("Tooth 36 · lower left
+first molar"): its rows ("36 · Root canal treatment", "₹6,500 · planned", a cross to remove), "Removed before, 2021"
+where so, "Nothing planned for this tooth.", Add to tooth 36 (her fee list, "From your fee list, set 1 Nov."). The plan:
+every row, done ones with their date ("₹1,800 · done 2 Dec"), Add for the whole mouth; the estimate ("₹16,000", "An
+estimate from your fees, not the bill. The bill is what's done."); Send the plan and estimate to her ("Sent 10:14. Nothing
+starts until she says yes in her app."); changed after sending: "Changed since you sent it. Send it again for her yes."
+
+**Edge cases (as built):**
+- S37-01: teeth carry their FDI numbers, drawn as she faces the patient (the patient's right on her left); a tooth
+  removed before is dashed and says so.
+- S37-02: a plan row is a treatment from her own fee list, for one tooth or the whole mouth, only when she adds it.
+- S37-03: the estimate is her fees for what's planned, added up (Indian grouping), said as an estimate, not the bill.
+- S37-04: nothing starts until the patient says yes; a plan changed after sending says so and asks to send again.
+- S37-05: done rows keep their date and can't be removed.
+
+**Waits:** her fee list in her practice settings, the patient's yes in her app, the X-rays beside each tooth, the bill
+from what's done (Razorpay).
+
 ### S42. Optometry
 - **Refraction becomes a glasses prescription**: sphere, cylinder, axis, add, and pupil distance.
 - **Sent to the optician** (O1) with the patient's yes.

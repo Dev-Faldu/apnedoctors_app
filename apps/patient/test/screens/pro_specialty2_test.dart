@@ -55,6 +55,9 @@
 // S36: jumps first, then oldest (S36-01); a jump is the lab director's delta check with both values and the threshold
 // (S36-02); values as the analyser gave them with the lab's range and mark (S36-03); she checks a jump or asks for a
 // rerun, and signing waits (S36-04); nothing to sign said plainly (S36-05).
+// S37: FDI numbers as she faces the patient, removed teeth dashed (S37-01); plan rows only from her fees (S37-02); the
+// estimate is her fees added up (S37-03); nothing starts without the patient's yes, a change after sending says so
+// (S37-04); done rows keep their date (S37-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1222,5 +1225,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(SignOffWords.empty), findsOneWidget);
     expect(find.text(SignOffWords.sign), findsNothing);
+  });
+
+  test('S37-01/03 (unit): FDI names; her fees added up in Indian grouping', () {
+    expect(TeethWords.name(36), 'lower left first molar');
+    expect(TeethWords.name(11), 'upper right central incisor');
+    expect(TeethWords.name(48), 'lower right third molar');
+    expect(rupees(600), '₹600');
+    expect(rupees(16000), '₹16,000');
+    expect(rupees(125000), '₹1,25,000');
+    expect(TeethWords.estimate(TeethWords.plan), 16000);
+    final c = TeethWords.centres(const Size(320, 310));
+    expect(c[18]!.dx, lessThan(c[28]!.dx));
+    expect(c[11]!.dy, lessThan(c[18]!.dy));
+    expect(c[41]!.dy, greaterThan(c[48]!.dy));
+  });
+
+  testWidgets('S37-01/02/03/05: a tooth tapped on the chart; rows only from her fees; the estimate follows', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProTeeth()));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,800 · done 2 Dec'), findsOneWidget);
+    expect(find.text('₹16,000'), findsOneWidget);
+    final chart = find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('Tooth chart'));
+    final box = tester.getRect(chart);
+    final at = TeethWords.centres(Size(box.width, 310))[48]!;
+    await tester.tapAt(box.topLeft + at);
+    await tester.pumpAndSettle();
+    expect(find.text('Tooth 48 · lower right third molar'), findsOneWidget);
+    expect(find.text('Removed before, 2021'), findsOneWidget);
+    expect(find.text(TeethWords.nothing), findsOneWidget);
+    await _tap(tester, TeethWords.addWhole);
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Sealant, ₹600'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹16,600'), findsOneWidget);
+    await _press(tester, 'Remove Crown, ceramic on 36');
+    expect(find.text('₹8,600'), findsOneWidget);
+  });
+
+  testWidgets('S37-04: sent waits for her yes; a change after sending asks to send again', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProTeeth(sent: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(TeethWords.sent), findsOneWidget);
+    await _tap(tester, 'Add to tooth 36');
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Filling, composite, ₹1,800'));
+    await tester.pumpAndSettle();
+    expect(find.text(TeethWords.sent), findsNothing);
+    expect(find.text(TeethWords.changed), findsOneWidget);
+    await _tap(tester, TeethWords.send);
+    expect(find.text(TeethWords.sent), findsOneWidget);
   });
 }
