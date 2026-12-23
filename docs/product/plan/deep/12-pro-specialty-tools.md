@@ -137,6 +137,48 @@ in, time out and sign out happen in theatre, with the team." The beads grow with
 **Waits:** the consent signed in the patient's app (not built yet), lab, radiology, blood bank and OT store events through
 ApneOS, the hospital's own checklist items from its settings, the ward nurse's ticks.
 
+### S24. Urology
+- **A stent register** (the plan: "A stent register with removal dates; overdue stents are chased automatically"):
+  every stent the urologist places lands here from the op note, with its side, what was placed as they logged it, the
+  day it went in and the removal date **they** set. A stent logged without a removal date is shown as missing until they
+  set one; the register never guesses a date.
+- **Removal dates on one line**: each stent as a bar from the day it went in to its date, today marked, the days past
+  its date drawn in `warning`. Removed stents leave the line with who removed them and when.
+- **Chased automatically, by the doctor's own rule** (for example: a reminder in the patient's app 7 days before, on the
+  day, then every 3 days; after 14 days past, it comes to the doctor). Every reminder and whether it was opened is kept
+  and shown; a booking for the removal stops the chase. When the rule hands a stent back, the doctor chooses: ask the
+  desk to call, or call the patient themselves. Nothing calls or messages anyone beyond the rule without their tap.
+- **Agent layer:** while you were away (who booked, how many reminders went), before you ask (the newest stent from
+  today's op note asking for its date), your yes (handing a patient to the desk), you can see it (every reminder in the
+  log), it remembers (the doctor's chase rule).
+- **Never:** a removal date, a type or a duration suggested as advice; the chips offered for a date are spans the doctor
+  picks from, the same for every stent.
+
+**Built (Porcelain, atlas S24, S24-none):** Dr Nikhil Desai's "Stent register", "4 in now · 2 past their date", and the
+agent's line ("While you were away: Sunita booked her removal for Fri 11 Dec. One reminder went out today."). Needs
+you: a stent his rule handed back ("18 days past its date, 20 Nov", "6 reminders in his app since 13 Nov. Last opened 23
+Nov. Your rule handed it to you on 4 Dec.") with Ask the desk to call ("The desk has it. They call him tomorrow morning
+and note what he says here.") and Call him (the phone's dialler); the stent from today's op note ("Placed today, 11:40
+am · from your op note"), "No removal date yet. The register never guesses one.", Out by as spans he picks from (2, 4
+and 6 weeks, 3 and 6 months), then "Out by Tue 5 Jan 2027" with Change, and it joins the line. On the line: the months
+September to March, each stent as a bar from the day it went in (ink) to today, ahead to its date faint, or past its
+date in `warning`, its date a dot, today dashed; under each, "Out by 20 Nov · 18 days past", "removal booked Fri 11 Dec",
+"in 7 days". Each opens its log ("Reminded in their app: 27 Nov, 4 Dec, 7 Dec. Last opened 7 Dec."). Removed lately:
+"Removed 1 Dec by you, 3 days before its date.", "Removed 27 Nov by Dr Kiran Shah, 14 days past its date." His chase
+rule in his words, "Yours, from your settings." None in: "No stents in right now. When you log one in an op note, it
+lands here with the date you set."
+
+**Edge cases (as built):**
+- S24-01: every stent sits on the line to the date he set; days past it are counted and said in words, never judged.
+- S24-02: the chase follows his rule and keeps every reminder; a booking stops it; only a stent past his limit with
+  nothing booked comes back to him, and the desk is asked or he calls only on his tap.
+- S24-03: a stent from today's op note has no date until he picks one; the spans are the same for every stent and none
+  is chosen for him; Change takes it back.
+- S24-04: removed stents leave the line with who removed them and when against their date; with none in, it says so.
+
+**Waits:** the op note's stent log (S5) through the live service, the patient's app for the reminders and its opened
+mark, the desk's call list in ApneOS, his chase rule in Pro's settings (PROSET).
+
 ### S27. Plastic surgery
 - **Guided photos at the same six angles every visit.** The camera shows a faint outline of the last photo to line up
   with, plus a level indicator.

@@ -67,6 +67,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S23', 'General surgery: the pre-op checklist', (c) => const ProPreOp()),
   _e('S23-missing', 'General surgery: a consent not signed', (c) => const ProPreOp(open: 1)),
   _e('S23-ready', 'General surgery: every item proved', (c) => const ProPreOp(open: 2)),
+  _e('S24', 'Urology: the stent register', (c) => const ProStents()),
+  _e('S24-none', 'Urology: no stents in', (c) => const ProStents(none: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -2833,4 +2835,562 @@ class _ProPreOpState extends State<ProPreOp> {
       ],
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S24
+
+typedef Stent = ({
+  String name,
+  String side,
+  String what,
+  DateTime placed,
+  DateTime? outBy,
+  List<DateTime> reminded,
+  DateTime? opened,
+  String? booked,
+  DateTime? removed,
+  String? removedBy,
+});
+
+abstract final class StentWords {
+  static final today = DateTime.utc(2026, 12, 8);
+  static final start = DateTime.utc(2026, 9, 1);
+  static final end = DateTime.utc(2027, 4, 1);
+  static const title = 'Stent register';
+  static const away = 'While you were away: Sunita booked her removal for Fri 11 Dec. One reminder went out today.';
+  static const needs = 'Needs you';
+  static const todayLine = 'The dashed line is today, 8 Dec. A dot is the date you set.';
+  static const line = 'On the line';
+  static const removedTitle = 'Removed lately';
+  static const ruleTitle = 'Your chase rule';
+  static const rule =
+      'A reminder in their app 7 days before its date, on the day, then every 3 days. A booked removal stops it. '
+      'After 14 days past, it comes to you.';
+  static const ruleFrom = 'Yours, from your settings.';
+  static const never =
+      'Every date here is yours, from your op notes. Nothing is guessed, and nothing reaches a patient '
+      'beyond your rule.';
+  static const noneLine =
+      'No stents in right now. When you log one in an op note, it lands here with the date you set.';
+  static const desk = 'Ask the desk to call';
+  static const desked = 'The desk has it. They call him tomorrow morning and note what he says here.';
+  static const call = 'Call him';
+  static const phone = '9898012345';
+  static const noDate = 'No removal date yet. The register never guesses one.';
+  static const spans = <(String, int, int)>[
+    ('2 weeks', 14, 0),
+    ('4 weeks', 28, 0),
+    ('6 weeks', 42, 0),
+    ('3 months', 0, 3),
+    ('6 months', 0, 6),
+  ];
+  static const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static const _day = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static String d(DateTime t) => '${t.day} ${_mon[t.month - 1]}';
+  static String wd(DateTime t) => '${_day[t.weekday - 1]} ${d(t)}${t.year != today.year ? ' ${t.year}' : ''}';
+  static String month(int m) => _mon[m - 1];
+  static int days(DateTime a, DateTime b) => b.difference(a).inDays;
+
+  static DateTime span((String, int, int) s) =>
+      s.$3 == 0 ? today.add(Duration(days: s.$2)) : DateTime.utc(today.year, today.month + s.$3, today.day);
+
+  static String status(Stent s) {
+    if (s.removed != null) {
+      final early = days(s.removed!, s.outBy!);
+      final when = early > 0
+          ? '$early days before its date'
+          : early == 0
+          ? 'on its date'
+          : '${-early} days past its date';
+      return 'Removed ${d(s.removed!)} by ${s.removedBy}, $when.';
+    }
+    final left = days(today, s.outBy!);
+    final base = left < 0
+        ? 'Out by ${d(s.outBy!)} · ${-left} days past'
+        : left == 0
+        ? 'Out by today'
+        : 'Out by ${d(s.outBy!)} · in $left days';
+    return s.booked == null ? base : '$base · removal booked ${s.booked}';
+  }
+
+  static bool past(Stent s) => s.removed == null && s.outBy != null && today.isAfter(s.outBy!);
+
+  /// Handed back to the doctor: past his limit and nothing booked.
+  static bool handed(Stent s) => past(s) && s.booked == null && days(s.outBy!, today) > 14;
+
+  static String log(Stent s) {
+    if (s.reminded.isEmpty) return 'No reminders yet. The first goes 7 days before its date.';
+    final r = [for (final t in s.reminded) d(t)].join(', ');
+    final opened = s.opened == null ? 'Not opened yet.' : 'Last opened ${d(s.opened!)}.';
+    return 'Reminded in their app: $r. $opened';
+  }
+
+  static final stents = <Stent>[
+    (
+      name: 'Mahesh Iyer, 61',
+      side: 'Right ureter',
+      what: 'Double-J, 6 Fr, 24 cm',
+      placed: DateTime.utc(2026, 10, 9),
+      outBy: DateTime.utc(2026, 11, 20),
+      reminded: [
+        DateTime.utc(2026, 11, 13),
+        DateTime.utc(2026, 11, 20),
+        DateTime.utc(2026, 11, 23),
+        DateTime.utc(2026, 11, 26),
+        DateTime.utc(2026, 11, 29),
+        DateTime.utc(2026, 12, 2),
+      ],
+      opened: DateTime.utc(2026, 11, 23),
+      booked: null,
+      removed: null,
+      removedBy: null,
+    ),
+    (
+      name: 'Sunita Verma, 44',
+      side: 'Left ureter',
+      what: 'Double-J, 6 Fr, 26 cm',
+      placed: DateTime.utc(2026, 10, 23),
+      outBy: DateTime.utc(2026, 12, 4),
+      reminded: [DateTime.utc(2026, 11, 27), DateTime.utc(2026, 12, 4), DateTime.utc(2026, 12, 7)],
+      opened: DateTime.utc(2026, 12, 7),
+      booked: 'Fri 11 Dec',
+      removed: null,
+      removedBy: null,
+    ),
+    (
+      name: 'Farhan Qureshi, 33',
+      side: 'Left ureter',
+      what: 'Double-J, 4.8 Fr, 24 cm',
+      placed: DateTime.utc(2026, 11, 24),
+      outBy: DateTime.utc(2026, 12, 15),
+      reminded: [DateTime.utc(2026, 12, 8)],
+      opened: DateTime.utc(2026, 12, 8),
+      booked: null,
+      removed: null,
+      removedBy: null,
+    ),
+    (
+      name: 'Lata Menon, 57',
+      side: 'Right ureter',
+      what: 'Metal stent, 6 Fr, 26 cm',
+      placed: DateTime.utc(2026, 9, 10),
+      outBy: DateTime.utc(2027, 3, 10),
+      reminded: const [],
+      opened: null,
+      booked: null,
+      removed: null,
+      removedBy: null,
+    ),
+  ];
+
+  static final fresh = (
+    name: 'Rohit Jain, 52',
+    side: 'Right ureter',
+    what: 'Double-J, 6 Fr, 26 cm',
+    placed: DateTime.utc(2026, 12, 8),
+    outBy: null,
+    reminded: const <DateTime>[],
+    opened: null,
+    booked: null,
+    removed: null,
+    removedBy: null,
+  );
+
+  static final removed = <Stent>[
+    (
+      name: 'Arjun Malhotra, 39',
+      side: 'Left ureter',
+      what: 'Double-J, 6 Fr, 26 cm',
+      placed: DateTime.utc(2026, 10, 20),
+      outBy: DateTime.utc(2026, 12, 4),
+      reminded: [DateTime.utc(2026, 11, 27)],
+      opened: DateTime.utc(2026, 11, 27),
+      booked: null,
+      removed: DateTime.utc(2026, 12, 1),
+      removedBy: 'you',
+    ),
+    (
+      name: 'Geeta Rao, 66',
+      side: 'Right ureter',
+      what: 'Double-J, 6 Fr, 24 cm',
+      placed: DateTime.utc(2026, 10, 2),
+      outBy: DateTime.utc(2026, 11, 13),
+      reminded: [DateTime.utc(2026, 11, 6), DateTime.utc(2026, 11, 13), DateTime.utc(2026, 11, 16)],
+      opened: DateTime.utc(2026, 11, 16),
+      booked: null,
+      removed: DateTime.utc(2026, 11, 27),
+      removedBy: 'Dr Kiran Shah',
+    ),
+  ];
+}
+
+/// S24. The stent register: every stent on one line to the date its urologist set, chased by their rule.
+class ProStents extends ConsumerStatefulWidget {
+  const ProStents({super.key, this.none = false});
+
+  final bool none;
+
+  @override
+  ConsumerState<ProStents> createState() => _ProStentsState();
+}
+
+class _ProStentsState extends ConsumerState<ProStents> {
+  DateTime? _freshOut;
+  bool _desked = false;
+
+  List<Stent> get _in => widget.none
+      ? const []
+      : [
+          ...StentWords.stents,
+          if (_freshOut != null)
+            (
+              name: StentWords.fresh.name,
+              side: StentWords.fresh.side,
+              what: StentWords.fresh.what,
+              placed: StentWords.fresh.placed,
+              outBy: _freshOut,
+              reminded: const <DateTime>[],
+              opened: null,
+              booked: null,
+              removed: null,
+              removedBy: null,
+            ),
+        ];
+
+  Future<void> _open(Stent s) => showPorcelainSheet<void>(
+    context,
+    title: s.name,
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.sub('${s.side} · ${s.what}', bold: true),
+        Txt.label('In since ${StentWords.d(s.placed)}', muted: true),
+        const SizedBox(height: 10),
+        Txt.sub(StentWords.status(s)),
+        const SizedBox(height: 10),
+        Txt.label(StentWords.log(s), muted: true),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final stents = _in;
+    final past = stents.where(StentWords.past).length;
+    final mahesh = widget.none ? null : StentWords.stents.firstWhere(StentWords.handed);
+    return DetailScaffold(
+      title: StentWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(
+            widget.none ? 'No stents in' : '${stents.length} in now · $past past ${past == 1 ? 'its' : 'their'} date',
+            bold: true,
+          ),
+          if (!widget.none) Txt.label(StentWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (!widget.none)
+          Section(
+            StentWords.needs,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _needCard(
+                  context,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Txt.sub(mahesh!.name, bold: true),
+                      Txt.caption('${mahesh.side} · ${mahesh.what}'),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${StentWords.days(mahesh.outBy!, StentWords.today)} days past its date, '
+                        '${StentWords.d(mahesh.outBy!)}',
+                        style: PorcelainText.sub.copyWith(color: c.warningDeep, fontWeight: FontWeight.w700),
+                      ),
+                      Txt.label(
+                        '${mahesh.reminded.length} reminders in his app since ${StentWords.d(mahesh.reminded.first)}. '
+                        'Last opened ${StentWords.d(mahesh.opened!)}. Your rule handed it to you on 4 Dec.',
+                        muted: true,
+                      ),
+                      const SizedBox(height: 12),
+                      if (_desked)
+                        TakenPill(label: StentWords.desked)
+                      else
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            CapsuleButton(label: StentWords.desk, onPressed: () => setState(() => _desked = true)),
+                            CapsuleButton(
+                              label: StentWords.call,
+                              tone: CapsuleTone.white,
+                              onPressed: () => ref.read(diallerProvider)(StentWords.phone),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _needCard(
+                  context,
+                  warn: _freshOut == null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Txt.sub(StentWords.fresh.name, bold: true),
+                      Txt.caption('${StentWords.fresh.side} · ${StentWords.fresh.what}'),
+                      Txt.caption('Placed today, 11:40 am · from your op note'),
+                      const SizedBox(height: 8),
+                      if (_freshOut == null) ...[
+                        Text(
+                          StentWords.noDate,
+                          style: PorcelainText.sub.copyWith(color: c.warningDeep, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        Txt.label('Out by', muted: true),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final sp in StentWords.spans)
+                              PzChip(
+                                sp.$1,
+                                palette: p.palette,
+                                onTap: () => setState(() => _freshOut = StentWords.span(sp)),
+                              ),
+                          ],
+                        ),
+                      ] else
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TakenPill(label: 'Out by ${StentWords.wd(_freshOut!)}'),
+                            Txt.label('The reminders follow your rule.', muted: true),
+                            Pressable(
+                              onTap: () => setState(() => _freshOut = null),
+                              semanticLabel: 'Change the date',
+                              child: Txt.label('Change', bold: true),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Section(
+          StentWords.line,
+          child: PorcelainCard(
+            child: stents.isEmpty
+                ? Txt.sub(StentWords.noneLine)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _StentAxis(),
+                      for (final s in stents) ...[const SizedBox(height: 14), _row(context, s)],
+                      const SizedBox(height: 12),
+                      Txt.caption(StentWords.todayLine),
+                    ],
+                  ),
+          ),
+        ),
+        Section(
+          StentWords.removedTitle,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, s) in StentWords.removed.indexed) ...[
+                  if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+                  Pressable(
+                    onTap: () => _open(s),
+                    semanticLabel: '${s.name}, ${s.side}. ${StentWords.status(s)}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Txt.sub(s.name, bold: true),
+                        Txt.caption('${s.side} · ${s.what}'),
+                        Txt.label(StentWords.status(s), muted: true),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Section(
+          StentWords.ruleTitle,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [Txt.sub(StentWords.rule), const SizedBox(height: 6), Txt.caption(StentWords.ruleFrom)],
+            ),
+          ),
+        ),
+        Txt.label(StentWords.never, muted: true),
+      ],
+    );
+  }
+
+  Widget _needCard(BuildContext context, {required Widget child, bool warn = true}) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.card),
+        border: Border.all(color: warn ? c.warning : c.hairline, width: warn ? 1.5 : 1),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _row(BuildContext context, Stent s) {
+    final c = Porcelain.of(context).colors;
+    final past = StentWords.past(s);
+    return Pressable(
+      onTap: () => _open(s),
+      semanticLabel: '${s.name}, ${s.side}. In since ${StentWords.d(s.placed)}. ${StentWords.status(s)}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [Txt.sub(s.name, bold: true), Txt.caption(s.side)],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: const Size.fromHeight(14),
+                painter: _StentBar(s: s, ink: c.ink, ahead: c.hairlineStrong, late: c.warning, track: c.hairline),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(StentWords.status(s), style: PorcelainText.caption.copyWith(color: past ? c.warningDeep : c.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+double _stentX(DateTime t, double w) =>
+    (t.difference(StentWords.start).inHours / StentWords.end.difference(StentWords.start).inHours).clamp(0.0, 1.0) * w;
+
+/// The months across the top of the line, and Today.
+class _StentAxis extends StatelessWidget {
+  const _StentAxis();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final scale = MediaQuery.textScalerOf(context).scale(12).clamp(12.0, 15.0);
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.fromHeight(scale * 1.6),
+          painter: _AxisPainter(muted: c.muted, ink: c.ink, size: scale),
+        ),
+      ),
+    );
+  }
+}
+
+class _AxisPainter extends CustomPainter {
+  _AxisPainter({required this.muted, required this.ink, required this.size});
+
+  final Color muted;
+  final Color ink;
+  final double size;
+
+  @override
+  void paint(Canvas canvas, Size box) {
+    for (var m = 0; m < 7; m++) {
+      final t = DateTime.utc(2026, 9 + m, 1);
+      final x = _stentX(t, box.width);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: StentWords.month(t.month),
+          style: PorcelainText.caption.copyWith(color: muted, fontSize: size),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      if (x + tp.width <= box.width) tp.paint(canvas, Offset(x, 0));
+    }
+    final tx = _stentX(StentWords.today, box.width);
+    canvas.drawLine(
+      Offset(tx, box.height - 3),
+      Offset(tx, box.height),
+      Paint()
+        ..color = ink
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AxisPainter old) => old.muted != muted || old.size != size || old.ink != ink;
+}
+
+/// One stent: in since (ink) to today, ahead to its date (a faint bar), days past its date in `warning`; today dashed.
+class _StentBar extends CustomPainter {
+  _StentBar({required this.s, required this.ink, required this.ahead, required this.late, required this.track});
+
+  final Stent s;
+  final Color ink;
+  final Color ahead;
+  final Color late;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size box) {
+    final w = box.width;
+    final mid = box.height / 2;
+    final today = StentWords.today;
+    final r = Radius.circular(box.height * 0.3);
+    canvas.drawRRect(RRect.fromLTRBR(0, mid - 1, w, mid + 1, const Radius.circular(1)), Paint()..color = track);
+    void bar(DateTime a, DateTime b, Color col) {
+      final x0 = _stentX(a, w);
+      final x1 = _stentX(b, w);
+      if (x1 <= x0) return;
+      canvas.drawRRect(
+        RRect.fromLTRBR(x0, mid - box.height * 0.32, x1, mid + box.height * 0.32, r),
+        Paint()..color = col,
+      );
+    }
+
+    final out = s.outBy!;
+    if (today.isAfter(out)) {
+      bar(s.placed, out, ink);
+      bar(out, today, late);
+    } else {
+      bar(s.placed, today, ink);
+      bar(today, out, ahead);
+    }
+    final ox = _stentX(out, w);
+    canvas.drawCircle(Offset(ox, mid), box.height * 0.42, Paint()..color = today.isAfter(out) ? late : ink);
+    final tx = _stentX(today, w);
+    final dash = Paint()
+      ..color = ink
+      ..strokeWidth = 1.2;
+    for (var y = 0.0; y < box.height; y += 4) {
+      canvas.drawLine(Offset(tx, y), Offset(tx, math.min(y + 2, box.height)), dash);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StentBar old) => old.s != s || old.ink != ink || old.late != late || old.ahead != ahead;
 }

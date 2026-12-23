@@ -16,6 +16,9 @@
 // S23: each tick shows the event that proved it, or who ticked it (S23-01); a waiting item says what it waits for, a
 // reminder only on his tap and never a tick (S23-02); a missing item in warning with what was done, asked again only on
 // his tap (S23-03); every item proved, ready, the theatre's own checks named; his list switches patients (S23-04).
+// S24: every stent on one line to the date he set, days past in words (S24-01); the chase by his rule, every reminder
+// kept, past his limit it comes to him: the desk or his call (S24-02); a stent from today's op note has no date until he
+// sets one (S24-03); removed ones say who and when; none in said so (S24-04).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -462,5 +465,85 @@ void main() {
     await _press(tester, '8:30 am, Ramesh Patel, 47. 7 of 10 proved');
     expect(find.text('Ramesh’s checklist'), findsOneWidget);
     expect(find.text(PreOpWords.ready), findsNothing);
+  });
+
+  test('S24-01 (unit): days past or left from his own date; removed says who and when', () {
+    final m = StentWords.stents[0];
+    expect(StentWords.status(m), 'Out by 20 Nov · 18 days past');
+    expect(StentWords.status(StentWords.stents[1]), 'Out by 4 Dec · 4 days past · removal booked Fri 11 Dec');
+    expect(StentWords.status(StentWords.stents[2]), 'Out by 15 Dec · in 7 days');
+    expect(StentWords.status(StentWords.removed[0]), 'Removed 1 Dec by you, 3 days before its date.');
+    expect(StentWords.status(StentWords.removed[1]), 'Removed 27 Nov by Dr Kiran Shah, 14 days past its date.');
+  });
+
+  test('S24-02 (unit): only a stent past his 14 days with nothing booked comes back to him', () {
+    expect([for (final s in StentWords.stents) StentWords.handed(s)], [true, false, false, false]);
+    expect(StentWords.log(StentWords.stents[3]), 'No reminders yet. The first goes 7 days before its date.');
+  });
+
+  test('S24-03 (unit): the spans he picks from become dates; none is chosen for him', () {
+    expect(
+      [for (final sp in StentWords.spans) StentWords.wd(StentWords.span(sp))],
+      ['Tue 22 Dec', 'Tue 5 Jan 2027', 'Tue 19 Jan 2027', 'Mon 8 Mar 2027', 'Tue 8 Jun 2027'],
+    );
+  });
+
+  testWidgets('S24-01: each stent on the line with its date; the past ones in words', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProStents()));
+    await tester.pumpAndSettle();
+    expect(find.text('4 in now · 2 past their date'), findsOneWidget);
+    expect(find.text('Out by 20 Nov · 18 days past'), findsOneWidget);
+    expect(find.text('Out by 10 Mar · in 92 days'), findsOneWidget);
+    expect(find.text(StentWords.todayLine), findsOneWidget);
+    final row = find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').startsWith('Lata Menon'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(_onSheet('No reminders yet. The first goes 7 days before its date.'), findsOneWidget);
+  });
+
+  testWidgets('S24-02: past his limit it comes to him; the desk only on his tap; Call him dials', (tester) async {
+    final dialled = <String>[];
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(
+      proPage(const ProStents(), overrides: [diallerProvider.overrideWithValue((n) async => dialled.add(n))]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('18 days past its date, 20 Nov'), findsOneWidget);
+    expect(find.textContaining('6 reminders in his app since 13 Nov'), findsOneWidget);
+    expect(find.text(StentWords.desked), findsNothing);
+    await _tap(tester, StentWords.call);
+    expect(dialled, [StentWords.phone]);
+    await _tap(tester, StentWords.desk);
+    expect(find.text(StentWords.desked), findsOneWidget);
+  });
+
+  testWidgets('S24-03: today\'s stent has no date until he picks one; then it joins the line', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProStents()));
+    await tester.pumpAndSettle();
+    expect(find.text(StentWords.noDate), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is Pressable && (w.semanticLabel ?? '').startsWith('Rohit Jain')),
+      findsNothing,
+    );
+    await _tap(tester, '4 weeks');
+    expect(find.text('Out by Tue 5 Jan 2027'), findsOneWidget);
+    expect(find.text(StentWords.noDate), findsNothing);
+    expect(find.text('5 in now · 2 past their date'), findsOneWidget);
+    expect(find.text('Out by 5 Jan · in 28 days'), findsOneWidget);
+    await _press(tester, 'Change the date');
+    expect(find.text(StentWords.noDate), findsOneWidget);
+  });
+
+  testWidgets('S24-04: none in says so; removed ones still say who and when', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProStents(none: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(StentWords.noneLine), findsOneWidget);
+    expect(find.text(StentWords.needs), findsNothing);
+    expect(find.text('Removed 1 Dec by you, 3 days before its date.'), findsOneWidget);
   });
 }
