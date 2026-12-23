@@ -448,6 +448,26 @@ and saving hours to the live practice (PR9's functions).
 
 Then everyone else, with search.
 
+**Built (Porcelain, atlas PLIST, PLIST-none, PLIST-first):** Pro's Patients tab, a Home page like Care (the search
+capsule, her initials, "Patients", "4 need you. 312 in all.", Pro's bar on Patients). Needs you first, one list card in
+the plan's order, each row with who, what and where it came from, and its pill: Meera Joshi, Worse ("said Worse in this
+morning's check-in, the day after her visit"), Priya Sharma, Report ("Blood test in from Sterling Lab: 2 values outside
+the lab's range. Goes to her in 22 h."), Kamla Devi, Review due ("You asked to see her again in 2 weeks. That was 1
+December."), Rohit Malhotra, Message (opens the inbox). Then everyone else, the most recent first ("The most recent 8 of
+308. Search finds anyone."), each opening their page (PPAGE). Search by any part of a name in any case, or today's token
+(015 is 15); while searching, the count is the heading. Nothing found in words ("No token 42 today. Try their name.",
+"Nobody called "Zoya". Try part of their name, or today's token."). "Only people who've seen you or shared their records
+with you." A first day: No patients yet, Set my hours. 6e draws it as a Detail; built as a tab page so the bar stays.
+
+**Edge cases (as built):**
+- PLIST-01: needs you in order: worse check-ins, reports waiting for her, reviews she set that are overdue, messages
+  unanswered; each says where it came from and opens it; never a diagnosis.
+- PLIST-02: search finds anyone by any part of their name, in any case, or by today's token; nothing found is said in
+  words that fit what was typed.
+- PLIST-03: only her own patients (seen her, or shared with her); a first day says so, never an empty list.
+
+**Waits:** her patients from the server (visits, shares, referrals), the review dates from her pad (P12's "see again in").
+
 ---
 
 ## PPAGE. A patient's page (NEW)

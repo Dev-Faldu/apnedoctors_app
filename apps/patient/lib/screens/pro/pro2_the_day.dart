@@ -44,6 +44,9 @@ final List<ScreenEntry> proDayScreens = [
   _e('SCHED', 'Schedule and hours', (c) => const ProSchedule()),
   _e('SCHED-offered', 'Schedule: a free slot offered', (c) => const ProSchedule(offered: true)),
   _e('SCHED-hours', 'Schedule: your hours', (c) => const ProHours()),
+  _e('PLIST', 'Patient list', (c) => const ProPatients()),
+  _e('PLIST-none', 'Patient list: nobody found', (c) => const ProPatients(query: 'Zoya')),
+  _e('PLIST-first', 'Patient list: no patients yet', (c) => const ProPatients(first: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -1395,6 +1398,261 @@ class _ProHoursState extends State<ProHours> {
         Txt.label(SchedWords.rule, muted: true),
       ],
       action: CapsuleButton(label: HoursWords.save, large: true, expand: true, onPressed: () => back(context)),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PLIST
+
+/// Why someone needs her, in the plan's order (PLIST-01).
+enum NeedKind { worse, report, review, message }
+
+typedef ProNeed = ({String name, int age, NeedKind kind, String line});
+typedef ProPerson = ({String name, int age, String line, String? token});
+
+abstract final class PlistWords {
+  static const title = 'Patients';
+  static const label = 'Your patients';
+  static const search = 'Search your patients';
+  static const hint = 'Name or token';
+  static String line(int needs, int all) => '$needs need you. $all in all.';
+  static const needs = 'Needs you';
+  static const everyone = 'Everyone else';
+  static const pills = {
+    NeedKind.worse: 'Worse',
+    NeedKind.report: 'Report',
+    NeedKind.review: 'Review due',
+    NeedKind.message: 'Message',
+  };
+  static const needList = <ProNeed>[
+    (
+      name: 'Meera Joshi',
+      age: 29,
+      kind: NeedKind.worse,
+      line: 'Said Worse in this morning’s check-in, the day after her visit.',
+    ),
+    (
+      name: 'Priya Sharma',
+      age: 22,
+      kind: NeedKind.report,
+      line: 'Blood test in from Sterling Lab: 2 values outside the lab’s range. Goes to her in 22 h.',
+    ),
+    (
+      name: 'Kamla Devi',
+      age: 67,
+      kind: NeedKind.review,
+      line: 'You asked to see her again in 2 weeks. That was 1 December.',
+    ),
+    (name: 'Rohit Malhotra', age: 41, kind: NeedKind.message, line: 'Asked you a question 2 days ago.'),
+  ];
+  static const people = <ProPerson>[
+    (name: 'Ananya Iyer', age: 34, line: 'Today 10:50 · first visit', token: '15'),
+    (name: 'Rakesh Patel', age: 58, line: 'Today 11:10 · last seen 2 Dec', token: '17'),
+    (name: 'Sunil Verma', age: 45, line: 'Today 11:30 · first visit', token: '19'),
+    (name: 'Nisha Kapoor', age: 31, line: 'Last seen 28 Nov', token: null),
+    (name: 'Arjun Nair', age: 38, line: 'Last seen 24 Nov', token: null),
+    (name: 'Farida Begum', age: 52, line: 'Last seen 20 Nov', token: null),
+    (name: 'Kiran Shah', age: 27, line: 'Last seen 16 Nov', token: null),
+    (name: 'Sana Shaikh', age: 24, line: 'Last seen 9 Nov', token: null),
+  ];
+  static const all = 312;
+  static String showing(int n, int of) => 'The most recent $n of $of. Search finds anyone.';
+  static String found(int n) => switch (n) {
+    0 => 'Search',
+    1 => '1 found',
+    _ => '$n found',
+  };
+  static String none(String q) => RegExp(r'^\d+$').hasMatch(q)
+      ? 'No token $q today. Try their name.'
+      : 'Nobody called “$q”. Try part of their name, or today’s token.';
+  static const only = 'Only people who’ve seen you or shared their records with you.';
+  static const firstTitle = 'No patients yet';
+  static const firstLine = 'Everyone you see shows here, with what needs you first.';
+  static const firstGo = 'Set my hours';
+}
+
+/// PLIST. Pro's Patients tab: what needs her first, then everyone, with search.
+class ProPatients extends StatefulWidget {
+  const ProPatients({super.key, this.query = '', this.first = false});
+
+  /// What's typed in the search to start with.
+  final String query;
+
+  /// Her first day: nobody yet.
+  final bool first;
+
+  @override
+  State<ProPatients> createState() => _ProPatientsState();
+}
+
+class _ProPatientsState extends State<ProPatients> {
+  late final _search = TextEditingController(text: widget.query);
+  final _searchKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  RolePalette _palette(NeedKind k, PorcelainColors c) => switch (k) {
+    NeedKind.worse => RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep),
+    NeedKind.report => PorcelainKind.report.palette(c),
+    NeedKind.review => PorcelainKind.later.palette(c),
+    NeedKind.message => PorcelainKind.visit.palette(c),
+  };
+
+  /// Any case, any part of the name, or today's token (PLIST-02).
+  List<ProPerson> _found(String q) {
+    final t = q.trim().toLowerCase();
+    final everyone = [
+      for (final n in PlistWords.needList) (name: n.name, age: n.age, line: n.line, token: null as String?),
+      ...PlistWords.people,
+    ];
+    return [
+      for (final p in everyone)
+        if (p.name.toLowerCase().split(' ').any((w) => w.startsWith(t)) ||
+            p.name.toLowerCase().startsWith(t) ||
+            (p.token != null && p.token == t.replaceFirst(RegExp(r'^0+'), '')))
+          p,
+    ];
+  }
+
+  Widget _person(ProPerson p) =>
+      ListRow(title: '${p.name}, ${p.age}', subtitle: p.line, leading: _Who(p.name), onTap: () => to(context, 'PPAGE'));
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final q = _search.text.trim();
+    final first = widget.first;
+    final List<Widget> sections;
+    if (first) {
+      sections = [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ProIconCircle(RisoGlyph.fam),
+              const SizedBox(height: 12),
+              const Txt.title(PlistWords.firstTitle),
+              const SizedBox(height: 4),
+              Text(PlistWords.firstLine, style: PorcelainText.body.copyWith(color: c.muted)),
+              const SizedBox(height: 16),
+              CapsuleButton(label: PlistWords.firstGo, onPressed: () => to(context, 'SCHED-hours')),
+            ],
+          ),
+        ),
+        Txt.label(PlistWords.only, muted: true),
+      ];
+    } else {
+      final found = q.isEmpty ? const <ProPerson>[] : _found(q);
+      sections = [
+        if (q.isEmpty)
+          Section(
+            PlistWords.needs,
+            child: ListCard(
+              children: [
+                for (final n in PlistWords.needList)
+                  ListRow(
+                    title: '${n.name}, ${n.age}',
+                    subtitle: n.line,
+                    leading: _Who(n.name),
+                    below: Align(
+                      alignment: Alignment.centerLeft,
+                      child: KindPill(label: PlistWords.pills[n.kind]!, palette: _palette(n.kind, c)),
+                    ),
+                    onTap: () => to(context, n.kind == NeedKind.message ? 'INBOX' : 'PPAGE'),
+                  ),
+              ],
+            ),
+          ),
+        Section(
+          q.isEmpty ? PlistWords.everyone : PlistWords.found(found.length),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KeyedSubtree(
+                key: _searchKey,
+                child: PzInput(
+                  hint: PlistWords.hint,
+                  icon: RisoGlyph.search,
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (q.isEmpty)
+                ListCard(children: [for (final person in PlistWords.people) _person(person)])
+              else if (found.isEmpty)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(PlistWords.none(q), style: PorcelainText.body.copyWith(color: c.muted)),
+                )
+              else
+                ListCard(children: [for (final person in found) _person(person)]),
+              const SizedBox(height: 10),
+              Txt.label(
+                q.isEmpty
+                    ? PlistWords.showing(PlistWords.people.length, PlistWords.all - PlistWords.needList.length)
+                    : PlistWords.only,
+                muted: true,
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    return PorcelainHomeScaffold(
+      topLeft: Pressable(
+        onTap: () {
+          final at = _searchKey.currentContext;
+          if (at != null) Scrollable.ensureVisible(at, duration: PorcelainTimes.glide, alignment: 0.2);
+        },
+        semanticLabel: PlistWords.search,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: ShapeDecoration(shape: const StadiumBorder(), color: c.card, shadows: p.shadows.floatChrome),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RisoIcon(RisoGlyph.search, size: 20, color: c.muted),
+              const SizedBox(width: 10),
+              const Flexible(child: Txt.sub(PlistWords.search, muted: true)),
+            ],
+          ),
+        ),
+      ),
+      topRight: Pressable(onTap: () => to(context, 'PROSET'), child: const _Initials()),
+      dateLine: Row(
+        children: [
+          KindPill(label: 'Pro', palette: p.palette),
+          const SizedBox(width: 8),
+          const Flexible(child: Txt.label(PlistWords.label, muted: true)),
+        ],
+      ),
+      greeting: PlistWords.title,
+      rolling: first
+          ? null
+          : Semantics(
+              liveRegion: true,
+              child: Text(
+                PlistWords.line(PlistWords.needList.length, PlistWords.all),
+                style: PorcelainText.body.copyWith(color: c.muted),
+              ),
+            ),
+      sections: sections,
+      caughtUp: null,
+      bar: PorcelainBar(
+        tabs: proTabs,
+        current: 1,
+        waiting: 1,
+        orbLabel: ProTodayWords.orb,
+        onTab: (i) => to(context, proTabIds[i]),
+        onAsk: () => to(context, 'PAI1'),
+      ),
     );
   }
 }

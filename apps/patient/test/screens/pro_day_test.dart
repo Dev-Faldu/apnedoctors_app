@@ -6,6 +6,8 @@
 // MBRIEF, the morning brief: anyone worse first, every row from a structured event and opening its source, never a
 // diagnosis (MBRIEF-01); unsigned reports still go on time, with their clocks (MBRIEF-02); nothing new is said in words
 // (MBRIEF-03).
+// PLIST: needs you in order, from where each came (PLIST-01); search by name or token, any case, nothing found in
+// words (PLIST-02); only her own patients, a first day said so (PLIST-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -249,5 +251,68 @@ void main() {
     expect(find.text(OpdDay.morning.times), findsNWidgets(6), reason: 'Monday copied to Tuesday–Friday, and Saturday');
     expect(find.text(OpdDay.closed.title), findsOneWidget, reason: 'Sunday stays closed');
     await _tap(tester, HoursWords.save);
+  });
+
+  testWidgets('PLIST-01: needs you first, in order: worse, report, review due, message; each opens its source', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProPatients()));
+    await tester.pumpAndSettle();
+    expect(find.text(PlistWords.line(4, 312)), findsOneWidget);
+    final ys = [
+      for (final k in ['Worse', 'Report', 'Review due', 'Message']) tester.getTopLeft(find.text(k)).dy,
+    ];
+    expect(ys, orderedEquals([...ys]..sort()));
+    expect(
+      tester.getTopLeft(find.text(PlistWords.needs)).dy,
+      lessThan(tester.getTopLeft(find.text(PlistWords.everyone)).dy),
+    );
+    await _tap(tester, 'Rohit Malhotra, 41');
+    expect(find.text('opened INBOX'), findsOneWidget);
+  });
+
+  testWidgets('PLIST-01: a worse or report row opens their page; the bar is Pro’s, on Patients', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProPatients()));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Meera Joshi, 29');
+    expect(find.text('opened PPAGE'), findsOneWidget);
+  });
+
+  testWidgets('PLIST-02: search by any part of a name, any case, or today’s token; nothing found in words', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProPatients()));
+    await tester.pumpAndSettle();
+    final field = find.byType(EditableText);
+    await tester.enterText(field, 'joSHI');
+    await tester.pump();
+    expect(find.text(PlistWords.found(1)), findsOneWidget);
+    expect(find.text('Meera Joshi, 29'), findsOneWidget);
+    expect(find.text(PlistWords.needs), findsNothing);
+    await tester.enterText(field, '015');
+    await tester.pump();
+    expect(find.text('Ananya Iyer, 34'), findsOneWidget, reason: 'token 015 is 15');
+    await tester.enterText(field, '42');
+    await tester.pump();
+    expect(find.text(PlistWords.none('42')), findsOneWidget);
+    expect(PlistWords.none('42'), contains('No token 42'));
+    await tester.enterText(field, 'Zoya');
+    await tester.pump();
+    expect(find.text(PlistWords.none('Zoya')), findsOneWidget);
+    expect(PlistWords.none('Zoya'), isNot(contains('token Zoya')));
+  });
+
+  testWidgets('PLIST-03: a first day says so, never an empty list; only her own patients', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProPatients(first: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(PlistWords.firstTitle), findsOneWidget);
+    expect(find.text(PlistWords.only), findsOneWidget);
+    expect(find.text(PlistWords.needs), findsNothing);
+    await _tap(tester, PlistWords.firstGo);
+    expect(find.text('opened SCHED-hours'), findsOneWidget);
   });
 }
