@@ -229,6 +229,18 @@ by a person, today, 11:20 am", Set up your Pro.
 **Change:** **exactly what's wrong and how to fix it** ("Your certificate photo is cut off at the bottom. Take it
 again with all four corners in view"), from the pre-check's own finding where it found one.
 
+**Built (Porcelain, atlas P4b, P4b-read, P4b-still):** a Detail page, "One thing to fix". Who asked and when ("Asked by
+a person at ApneDoctors, today at 2:10 pm"), then their words big in quotes. The certificate drawn twice, side by side:
+as it came in (its foot missing, the lost part dashed in `warning`) and what's wanted (the whole page in four indigo
+corner marks). Take it again opens only that paper; it's read before it goes ("All four corners in view. G-24518 matches
+what you typed.", the page now in mint corners). "Everything else stays as you sent it": the register, degree, ID and
+selfie, each with a mint check. Send it waits for the new photo, then back to review.
+
+**Edge cases (as built):**
+- P4b-01: only what was named opens; everything else stays as sent, listed, nothing to redo.
+- P4b-02: a paper asked for again needs a new photo: "The old photo can't be sent back"; Send waits.
+- P4b-03: the new one is read before it goes; still wrong is said again with what to do, and Send still waits.
+
 ---
 
 ## S1. We read it from your registration

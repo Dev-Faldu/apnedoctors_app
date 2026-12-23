@@ -16,6 +16,8 @@
 // (P3d-02); deleted once we decide, said on the ask and the camera (P3d-03); a doubtful match goes to a person (P3d-04).
 // P4, under review: a pre-check never decides, what it found goes to the person (P4-01); the time is a median, never a
 // promise, and past it is said (P4-02); she sets up her Pro meanwhile, shown to no patient until approved (P4-03).
+// P4b, one thing to fix: only what was named opens (P4b-01); Send waits for a new photo (P4b-02); the new one is read
+// before it goes, and still wrong is said with what to do (P4b-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -389,5 +391,38 @@ void main() {
     expect(find.text(ReviewWords.decided), findsOneWidget);
     await _tap(tester, ReviewWords.setUp);
     expect(find.text('opened S1'), findsOneWidget);
+  });
+
+  testWidgets('P4b-01 and P4b-02: only the named paper opens; Send waits for a new photo, then goes back to review', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1300));
+    await tester.pumpWidget(proPage(const ProFix()));
+    await tester.pumpAndSettle();
+    expect(find.text('“${FixWords.ask}”'), findsOneWidget);
+    for (final k in FixWords.keptItems) {
+      expect(find.text(k), findsOneWidget, reason: k);
+    }
+    expect(find.text(FixWords.take), findsOneWidget, reason: 'one paper opens, nothing else');
+    Finder send() => find.widgetWithText(CapsuleButton, FixWords.send);
+    expect(tester.widget<CapsuleButton>(send()).onPressed, isNull);
+
+    await _tap(tester, FixWords.take);
+    expect(find.text(FixWords.reading), findsOneWidget);
+    await tester.pump(ProFix.read);
+    await tester.pumpAndSettle();
+    expect(find.text(FixWords.read), findsOneWidget);
+    await tester.tap(send());
+    await tester.pumpAndSettle();
+    expect(find.text('opened P4'), findsOneWidget);
+  });
+
+  testWidgets('P4b-03: still cut off is said again with what to do, and Send still waits', (tester) async {
+    setPhone(tester, const Size(390, 1300));
+    await tester.pumpWidget(proPage(const ProFix(stage: Fix.still)));
+    await tester.pumpAndSettle();
+    expect(find.text(FixWords.still), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, FixWords.send)).onPressed, isNull);
+    expect(find.text(FixWords.take), findsOneWidget);
   });
 }

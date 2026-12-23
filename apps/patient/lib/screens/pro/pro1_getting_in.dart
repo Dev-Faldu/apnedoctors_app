@@ -66,6 +66,9 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('P4-video', 'Under review: a video check booked', (c) => const ProReview(stage: Review.video)),
   _e('P4-late', 'Under review: taking longer than usual', (c) => const ProReview(stage: Review.late)),
   _e('P4-yes', 'Approved', (c) => const ProReview(stage: Review.yes)),
+  _e('P4b', 'One thing to fix', (c) => const ProFix()),
+  _e('P4b-read', 'One thing to fix: taken again and read', (c) => const ProFix(stage: Fix.read)),
+  _e('P4b-still', 'One thing to fix: still cut off', (c) => const ProFix(stage: Fix.still)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -2444,4 +2447,313 @@ class _TurningArc extends CustomPainter {
 
   @override
   bool shouldRepaint(_TurningArc old) => old.colour != colour || old.closed != closed;
+}
+
+// -------------------------------------------------------------------------------------------------- P4b one thing to fix
+
+/// P4b's states in the atlas.
+enum Fix { asked, reading, read, still }
+
+abstract final class FixWords {
+  static const title = 'One thing to fix';
+  static const from = 'Asked by a person at ApneDoctors, today at 2:10 pm';
+  static const ask = 'Your certificate photo is cut off at the bottom. Take it again with all four corners in view.';
+  static const paper = 'Registration certificate';
+  static const asSent = 'As it came in';
+  static const wanted = 'All four corners';
+  static const take = 'Take it again';
+  static const reading = 'Reading it…';
+  static const read = 'All four corners in view. G-24518 matches what you typed.';
+  static const still =
+      'Still cut off at the bottom. Hold the phone a little higher, with the whole page on a dark table.';
+  static const kept = 'Everything else stays as you sent it';
+  static const keptItems = ['Your registration, found in the register', 'Your degree', 'Your photo ID', 'Your selfie'];
+  static const send = 'Send it';
+  static const sendWaits = 'Take it again first. The old photo can’t be sent back.';
+}
+
+/// P4b. One thing to fix, exactly as the person asked; only that paper opens.
+class ProFix extends StatefulWidget {
+  const ProFix({super.key, this.stage = Fix.asked});
+
+  final Fix stage;
+
+  static const read = Duration(milliseconds: 1800);
+
+  @override
+  State<ProFix> createState() => _ProFixState();
+}
+
+class _ProFixState extends State<ProFix> {
+  late Fix _stage = widget.stage;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _take() {
+    setState(() => _stage = Fix.reading);
+    _timer?.cancel();
+    _timer = Timer(ProFix.read, () {
+      if (mounted) setState(() => _stage = Fix.read);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final stage = _stage;
+    final good = stage == Fix.read;
+    return DetailScaffold(
+      title: FixWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(FixWords.from, style: PorcelainText.body.copyWith(color: c.muted)),
+          const SizedBox(height: 8),
+          Text('“${FixWords.ask}”', style: PorcelainText.title.copyWith(color: c.ink)),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: _FixPaper(label: good ? FixWords.wanted : FixWords.asSent, cut: !good, good: good),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _FixPaper(label: FixWords.wanted, cut: false, good: false, wanted: true, faded: good),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          switch (stage) {
+            Fix.asked => const SizedBox.shrink(),
+            Fix.reading => Semantics(
+              liveRegion: true,
+              child: Row(
+                children: [
+                  const LiveDot(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(FixWords.reading, style: PorcelainText.body.copyWith(color: c.muted)),
+                  ),
+                ],
+              ),
+            ),
+            Fix.read => _Line(text: FixWords.read, good: true),
+            Fix.still => _Line(text: FixWords.still, good: false),
+          },
+          if (stage != Fix.read && stage != Fix.reading) ...[
+            if (stage == Fix.still) const SizedBox(height: 12),
+            Wrap(
+              children: [
+                CapsuleButton(label: FixWords.take, icon: RisoGlyph.camera, tone: CapsuleTone.white, onPressed: _take),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(FixWords.sendWaits, style: PorcelainText.body.copyWith(color: c.muted)),
+          ],
+        ],
+      ),
+      sections: [
+        Container(
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(PorcelainRadius.card),
+            border: Border.all(color: c.hairline),
+            boxShadow: p.shadows.floatCard,
+          ),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(FixWords.kept, style: PorcelainText.row.copyWith(color: c.ink)),
+              const SizedBox(height: 10),
+              for (final k in FixWords.keptItems)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _Line(text: k, good: true),
+                ),
+            ],
+          ),
+        ),
+      ],
+      action: CapsuleButton(
+        label: FixWords.send,
+        large: true,
+        expand: true,
+        onPressed: good ? () => to(context, 'P4') : null,
+        semanticLabel: good ? null : '${FixWords.send}. ${FixWords.sendWaits}',
+      ),
+    );
+  }
+}
+
+/// The certificate drawn small: as it came in (its bottom torn away, the missing part dashed in `warning`), or what's
+/// wanted (the whole page with four corner marks).
+class _FixPaper extends StatelessWidget {
+  const _FixPaper({
+    required this.label,
+    required this.cut,
+    required this.good,
+    this.wanted = false,
+    this.faded = false,
+  });
+
+  final String label;
+  final bool cut;
+  final bool good;
+  final bool wanted;
+  final bool faded;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    return Opacity(
+      opacity: faded ? .35 : 1,
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: AspectRatio(
+              aspectRatio: .78,
+              child: CustomPaint(
+                painter: _FixPaperPainter(
+                  paper: c.card,
+                  edge: c.hairlineStrong,
+                  print: c.faint,
+                  warn: c.warningDeep,
+                  corner: wanted ? p.palette.deep : (good ? c.mintDeep : null),
+                  cut: cut,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: PorcelainText.label.copyWith(color: cut ? c.warningDeep : c.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FixPaperPainter extends CustomPainter {
+  _FixPaperPainter({
+    required this.paper,
+    required this.edge,
+    required this.print,
+    required this.warn,
+    required this.corner,
+    required this.cut,
+  });
+
+  final Color paper;
+  final Color edge;
+  final Color print;
+  final Color warn;
+  final Color? corner;
+  final bool cut;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = (Offset.zero & size).deflate(8);
+    final cutAt = r.top + r.height * .72;
+    final page = Path();
+    if (cut) {
+      page
+        ..moveTo(r.left, r.top)
+        ..lineTo(r.right, r.top)
+        ..lineTo(r.right, cutAt);
+      // a torn edge
+      const teeth = 9;
+      for (var i = 1; i <= teeth; i++) {
+        page.lineTo(r.right - r.width * i / teeth, cutAt + (i.isOdd ? 5 : -2));
+      }
+      page.close();
+    } else {
+      page.addRRect(RRect.fromRectAndRadius(r, const Radius.circular(4)));
+    }
+    canvas.drawShadow(page, const Color(0x33000000), 3, false);
+    canvas.drawPath(page, Paint()..color = paper);
+    canvas.drawPath(
+      page,
+      Paint()
+        ..color = edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    final line = Paint()
+      ..color = print
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(r.left + 12, r.top + 16), Offset(r.left + r.width * .6, r.top + 16), line..strokeWidth = 4);
+    for (var i = 0; i < 7; i++) {
+      final y = r.top + 32 + i * (r.height - 52) / 7;
+      if (cut && y > cutAt - 6) break;
+      canvas.drawLine(Offset(r.left + 12, y), Offset(r.right - (i.isEven ? 12 : 24), y), line..strokeWidth = 2);
+    }
+    // the seal and signature at the foot of the page, which a cut photo loses
+    if (!cut) {
+      canvas.drawCircle(
+        Offset(r.right - 22, r.bottom - 22),
+        10,
+        line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      line.style = PaintingStyle.fill;
+    }
+    if (cut) {
+      final missing = Path()..addRect(Rect.fromLTRB(r.left, cutAt + 6, r.right, r.bottom));
+      final dash = Paint()
+        ..color = warn
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4;
+      for (final m in missing.computeMetrics()) {
+        for (var d = 0.0; d < m.length; d += 7) {
+          canvas.drawPath(m.extractPath(d, math.min(d + 4, m.length)), dash);
+        }
+      }
+    }
+    if (corner case final k?) {
+      final g = Paint()
+        ..color = k
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round;
+      const l = 12.0;
+      final o = r.inflate(4);
+      for (final (cx, cy, dx, dy) in [
+        (o.left, o.top, 1.0, 1.0),
+        (o.right, o.top, -1.0, 1.0),
+        (o.left, o.bottom, 1.0, -1.0),
+        (o.right, o.bottom, -1.0, -1.0),
+      ]) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(cx, cy + dy * l)
+            ..lineTo(cx, cy)
+            ..lineTo(cx + dx * l, cy),
+          g,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FixPaperPainter old) =>
+      old.paper != paper ||
+      old.edge != edge ||
+      old.print != print ||
+      old.warn != warn ||
+      old.corner != corner ||
+      old.cut != cut;
 }
