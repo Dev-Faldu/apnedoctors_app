@@ -37,6 +37,9 @@
 // S30: each level the triage nurse's, a re-triage showing both (S30-01); ambulances with the crew's words, not triaged
 // until the door (S30-02); a wait past the ER's own time in warning with both numbers (S30-03); I'll see them with Undo
 // (S30-04); the ER not answering shows the board as last read (S30-05).
+// S31: pins she set, numbered and named, on the side they're on (S31-01); each pin's photos in date order with how they
+// were taken, dermoscopy marked (S31-02); first and latest side by side, a phone photo said so, no score (S31-03); sizes
+// only as she measured them (S31-04); a new pin only where she taps, named in her words (S31-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -890,5 +893,49 @@ void main() {
     expect(find.text(TriageWords.stale), findsOneWidget);
     expect(find.text(TriageWords.take), findsNothing);
     expect(find.text(TriageWords.onWay), findsNothing);
+  });
+
+  testWidgets('S31-01/02/04: pins by side; a pin’s photos in date order with how each was taken', (tester) async {
+    setPhone(tester, const Size(390, 2800));
+    await tester.pumpWidget(proPage(const ProSkin()));
+    await tester.pumpAndSettle();
+    expect(find.text('Pin 1 · Left upper arm, outer side'), findsOneWidget);
+    expect(find.text('Dermoscopy'), findsNWidgets(2));
+    expect(find.text('Your measure: 4 mm'), findsNWidgets(2));
+    expect(find.text('His phone, sent from home'), findsWidgets);
+    await _press(tester, 'Pin 3, Back, right shoulder blade, 2 photos');
+    expect(find.text('Pin 3 · Back, right shoulder blade'), findsOneWidget);
+    expect(find.text('His back, as you see it.'), findsOneWidget);
+    expect(find.text(SkinWords.measureRule), findsOneWidget);
+  });
+
+  testWidgets('S31-03: first and latest side by side; his phone’s photo said so; no score', (tester) async {
+    setPhone(tester, const Size(390, 2800));
+    await tester.pumpWidget(proPage(const ProSkin()));
+    await tester.pumpAndSettle();
+    expect(find.text(SkinWords.phoneNote), findsOneWidget);
+    expect(find.text(SkinWords.sideRule), findsOneWidget);
+    await _tap(tester, SkinWords.today);
+    expect(find.text(SkinWords.todayDone), findsOneWidget);
+    expect(find.text(SkinWords.phoneNote), findsNothing);
+  });
+
+  testWidgets('S31-05: a new pin goes only where she taps, named in her words', (tester) async {
+    setPhone(tester, const Size(390, 2800));
+    await tester.pumpWidget(proPage(const ProSkin(none: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(SkinWords.none), findsOneWidget);
+    await _tap(tester, SkinWords.add);
+    expect(find.text(SkinWords.adding), findsOneWidget);
+    final map = find.byWidgetPredicate(
+      (w) => w is Semantics && (w.properties.label ?? '').startsWith('Front of the body'),
+    );
+    await tester.tapAt(tester.getTopLeft(map) + Offset(tester.getSize(map).width / 2, 120));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Below the left collarbone');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Pin 1 · Below the left collarbone'), findsOneWidget);
+    expect(find.text('No photos of this pin yet.'), findsOneWidget);
   });
 }

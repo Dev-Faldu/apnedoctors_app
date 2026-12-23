@@ -86,6 +86,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S29-signed', 'Anaesthesia: the check signed', (c) => const ProPreAnaesthetic(signed: true)),
   _e('S30', 'Emergency: the triage board', (c) => const ProTriage()),
   _e('S30-stale', 'Emergency: the ER board not answering', (c) => const ProTriage(stale: true)),
+  _e('S31', 'Dermatology: pins and their photo timeline', (c) => const ProSkin()),
+  _e('S31-back', 'Dermatology: the back', (c) => const ProSkin(back: true)),
+  _e('S31-none', 'Dermatology: no pins yet', (c) => const ProSkin(none: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -6113,4 +6116,572 @@ class _ProTriageState extends State<ProTriage> {
             ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S31
+
+typedef SkinPhoto = ({String date, String how, bool dermoscopy, bool phone, String? measure});
+typedef SkinPin = ({bool back, Offset at, String spot, List<SkinPhoto> photos});
+
+abstract final class SkinWords {
+  static const title = 'Skin';
+  static const who = 'Nikhil Rao, 34';
+  static const away =
+      'While you were away: he sent a photo of pin 1 from his phone on 6 Dec. It’s on its timeline, marked '
+      'as his.';
+  static const yes = 'His yes for photos at this visit: 10:40, for his record and his doctors only.';
+  static const front = 'Front';
+  static const backSide = 'Back';
+  static const facing = 'As he faces you: his left is on your right.';
+  static const add = 'Add a pin';
+  static const adding = 'Tap the map where it is.';
+  static const cancel = 'Cancel';
+  static const none = 'No pins yet. Add one where you want to follow a spot over time.';
+  static const today = 'Add today’s photo';
+  static const todayDone = 'Today’s photo is on the timeline.';
+  static const sideBy = 'First and latest';
+  static const sideRule = 'Side by side only: no score and no measure of change.';
+  static const phoneNote = 'From his phone: light and distance aren’t the clinic’s.';
+  static const measureRule = 'Sizes only as you measured them. Nothing is measured from a photo.';
+
+  static const pins = <SkinPin>[
+    (
+      back: false,
+      at: Offset(.76, .34),
+      spot: 'Left upper arm, outer side',
+      photos: [
+        (date: '12 Mar', how: 'Dermatoscope, in clinic', dermoscopy: true, phone: false, measure: '4 mm'),
+        (date: '14 Jun', how: 'Dermatoscope, in clinic', dermoscopy: true, phone: false, measure: '4 mm'),
+        (date: '9 Sep', how: 'Clinic camera', dermoscopy: false, phone: false, measure: null),
+        (date: '6 Dec', how: 'His phone, sent from home', dermoscopy: false, phone: true, measure: null),
+      ],
+    ),
+    (
+      back: false,
+      at: Offset(.42, .28),
+      spot: 'Chest, right of the breastbone',
+      photos: [
+        (date: '12 Mar', how: 'Clinic camera', dermoscopy: false, phone: false, measure: null),
+        (date: '9 Sep', how: 'Clinic camera', dermoscopy: false, phone: false, measure: null),
+      ],
+    ),
+    (
+      back: true,
+      at: Offset(.62, .27),
+      spot: 'Back, right shoulder blade',
+      photos: [
+        (date: '14 Jun', how: 'Dermatoscope, in clinic', dermoscopy: true, phone: false, measure: '6 mm'),
+        (date: '9 Sep', how: 'Dermatoscope, in clinic', dermoscopy: true, phone: false, measure: '6 mm'),
+      ],
+    ),
+  ];
+
+  static String count(int n) => n == 1 ? '1 photo' : '$n photos';
+}
+
+/// S31. The body map with numbered pins, each pin's photos over time, the first and the latest side by side.
+class ProSkin extends StatefulWidget {
+  const ProSkin({super.key, this.back = false, this.none = false});
+
+  final bool back;
+  final bool none;
+
+  @override
+  State<ProSkin> createState() => _ProSkinState();
+}
+
+class _ProSkinState extends State<ProSkin> {
+  late bool _back = widget.back;
+  late final List<SkinPin> _pins = widget.none ? [] : [...SkinWords.pins];
+  late int? _pin = widget.none ? null : (widget.back ? 2 : 0);
+  final Set<int> _today = {};
+  bool _adding = false;
+
+  static const _mapH = 300.0;
+
+  /// Where a point lands in the drawing's own fractions, in the same box the painter draws the body in.
+  Offset _toBody(Offset local, Size size) {
+    final w = _mapH * .5;
+    final ox = (size.width - w) / 2;
+    return Offset((local.dx - ox) / w, local.dy / _mapH);
+  }
+
+  void _tapMap(Offset local, Size size) {
+    final f = _toBody(local, size);
+    if (_adding) {
+      if (f.dx < 0 || f.dx > 1 || f.dy < 0 || f.dy > 1) return;
+      final i = _pins.length;
+      setState(() {
+        _pins.add((back: _back, at: f, spot: 'Pin ${i + 1}', photos: const []));
+        _pin = i;
+        _adding = false;
+      });
+      _name(i);
+      return;
+    }
+    final w = _mapH * .5;
+    for (final (i, p) in _pins.indexed) {
+      if (p.back != _back) continue;
+      final at = Offset(p.at.dx * w, p.at.dy * _mapH);
+      final here = Offset(f.dx * w, f.dy * _mapH);
+      if ((at - here).distance < 22) {
+        setState(() => _pin = i);
+        return;
+      }
+    }
+  }
+
+  Future<void> _name(int i) => showPorcelainSheet<void>(
+    context,
+    title: 'Where is pin ${i + 1}? In your words',
+    builder: (sheet) => ProEditField(
+      text: '',
+      lines: 1,
+      onSave: (v) {
+        if (v.trim().isEmpty) return;
+        final p = _pins[i];
+        setState(() => _pins[i] = (back: p.back, at: p.at, spot: v.trim(), photos: p.photos));
+        Navigator.of(sheet).pop();
+      },
+    ),
+  );
+
+  List<SkinPhoto> _photos(int i) => [
+    ..._pins[i].photos,
+    if (_today.contains(i))
+      (date: '8 Dec', how: 'Dermatoscope, in clinic', dermoscopy: true, phone: false, measure: null),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final pin = _pin;
+    return DetailScaffold(
+      title: SkinWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub('${SkinWords.who} · ${_pins.length} ${_pins.length == 1 ? 'pin' : 'pins'}', bold: true),
+          if (!widget.none) Txt.label(SkinWords.away, muted: true),
+          Txt.label(SkinWords.yes, muted: true),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  PzChip(SkinWords.front, on: !_back, palette: p.palette, onTap: () => setState(() => _back = false)),
+                  PzChip(SkinWords.backSide, on: _back, palette: p.palette, onTap: () => setState(() => _back = true)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final size = Size(box.maxWidth, _mapH);
+                  final shown = [
+                    for (final (i, q) in _pins.indexed)
+                      if (q.back == _back) (i, q),
+                  ];
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (d) => _tapMap(d.localPosition, size),
+                    child: Semantics(
+                      label:
+                          '${_back ? 'Back' : 'Front'} of the body. '
+                          '${shown.isEmpty ? 'No pins here.' : shown.map((e) => 'Pin ${e.$1 + 1}, ${e.$2.spot}').join('. ')}',
+                      child: ExcludeSemantics(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            size: size,
+                            painter: _SkinMapPainter(
+                              back: _back,
+                              pins: [for (final (i, q) in shown) (i + 1, q.at, i == pin)],
+                              ink: c.ink,
+                              print: PorcelainKind.now.palette(c).fill,
+                              card: c.card,
+                              text: MediaQuery.textScalerOf(context).scale(12).clamp(12.0, 16.0),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              Txt.caption(_back ? 'His back, as you see it.' : SkinWords.facing),
+              const SizedBox(height: 10),
+              if (_adding)
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Txt.sub(SkinWords.adding, bold: true),
+                    CapsuleButton(
+                      label: SkinWords.cancel,
+                      tone: CapsuleTone.white,
+                      onPressed: () => setState(() => _adding = false),
+                    ),
+                  ],
+                )
+              else
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(
+                    label: SkinWords.add,
+                    tone: CapsuleTone.white,
+                    onPressed: () => setState(() => _adding = true),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_pins.isEmpty) PorcelainCard(child: Txt.sub(SkinWords.none)),
+        if (_pins.isNotEmpty) Section('Pins', child: _list(context)),
+        if (pin != null) ..._timeline(context, pin),
+        Txt.label(SkinWords.measureRule, muted: true),
+      ],
+    );
+  }
+
+  Widget _list(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, q) in _pins.indexed) ...[
+            if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+            Pressable(
+              onTap: () => setState(() {
+                _pin = i;
+                _back = q.back;
+              }),
+              semanticLabel: 'Pin ${i + 1}, ${q.spot}, ${SkinWords.count(_photos(i).length)}',
+              child: Row(
+                children: [
+                  _PinBadge(i + 1, on: i == _pin),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt.sub(q.spot, bold: i == _pin),
+                        Txt.caption('${q.back ? 'Back' : 'Front'} · ${SkinWords.count(_photos(i).length)}'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _timeline(BuildContext context, int i) {
+    final c = Porcelain.of(context).colors;
+    final photos = _photos(i);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final pin = _pins[i];
+    return [
+      Section(
+        'Pin ${i + 1} · ${pin.spot}',
+        child: PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (photos.isEmpty) Txt.sub('No photos of this pin yet.'),
+              for (final (k, ph) in photos.indexed) ...[
+                if (k > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                Builder(
+                  builder: (context) {
+                    final big = scale > 1.3;
+                    final thumb = SizedBox(
+                      width: 64 * scale.clamp(1.0, 1.4),
+                      height: 64 * scale.clamp(1.0, 1.4),
+                      child: _SkinThumb(dermoscopy: ph.dermoscopy, seed: i * 7 + k),
+                    );
+                    final words = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt.sub(ph.date, bold: true),
+                        Txt.label(ph.how, muted: true),
+                        if (ph.dermoscopy) ...[
+                          const SizedBox(height: 4),
+                          KindPill(label: 'Dermoscopy', palette: Porcelain.of(context).palette),
+                        ],
+                        if (ph.measure case final m?) Txt.label('Your measure: $m'),
+                      ],
+                    );
+                    // At large text the photo sits above its words, so "Dermatoscope" never breaks inside.
+                    return big
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [thumb, const SizedBox(height: 8), words],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              thumb,
+                              const SizedBox(width: 12),
+                              Expanded(child: words),
+                            ],
+                          );
+                  },
+                ),
+              ],
+              const SizedBox(height: 12),
+              if (_today.contains(i))
+                TakenPill(label: SkinWords.todayDone)
+              else
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(label: SkinWords.today, onPressed: () => setState(() => _today.add(i))),
+                ),
+            ],
+          ),
+        ),
+      ),
+      if (photos.length >= 2) Section(SkinWords.sideBy, child: _compare(context, i, photos.first, photos.last)),
+    ];
+  }
+
+  Widget _compare(BuildContext context, int i, SkinPhoto a, SkinPhoto b) {
+    Widget one(SkinPhoto ph, int seed) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: _SkinThumb(dermoscopy: ph.dermoscopy, seed: seed),
+        ),
+        const SizedBox(height: 4),
+        Txt.label(ph.date, bold: true),
+        Txt.caption(ph.how),
+      ],
+    );
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 200, child: one(a, i * 7)),
+                const SizedBox(height: 12),
+                SizedBox(width: 200, child: one(b, i * 7 + 3)),
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: one(a, i * 7)),
+                const SizedBox(width: 10),
+                Expanded(child: one(b, i * 7 + 3)),
+              ],
+            ),
+          const SizedBox(height: 10),
+          if (a.phone || b.phone) Txt.caption(SkinWords.phoneNote),
+          Txt.caption(SkinWords.sideRule),
+        ],
+      ),
+    );
+  }
+}
+
+class _PinBadge extends StatelessWidget {
+  const _PinBadge(this.n, {this.on = false});
+
+  final int n;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final side = 28 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    return Container(
+      width: side,
+      height: side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? c.ink : c.card,
+        shape: BoxShape.circle,
+        border: Border.all(color: c.ink, width: 1.6),
+      ),
+      child: Text(
+        '$n',
+        style: PorcelainText.label.copyWith(color: on ? c.inkOn : c.ink, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+/// A skin photo drawn as a stand-in: a patch of skin with a small mark; dermoscopy seen through its round lens.
+class _SkinThumb extends StatelessWidget {
+  const _SkinThumb({required this.dermoscopy, required this.seed});
+
+  final bool dermoscopy;
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final warm = PorcelainKind.now.palette(c);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _SkinThumbPainter(
+            dermoscopy: dermoscopy,
+            seed: seed,
+            ground: PorcelainColors.night.surface,
+            skin: warm.fill,
+            mark: warm.deep,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SkinThumbPainter extends CustomPainter {
+  _SkinThumbPainter({
+    required this.dermoscopy,
+    required this.seed,
+    required this.ground,
+    required this.skin,
+    required this.mark,
+  });
+
+  final bool dermoscopy;
+  final int seed;
+  final Color ground;
+  final Color skin;
+  final Color mark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    if (dermoscopy) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+      canvas.drawCircle(c, r * 0.92, Paint()..color = skin);
+    } else {
+      canvas.drawRect(Offset.zero & size, Paint()..color = skin);
+    }
+    final blob = Path();
+    const n = 9;
+    for (var k = 0; k <= n; k++) {
+      final a = k * math.pi * 2 / n;
+      final wobble = 1 + 0.12 * math.sin(a * 3 + seed);
+      final pt = c + Offset(math.cos(a), math.sin(a)) * r * (dermoscopy ? 0.34 : 0.18) * wobble;
+      k == 0 ? blob.moveTo(pt.dx, pt.dy) : blob.lineTo(pt.dx, pt.dy);
+    }
+    blob.close();
+    canvas.drawPath(blob, Paint()..color = mark.withValues(alpha: 0.55));
+    if (dermoscopy) {
+      canvas.drawCircle(c, r * 0.12, Paint()..color = mark.withValues(alpha: 0.8));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SkinThumbPainter old) => old.seed != seed || old.dermoscopy != dermoscopy || old.skin != skin;
+}
+
+/// The body front or back, in riso, with numbered pins; the chosen pin filled.
+class _SkinMapPainter extends CustomPainter {
+  _SkinMapPainter({
+    required this.back,
+    required this.pins,
+    required this.ink,
+    required this.print,
+    required this.card,
+    required this.text,
+  });
+
+  final bool back;
+  final List<(int, Offset, bool)> pins;
+  final Color ink;
+  final Color print;
+  final Color card;
+  final double text;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.height;
+    final w = h * .5;
+    final ox = (size.width - w) / 2;
+    Offset p(double x, double y) => Offset(ox + x * w, y * h);
+    final body = Path()
+      ..addOval(Rect.fromCenter(center: p(.5, .08), width: w * .26, height: h * .13))
+      ..moveTo(p(.3, .2).dx, p(.3, .2).dy)
+      ..quadraticBezierTo(p(.5, .16).dx, p(.5, .16).dy, p(.7, .2).dx, p(.7, .2).dy)
+      ..lineTo(p(.86, .5).dx, p(.86, .5).dy)
+      ..lineTo(p(.78, .52).dx, p(.78, .52).dy)
+      ..lineTo(p(.68, .32).dx, p(.68, .32).dy)
+      ..lineTo(p(.68, .56).dx, p(.68, .56).dy)
+      ..lineTo(p(.64, .97).dx, p(.64, .97).dy)
+      ..lineTo(p(.53, .97).dx, p(.53, .97).dy)
+      ..lineTo(p(.5, .62).dx, p(.5, .62).dy)
+      ..lineTo(p(.47, .97).dx, p(.47, .97).dy)
+      ..lineTo(p(.36, .97).dx, p(.36, .97).dy)
+      ..lineTo(p(.32, .56).dx, p(.32, .56).dy)
+      ..lineTo(p(.32, .32).dx, p(.32, .32).dy)
+      ..lineTo(p(.22, .52).dx, p(.22, .52).dy)
+      ..lineTo(p(.14, .5).dx, p(.14, .5).dy)
+      ..close();
+    canvas.save();
+    canvas.translate(4, 4);
+    canvas.drawPath(body, Paint()..color = print);
+    canvas.restore();
+    final line = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(body, line);
+    if (back) {
+      canvas.drawLine(p(.5, .2), p(.5, .55), line..strokeWidth = 1.2);
+    }
+    for (final (n, at, on) in pins) {
+      final o = p(at.dx, at.dy);
+      final r = text * 0.95;
+      canvas.drawCircle(o, r, Paint()..color = on ? ink : card);
+      canvas.drawCircle(
+        o,
+        r,
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '$n',
+          style: PorcelainText.caption.copyWith(
+            color: on ? card : ink,
+            fontSize: text,
+            fontWeight: FontWeight.w700,
+            height: 1,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, o - Offset(tp.width / 2, tp.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SkinMapPainter old) => true;
 }

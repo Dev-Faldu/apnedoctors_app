@@ -779,6 +779,29 @@ fields, refraction.
 ### S31. Dermatology
 - **Body map pins**, each with a photo series as **a photo timeline** (dermoscopy images where taken).
 
+**Built (Porcelain, atlas S31, S31-back, S31-none):** Dr Farah Siddiqui's "Skin" for Nikhil Rao, 34, "3 pins", the agent's
+line ("While you were away: he sent a photo of pin 1 from his phone on 6 Dec. It's on its timeline, marked as his.") and
+"His yes for photos at this visit: 10:40, for his record and his doctors only." The body in riso, Front or Back, with
+numbered pins (the chosen one filled), "As he faces you: his left is on your right." or "His back, as you see it.", a pin
+tapped on the map or picked from the list. Pins: each number, its place in her words, its side and how many photos. The
+chosen pin's timeline in date order: each photo with how it was taken ("Dermatoscope, in clinic", "Clinic camera", "His
+phone, sent from home"), a Dermoscopy pill where it was, "Your measure: 4 mm" only where she measured; Add today's photo.
+First and latest side by side with dates and how each was taken, "From his phone: light and distance aren't the
+clinic's." when one is, "Side by side only: no score and no measure of change." Add a pin: "Tap the map where it is.",
+then "Where is pin 4? In your words". "Sizes only as you measured them. Nothing is measured from a photo." No pins: "No
+pins yet. Add one where you want to follow a spot over time."
+
+**Edge cases (as built):**
+- S31-01: each pin is a place she set, numbered and named in her words, on the side it's on; the front view puts his left
+  on her right.
+- S31-02: each pin's photos are in date order with how they were taken; dermoscopy is marked.
+- S31-03: the first and latest sit side by side; a photo from his phone says so; no score or word about change.
+- S31-04: a size shows only as she measured it; nothing is measured from a photo.
+- S31-05: a new pin goes only where she taps the map, named in her words.
+
+**Waits:** the camera and the dermatoscope's images, his photos sent from his phone (with his yes), the private
+`records` bucket.
+
 ---
 
 ## Mind
