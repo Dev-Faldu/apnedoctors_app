@@ -139,7 +139,9 @@ Yes / Not now; "Saying no never changes your care with Dr Mehta." Edge case: NET
 anything more asks again.
 
 **REF Your referral.** Where it stands; the times offered; Book (F7 with the referral attached); the letter back when
-signed.
+signed. Edge case: NET-16 a referral names the doctor (their register entry), never their account: a card from NET1
+carries both, and an account id sent as the doctor is refused, never sent somewhere else (found while building,
+2026-12-23; migration `20261223110000_network_doctor_id`).
 
 ### Pro and patient: machines
 

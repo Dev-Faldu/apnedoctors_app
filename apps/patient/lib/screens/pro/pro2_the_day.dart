@@ -28,6 +28,7 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../features/network/network.dart' show NetWords;
 import '../../features/book/book.dart' show BookCopy, DayVisit, VisitStatus, istDay, nextFor;
 
 import '../atlas.dart';

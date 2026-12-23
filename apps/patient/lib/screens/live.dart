@@ -13,6 +13,7 @@ import '../features/fam/fam.dart' show FamMember, FamService, FamView;
 import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
+import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
 import '../features/pad/rx.dart' show PadService, PlanService;
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
 import '../features/pro/practice.dart' show PracticeService;
@@ -339,6 +340,9 @@ class LiveBook {
 
   /// Who the token is for: null for the person on this phone.
   Person? person;
+
+  /// Booking from a referral (REF): once booked, the referral moves on.
+  String? referral;
   String reason = '';
   Visit? booked;
 
@@ -353,6 +357,7 @@ class LiveBook {
     person = null;
     reason = '';
     booked = null;
+    referral = null;
   }
 }
 
@@ -547,6 +552,48 @@ class LiveHer {
 /// Pro on the live services (founder, 2026-12-23: "i have doubt that everythign is not coneect dtafbase backend with the
 /// frontend"): the doctor's application, who they are once approved, their practice, their day and the pad. What was
 /// read last is kept, so each screen opens at once and reads again quietly (cache-first, like the patient side).
+/// The network on the live service (deep 20): what's open on the next screen, and the last good read of each list
+/// (cache-first: shown at once next time, with "showing what was read last" if the account can't be reached).
+class LiveNet {
+  LiveNet({required this._service, this.onChanged});
+
+  // read the first time a network screen opens
+  final NetworkService Function() _service;
+  late final NetworkService service = _service();
+
+  /// A referral was answered or booked, a token moved: Care and Today read again.
+  final VoidCallback? onChanged;
+
+  /// The conversation open (NET2's thread, NET3's group).
+  NetThread? thread;
+
+  /// The doctor picked on NET1 for a referral (NET5).
+  NetPerson? referTo;
+
+  /// The token a referral is for (NET5): set by the doctor's day or picked on NET5.
+  String? visitId;
+
+  /// The referral open (NET6's one, REFYES, REF), and whether it's one sent to this doctor.
+  Referral? referral;
+  bool incoming = false;
+
+  List<NetPerson>? people;
+  List<NetThread>? threads;
+  ({List<Referral> out, List<Referral> incoming})? proReferrals;
+  List<Referral>? mine;
+
+  void clear() {
+    thread = null;
+    referTo = null;
+    visitId = null;
+    referral = null;
+    people = null;
+    threads = null;
+    proReferrals = null;
+    mine = null;
+  }
+}
+
 class LivePro {
   LivePro({
     required this._apply,
@@ -639,6 +686,7 @@ class LiveWorld extends InheritedWidget {
     this.fam,
     this.her,
     this.pro,
+    this.net,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -684,6 +732,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;
+
+  /// The network (doctors and partners) and referrals (both sides); null in the atlas, whose screens bring a sample.
+  final LiveNet? net;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:apnedoctors/features/network/network.dart' show networkServiceProvider;
+import 'package:apnedoctors/features/network/network_memory.dart';
 import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/screens/atlas.dart' show atlasRoutes;
 import 'package:apnedoctors/app/app.dart';
@@ -121,6 +123,7 @@ Future<AppFlow> pumpFlow(
   FakePadService? pad,
   FakePlanService? plan,
   FakeMedsService? meds,
+  MemoryNetworkService? network,
   FakeRecordsService? records,
   FakeFamService? fam,
   FakeHerService? her,
@@ -211,6 +214,7 @@ Future<AppFlow> pumpFlow(
           padServiceProvider.overrideWithValue(pad ?? FakePadService()),
           planServiceProvider.overrideWithValue(plan ?? FakePlanService()),
           medsServiceProvider.overrideWithValue(meds ?? FakeMedsService()),
+          networkServiceProvider.overrideWithValue(network ?? MemoryNetworkService(me: 'me')),
           textSharerProvider.overrideWithValue((text) async {
             sharedText.add(text);
             return shareWorks;

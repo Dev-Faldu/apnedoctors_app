@@ -332,9 +332,11 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] Reports, users and roles, orders, partners overview
 
 ## The network, the machines and the doctors' AI ([plan](plan/deep/20-network-machines-ai.md), founder 2026-12-23)
-- [ ] NET1 The network · NET2 Messages · NET3 Groups · NET4 A case to discuss · NET5 Refer a patient · NET6 Referrals ·
-  NET7 Transfer of care · NET8 Shift handover (Pro; everyone verified)
-- [ ] REFYES A doctor wants to refer you · REF Your referral · DEV Your devices (patient)
+- [x] NET1 The network · NET2 Messages (and one conversation) · NET3 Groups · NET5 Refer a patient · NET6 Referrals (Pro;
+  everyone verified; live, `pro4_network.dart`, J-87–J-93)
+- [ ] NET4 A case to discuss (the private AI endpoint) · NET7 Transfer of care · NET8 Shift handover (ApneOS)
+- [x] REFYES A doctor wants to refer you · REF Your referral (patient; live, `p2_referral.dart`, Care)
+- [ ] DEV Your devices (patient)
 - [ ] MC1 Your machines · MC2 A reading arrives · MC3 Connect a machine (Pro)
 - [ ] CDS1 Ask the evidence (verified doctors only) · AIPLAN The assistant's plan (Pro)
 - [ ] LM1 Lab machines · LM2 A result held (Partners) · IM1 Imaging node · BR1 The bridge (ApneOS)

@@ -142,7 +142,7 @@ class Security(Db):
             'my_her_space', 'my_launch_state', 'my_medicines', 'my_mind', 'my_notification_choices',
             'my_parent_requests', 'my_parent_status', 'my_people', 'my_plans', 'my_practice', 'my_prescriptions',
             'my_records', 'my_referrals', 'my_space', 'my_space_home', 'my_templates', 'my_visits', 'my_words',
-            'net_group_add', 'net_group_leave', 'net_group_make', 'net_group_remove', 'net_hide', 'net_open_pair',
+            'net_group_add', 'net_group_leave', 'net_group_make', 'net_group_members', 'net_group_remove', 'net_hide', 'net_open_pair',
             'net_people', 'net_read', 'net_send', 'net_threads_mine', 'okay_today', 'open_application',
             'pad_check_item', 'pad_keep_allergy', 'pad_open', 'pad_remove_item', 'pad_repeat_last', 'pad_save_item',
             'pad_save_rest', 'pad_sign', 'place_by_code', 'place_page', 'pro_referrals', 'quit_again', 'quit_set',

@@ -270,8 +270,12 @@ void main() {
     await play(tester, 1);
     expect(doctor.sent, [true]);
 
-    // a token's brief opens the live brief for that token
-    await _tap(tester, find.text(LiveDayWords.row(_tuesdayTokens()[2])));
+    // a token's brief opens the live brief for that token (every token today sits above the desk: scroll back up)
+    final row = find.text(LiveDayWords.row(_tuesdayTokens()[2]));
+    if (row.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(row, -200, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
+    }
+    await _tap(tester, row);
     await play(tester, 2);
     expect(where(f), Routes.brief);
   });

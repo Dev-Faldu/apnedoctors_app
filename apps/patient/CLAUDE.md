@@ -74,7 +74,9 @@ lib/
                        (P3, S1, P3c, P3d, P4/P4b) on the live `ProService`; `pro/pro2_the_day_live.dart`: P5 the day
                        from `my_day` (`BookService`), the doctor's presence (`DoctorService`); both when a LiveWorld
                        carries `pro` (`LivePro`); the real app's `Routes.application` and `Routes.myDay` land there for
-                       a doctor
+                       a doctor; `pro/pro4_network.dart`: the network (NET1, NET2 and one conversation, NET3, NET5,
+                       NET6) and `patient/p2_referral.dart`: REFYES and REF, on the live `NetworkService` when a LiveWorld
+                       carries `net` (`LiveNet`), a sample network in memory otherwise
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
@@ -208,6 +210,10 @@ lib/
                        who looked, every word, `FamService` over `my_fam` / `fam_invite` / `fam_join` …) and
                        `fam_screens.dart` (your fam, add, join with a code, someone in your fam, who looked, Today's
                        "I'm okay" card)
+    network/           the network (plan/deep/20-network-machines-ai.md): `network.dart` (people, conversations,
+                       messages, groups, referrals and their steps as the server sends them, `looksLikePatient` (NET-03
+                       on the phone), every word, `NetworkService` over `net_people` … `refer` … `my_referrals`) and
+                       `network_memory.dart` (`MemoryNetworkService`, the server's own rules in memory, and `NetSample`)
     mind/              Apne Mind, wave F part 2 (docs/product/specs/mind-and-his-space.md): `mind.dart` (moods, what it's
                        about, your week, heavy days, every word, `MindService` over `my_mind` / `mind_check_in` /
                        `mind_forget`, the journal kept only on the phone: `SecureJournalStore`, cleared on sign out) and

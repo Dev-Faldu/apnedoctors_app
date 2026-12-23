@@ -14,6 +14,7 @@ import '../../features/book/book.dart' as booking show Bead;
 import '../../features/pad/plan_screens.dart' show planText;
 import '../../features/pad/rx.dart';
 import '../../features/pad/rx_paper.dart' show RxCopy;
+import '../../features/network/network.dart' show NetWords, RefStatus, Referral;
 import '../../shared/safety_screen.dart' show screenText;
 import '../kit.dart';
 
@@ -781,6 +782,15 @@ class _LiveConfirmState extends State<LiveConfirm> {
       case BookDone(:final visit):
         _book.booked = visit;
         _book.onBooked?.call(visit);
+        // booked from a referral: it moves on to booked (REF)
+        if (_book.referral case final id?) {
+          _book.referral = null;
+          final net = LiveWorld.read(context)?.net;
+          if (net != null) {
+            unawaited(net.service.booked(id, visit.id).then((_) => net.mine = null));
+          }
+        }
+        if (!mounted) return;
         to(context, 'F8');
       case BookRefused(:final word):
         setState(() {

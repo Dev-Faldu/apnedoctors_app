@@ -3,7 +3,8 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-23 (the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
+Last updated: 2026-12-23 (the network on the live services: doctors and partners message, make groups and refer, the
+patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
 J-54–J-64, deployed and proved live the same day; before that, smooth and clear of the island on every screen; before that, your records run on the live
@@ -16,6 +17,48 @@ screens in the plan's order, getting in from Welcome to the first Today (J-01–
 app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
+
+## THE NETWORK ON THE LIVE SERVICES (2026-12-23, newest; the run's second step)
+- **The founder's point 7, live:** verified doctors and partners find each other, message, make groups and refer a
+  patient; patients are never in it and never reach each other. On the server since `20261223090000_network` and
+  `20261223100000_network_members`; `20261223110000_network_doctor_id` today (all deployed, 301 database tests, 30 live
+  checks). Who's in: a verified doctor with an active account, or an approved pharmacy, lab or hospital; anyone else
+  gets "Only verified doctors and partners use the network."
+- **Pro screens** (`lib/screens/pro/pro4_network.dart`, `LiveNet` in `live.dart`): **NET1** everyone verified, one
+  search (name, specialty, clinic, city; doctors, pharmacies, labs), by name, never by who pays, Message and Refer a
+  patient. **NET2** messages, groups first, unread, read every 15 s; **one conversation** read every 10 s, Seen, hide your
+  own message (it stays in the record), read-only once the other person left (NET-04). **A patient's details never go
+  in a message (NET-03):** a phone, Aadhaar or ABHA number, an email or a date of birth is stopped on the phone before
+  sending (`looksLikePatient`), and the server also refuses a patient's whole name from the sender's own visits, both
+  in the same words ("This looks like a patient's name. Share it through a referral, or take it out."). **NET3** a group
+  for some kinds (doctors by default), its makers add (only those kinds, NET-05) and remove (from the next message on,
+  NET-06), anyone leaves. **NET5** refer someone seen or in the room today: why, to whom (doctors who take referrals),
+  what goes (nothing ticked), urgent (still waits, with 108); "Nothing reaches Dr Iyer until Ravi says yes." **NET6**
+  to you and from you by where each stands; one referral: only what the patient said yes to, offer up to three of the
+  doctor's own free tokens, decline with a reason, the letter back once seen (typed by the doctor), withdraw before
+  it's accepted. P5 has a "Doctors and partners" section (Messages, Referrals, Refer a patient); a doctor's Inbox tab
+  opens Messages until patients' messages are built.
+- **Patient screens** (`lib/screens/patient/p2_referral.dart`): a waiting referral sits in Care's float stack ("Dr Asha
+  Rao wants to refer you", See what goes); **REFYES** who (registration), why in their words, exactly what goes,
+  "Nothing else goes", Yes or Not now, "Saying no never changes your care with Dr …", 108 when urgent, a parent's okay
+  first for a teen (NET-09). **REF** the steps, the times offered and Book (F5 for that doctor; F7's booking moves the
+  referral to booked), the letter back, their words when declined. Running referrals are under Care's Referrals.
+- **Found and fixed while building:** NET-16 the network listed people by account but a referral names the doctor, so
+  every referral from NET1 would have been refused as "doctor unavailable" (the card now carries `doctor_id`; a new
+  migration, tested and deployed); NET5 read today's tokens through fields that don't exist, so it would have crashed
+  when a doctor opened it (typed now); the chat header overflowed at 200% on a small phone; J-83's last step had to
+  scroll up past the new section.
+- **Checked:** `test/features/network_test.dart` (24: what the server sends, NET-03 on the phone, the referral rules on
+  the memory network), journeys J-87–J-93 (`test/journeys/network_journey_test.dart`: messages, a group, refer, a
+  referral to you declined, the patient's yes, booking from the times offered, both phone sizes at 100% and 200%),
+  every screen, smooth and the monkey on the 20 new atlas screens, and `test/live/network_live_test.dart` on test number
+  3 (signed out: refused; a new account: `not_in_network` everywhere, `not_a_verified_doctor` for referrals, its own
+  referrals `consent_needed` until it agrees to care); the test account deleted (0 threads, messages, referrals). A
+  test-number-1 account from 21 December, never signed in, is still on the live project (left by earlier work).
+- **Said honestly:** NET4 a case to discuss (the AI removing names, faces and numbers needs the private endpoint), NET7
+  transfer of care and NET8 shift handover (ApneOS wards, beds and shifts) wait; new messages and referrals arrive while
+  the screen is open, not as push (Firebase); 0 verified doctors are live, so the network is empty until the first are
+  approved.
 
 ## PRO ON THE LIVE SERVICES (2026-12-23, newest; the run's first step after the founder's answers)
 - **A doctor's Pro in the real app is now Porcelain on the live server** (`pro1_getting_in_live.dart`,

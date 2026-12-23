@@ -7,6 +7,10 @@ part of 'pro2_the_day.dart';
 
 /// The words of the live day.
 abstract final class LiveDayWords {
+  static const network = 'Doctors and partners';
+  static const networkLine = 'Verified doctors, pharmacies and labs. Patients never see this.';
+  static const referralsLine = 'To you and from you, by where each stands.';
+
   static String greeting(int hour, String? surname) {
     final part = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening');
     return surname == null ? part : '$part, Dr\u00A0$surname';
@@ -570,6 +574,38 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
                   trailing: PzToggle(on: _here, label: LiveDayWords.here, onChanged: _setHere),
                   onTap: () => _setHere(!_here),
                   chevron: false,
+                ),
+              ],
+            ),
+          ),
+        // the network (deep 20): only once approved, like everything else here
+        if (me != null)
+          Section(
+            LiveDayWords.network,
+            child: ListCard(
+              children: [
+                ListRow(
+                  title: NetWords.messages,
+                  subtitle: LiveDayWords.networkLine,
+                  leading: const ProIconCircle(RisoGlyph.chat),
+                  onTap: () => to(context, 'NET2'),
+                ),
+                ListRow(
+                  title: NetWords.referrals,
+                  subtitle: LiveDayWords.referralsLine,
+                  leading: const ProIconCircle(RisoGlyph.forward),
+                  onTap: () => to(context, 'NET6'),
+                ),
+                ListRow(
+                  title: NetWords.refer,
+                  subtitle: NetWords.referWhoLine,
+                  leading: const ProIconCircle(RisoGlyph.patients),
+                  onTap: () {
+                    LiveWorld.read(context)?.net
+                      ?..visitId = null
+                      ..referTo = null;
+                    to(context, 'NET5');
+                  },
                 ),
               ],
             ),

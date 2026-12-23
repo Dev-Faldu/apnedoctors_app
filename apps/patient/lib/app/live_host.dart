@@ -31,6 +31,7 @@ import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProv
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
 import '../features/pad/rx.dart' show padServiceProvider;
+import '../features/network/network.dart' show networkServiceProvider;
 import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
 import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
@@ -77,6 +78,22 @@ const liveRealRoutes = {
 /// specialty, P3c the papers, P3d the selfie and sending it, P4 and P4b where it stands) and their day (P5, from
 /// `my_day`). Each token's brief and pad open the live pad (`PBRIEF`, `P12`); the rest of Pro says it switches on soon.
 const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5'];
+
+/// The network and referrals (deep 20): Pro's NET screens and the patient's REFYES and REF, on the live network.
+const liveNet = [
+  'NET1',
+  'NET2',
+  'NET2-thread',
+  'NET3',
+  'NET3-group',
+  'NET3-thread',
+  'NET5',
+  'NET6',
+  'NET6-in',
+  'NET6-out',
+  'REFYES',
+  'REF',
+];
 
 /// Booking a token, drawn and on the live booking service (F3 → F8). The map (F1) waits for a map service, so it opens
 /// the same places as a list.
@@ -138,6 +155,7 @@ const liveDrawn = {
   ...liveFam,
   ...liveHer,
   ...livePro,
+  ...liveNet,
 };
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -232,6 +250,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     }
     // signed out (the choice of Pro goes with it): nothing of a doctor's day stays
     if (_store.proKind == null) _pro.clear();
+    if (_store.onboardingStep != 'done' && _store.proKind == null) _net.clear();
     if (_store.onboardingStep != 'done') {
       _book.following = null;
       _meds
@@ -421,6 +440,12 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   );
 
   // ---- Pro ------------------------------------------------------------------------------------------------------
+
+  late final LiveNet _net = LiveNet(
+    service: () => ref.read(networkServiceProvider),
+    // a referral answered: Today reads again
+    onChanged: () => unawaited(_readAgent(force: true)),
+  );
 
   late final LivePro _pro = LivePro(
     apply: () => ref.read(proServiceProvider),
@@ -802,6 +827,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       case 'P12' || 'ROOM' || 'SCRIBE-P' || 'SIGN' when _pro.visitId != null:
         context.push(Routes.pad, extra: _pro.visitId);
         return true;
+      // a doctor's Inbox opens their messages with doctors and partners until patients' messages are built
+      case 'INBOX' when _store.proKind != null:
+        context.push('/s/NET2');
+        return true;
       case 'P1-back':
         // back to their own health: the patient path, where it stands (setup, or Today); the application stays
         unawaited(_store.setProKind(null));
@@ -909,6 +938,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     fam: _fam,
     her: _her,
     pro: _pro,
+    net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

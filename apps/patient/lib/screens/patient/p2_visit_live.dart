@@ -1122,16 +1122,27 @@ class _LiveNextMorningState extends State<LiveNextMorning> {
 // ------------------------------------------------------------------------------------------------------ CARE
 
 /// What Care reads: the visits, the plans still running, and the questions waiting.
-typedef _CareRead = ({List<Visit> visits, List<RunningPlan> plans, List<Checkin> checkins});
+typedef _CareRead = ({List<Visit> visits, List<RunningPlan> plans, List<Checkin> checkins, List<Referral> referrals});
 
 /// Care (CARE): what needs you first in the float stack (a question waiting, the next token, a plan running), then
 /// your doctors and past visits, from the account. Nothing here is a sample.
 class LiveCare extends StatelessWidget {
   const LiveCare({super.key});
 
-  static Future<_CareRead> _readAll(LiveBook book) async {
+  static Future<_CareRead> _readAll(LiveBook book, LiveNet? net) async {
     final (visits, plans, checkins) = await (book.service.visits(), book.plans.plans(), book.plans.checkins()).wait;
-    return (visits: visits, plans: plans, checkins: checkins);
+    // referrals (deep 20): read alongside, kept when the network can't be reached
+    var referrals = net?.mine ?? const <Referral>[];
+    if (net != null) {
+      final a = await net.service.mine();
+      if (a.ok) referrals = net.mine = a.value!;
+    }
+    return (visits: visits, plans: plans, checkins: checkins, referrals: referrals);
+  }
+
+  void _openReferral(BuildContext context, Referral r) {
+    LiveWorld.read(context)?.net?.referral = r;
+    to(context, r.status == RefStatus.waitingPatient ? 'REFYES' : 'REF');
   }
 
   void _follow(BuildContext context, Visit v, String id) {
@@ -1143,7 +1154,7 @@ class LiveCare extends StatelessWidget {
   Widget build(BuildContext context) {
     final book = _bookOf(context);
     return _Read<_CareRead>(
-      read: () => _readAll(book),
+      read: () => _readAll(book, LiveWorld.read(context)?.net),
       skeleton: _home(context, sections: [_skeletons('Reading your care')]),
       builder: (context, r, again) => _home(context, stack: _stack(context, r), sections: _sections(context, r)),
     );
@@ -1219,6 +1230,14 @@ class LiveCare extends StatelessWidget {
         if (v.upcoming(now)) v,
     ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     final cards = <Widget>[
+      for (final f in r.referrals)
+        if (f.status == RefStatus.waitingPatient)
+          Stacked([
+            KindPill(label: 'Your yes', palette: PorcelainKind.later.palette(c), now: true),
+            Txt.title(f.forSelf ? NetWords.wantsToRefer(f.from) : NetWords.wantsToReferFor(f.from, f.patientFirst)),
+            Txt.sub('To ${f.to.shown}${f.to.place == null ? '' : ', ${f.to.place}'}', muted: true),
+            CapsuleButton(label: 'See what goes', onPressed: () => _openReferral(context, f)),
+          ], gap: 6),
       for (final q in r.checkins)
         Stacked([
           KindPill(label: 'A quick question', palette: PorcelainKind.later.palette(c)),
@@ -1303,6 +1322,23 @@ class LiveCare extends StatelessWidget {
                   glyph: RisoGlyph.ticket,
                   kind: PorcelainKind.visit,
                   onTap: () => _follow(context, v, 'V6'),
+                ),
+            ],
+          ),
+        ),
+      if (r.referrals.where((f) => f.status != RefStatus.waitingPatient).toList() case final running
+          when running.isNotEmpty)
+        Section(
+          NetWords.referrals,
+          child: ListCard(
+            children: [
+              for (final f in running)
+                kindRow(
+                  'To ${f.to.shown}',
+                  sub: '${NetWords.patientStatus(f)} · from ${f.from.shown}',
+                  glyph: RisoGlyph.forward,
+                  kind: PorcelainKind.visit,
+                  onTap: () => _openReferral(context, f),
                 ),
             ],
           ),

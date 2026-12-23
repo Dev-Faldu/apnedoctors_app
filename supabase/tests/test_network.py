@@ -134,6 +134,23 @@ class Network(BookHelpers):
         self.as_user(ph)
         self.assertEqual([p['name'] for p in self.call('select public.net_people()')], ['Asha Rao', 'Bela Iyer'])
 
+    def test_net_16_a_doctor_found_in_the_network_can_be_referred_to_by_their_card(self):
+        """NET5 from NET1: the card carries the doctor's own id, which refer() takes; partners have none."""
+        asha_u, asha, bela_u, bela = self.two_doctors()
+        self.pharmacist()
+        self.as_user(asha_u)
+        people = self.call('select public.net_people()')
+        card = next(p for p in people if p['name'] == 'Bela Iyer')
+        self.assertEqual(card['doctor_id'], str(bela))
+        self.assertNotEqual(card['id'], card['doctor_id'])
+        self.assertIsNone(next(p for p in people if p['kind'] == 'pharmacy')['doctor_id'])
+        v = self.seen_visit(asha_u, asha, self.patient())
+        r = self.refer(asha_u, v, card['doctor_id'])
+        self.assertEqual((r['status'], r['to']['id']), ('waiting_patient', str(bela)))
+        # the account id is not a doctor: refused, never sent somewhere else
+        v2 = self.seen_visit(asha_u, asha, self.patient())
+        self.assertEqual(self.refer_error(asha_u, v2, card['id'])[0], 'doctor_unavailable')
+
     def test_net_02_a_suspended_account_leaves_the_network_that_day(self):
         asha_u, _, bela_u, _ = self.two_doctors()
         t = self.pair(asha_u, bela_u)
@@ -234,11 +251,21 @@ class Network(BookHelpers):
         self.assertTrue(got['read_only'])
         self.assertEqual([m['body'] for m in got['messages']], ['Welcome, Bela.', 'Thanks!'])
         self.assertEqual(self.send_error(bela_u, g['id'], 'Hello?')[0], 'read_only')
+        # who's in it, for anyone in it; nobody outside
+        self.as_user(asha_u)
+        self.assertEqual([(x['name'], x['maker']) for x in self.call('select public.net_group_members(%s)', g['id'])],
+                         [('Asha Rao', True)])
+        self.as_user(cara_u)
+        self.assertEqual(self.error('select public.net_group_members(%s)', g['id'])[0], 'thread_not_open')
         # added back, they see what's sent from then on
         self.as_user(asha_u)
         self.call('select public.net_group_add(%s, %s)', g['id'], bela_u)
         self.send(bela_u, g['id'], 'Back.')
         self.assertEqual(self.read(bela_u, g['id'])['messages'][-1]['body'], 'Back.')
+        self.as_user(bela_u)
+        self.assertEqual([(x['name'], x['maker'], x['me']) for x in self.call('select public.net_group_members(%s)',
+                                                                             g['id'])],
+                         [('Asha Rao', True, False), ('Bela Iyer', False, True)])
         # the maker must be one of the kinds; nonsense groups are refused
         self.as_user(ph)
         self.assertEqual(self.error("select public.net_group_make('Docs', 'open', '{doctor}')")[0],

@@ -10,6 +10,7 @@ import 'kit.dart';
 import 'patient/p1_getting_in.dart';
 import 'patient/p1_home_ask.dart';
 import 'patient/p2_find_book.dart';
+import 'patient/p2_referral.dart';
 import 'patient/p2_visit_care.dart';
 import 'patient/p3_medicines.dart';
 import 'patient/p3_records.dart';
@@ -21,6 +22,7 @@ import 'pro/pro1_getting_in.dart';
 import 'pro/pro2_the_day.dart';
 import 'pro/pro3_specialty.dart';
 import 'pro/pro3_specialty2.dart';
+import 'pro/pro4_network.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -55,6 +57,8 @@ final List<ScreenEntry> allScreens = [
   ...proDayScreens,
   ...proSpecialtyScreens,
   ...proSpecialtyScreens2,
+  ...proNetworkScreens,
+  ...referralScreens,
 ];
 
 ScreenEntry? screenById(String id) {
