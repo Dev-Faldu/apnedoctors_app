@@ -99,6 +99,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S35', 'Radiology: dictation to report', (c) => const ProRadiology()),
   _e('S35-critical', 'Radiology: a critical finding in the chain', (c) => const ProRadiology(critical: true)),
   _e('S35-signed', 'Radiology: the report signed', (c) => const ProRadiology(signed: true)),
+  _e('S36', 'Pathology: the sign-off queue', (c) => const ProSignOff()),
+  _e('S36-empty', 'Pathology: nothing to sign', (c) => const ProSignOff(empty: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -8325,4 +8327,369 @@ class _ScanPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScanPainter old) => old.slice != slice || old.prior != prior;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S36
+
+typedef DeltaRule = ({String test, double? abs, double? pct, int days});
+typedef LabValue = ({String test, double value, String unit, String range, String? mark, double? before, int? daysAgo});
+typedef LabReport = ({String who, String panel, String received, String bench, List<LabValue> values});
+
+abstract final class SignOffWords {
+  static const title = 'Sign-off';
+  static const lab = 'Shalby Lab · 4 waiting for you';
+  static const away =
+      'While you were away: 4 reports came off the analysers since 8:30. 2 have a jump from last time, '
+      'so they’re first.';
+  static const order = 'Jumps from last time first, then oldest first.';
+  static const rulesBy = 'Set by Dr Suresh Kulkarni, lab director, 1 Oct 2026. Only the lab director changes these.';
+  static const rulesTitle = 'The lab’s delta checks';
+  static const asPrinted = 'Values as the analyser gave them, with the lab’s own ranges and marks.';
+  static const checked = 'I’ve checked it';
+  static const checkedDone = 'Checked by you, 10:14.';
+  static const rerun = 'Ask the bench to rerun';
+  static const rerunDone = 'Rerun asked, 10:14. Signing waits for it.';
+  static const sign = 'Sign and release';
+  static const empty = 'Nothing waiting for you. New reports land here as they come off the analysers.';
+
+  static const rules = <DeltaRule>[
+    (test: 'Haemoglobin', abs: 2.0, pct: null, days: 7),
+    (test: 'Platelets', abs: null, pct: 50, days: 7),
+    (test: 'Creatinine', abs: null, pct: 50, days: 7),
+    (test: 'Potassium', abs: 1.0, pct: null, days: 2),
+  ];
+
+  static const reports = <LabReport>[
+    (
+      who: 'Arjun Shah, 31',
+      panel: 'Lipid profile',
+      received: '8:32',
+      bench: 'Verified by Ravi (technician), 9:10',
+      values: [
+        (
+          test: 'Total cholesterol',
+          value: 182,
+          unit: 'mg/dL',
+          range: 'under 200',
+          mark: null,
+          before: null,
+          daysAgo: null,
+        ),
+        (
+          test: 'HDL cholesterol',
+          value: 46,
+          unit: 'mg/dL',
+          range: '40 and over',
+          mark: null,
+          before: null,
+          daysAgo: null,
+        ),
+      ],
+    ),
+    (
+      who: 'Mahesh Gupta, 58',
+      panel: 'Complete blood count',
+      received: '8:40',
+      bench: 'Verified by Priya (technician), 9:22',
+      values: [
+        (test: 'Haemoglobin', value: 8.1, unit: 'g/dL', range: '13.0–17.0', mark: 'L', before: 11.4, daysAgo: 3),
+        (test: 'White cells', value: 7.2, unit: 'thousand/µL', range: '4.0–10.0', mark: null, before: 6.9, daysAgo: 3),
+        (test: 'Platelets', value: 210, unit: 'thousand/µL', range: '150–410', mark: null, before: 225, daysAgo: 3),
+      ],
+    ),
+    (
+      who: 'Kamla Ben, 72',
+      panel: 'Electrolytes',
+      received: '8:55',
+      bench: 'Verified by Ravi (technician), 9:30',
+      values: [
+        (test: 'Sodium', value: 138, unit: 'mmol/L', range: '135–145', mark: null, before: 137, daysAgo: 1),
+        (test: 'Potassium', value: 4.2, unit: 'mmol/L', range: '3.5–5.1', mark: null, before: 4.0, daysAgo: 1),
+      ],
+    ),
+    (
+      who: 'Sunita Rao, 44',
+      panel: 'Kidney function',
+      received: '9:05',
+      bench: 'Verified by Priya (technician), 9:41',
+      values: [
+        (test: 'Creatinine', value: 1.9, unit: 'mg/dL', range: '0.6–1.1', mark: 'H', before: 1.1, daysAgo: 4),
+        (test: 'Urea', value: 42, unit: 'mg/dL', range: '15–40', mark: 'H', before: 30, daysAgo: 4),
+      ],
+    ),
+  ];
+
+  static String num(double v) => v == v.roundToDouble() && v.abs() >= 10 ? v.toStringAsFixed(0) : '$v';
+
+  /// The lab director's delta check for this value, said with both numbers; null when there's no rule, no earlier
+  /// result inside the rule's days, or the change is within it.
+  static String? delta(LabValue v) {
+    final before = v.before;
+    final days = v.daysAgo;
+    if (before == null || days == null) return null;
+    final rule = rules.where((r) => r.test == v.test).firstOrNull;
+    if (rule == null || days > rule.days) return null;
+    final change = v.value - before;
+    final way = change < 0 ? 'Down' : 'Up';
+    final ago = days == 1 ? '1 day ago' : '$days days ago';
+    if (rule.abs case final a?) {
+      if (change.abs() <= a) return null;
+      final by = (change.abs() * 10).round() / 10;
+      return '$way $by ${v.unit} from ${num(before)}, $ago. The lab’s delta check: ${num(a)} within ${rule.days} days.';
+    }
+    final pct = (change.abs() / before * 100).round();
+    if (pct <= rule.pct!) return null;
+    return '$way $pct% from ${num(before)}, $ago. The lab’s delta check: ${rule.pct!.round()}% within ${rule.days} days.';
+  }
+
+  static int jumps(LabReport r) => r.values.where((v) => delta(v) != null).length;
+
+  /// Jumps first, then oldest first (their order of arrival).
+  static List<LabReport> queue(List<LabReport> all) {
+    final idx = {for (final (i, r) in all.indexed) r: i};
+    return [...all]..sort((a, b) {
+      final j = (jumps(b) > 0 ? 1 : 0) - (jumps(a) > 0 ? 1 : 0);
+      return j != 0 ? j : idx[a]!.compareTo(idx[b]!);
+    });
+  }
+
+  static String jumpPill(int n) => n == 1 ? '1 jump from last time' : '$n jumps from last time';
+  static String still(int n) => n == 1 ? '1 jump to look at before you sign.' : '$n jumps to look at before you sign.';
+  static String released(String who) =>
+      'Released 10:14 to the doctor who asked, and to ${who.split(',').first}’s records.';
+}
+
+/// S36. The pathologist's sign-off queue, jumps from last time first.
+class ProSignOff extends StatefulWidget {
+  const ProSignOff({super.key, this.empty = false});
+
+  final bool empty;
+
+  @override
+  State<ProSignOff> createState() => _ProSignOffState();
+}
+
+class _ProSignOffState extends State<ProSignOff> {
+  late final List<LabReport> _queue = widget.empty ? [] : SignOffWords.queue(SignOffWords.reports);
+  final Set<String> _checked = {};
+  final Set<String> _rerun = {};
+  final List<String> _released = [];
+  int _open = 0;
+
+  String _key(LabReport r, LabValue v) => '${r.who}/${v.test}';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final waiting = [
+      for (final r in _queue)
+        if (!_released.contains(r.who)) r,
+    ];
+    return DetailScaffold(
+      title: SignOffWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(widget.empty ? 'Shalby Lab' : 'Shalby Lab · ${waiting.length} waiting for you', bold: true),
+          if (!widget.empty) Txt.label(SignOffWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (waiting.isEmpty)
+          PorcelainCard(child: Txt.sub(SignOffWords.empty))
+        else
+          Section(
+            'Waiting for you',
+            child: PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Txt.label(SignOffWords.order, muted: true),
+                  for (final (i, r) in waiting.indexed) ...[
+                    Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 8), color: c.hairline),
+                    Pressable(
+                      onTap: () => setState(() => _open = i),
+                      semanticLabel:
+                          '${r.who}, ${r.panel}, received ${r.received}'
+                          '${SignOffWords.jumps(r) > 0 ? ', ${SignOffWords.jumpPill(SignOffWords.jumps(r))}' : ''}',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt.sub(r.who, bold: i == _open),
+                          Txt.label('${r.panel} · received ${r.received}', muted: true),
+                          if (SignOffWords.jumps(r) > 0) ...[
+                            const SizedBox(height: 4),
+                            _WarnPill(SignOffWords.jumpPill(SignOffWords.jumps(r))),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        if (waiting.isNotEmpty) _report(context, waiting[_open.clamp(0, waiting.length - 1)]),
+        for (final who in _released) TakenPill(label: SignOffWords.released(who)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: SignOffWords.rulesTitle,
+            tone: CapsuleTone.white,
+            onPressed: () => _rules(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _report(BuildContext context, LabReport r) {
+    final c = Porcelain.of(context).colors;
+    final open = [
+      for (final v in r.values)
+        if (SignOffWords.delta(v) != null && !_checked.contains(_key(r, v))) v,
+    ];
+    final reruns = [
+      for (final v in r.values)
+        if (_rerun.contains(_key(r, v))) v,
+    ];
+    final ready = open.isEmpty && reruns.isEmpty;
+    return Section(
+      '${r.who} · ${r.panel}',
+      child: PorcelainCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Txt.label(r.bench, muted: true),
+            Txt.caption(SignOffWords.asPrinted),
+            for (final v in r.values) ...[
+              Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+              _value(context, r, v),
+            ],
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+            if (!ready) ...[
+              Txt.label(
+                reruns.isNotEmpty ? SignOffWords.rerunDone : SignOffWords.still(open.length),
+                color: c.warningDeep,
+              ),
+              const SizedBox(height: 8),
+            ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: SignOffWords.sign,
+                onPressed: ready
+                    ? () => setState(() {
+                        _released.add(r.who);
+                        _open = 0;
+                      })
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _value(BuildContext context, LabReport r, LabValue v) {
+    final c = Porcelain.of(context).colors;
+    final jump = SignOffWords.delta(v);
+    final key = _key(r, v);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Txt.sub(v.test, bold: true),
+            Txt.sub('${SignOffWords.num(v.value)} ${v.unit}'),
+            if (v.mark case final m?) Txt.label(m, bold: true),
+          ],
+        ),
+        Txt.label('The lab’s range: ${v.range}', muted: true),
+        if (v.before != null && jump == null)
+          Txt.caption(
+            'Last time: ${SignOffWords.num(v.before!)}, ${v.daysAgo == 1 ? '1 day' : '${v.daysAgo} days'} ago',
+          ),
+        if (jump != null) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: c.warning.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(jump, color: c.warningDeep),
+                const SizedBox(height: 8),
+                if (_checked.contains(key))
+                  TakenPill(label: SignOffWords.checkedDone)
+                else if (_rerun.contains(key))
+                  Txt.label(SignOffWords.rerunDone, bold: true)
+                else
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      CapsuleButton(label: SignOffWords.checked, onPressed: () => setState(() => _checked.add(key))),
+                      CapsuleButton(
+                        label: SignOffWords.rerun,
+                        tone: CapsuleTone.white,
+                        onPressed: () => setState(() => _rerun.add(key)),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _rules(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: SignOffWords.rulesTitle,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in SignOffWords.rules)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Txt.sub(
+              '${r.test}: a change of more than '
+              '${r.abs != null ? SignOffWords.num(r.abs!) : '${r.pct!.round()}%'} within ${r.days} days',
+            ),
+          ),
+        const SizedBox(height: 4),
+        Txt.caption(SignOffWords.rulesBy),
+      ],
+    ),
+  );
+}
+
+class _WarnPill extends StatelessWidget {
+  const _WarnPill(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: c.warning.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(PorcelainRadius.pill),
+      ),
+      child: Txt.label(label, color: c.warningDeep, bold: true),
+    );
+  }
 }

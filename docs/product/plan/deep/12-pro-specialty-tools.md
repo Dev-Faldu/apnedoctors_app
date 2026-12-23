@@ -947,6 +947,30 @@ loaded by their IDs, the critical chain's calls and read-backs through ApneOS.
 - **A sign-off queue.**
 - **Results flagged when they jump from last time**: delta checks, with thresholds set by the lab director.
 
+**Built (Porcelain, atlas S36, S36-empty):** Dr Neha Joshi's "Sign-off", "Shalby Lab · 4 waiting for you", and the agent's
+line ("While you were away: 4 reports came off the analysers since 8:30. 2 have a jump from last time, so they're
+first."). Waiting for you: "Jumps from last time first, then oldest first.", each report's person, panel and when it
+arrived, with "1 jump from last time" in `warning`. The open report: who verified it at the bench and when, "Values as the
+analyser gave them, with the lab's own ranges and marks.", each value with its unit, the lab's mark ("L", "H") and "The
+lab's range: 13.0–17.0", or "Last time: 6.9, 3 days ago"; a jump on a `warning` ground with both numbers and the rule
+("Down 3.3 g/dL from 11.4, 3 days ago. The lab's delta check: 2.0 within 7 days."), then I've checked it ("Checked by you,
+10:14.") or Ask the bench to rerun ("Rerun asked, 10:14. Signing waits for it."). "1 jump to look at before you sign."
+until each is looked at, then Sign and release ("Released 10:14 to the doctor who asked, and to Mahesh Gupta's records.")
+and the next report opens. The lab's delta checks: each rule, "Set by Dr Suresh Kulkarni, lab director, 1 Oct 2026. Only
+the lab director changes these." Nothing waiting: "Nothing waiting for you. New reports land here as they come off the
+analysers."
+
+**Edge cases (as built):**
+- S36-01: reports with a jump from last time come first, then the oldest; the order is said on the page.
+- S36-02: a jump is only the lab director's own delta check (an amount or a percentage within so many days), said with
+  both values, when, and the rule; no rule, no earlier result inside its days, or a change within it: no flag.
+- S36-03: every value is as the analyser gave it, with the lab's own range and mark; nothing is coloured by value.
+- S36-04: she checks a jump or asks the bench to rerun; signing waits for every jump looked at and any rerun back.
+- S36-05: nothing to sign is said plainly.
+
+**Waits:** the analysers' results and earlier results through the lab's LIS, the bench's rerun request and its result,
+releasing to the doctor who asked and the patient's records, the director's screen to set the checks.
+
 ---
 
 ## Teeth, eyes and AYUSH

@@ -52,6 +52,9 @@
 // S35: each part from where it came, checked by her (S35-01); dictation lands as said, unchecked (S35-02); the earlier
 // scan beside it, slices together or apart (S35-03); a critical finding only when she marks it, through the chain until
 // read back (S35-04); signing waits for every part checked and an impression (S35-05).
+// S36: jumps first, then oldest (S36-01); a jump is the lab director's delta check with both values and the threshold
+// (S36-02); values as the analyser gave them with the lab's range and mark (S36-03); she checks a jump or asks for a
+// rerun, and signing waits (S36-04); nothing to sign said plainly (S36-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1164,5 +1167,60 @@ void main() {
     expect(find.text(RadWords.critical), findsNothing);
     await _tap(tester, RadWords.readBack);
     expect(find.text(RadWords.readBackDone), findsWidgets);
+  });
+
+  test('S36-01/02 (unit): jumps first then oldest; each jump against the lab director’s own threshold', () {
+    expect(
+      [for (final r in SignOffWords.queue(SignOffWords.reports)) r.who.split(',').first],
+      ['Mahesh Gupta', 'Sunita Rao', 'Arjun Shah', 'Kamla Ben'],
+    );
+    LabValue v(String who, String test) =>
+        SignOffWords.reports.firstWhere((r) => r.who.startsWith(who)).values.firstWhere((x) => x.test == test);
+    expect(
+      SignOffWords.delta(v('Mahesh', 'Haemoglobin')),
+      'Down 3.3 g/dL from 11.4, 3 days ago. The lab’s delta check: 2.0 within 7 days.',
+    );
+    expect(
+      SignOffWords.delta(v('Sunita', 'Creatinine')),
+      'Up 73% from 1.1, 4 days ago. The lab’s delta check: 50% within 7 days.',
+    );
+    expect(SignOffWords.delta(v('Mahesh', 'Platelets')), isNull);
+    expect(SignOffWords.delta(v('Kamla', 'Potassium')), isNull);
+    expect(SignOffWords.delta(v('Sunita', 'Urea')), isNull);
+  });
+
+  testWidgets('S36-03/04: checking the jump lets her sign; the next report opens', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProSignOff()));
+    await tester.pumpAndSettle();
+    expect(find.text('The lab’s range: 13.0–17.0'), findsOneWidget);
+    expect(find.text(SignOffWords.still(1)), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, SignOffWords.sign)).onPressed, isNull);
+    await _tap(tester, SignOffWords.checked);
+    expect(find.text(SignOffWords.checkedDone), findsOneWidget);
+    await _tap(tester, SignOffWords.sign);
+    expect(find.text(SignOffWords.released('Mahesh Gupta, 58')), findsOneWidget);
+    expect(find.text('Shalby Lab · 3 waiting for you'), findsOneWidget);
+    expect(find.text('Sunita Rao, 44 · Kidney function'), findsOneWidget);
+  });
+
+  testWidgets('S36-04: a rerun keeps signing waiting; the director’s checks are only his to change', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProSignOff()));
+    await tester.pumpAndSettle();
+    await _tap(tester, SignOffWords.rerun);
+    expect(find.text(SignOffWords.rerunDone), findsNWidgets(2));
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, SignOffWords.sign)).onPressed, isNull);
+    await _tap(tester, SignOffWords.rulesTitle);
+    expect(find.text(SignOffWords.rulesBy), findsOneWidget);
+    expect(find.text('Potassium: a change of more than 1.0 within 2 days'), findsOneWidget);
+  });
+
+  testWidgets('S36-05: nothing to sign, said plainly', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProSignOff(empty: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(SignOffWords.empty), findsOneWidget);
+    expect(find.text(SignOffWords.sign), findsNothing);
   });
 }
