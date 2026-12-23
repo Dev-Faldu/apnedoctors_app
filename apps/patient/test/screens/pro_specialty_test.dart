@@ -16,11 +16,15 @@
 // interactions switch on soon, no unlicensed list (S10-03).
 // S11: the 14-day profile from the readings, the method named (S11-01); time in range only in her range, never one of
 // ours (S11-02); fewer days than the consensus asks, said in words (S11-03).
+// S12: percent predicted and LMS z-scores on the GLI equation she chooses (S12-01); the change after the bronchodilator
+// (S12-02); no interpretation words (S12-03).
+
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, PorcelainSheet;
+import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, ChoiceCapsule, PorcelainSheet;
 import 'package:apnedoctors/screens/pro/pro3_specialty.dart';
 import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
@@ -469,5 +473,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(GlucoseWords.few(5)), findsOneWidget);
     expect(find.text(GlucoseWords.coverage(34)), findsOneWidget);
+  });
+
+  test('S12-01: the LMS z-score is 0 at the median and follows the formula; percent predicted is measured over M', () {
+    const r = (l: 1.2, m: 3.3, s: .115);
+    expect(SpiroWords.zScore(3.3, r), closeTo(0, 1e-12));
+    expect(SpiroWords.zScore(2.41, r), closeTo((math.pow(2.41 / 3.3, 1.2) - 1) / (1.2 * .115), 1e-12));
+    expect(SpiroWords.percent(2.41, r), 73);
+    expect(SpiroWords.z(-2.014), 'z −2.01');
+    expect(SpiroWords.change('L', .22, 9.13), '+220 mL (+9%) after');
+  });
+
+  testWidgets('S12-01: every measure with percent predicted and z on the chosen GLI equation; switching recomputes', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProSpiro()));
+    await tester.pumpAndSettle();
+    final fev1 = SpiroWords.measures.first;
+    expect(find.text(SpiroWords.globalSource), findsOneWidget);
+    expect(find.text(SpiroWords.z(SpiroWords.zScore(fev1.before, fev1.global))), findsOneWidget);
+    await _tap(tester, SpiroWords.gli2012);
+    expect(find.text(SpiroWords.gli2012Source), findsOneWidget);
+    expect(find.text(SpiroWords.z(SpiroWords.zScore(fev1.before, fev1.gli2012))), findsOneWidget);
+    expect(find.text(SpiroWords.pct(SpiroWords.percent(fev1.before, fev1.gli2012))), findsOneWidget);
+  });
+
+  testWidgets('S12-02: after the bronchodilator, each value and its change in mL and percent', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProSpiro()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceCapsule, SpiroWords.after));
+    await tester.pumpAndSettle();
+    final fev1 = SpiroWords.measures.first;
+    final d = fev1.after - fev1.before;
+    expect(find.text(SpiroWords.change('L', d, 100 * d / fev1.before)), findsOneWidget);
+    expect(find.text(SpiroWords.value(fev1.after, 'L')), findsOneWidget);
+  });
+
+  testWidgets('S12-03: no interpretation words anywhere', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProSpiro()));
+    await tester.pumpAndSettle();
+    for (final word in [
+      'obstruct',
+      'restrict',
+      'normal',
+      'abnormal',
+      'mild',
+      'moderate',
+      'severe',
+      'LLN',
+      'reversib',
+    ]) {
+      expect(find.textContaining(RegExp(word, caseSensitive: false)), findsNothing, reason: word);
+    }
   });
 }

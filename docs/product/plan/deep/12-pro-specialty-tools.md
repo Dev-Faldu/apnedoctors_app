@@ -210,6 +210,23 @@ patient's record; the AGP name only if licensed.
   doctor; the GLI software is free.
 - Percent predicted and z-scores are shown. **No interpretation words** ("obstruction" is her call).
 
+**Built (Porcelain, atlas S12, S12-2012):** Dr Kunal Shah's "Breathing test" for Rajesh Iyer, 55, male, 172 cm, as
+entered at the test, "Imported from the spirometer's export, 8 Dec, 10:20 · best of 3 blows, as it chose". The equation
+as chips, GLI Global (2022, race-neutral, by age, height and sex) or GLI-2012 ("It has no equation for Indian people;
+its 'Other' group is used."); Before or After, "15 minutes after the bronchodilator, as the spirometer recorded". FEV1,
+FVC and FEV1/FVC, each as measured, its z-score in Pro's pill, its percent predicted and the predicted value, and the
+z-score as an ink dot on a ruler from −4 to +2 with the line at 0. After: each change in mL and percent ("+220 mL (+9%)
+after"). The method under it (percent predicted = measured ÷ predicted; z = ((measured ÷ M)^L − 1) ÷ (L × S), the LMS
+method GLI uses). No interpretation words; what they mean is her call.
+
+**Edge cases (as built):**
+- S12-01: percent predicted and the LMS z-score on the equation she chose; switching recomputes every number.
+- S12-02: after the bronchodilator, every value and its change in mL and percent of before.
+- S12-03: no interpretation word appears ("obstruction", "restriction", "normal", grades, the lower limit; a test checks).
+
+**Waits:** the spirometer's export read for real (its file format, per maker), the GLI reference tables (the atlas uses
+sample L, M and S values for this one person; the formula is the real one), a pulmonologist's review.
+
 ### S13. Infectious disease
 - **Culture results** from the lab, with **flags from the hospital's own antibiotic rules** (its antibiogram and
   stewardship policy, entered by the hospital), never ours.

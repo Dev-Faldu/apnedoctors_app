@@ -52,6 +52,12 @@
 // band, the 5th and 95th as hairlines, every number from the readings with the method named (S11-01). Time in range
 // only in the range she set; with none set it says so and never picks one (S11-02). Fewer days than the consensus asks
 // (70% of 14) is said in words, the profile still drawn (S11-03).
+//
+// S12, pulmonology (Dr Kunal Shah, Zydus Hospital): a breathing test imported from the spirometer's export, before and
+// after the bronchodilator; predicted values from the GLI equations she chooses (GLI Global, race-neutral, or
+// GLI-2012, whose "Other" group is used as it has no Indian equation); every measure with its percent predicted and its
+// z-score from the LMS formula, drawn on a ruler (S12-01). The change after the bronchodilator in mL and percent (S12-02).
+// No interpretation words anywhere: what it means is her call (S12-03).
 
 import 'dart:math' as math;
 
@@ -86,6 +92,8 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S11', 'Endocrinology: the 14-day profile', (c) => const ProGlucose()),
   _e('S11-unset', 'Endocrinology: no range set yet', (c) => const ProGlucose(range: null)),
   _e('S11-few', 'Endocrinology: 5 days of readings', (c) => const ProGlucose(days: 5)),
+  _e('S12', 'Pulmonology: a breathing test against GLI', (c) => const ProSpiro()),
+  _e('S12-2012', 'Pulmonology: on GLI-2012', (c) => const ProSpiro(global: false)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -2790,4 +2798,268 @@ class _ProfilePainter extends CustomPainter {
   @override
   bool shouldRepaint(_ProfilePainter old) =>
       old.range != range || old.ink != ink || old.band != band || old.text != text || old.bands != bands;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S12
+
+/// One measure's reference at this person's age, height and sex: the LMS values from the chosen GLI equation.
+typedef Lms = ({double l, double m, double s});
+
+typedef SpiroMeasure = ({String name, String unit, double before, double after, Lms global, Lms gli2012});
+
+abstract final class SpiroWords {
+  static const title = 'Breathing test';
+  static const who = 'Rajesh Iyer, 55 · male · 172 cm, as entered at the test';
+  static const imported = 'Imported from the spirometer’s export, 8 Dec, 10:20 · best of 3 blows, as it chose';
+  static const global = 'GLI Global';
+  static const gli2012 = 'GLI-2012';
+  static const globalSource = 'GLI Global (2022): race-neutral equations, by age, height and sex.';
+  static const gli2012Source =
+      'GLI-2012: by age, height, sex and group. It has no equation for Indian people; its “Other” group is used.';
+  static const before = 'Before';
+  static const after = 'After';
+  static const when = 'Before and 15 minutes after the bronchodilator, as the spirometer recorded.';
+  static String predicted(String v) => 'predicted $v';
+  static String pct(int v) => '$v% predicted';
+  static String z(double v) => 'z ${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(2)}';
+  static String change(String unit, double d, double pct) => unit == 'L'
+      ? '${d >= 0 ? '+' : '−'}${(d.abs() * 1000).round()} mL (${d >= 0 ? '+' : '−'}${pct.abs().toStringAsFixed(0)}%) after'
+      : '${d >= 0 ? '+' : '−'}${d.abs().toStringAsFixed(2)} after';
+  static const method =
+      'Percent predicted: measured ÷ predicted. z-score: ((measured ÷ M)^L − 1) ÷ (L × S), the LMS method the GLI '
+      'equations use. The ruler runs from z −4 to +2; the line is 0.';
+  static const rule = 'Values as the spirometer measured them. What they mean is your call; nothing here says.';
+  static const measures = <SpiroMeasure>[
+    (
+      name: 'FEV1',
+      unit: 'L',
+      before: 2.41,
+      after: 2.63,
+      global: (l: 1.15, m: 3.18, s: .118),
+      gli2012: (l: 1.22, m: 3.30, s: .115),
+    ),
+    (
+      name: 'FVC',
+      unit: 'L',
+      before: 3.88,
+      after: 3.96,
+      global: (l: .95, m: 4.08, s: .112),
+      gli2012: (l: .93, m: 4.22, s: .110),
+    ),
+    (
+      name: 'FEV1/FVC',
+      unit: '',
+      before: .62,
+      after: .66,
+      global: (l: 6.0, m: .78, s: .076),
+      gli2012: (l: 6.3, m: .78, s: .075),
+    ),
+  ];
+
+  static double zScore(double x, Lms r) => (math.pow(x / r.m, r.l) - 1) / (r.l * r.s);
+  static int percent(double x, Lms r) => (100 * x / r.m).round();
+  static String value(double v, String unit) => unit == 'L' ? '${v.toStringAsFixed(2)} L' : v.toStringAsFixed(2);
+}
+
+/// S12. A breathing test against the GLI equations she chooses: percent predicted and z-scores, no words.
+class ProSpiro extends StatefulWidget {
+  const ProSpiro({super.key, this.global = true});
+
+  final bool global;
+
+  @override
+  State<ProSpiro> createState() => _ProSpiroState();
+}
+
+class _ProSpiroState extends State<ProSpiro> {
+  late var _global = widget.global;
+  var _after = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    return DetailScaffold(
+      title: SpiroWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(SpiroWords.who, bold: true), Txt.label(SpiroWords.imported, muted: true)],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (g, label) in [(true, SpiroWords.global), (false, SpiroWords.gli2012)])
+                    PzChip(label, on: _global == g, palette: p.palette, onTap: () => setState(() => _global = g)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Txt.caption(_global ? SpiroWords.globalSource : SpiroWords.gli2012Source),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (a, label) in [(false, SpiroWords.before), (true, SpiroWords.after)])
+                    ChoiceCapsule(
+                      label: label,
+                      selected: _after == a,
+                      expand: false,
+                      onTap: () => setState(() => _after = a),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Txt.caption(SpiroWords.when),
+            ],
+          ),
+        ),
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, m) in SpiroWords.measures.indexed) ...[
+                if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 14), color: c.hairline),
+                _SpiroRow(measure: m, global: _global, after: _after),
+              ],
+            ],
+          ),
+        ),
+        Txt.caption(SpiroWords.method),
+        Txt.label(SpiroWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+class _SpiroRow extends StatelessWidget {
+  const _SpiroRow({required this.measure, required this.global, required this.after});
+
+  final SpiroMeasure measure;
+  final bool global;
+  final bool after;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final m = measure;
+    final ref = global ? m.global : m.gli2012;
+    final x = after ? m.after : m.before;
+    final z = SpiroWords.zScore(x, ref);
+    final d = m.after - m.before;
+    return Semantics(
+      label:
+          '${m.name}: ${SpiroWords.value(x, m.unit)}, ${SpiroWords.pct(SpiroWords.percent(x, ref))}, ${SpiroWords.z(z)}',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Txt.sub(m.name, bold: true),
+                Text(SpiroWords.value(x, m.unit), style: PorcelainText.headline.copyWith(color: c.ink)),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                KindPill(label: SpiroWords.z(z), palette: p.palette),
+                Txt.label(SpiroWords.pct(SpiroWords.percent(x, ref)), bold: true),
+                Txt.label(SpiroWords.predicted(SpiroWords.value(ref.m, m.unit)), muted: true),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 26 + MediaQuery.textScalerOf(context).scale(12).clamp(12, 16) * 1.5,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _ZRuler(
+                    z: z,
+                    ink: c.ink,
+                    hair: c.hairlineStrong,
+                    track: c.stack1,
+                    muted: c.muted,
+                    text: MediaQuery.textScalerOf(context),
+                  ),
+                ),
+              ),
+            ),
+            if (after) ...[
+              const SizedBox(height: 6),
+              Txt.label(SpiroWords.change(m.unit, d, 100 * d / m.before), muted: true),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A z-score on a ruler from −4 to +2: the track, a tick at every whole z, the line at 0, the value as an ink dot.
+class _ZRuler extends CustomPainter {
+  _ZRuler({
+    required this.z,
+    required this.ink,
+    required this.hair,
+    required this.track,
+    required this.muted,
+    required this.text,
+  });
+
+  final double z;
+  final Color ink;
+  final Color hair;
+  final Color track;
+  final Color muted;
+  final TextScaler text;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const lo = -4.0;
+    const hi = 2.0;
+    double x(double v) => 10 + (size.width - 20) * (v.clamp(lo, hi) - lo) / (hi - lo);
+    const mid = 13.0;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTRB(x(lo), mid - 4, x(hi), mid + 4), const Radius.circular(4)),
+      Paint()..color = track,
+    );
+    for (var v = lo; v <= hi; v++) {
+      canvas.drawLine(
+        Offset(x(v), mid - (v == 0 ? 11 : 6)),
+        Offset(x(v), mid + (v == 0 ? 11 : 6)),
+        Paint()
+          ..color = hair
+          ..strokeWidth = v == 0 ? 1.6 : 1,
+      );
+      if (v.toInt().isEven) {
+        final t = TextPainter(
+          text: TextSpan(
+            text: v == 0 ? '0' : '${v > 0 ? '+' : '−'}${v.abs().toInt()}',
+            style: PorcelainText.caption.copyWith(color: muted, fontSize: text.scale(12).clamp(12, 16)),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        t.paint(canvas, Offset((x(v) - t.width / 2).clamp(0, size.width - t.width), mid + 14));
+      }
+    }
+    canvas.drawCircle(Offset(x(z), mid), 7, Paint()..color = track);
+    canvas.drawCircle(Offset(x(z), mid), 5.5, Paint()..color = ink);
+  }
+
+  @override
+  bool shouldRepaint(_ZRuler old) => old.z != z || old.ink != ink || old.text != text;
 }
