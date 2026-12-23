@@ -8,6 +8,8 @@
 // (MBRIEF-03).
 // PLIST: needs you in order, from where each came (PLIST-01); search by name or token, any case, nothing found in
 // words (PLIST-02); only her own patients, a first day said so (PLIST-03).
+// PPAGE: only what they share, the share in a band with Who looked (PPAGE-01); a report as printed, her note signed
+// and sent as written (PPAGE-02); stopped sharing keeps only her own visits (PPAGE-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -314,5 +316,52 @@ void main() {
     expect(find.text(PlistWords.needs), findsNothing);
     await _tap(tester, PlistWords.firstGo);
     expect(find.text('opened SCHED-hours'), findsOneWidget);
+  });
+
+  testWidgets('PPAGE-01: the share is named in a band with Who looked; what they don’t share is said', (tester) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProPatientPage()));
+    await tester.pumpAndSettle();
+    expect(find.text(PageWords.band(PageShare.today, 'Priya')), findsOneWidget);
+    expect(PageWords.band(PageShare.today, 'Priya'), contains('Who looked'));
+    expect(find.text(PageWords.notShared), findsOneWidget);
+    expect(find.text('Penicillin'), findsOneWidget);
+    await _tap(tester, PageWords.brief);
+    expect(find.text('opened PBRIEF'), findsOneWidget);
+  });
+
+  testWidgets('PPAGE-02: a report as printed with the lab’s marks; her note is signed and sent as written', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProPatientPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Lab marked L'), findsNWidgets(2));
+    expect(find.text('Lab’s range 12.0–15.5'), findsOneWidget);
+    expect(find.textContaining('with or without your note'), findsOneWidget);
+    await _tap(tester, PageWords.note);
+    expect(find.text(PageWords.noteLine), findsOneWidget);
+    await _tap(tester, PageWords.send);
+    expect(find.text(PageWords.sent), findsOneWidget);
+    expect(find.text(PageWords.note), findsNothing);
+  });
+
+  testWidgets('PPAGE-03: stopped sharing keeps only her own visits; a standing grant asks them to book', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2400));
+    await tester.pumpWidget(proPage(const ProPatientPage(share: PageShare.ended)));
+    await tester.pumpAndSettle();
+    expect(find.text(PageWords.band(PageShare.ended, 'Priya')), findsOneWidget);
+    expect(find.text(PageWords.ended), findsOneWidget);
+    expect(find.text(PageWords.yours), findsOneWidget);
+    expect(find.text(PageWords.timeline), findsNothing);
+    expect(find.text('Penicillin'), findsNothing);
+    expect(find.text(PageWords.brief), findsNothing);
+    await tester.pumpWidget(proPage(const ProPatientPage(share: PageShare.standing)));
+    await tester.pumpAndSettle();
+    expect(find.text('146/90'), findsOneWidget);
+    await _tap(tester, PageWords.askBook);
+    expect(find.text(PageWords.asked), findsOneWidget);
   });
 }

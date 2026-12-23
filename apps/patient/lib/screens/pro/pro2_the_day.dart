@@ -47,6 +47,9 @@ final List<ScreenEntry> proDayScreens = [
   _e('PLIST', 'Patient list', (c) => const ProPatients()),
   _e('PLIST-none', 'Patient list: nobody found', (c) => const ProPatients(query: 'Zoya')),
   _e('PLIST-first', 'Patient list: no patients yet', (c) => const ProPatients(first: true)),
+  _e('PPAGE', 'A patient’s page: shared for today', (c) => const ProPatientPage()),
+  _e('PPAGE-standing', 'A patient’s page: a standing grant', (c) => const ProPatientPage(share: PageShare.standing)),
+  _e('PPAGE-ended', 'A patient’s page: sharing stopped', (c) => const ProPatientPage(share: PageShare.ended)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -1653,6 +1656,309 @@ class _ProPatientsState extends State<ProPatients> {
         onTab: (i) => to(context, proTabIds[i]),
         onAsk: () => to(context, 'PAI1'),
       ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PPAGE
+
+/// How the patient shares with her: for today (checked in), a standing grant, or stopped.
+enum PageShare { today, standing, ended }
+
+abstract final class PageWords {
+  static String band(PageShare s, String first) => switch (s) {
+    PageShare.today => 'Shared for today, until midnight · this look is in $first’s Who looked',
+    PageShare.standing => 'Shared with you since 1 October, until $first stops it · this look is in their Who looked',
+    PageShare.ended => '$first stopped sharing on 9 December',
+  };
+  static const card = 'Their card, as they wrote it';
+  static const allergy = 'Allergy';
+  static const blood = 'Blood group';
+  static const timeline = 'What they share';
+  static const yours = 'Your visits with them';
+  static const notShared =
+      'Anything they haven’t chosen to share never shows here: their private space, other doctors’ notes, papers '
+      'they keep to themselves.';
+  static const ended = 'Your own visits and what you wrote stay. Nothing new shows unless they share again.';
+  static const note = 'Add your note';
+  static const noteTitle = 'Your note for Priya';
+  static const noteLine = 'It goes with the report, exactly as you write it, signed by you.';
+  static const noteHint = 'In your words, for Priya';
+  static const send = 'Sign and send';
+  static const sent = 'Signed at 10:46. Sent with your note.';
+  static const brief = 'Open brief';
+  static const askBook = 'Ask Kamla to book';
+  static const asked = 'Asked. Kamla can book a token on your next day; you’ll see it here.';
+  static const source = 'From';
+}
+
+typedef ProEvent = ({String date, PorcelainKind kind, String pill, String title, String line, String from});
+
+/// PPAGE. A patient's page: what they share with her, never more; every look in their Who looked.
+class ProPatientPage extends StatefulWidget {
+  const ProPatientPage({super.key, this.share = PageShare.today});
+
+  final PageShare share;
+
+  @override
+  State<ProPatientPage> createState() => _ProPatientPageState();
+}
+
+class _ProPatientPageState extends State<ProPatientPage> {
+  var _signed = false;
+  var _asked = false;
+
+  Future<void> _note() => showPorcelainSheet<void>(
+    context,
+    title: PageWords.noteTitle,
+    builder: (context) {
+      final c = Porcelain.of(context).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(PageWords.noteLine, style: PorcelainText.body.copyWith(color: c.muted)),
+          const SizedBox(height: 12),
+          const PzInput(hint: PageWords.noteHint, lines: 3),
+          const SizedBox(height: 16),
+          CapsuleButton(
+            label: PageWords.send,
+            expand: true,
+            onPressed: () {
+              setState(() => _signed = true);
+              Navigator.of(context).maybePop();
+            },
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _event(ProEvent e, {Widget? child}) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              KindPill(label: e.pill, palette: e.kind.palette(c)),
+              Txt.label(e.date, muted: true),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Txt.sub(e.title, bold: true),
+          const SizedBox(height: 2),
+          Text(e.line, style: PorcelainText.body.copyWith(color: c.muted)),
+          if (child != null) ...[const SizedBox(height: 12), child],
+          const SizedBox(height: 10),
+          Txt.caption('${PageWords.source} ${e.from}'),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _priya() {
+    final report = (
+      date: '8 Dec',
+      kind: PorcelainKind.report,
+      pill: 'Report',
+      title: 'Complete blood count',
+      line: '2 values outside the lab’s range. Goes to Priya in 22 h, with or without your note.',
+      from: 'Sterling Lab, shared by Priya',
+    );
+    final today = widget.share == PageShare.today;
+    return [
+      if (today) ...[
+        Section(
+          PageWords.card,
+          child: ListCard(
+            children: [
+              ListRow(
+                title: 'Penicillin',
+                subtitle: PageWords.allergy,
+                leading: const ProIconCircle(RisoGlyph.allergy),
+                chevron: false,
+              ),
+              ListRow(
+                title: 'B+',
+                subtitle: PageWords.blood,
+                leading: const ProIconCircle(RisoGlyph.drop),
+                chevron: false,
+              ),
+            ],
+          ),
+        ),
+        Section(
+          PageWords.timeline,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _event(
+                report,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const LabValue('Haemoglobin', '10.9 g/dL', range: '12.0–15.5', mark: 'L'),
+                    const LabValue('Ferritin', '9 ng/mL', range: '15–150', mark: 'L'),
+                    const LabValue('Platelets', '2.4 lakh/µL', range: '1.5–4.1'),
+                    const SizedBox(height: 4),
+                    if (_signed)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(liveRegion: true, child: TakenPill(label: PageWords.sent)),
+                      )
+                    else
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: CapsuleButton(label: PageWords.note, onPressed: _note),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              _event(
+                (
+                  date: '25 Nov – 8 Dec',
+                  kind: PorcelainKind.now,
+                  pill: 'Doses',
+                  title: '13 of 14 days, as she marked them',
+                  line: 'Morning and night, as Dr Rao wrote them. One late, one not marked.',
+                  from: 'her medicines, marked by Priya',
+                ),
+                child: const DoseGrid([
+                  ('Morning', [1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1]),
+                  ('Night', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              _event((
+                date: '19 Nov',
+                kind: PorcelainKind.later,
+                pill: 'Check-in',
+                title: 'The next morning: Better',
+                line: 'Your question after her visit, answered once.',
+                from: 'her check-in',
+              )),
+            ],
+          ),
+        ),
+      ],
+      Section(
+        PageWords.yours,
+        child: _event((
+          date: '18 Nov',
+          kind: PorcelainKind.visit,
+          pill: 'Visit',
+          title: 'Follow-up, token 9',
+          line: 'Your plan: ORS for 3 days, a blood test, see again in 3 weeks.',
+          from: 'your pad, signed by you',
+        )),
+      ),
+    ];
+  }
+
+  List<Widget> _kamla() => [
+    Section(
+      PageWords.timeline,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _event(
+            (
+              date: '1 Dec',
+              kind: PorcelainKind.later,
+              pill: 'Review due',
+              title: 'You asked to see her again in 2 weeks',
+              line: 'That was 1 December. She hasn’t booked yet.',
+              from: 'your pad, 17 Nov',
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _asked
+                  ? Semantics(liveRegion: true, child: TakenPill(label: PageWords.asked))
+                  : CapsuleButton(label: PageWords.askBook, onPressed: () => setState(() => _asked = true)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _event(
+            (
+              date: '1–7 Dec',
+              kind: PorcelainKind.report,
+              pill: 'Readings',
+              title: 'Blood pressure, as she typed it',
+              line: 'Seven mornings, before breakfast.',
+              from: 'her readings, typed by Kamla',
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LabValue('7 Dec, morning', '146/90'),
+                LabValue('4 Dec, morning', '138/86'),
+                LabValue('1 Dec, morning', '142/88'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    Section(
+      PageWords.yours,
+      child: _event((
+        date: '17 Nov',
+        kind: PorcelainKind.visit,
+        pill: 'Visit',
+        title: 'Follow-up, token 4',
+        line: 'Your plan: see again in 2 weeks, readings each morning.',
+        from: 'your pad, signed by you',
+      )),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final share = widget.share;
+    final kamla = share == PageShare.standing;
+    final name = kamla ? 'Kamla Devi' : 'Priya Sharma';
+    final first = name.split(' ').first;
+    return DetailScaffold(
+      title: name,
+      onBack: () => back(context),
+      band: Container(
+        width: double.infinity,
+        color: c.stack1,
+        padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, MediaQuery.paddingOf(context).top + 6, PorcelainSpace.s5, 8),
+        child: Txt.label(PageWords.band(share, first), color: c.ink, bold: true),
+      ),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _Who(name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Txt.sub(
+                  kamla ? '67 · your patient since August' : '22 · your patient since 18 November',
+                  muted: true,
+                ),
+              ),
+            ],
+          ),
+          if (share == PageShare.today) ...[
+            const SizedBox(height: 14),
+            CapsuleButton(label: PageWords.brief, onPressed: () => to(context, 'PBRIEF')),
+          ],
+          if (share == PageShare.ended) ...[
+            const SizedBox(height: 12),
+            Text(PageWords.ended, style: PorcelainText.body.copyWith(color: c.muted)),
+          ],
+        ],
+      ),
+      sections: [...kamla ? _kamla() : _priya(), Txt.label(PageWords.notShared, muted: true)],
     );
   }
 }

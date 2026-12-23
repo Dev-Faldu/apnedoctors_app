@@ -475,6 +475,28 @@ with you." A first day: No patients yet, Set my hours. 6e draws it as a Detail; 
 **You see:** their health timeline, **limited to what the patient agreed to share** with her (sharing for today, a
 standing grant, a referral). Each look is in the patient's Who looked.
 
+**Built (Porcelain, atlas PPAGE, PPAGE-standing, PPAGE-ended):** a Detail page with the share named in a band at the very
+top ("Shared for today, until midnight · this look is in Priya's Who looked"; "Shared with you since 1 October, until
+Kamla stops it"; "Priya stopped sharing on 9 December"). Shared for today (Priya, checked in): her age and since when,
+Open brief; her card as she wrote it (Penicillin, B+); what she shares as cards, each with its kind, date and where it
+came from: the blood test as printed (each value with the lab's range and the lab's mark, "Goes to Priya in 22 h, with
+or without your note", Add your note: a sheet, written by her, Sign and send, "Signed at 10:46. Sent with your note."),
+two weeks of doses as she marked them (the dose beads), the next morning's check-in; then your visits with her (your own
+plan, signed by you). A standing grant (Kamla): the review she set, due ("Ask Kamla to book", then "Asked …"), blood
+pressure as Kamla typed it, no verdict. Stopped: only your own visits stay, "Nothing new shows unless they share again."
+Every page ends: "Anything they haven't chosen to share never shows here: their private space, other doctors' notes,
+papers they keep to themselves."
+
+**Edge cases (as built):**
+- PPAGE-01: only what they share; the share and its end are named at the top, with "this look is in their Who looked";
+  what isn't shared is said.
+- PPAGE-02: a report waiting for her note shows as printed, with the lab's range and marks and its release clock; her note
+  is hers alone, sent as she wrote it, signed (no draft from the assistant: tier 5).
+- PPAGE-03: when they stop sharing, only her own visits and what she wrote stay; nothing new shows.
+
+**Waits:** the shares and the Who looked log from the server (sharing for today, fam grants, referrals), releasing a
+report with her note (the lab's release rule on the server).
+
 ---
 
 ## PBRIEF. Patient brief (NEW)
