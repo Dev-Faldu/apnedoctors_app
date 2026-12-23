@@ -13,6 +13,9 @@
 // own words, open first, taken by whom and when, I'm on it recorded (S22-02); the gateway not connected: no alert made
 // up, the board still from the chart (S22-03); a bed opens its lines and the handover, an empty bed opens nothing
 // (S22-04).
+// S23: each tick shows the event that proved it, or who ticked it (S23-01); a waiting item says what it waits for, a
+// reminder only on his tap and never a tick (S23-02); a missing item in warning with what was done, asked again only on
+// his tap (S23-03); every item proved, ready, the theatre's own checks named; his list switches patients (S23-04).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -398,5 +401,66 @@ void main() {
     expect(find.byType(PorcelainSheet), findsOneWidget);
     expect(_onSheet('7:36 pm · Bedside monitor: SpO2 LOW 88'), findsOneWidget);
     expect(_onSheet(IcuWords.handover), findsOneWidget);
+  });
+
+  test('S23-01 (unit): only the surgeon\'s own tick proves an item by hand; counts follow the events', () {
+    final r = PreOpWords.cases[0];
+    expect(PreOpWords.proved(r, {}), 7);
+    final site = r.items.firstWhere((i) => i.what.startsWith('Site marked'));
+    final lab = r.items.firstWhere((i) => i.what == 'PT/INR');
+    expect(PreOpWords.proved(r, {PreOpWords.key(r, site)}), 8);
+    expect(PreOpWords.proved(r, {PreOpWords.key(r, lab)}), 7, reason: 'a reminder is not a tick');
+    expect(PreOpWords.proved(PreOpWords.cases[2], {}), PreOpWords.cases[2].items.length);
+    expect(PreOpWords.left(1), '1 thing left on your list.');
+  });
+
+  testWidgets('S23-01: each tick with the event that proved it; his own tick names him', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProPreOp()));
+    await tester.pumpAndSettle();
+    expect(find.text('He signed on ApneDoctors, 7 Dec, 4:20 pm. Witness: Sister Leela.'), findsOneWidget);
+    expect(find.text('Blood bank: group and save done, 8 Dec, 10:12 am.'), findsOneWidget);
+    expect(find.text('7 of 10 proved'), findsOneWidget);
+    expect(find.textContaining(PreOpWords.left(5)), findsOneWidget);
+    await _tap(tester, 'I’ve marked it');
+    expect(find.text('Marked by you, 8 Dec, 7:40 pm.'), findsOneWidget);
+    expect(find.text('8 of 10 proved'), findsOneWidget);
+    expect(find.textContaining(PreOpWords.left(4)), findsOneWidget);
+  });
+
+  testWidgets('S23-02: waiting says what for; Remind the lab is his tap and ticks nothing', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProPreOp()));
+    await tester.pumpAndSettle();
+    expect(find.text('Sample taken 8 Dec, 8:30 am. Not filed yet; the lab said by 9 pm.'), findsOneWidget);
+    await _tap(tester, 'Remind the lab');
+    expect(find.text('You reminded them at 7:40 pm. It ticks itself when it’s filed.'), findsOneWidget);
+    expect(find.text('Remind the lab'), findsNothing);
+    expect(find.text('7 of 10 proved'), findsOneWidget);
+  });
+
+  testWidgets('S23-03: a consent not signed is missing, said in warning; asked again only on his tap', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProPreOp(open: 1)));
+    await tester.pumpAndSettle();
+    expect(find.text('Kavita’s checklist'), findsOneWidget);
+    expect(find.text('Not signed. Sent to her app 7 Dec, 4:00 pm; opened, not signed.'), findsOneWidget);
+    expect(find.text(PreOpWords.ready), findsNothing);
+    await _tap(tester, 'Ask her again');
+    expect(find.text('Asked again at 7:40 pm. It’s waiting in her app.'), findsOneWidget);
+    expect(find.text('7 of 9 proved'), findsOneWidget, reason: 'asking is not her signature');
+  });
+
+  testWidgets('S23-04: every item proved is ready; the theatre\'s checks named; the list switches patients', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProPreOp(open: 2)));
+    await tester.pumpAndSettle();
+    expect(find.text(PreOpWords.ready), findsOneWidget);
+    expect(find.text(PreOpWords.theatre), findsOneWidget);
+    await _press(tester, '8:30 am, Ramesh Patel, 47. 7 of 10 proved');
+    expect(find.text('Ramesh’s checklist'), findsOneWidget);
+    expect(find.text(PreOpWords.ready), findsNothing);
   });
 }

@@ -109,6 +109,34 @@ draws from the second." A screen reader hears every value and the goal.
   investigations, blood arranged, site marked. Each tick comes from the event that proves it where possible (the lab
   report filed, the consent signed).
 
+**Built (Porcelain, atlas S23, S23-missing, S23-ready):** Mr Rajiv Bansal's "Before theatre", "Tomorrow · OT 3 · Wed 9
+Dec", and the agent's line ("While you were away: the blood bank finished group and save for two of them, and the mesh
+was reserved. 5 things left on your list."). His list: each patient with their time, a bead for every item (ink proved,
+a muted ring waiting, `warning` missing) and "7 of 10 proved"; the open one on a soft ground. Their checklist under "As
+you booked it: open mesh repair, right inguinal hernia, 8:30 am", in two cards: From the WHO checklist (consent signed,
+site marked, anaesthesia check, known allergy, blood arranged) and the hospital's own (each investigation he asked for,
+nothing by mouth from midnight, the mesh in OT stock). Every row has its bead, the item, and in `caption` the event that
+proved it ("He signed on ApneDoctors, 7 Dec, 4:20 pm. Witness: Sister Leela.", "Filed by Apollo Lab, 7 Dec, 6:40 pm.",
+"OT store reserved it, 8 Dec, 9:40 am."), or why it isn't needed "as you set it when you booked". Waiting items say what
+they wait for, with his own tick where no event can prove it (I've marked it: "Marked by you, 8 Dec, 7:40 pm.") or a
+reminder that ticks nothing (Remind the lab: "It ticks itself when it's filed."). A consent not signed is missing, in
+`warning`, with Ask her again (S23-missing). Every item proved: "Ready for theatre. Every item proved." (S23-ready). "Sign
+in, time out and sign out happen in theatre, with the team." The beads grow with large text, up to half again.
+
+**Edge cases (as built):**
+- S23-01: each tick names the event that proved it; where no event can, it names who ticked it (only the surgeon's own
+  tick proves an item by hand).
+- S23-02: a waiting item says what it waits for; a reminder goes only on his tap and never ticks the item.
+- S23-03: a missing item is said in `warning` with what was already done; asking again is his tap and never a
+  signature.
+- S23-04: every item proved shows ready; the WHO checks done in theatre are named, never ticked here; his list switches
+  patients.
+
+**Also changed:** the shared check bead's waiting ring is now `muted` (it was a hairline that vanished by night).
+
+**Waits:** the consent signed in the patient's app (not built yet), lab, radiology, blood bank and OT store events through
+ApneOS, the hospital's own checklist items from its settings, the ward nurse's ticks.
+
 ### S27. Plastic surgery
 - **Guided photos at the same six angles every visit.** The camera shows a faint outline of the last photo to line up
   with, plus a level indicator.

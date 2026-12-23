@@ -64,6 +64,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S22', 'Critical care: the bed board and monitor alerts', (c) => const ProIcu()),
   _e('S22-quiet', 'Critical care: no open alerts', (c) => const ProIcu(quiet: true)),
   _e('S22-off', 'Critical care: monitors not connected yet', (c) => const ProIcu(gateway: false)),
+  _e('S23', 'General surgery: the pre-op checklist', (c) => const ProPreOp()),
+  _e('S23-missing', 'General surgery: a consent not signed', (c) => const ProPreOp(open: 1)),
+  _e('S23-ready', 'General surgery: every item proved', (c) => const ProPreOp(open: 2)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -2361,6 +2364,471 @@ class _IcuLines extends StatelessWidget {
                 style: base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
               ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S23
+
+typedef PreOpItem = ({String what, bool who, Check state, String proof, String? act, String? acted, bool flips});
+typedef PreOpCase = ({String time, String name, String short, String booked, List<PreOpItem> items});
+
+abstract final class PreOpWords {
+  static const title = 'Before theatre';
+  static const list = 'Tomorrow · OT 3 · Wed 9 Dec';
+  static const away =
+      'While you were away: the blood bank finished group and save for two of them, and the mesh was '
+      'reserved.';
+  static String left(int n) =>
+      n == 0 ? 'Nothing left on your list.' : '$n ${n == 1 ? 'thing' : 'things'} left on your list.';
+  static const listTitle = 'Your list';
+  static const whoGroup = 'From the WHO checklist';
+  static const ownGroup = 'Apollo’s own';
+  static const ready = 'Ready for theatre. Every item proved.';
+  static const theatre = 'Sign in, time out and sign out happen in theatre, with the team.';
+  static const rule = 'Each tick comes from the event that proved it. Where no event can, it names who ticked it.';
+  static const source = 'WHO Surgical Safety Checklist (2009), with the hospital’s own items.';
+  static String booked(PreOpCase c) => 'As you booked it: ${c.booked}, ${c.time}';
+  static int proved(PreOpCase c, Set<String> acted) => [
+    for (final i in c.items)
+      if (stateOf(c, i, acted) == Check.done) i,
+  ].length;
+  static Check stateOf(PreOpCase c, PreOpItem i, Set<String> acted) =>
+      i.flips && acted.contains(key(c, i)) ? Check.done : i.state;
+  static String key(PreOpCase c, PreOpItem i) => '${c.name}/${i.what}';
+
+  static const cases = <PreOpCase>[
+    (
+      time: '8:30 am',
+      name: 'Ramesh Patel, 47',
+      short: 'Ramesh',
+      booked: 'open mesh repair, right inguinal hernia',
+      items: [
+        (
+          what: 'Consent signed',
+          who: true,
+          state: Check.done,
+          proof: 'He signed on ApneDoctors, 7 Dec, 4:20 pm. Witness: Sister Leela.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Site marked: right side',
+          who: true,
+          state: Check.waiting,
+          proof: 'Not marked yet. You mark it before he leaves the ward.',
+          act: 'I’ve marked it',
+          acted: 'Marked by you, 8 Dec, 7:40 pm.',
+          flips: true,
+        ),
+        (
+          what: 'Anaesthesia check',
+          who: true,
+          state: Check.done,
+          proof: 'Dr Arvind Rao signed it, 7 Dec, 11:05 am.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Known allergy',
+          who: true,
+          state: Check.done,
+          proof: 'None known. His card and the anaesthesia check agree.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Blood arranged',
+          who: true,
+          state: Check.done,
+          proof: 'Blood bank: group and save done, 8 Dec, 10:12 am.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'CBC',
+          who: false,
+          state: Check.done,
+          proof: 'Filed by Apollo Lab, 7 Dec, 6:40 pm.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'ECG',
+          who: false,
+          state: Check.done,
+          proof: 'Filed by Cardiology, 7 Dec, 12:15 pm.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'PT/INR',
+          who: false,
+          state: Check.waiting,
+          proof: 'Sample taken 8 Dec, 8:30 am. Not filed yet; the lab said by 9 pm.',
+          act: 'Remind the lab',
+          acted: 'You reminded them at 7:40 pm. It ticks itself when it’s filed.',
+          flips: false,
+        ),
+        (
+          what: 'Nothing by mouth from midnight',
+          who: false,
+          state: Check.waiting,
+          proof: 'As you wrote. He confirms in his app at 6 am, and the ward nurse ticks it.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Mesh in OT stock',
+          who: false,
+          state: Check.done,
+          proof: 'OT store reserved it, 8 Dec, 9:40 am.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+      ],
+    ),
+    (
+      time: '10:30 am',
+      name: 'Kavita Shah, 38',
+      short: 'Kavita',
+      booked: 'laparoscopic cholecystectomy',
+      items: [
+        (
+          what: 'Consent signed',
+          who: true,
+          state: Check.missing,
+          proof: 'Not signed. Sent to her app 7 Dec, 4:00 pm; opened, not signed.',
+          act: 'Ask her again',
+          acted: 'Asked again at 7:40 pm. It’s waiting in her app.',
+          flips: false,
+        ),
+        (
+          what: 'Site marked',
+          who: true,
+          state: Check.done,
+          proof: 'Not needed for this procedure, as you set it when you booked.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Anaesthesia check',
+          who: true,
+          state: Check.done,
+          proof: 'Dr Arvind Rao signed it, 8 Dec, 10:30 am.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Known allergy: penicillin',
+          who: true,
+          state: Check.done,
+          proof: 'From her card. The anaesthesia check has it too.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Blood arranged',
+          who: true,
+          state: Check.done,
+          proof: 'Blood bank: group and save done, 8 Dec, 11:02 am.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'CBC',
+          who: false,
+          state: Check.done,
+          proof: 'Filed by Apollo Lab, 7 Dec, 7:05 pm.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'LFT',
+          who: false,
+          state: Check.done,
+          proof: 'Filed by Apollo Lab, 7 Dec, 7:05 pm.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Ultrasound report',
+          who: false,
+          state: Check.done,
+          proof: 'Filed by Radiology, 2 Dec, 3:30 pm.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Nothing by mouth from midnight',
+          who: false,
+          state: Check.waiting,
+          proof: 'As you wrote. She confirms in her app at 6 am, and the ward nurse ticks it.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+      ],
+    ),
+    (
+      time: '12:30 pm',
+      name: 'Imran Sheikh, 29',
+      short: 'Imran',
+      booked: 'excision of the lump, left forearm, under local',
+      items: [
+        (
+          what: 'Consent signed',
+          who: true,
+          state: Check.done,
+          proof: 'He signed on ApneDoctors, 6 Dec, 5:10 pm. Witness: Sister Leela.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Site marked: left forearm',
+          who: true,
+          state: Check.done,
+          proof: 'Marked by you, 8 Dec, 6:15 pm.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Known allergy',
+          who: true,
+          state: Check.done,
+          proof: 'None known. From his card.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Blood arranged',
+          who: true,
+          state: Check.done,
+          proof: 'Not needed for this procedure, as you set it when you booked.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'CBC',
+          who: false,
+          state: Check.done,
+          proof: 'Filed by Apollo Lab, 8 Dec, 9:20 am.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+        (
+          what: 'Nothing by mouth',
+          who: false,
+          state: Check.done,
+          proof: 'Not needed under local, as you set it when you booked.',
+          act: null,
+          acted: null,
+          flips: false,
+        ),
+      ],
+    ),
+  ];
+}
+
+/// S23. Tomorrow's list, each patient's pre-op checklist proved by events.
+class ProPreOp extends StatefulWidget {
+  const ProPreOp({super.key, this.open = 0});
+
+  final int open;
+
+  @override
+  State<ProPreOp> createState() => _ProPreOpState();
+}
+
+class _ProPreOpState extends State<ProPreOp> {
+  late int _open = widget.open;
+  final _acted = <String>{};
+
+  int get _left =>
+      [for (final c in PreOpWords.cases) c.items.length - PreOpWords.proved(c, _acted)].fold(0, (a, b) => a + b);
+
+  @override
+  Widget build(BuildContext context) {
+    final pc = PreOpWords.cases[_open];
+    final ready = PreOpWords.proved(pc, _acted) == pc.items.length;
+    return DetailScaffold(
+      title: PreOpWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(PreOpWords.list, bold: true),
+          Txt.label('${PreOpWords.away} ${PreOpWords.left(_left)}', muted: true),
+        ],
+      ),
+      sections: [
+        Section(
+          PreOpWords.listTitle,
+          child: PorcelainCard(
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final (i, x) in PreOpWords.cases.indexed) _caseRow(context, i, x)],
+            ),
+          ),
+        ),
+        Section(
+          '${pc.short}’s checklist',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Txt.label(PreOpWords.booked(pc), muted: true),
+              const SizedBox(height: 10),
+              if (ready) ...[
+                PorcelainCard(
+                  child: Row(
+                    children: [
+                      const CheckBead(Check.done, size: 18),
+                      const SizedBox(width: 12),
+                      Expanded(child: Txt.sub(PreOpWords.ready, bold: true)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              _group(context, pc, PreOpWords.whoGroup, [
+                for (final i in pc.items)
+                  if (i.who) i,
+              ]),
+              const SizedBox(height: 10),
+              _group(context, pc, PreOpWords.ownGroup, [
+                for (final i in pc.items)
+                  if (!i.who) i,
+              ]),
+              const SizedBox(height: 8),
+              Txt.caption(PreOpWords.theatre),
+            ],
+          ),
+        ),
+        Txt.label(PreOpWords.rule, muted: true),
+        Txt.caption(PreOpWords.source),
+      ],
+    );
+  }
+
+  /// Beads grow with the text, up to half again, so a mark never shrinks beside large words.
+  double _grow(BuildContext context) => MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+
+  Widget _caseRow(BuildContext context, int i, PreOpCase x) {
+    final c = Porcelain.of(context).colors;
+    final on = i == _open;
+    final proved = PreOpWords.proved(x, _acted);
+    return Pressable(
+      onTap: () => setState(() => _open = i),
+      semanticLabel: '${x.time}, ${x.name}. $proved of ${x.items.length} proved${on ? '. Open' : ''}',
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: on ? c.stack1 : null,
+          borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  x.time,
+                  style: PorcelainText.sub.copyWith(
+                    color: c.ink,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Txt.sub(x.name, bold: on),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final it in x.items) CheckBead(PreOpWords.stateOf(x, it, _acted), size: 10 * _grow(context)),
+                const SizedBox(width: 4),
+                Txt.caption('$proved of ${x.items.length} proved'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _group(BuildContext context, PreOpCase pc, String title, List<PreOpItem> items) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(title, bold: true, muted: true),
+          for (final it in items) ...[
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+            _item(context, pc, it),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _item(BuildContext context, PreOpCase pc, PreOpItem it) {
+    final c = Porcelain.of(context).colors;
+    final k = PreOpWords.key(pc, it);
+    final acted = _acted.contains(k);
+    final state = PreOpWords.stateOf(pc, it, _acted);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 3 * _grow(context)),
+          child: CheckBead(state, size: 16 * _grow(context)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt.sub(it.what, bold: true),
+              Text(
+                acted && it.flips ? it.acted! : it.proof,
+                style: PorcelainText.caption.copyWith(color: state == Check.missing ? c.warningDeep : c.muted),
+              ),
+              if (acted && !it.flips) Txt.caption(it.acted!),
+              if (it.act != null && !acted) ...[
+                const SizedBox(height: 8),
+                CapsuleButton(label: it.act!, tone: CapsuleTone.white, onPressed: () => setState(() => _acted.add(k))),
+              ],
+            ],
+          ),
         ),
       ],
     );

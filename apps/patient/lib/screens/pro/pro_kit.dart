@@ -392,7 +392,7 @@ class _ProEditFieldState extends State<ProEditField> {
 /// How one check stands: done, still to come, or missing (in `warning`, never a verdict colour).
 enum Check { done, waiting, missing }
 
-/// One check as a bead: ink when done, a hairline ring while it waits, `warning` when something is missing.
+/// One check as a bead: ink when done, a muted ring while it waits (3:1 by day and night), `warning` when something is missing.
 class CheckBead extends StatelessWidget {
   const CheckBead(this.state, {super.key, this.size = 14});
 
@@ -414,7 +414,7 @@ class CheckBead extends StatelessWidget {
         },
         border: switch (state) {
           Check.done => null,
-          Check.waiting => Border.all(color: c.hairlineStrong, width: 1.5),
+          Check.waiting => Border.all(color: c.muted, width: 1.5),
           Check.missing => Border.all(color: c.warningDeep, width: 1.5),
         },
       ),
