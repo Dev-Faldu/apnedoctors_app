@@ -6,12 +6,17 @@
 // S20: counts as printed with the lab's range and mark, her own line labelled hers (S20-01); a new plan stays a draft
 // until her yes sends the cross-match request (S20-02); the bank's steps as reported, short said in their words and the
 // plan moved only on her word (S20-03).
+// S21: cycles as he set them, a move saying who moved it (S21-01); the labs her protocol asks, a slip sent only on his
+// yes (S21-02); severe answers first with when they reached him (S21-03); her words screened with the app's own screen,
+// what she was shown, Call her (S21-04).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, PorcelainSheet, Pressable, TakenPill, ToggleRow;
+import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/screens/pro/pro3_specialty2.dart';
+import 'package:apnedoctors/shared/safety_screen.dart';
 
 import '../support/fonts.dart';
 import '../support/harness.dart';
@@ -236,5 +241,82 @@ void main() {
     await _tap(tester, BloodWords.move);
     expect(find.text('Fri 11 Dec · 2 units packed red cells'), findsOneWidget);
     expect(find.widgetWithText(TakenPill, BloodWords.moved), findsOneWidget);
+  });
+
+  testWidgets('S21-01: the cycles as he set them, a moved one saying who moved it', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProChemo()));
+    await tester.pumpAndSettle();
+    expect(find.text('Next: cycle 6, Fri 18 Dec'), findsOneWidget);
+    expect(find.text('Cycle 4, 6 Nov: Moved by you from 3 Nov.'), findsOneWidget);
+    final line = find.byWidgetPredicate(
+      (w) => w is Semantics && (w.properties.label ?? '').startsWith('Cycle 1, 1 Sept, given'),
+    );
+    expect(line, findsOneWidget);
+    expect(tester.widget<Semantics>(line).properties.label, contains('Cycle 6, 18 Dec, to come'));
+  });
+
+  testWidgets('S21-02: the labs before the next cycle; the slip goes only when he sends it; done, none due', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProChemo()));
+    await tester.pumpAndSettle();
+    expect(find.text(ChemoWords.window), findsOneWidget);
+    for (final l in ChemoWords.labList) {
+      expect(find.text(l), findsOneWidget);
+    }
+    await _tap(tester, ChemoWords.slip);
+    expect(find.widgetWithText(TakenPill, ChemoWords.slipSent), findsOneWidget);
+    await tester.pumpWidget(proPage(const ProChemo(done: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(ChemoWords.doneLine), findsOneWidget);
+    expect(find.text(ChemoWords.labs), findsNothing);
+  });
+
+  test('S21-03: severe and very severe answers come first, newest first, then the rest', () {
+    final o = ChemoWords.ordered([...ChemoWords.answers, ChemoWords.crisisAnswer]);
+    expect(o.first.severity, 'Very severe');
+    expect(o[1].severity, 'Severe');
+    expect(o.skip(2).every((a) => a.severity != 'Severe' && a.severity != 'Very severe'), isTrue);
+    expect(o.skip(2).first.at.isAfter(o.last.at), isTrue);
+  });
+
+  testWidgets('S21-03: a severe answer is on top, with when it reached him; a reply goes to her app', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProChemo()));
+    await tester.pumpAndSettle();
+    expect(find.text('Reached you at 6:12 am, 7 Dec'), findsOneWidget);
+    expect(find.text(ChemoWords.call), findsNothing, reason: 'Call her only when words were screened');
+    await _tap(tester, ChemoWords.reply);
+    await tester.enterText(
+      find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText)),
+      'Please come to day care this morning.',
+    );
+    await tester.tap(_onSheet('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('${ChemoWords.replied}: “Please come to day care this morning.”'), findsOneWidget);
+  });
+
+  testWidgets('S21-04: her words screened with the app\'s own screen; what she was shown first; Call her', (
+    tester,
+  ) async {
+    final screened = screenText(ChemoWords.crisisAnswer.words);
+    expect(screened?.kind, ScreenKind.crisis);
+    final dialled = <String>[];
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(
+      proPage(
+        const ProChemo(crisis: true),
+        overrides: [diallerProvider.overrideWithValue((n) async => dialled.add(n))],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(ChemoWords.screened), findsOneWidget);
+    for (final n in screened!.calls) {
+      expect(find.text(n), findsOneWidget);
+    }
+    await _tap(tester, ChemoWords.call);
+    expect(dialled, [ChemoWords.phone]);
   });
 }

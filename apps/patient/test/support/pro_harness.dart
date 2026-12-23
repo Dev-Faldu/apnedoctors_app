@@ -10,7 +10,7 @@ import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
 import 'harness.dart';
 
-Widget proPage(Widget child, {bool reduced = true, double text = 1, bool night = false}) {
+Widget proPage(Widget child, {bool reduced = true, double text = 1, bool night = false, List overrides = const []}) {
   final router = GoRouter(
     routes: [
       GoRoute(
@@ -30,6 +30,7 @@ Widget proPage(Widget child, {bool reduced = true, double text = 1, bool night =
     overrides: [
       onlineProvider.overrideWith((ref) => Stream.value(true)),
       launchStoreProvider.overrideWithValue(MemoryLaunchStore()),
+      ...overrides,
     ],
   );
 }

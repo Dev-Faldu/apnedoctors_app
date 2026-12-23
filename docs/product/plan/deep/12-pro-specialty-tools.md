@@ -432,6 +432,32 @@ cross-match request.
 - **The patient's side-effect diary**: questions in the style of PRO-CTCAE (free to use under its terms), screened for
   crisis words. Severe entries reach the doctor at once.
 
+**Built (Porcelain, atlas S21, S21-crisis, S21-done):** Dr Sameer Khanna's "Cycles, labs and her diary" for Rekha
+Joshi, 52, "Your regimen: 6 cycles, every 21 days, day 1 in day care", "Next: cycle 6, Fri 18 Dec". The six cycles as
+beads on a line, given ones in ink, the next ringed in Pro's colour, the rest hollow, each with its number and date (the
+dates stagger onto two rows when large text would make them touch); a moved cycle says so ("Cycle 4, 6 Nov: Moved by you
+from 3 Nov."). Before cycle 6: "Due 15–17 Dec", "Your protocol: within 72 hours before day 1", the three tests, and Send
+her the lab slip ("Sent to her app. She picks the lab and the time."). Her diary: each answer as a card, what, her
+severity and how often in PRO-CTCAE's own answer words ("Severe", "Frequently"), her note in quotes; severe and very
+severe answers first, edged in `warning`, "Reached you at 6:12 am, 7 Dec", with Reply in her app. Words screened: the
+entry is on top, "Her words were screened on her phone. She was shown these first:" with the numbers from the app's own
+crisis screen (14416, 112), and Call her (the phone's dialler). "Asked in the style of PRO-CTCAE (US National Cancer
+Institute), free to use under its terms." Every cycle done: "All 6 cycles given as you set them. No labs due."
+
+**Edge cases (as built):**
+- S21-01: the cycles are exactly as the doctor set them; a moved cycle says who moved it and from when.
+- S21-02: the labs come from her protocol with their window; the slip goes to her app only when he sends it; none due
+  once every cycle is given.
+- S21-03: severe and very severe answers come first, newest first, each with when it reached him; the rest follow.
+- S21-04: her words are screened with the same screen the app uses everywhere; the entry shows what she was shown
+  first, and Call her dials her.
+
+**Found and fixed while building it (AI-19):** the app's crisis screen missed curly apostrophes, which phone keyboards
+type by default, and "end it all"; fixed on the phone and in the server's screen (see memory).
+
+**Waits:** the patient's diary in her app (not built yet), PRO-CTCAE's terms confirmed for this use, the lab slip
+through the live service, her number from her account.
+
 ### S22. Critical care
 - **The bed board** with each patient's key lines.
 - **Monitor alerts coming through ApneOS** (monitors connected by the hospital's device gateway, HL7).

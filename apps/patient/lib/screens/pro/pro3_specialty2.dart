@@ -21,11 +21,20 @@
 // stays a draft until she sends the cross-match request, which goes only with her yes (S20-02); the blood bank's progress
 // as they report it, each step with its time; when the bank can't fill it, their words in `warning` and the plan moved
 // only on her word (S20-03).
+//
+// S21, oncology (Dr Sameer Khanna, HCG Cancer Centre): the regimen's cycles on a line as the doctor set them, a moved
+// cycle saying who moved it (S21-01); the labs her protocol asks before the next cycle, with the window, and a slip sent
+// to her app only on his yes (S21-02); her side-effect diary in the words of PRO-CTCAE's answers, severe entries on top
+// with when they reached him (S21-03); her own words screened on her phone with the app's crisis screen, the entry on top
+// with what she was shown first and Call her (S21-04). Every cycle done: the course said done, no labs due.
 
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/about_you/helpline.dart';
+import '../../shared/safety_screen.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
@@ -43,6 +52,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S20', 'Haematology: blood counts and transfusion plans', (c) => const ProBlood()),
   _e('S20-ready', 'Haematology: the units reserved', (c) => const ProBlood(bank: BankState.reserved)),
   _e('S20-short', 'Haematology: the blood bank is short', (c) => const ProBlood(bank: BankState.short)),
+  _e('S21', 'Oncology: the cycle calendar, labs and her diary', (c) => const ProChemo()),
+  _e('S21-crisis', 'Oncology: words screened in her diary', (c) => const ProChemo(crisis: true)),
+  _e('S21-done', 'Oncology: every cycle done', (c) => const ProChemo(done: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -1526,4 +1538,381 @@ class _CountTrend extends CustomPainter {
 
   @override
   bool shouldRepaint(_CountTrend old) => old.series != series || old.line != line || old.ink != ink || old.text != text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S21
+
+typedef Cycle = ({int n, DateTime day, String? note});
+
+typedef DiaryAnswer = ({DateTime at, String what, String severity, String? often, String? words});
+
+abstract final class ChemoWords {
+  static const title = 'Cycles, labs and her diary';
+  static const who = 'Rekha Joshi, 52';
+  static const regimen = 'Your regimen: 6 cycles, every 21 days, day 1 in day care';
+  static const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+  static String day(DateTime d) => '${d.day} ${months[d.month - 1]}';
+  static final today = DateTime(2026, 12, 8);
+  static final cycles = <Cycle>[
+    (n: 1, day: DateTime(2026, 9, 1), note: null),
+    (n: 2, day: DateTime(2026, 9, 22), note: null),
+    (n: 3, day: DateTime(2026, 10, 13), note: null),
+    (n: 4, day: DateTime(2026, 11, 6), note: 'Moved by you from 3 Nov'),
+    (n: 5, day: DateTime(2026, 11, 27), note: null),
+    (n: 6, day: DateTime(2026, 12, 18), note: null),
+  ];
+  static String next(Cycle c) => 'Next: cycle ${c.n}, Fri ${day(c.day)}';
+  static const doneLine = 'All 6 cycles given as you set them. No labs due.';
+  static const labs = 'Before cycle 6';
+  static const protocol = 'Your protocol: within 72 hours before day 1';
+  static const window = 'Due 15–17 Dec';
+  static const labList = ['Complete blood count', 'Creatinine', 'Liver function tests'];
+  static const slip = 'Send her the lab slip';
+  static const slipSent = 'Sent to her app. She picks the lab and the time.';
+  static const diary = 'Her diary';
+  static const style =
+      'Asked in the style of PRO-CTCAE (US National Cancer Institute), free to use under its terms. Her answers, in its '
+      'words.';
+  static const reached = 'Reached you at';
+  static const reply = 'Reply in her app';
+  static const replied = 'Sent to her app';
+  static const call = 'Call her';
+  static const phone = '9825012345';
+  static const screened = 'Her words were screened on her phone. She was shown these first:';
+  static const rule = 'Cycles as you set them; her answers in her own words. Nothing here grades or reads them.';
+
+  static final answers = <DiaryAnswer>[
+    (
+      at: DateTime(2026, 12, 7, 6, 12),
+      what: 'Nausea',
+      severity: 'Severe',
+      often: 'Frequently',
+      words: '“Couldn’t keep water down since last night.”',
+    ),
+    (
+      at: DateTime(2026, 12, 6, 20, 30),
+      what: 'Fatigue',
+      severity: 'Moderate',
+      often: null,
+      words: '“Slept most of the afternoon.”',
+    ),
+    (at: DateTime(2026, 12, 5, 9, 0), what: 'Mouth or throat sores', severity: 'Mild', often: null, words: null),
+    (at: DateTime(2026, 12, 2, 8, 40), what: 'Nausea', severity: 'Mild', often: 'Occasionally', words: null),
+    (
+      at: DateTime(2026, 11, 30, 21, 10),
+      what: 'Numbness or tingling in hands or feet',
+      severity: 'Mild',
+      often: null,
+      words: null,
+    ),
+  ];
+  static final crisisAnswer = (
+    at: DateTime(2026, 12, 7, 23, 40),
+    what: 'Sad or unhappy feelings',
+    severity: 'Very severe',
+    often: 'Almost constantly',
+    words: '“I can’t do this anymore. I want to end it.”',
+  );
+
+  /// Severe and very severe answers come first, newest first among them; then the rest, newest first.
+  static List<DiaryAnswer> ordered(List<DiaryAnswer> all) {
+    bool heavy(DiaryAnswer a) => a.severity == 'Severe' || a.severity == 'Very severe';
+    final list = [...all]..sort((a, b) => b.at.compareTo(a.at));
+    return [...list.where(heavy), ...list.where((a) => !heavy(a))];
+  }
+
+  static String time(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'am' : 'pm'}';
+  }
+}
+
+/// S21. The cycles on a line, the labs before the next one, and her side-effect diary.
+class ProChemo extends ConsumerStatefulWidget {
+  const ProChemo({super.key, this.crisis = false, this.done = false});
+
+  final bool crisis;
+  final bool done;
+
+  @override
+  ConsumerState<ProChemo> createState() => _ProChemoState();
+}
+
+class _ProChemoState extends ConsumerState<ProChemo> {
+  var _slip = false;
+  final _replies = <DateTime, String>{};
+
+  Future<void> _reply(DiaryAnswer a) => showPorcelainSheet<void>(
+    context,
+    title: ChemoWords.reply,
+    builder: (context) => ProEditField(
+      text: _replies[a.at] ?? '',
+      label: 'Send',
+      onSave: (t) {
+        if (t.trim().isNotEmpty) setState(() => _replies[a.at] = t.trim());
+      },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final next = widget.done ? null : ChemoWords.cycles.firstWhere((x) => x.day.isAfter(ChemoWords.today));
+    final all = [...ChemoWords.answers, if (widget.crisis) ChemoWords.crisisAnswer];
+    final ordered = ChemoWords.ordered(all);
+    return DetailScaffold(
+      title: ChemoWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(ChemoWords.who, bold: true),
+          Txt.label(ChemoWords.regimen, muted: true),
+          Txt.label(next == null ? ChemoWords.doneLine : ChemoWords.next(next), bold: true),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                label: [
+                  for (final x in ChemoWords.cycles)
+                    'Cycle ${x.n}, ${ChemoWords.day(x.day)}, ${widget.done || x.day.isBefore(ChemoWords.today) ? 'given' : 'to come'}',
+                ].join('. '),
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 64 + 2.8 * MediaQuery.textScalerOf(context).scale(12).clamp(12, 15),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _CycleLine(
+                          cycles: ChemoWords.cycles,
+                          given: widget.done
+                              ? 6
+                              : ChemoWords.cycles.where((x) => x.day.isBefore(ChemoWords.today)).length,
+                          ink: c.ink,
+                          muted: c.muted,
+                          hair: c.hairlineStrong,
+                          fill: p.palette.fill,
+                          text: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              for (final x in ChemoWords.cycles)
+                if (x.note != null) Txt.caption('Cycle ${x.n}, ${ChemoWords.day(x.day)}: ${x.note}.'),
+            ],
+          ),
+        ),
+        if (next != null)
+          Section(
+            ChemoWords.labs,
+            child: PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Txt.sub(ChemoWords.window, bold: true),
+                  Txt.label(ChemoWords.protocol, muted: true),
+                  const SizedBox(height: 6),
+                  for (final l in ChemoWords.labList)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          CheckBead(_slip ? Check.waiting : Check.missing),
+                          const SizedBox(width: 10),
+                          Expanded(child: Txt.sub(l)),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  if (_slip)
+                    TakenPill(label: ChemoWords.slipSent)
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: CapsuleButton(label: ChemoWords.slip, onPressed: () => setState(() => _slip = true)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        Section(
+          ChemoWords.diary,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, a) in ordered.indexed) ...[if (i > 0) const SizedBox(height: 10), _answer(context, a)],
+              const SizedBox(height: 10),
+              Txt.caption(ChemoWords.style),
+            ],
+          ),
+        ),
+        Txt.label(ChemoWords.rule, muted: true),
+      ],
+    );
+  }
+
+  Widget _answer(BuildContext context, DiaryAnswer a) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final heavy = a.severity == 'Severe' || a.severity == 'Very severe';
+    final screened = a.words == null ? null : screenText(a.words!);
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.card),
+        border: Border.all(color: heavy ? c.warning : c.hairline, width: heavy ? 1.5 : 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Txt.sub(a.what, bold: true),
+              KindPill(label: a.severity, palette: p.palette),
+              if (a.often != null) KindPill(label: a.often!, palette: p.palette),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Txt.caption(
+            heavy
+                ? '${ChemoWords.reached} ${ChemoWords.time(a.at)}, ${ChemoWords.day(a.at)}'
+                : '${ChemoWords.day(a.at)}, ${ChemoWords.time(a.at)}',
+          ),
+          if (a.words != null) ...[
+            const SizedBox(height: 6),
+            Text(a.words!, style: PorcelainText.body.copyWith(color: c.ink)),
+          ],
+          if (screened != null) ...[
+            const SizedBox(height: 10),
+            Txt.label(ChemoWords.screened, bold: true, color: c.warningDeep),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final n in screened.calls) KindPill(label: n, palette: p.palette)],
+            ),
+          ],
+          if (heavy) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                if (screened != null)
+                  CapsuleButton(label: ChemoWords.call, onPressed: () => ref.read(diallerProvider)(ChemoWords.phone)),
+                CapsuleButton(
+                  label: ChemoWords.reply,
+                  tone: screened != null ? CapsuleTone.white : CapsuleTone.ink,
+                  onPressed: () => _reply(a),
+                ),
+              ],
+            ),
+            if (_replies[a.at] case final r?) ...[
+              const SizedBox(height: 8),
+              Txt.label('${ChemoWords.replied}: “$r”', muted: true),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The cycles as beads on a line: given ones filled in ink, the next one ringed in Pro's colour, those to come hollow;
+/// each bead with its number and date.
+class _CycleLine extends CustomPainter {
+  _CycleLine({
+    required this.cycles,
+    required this.given,
+    required this.ink,
+    required this.muted,
+    required this.hair,
+    required this.fill,
+    required this.text,
+  });
+
+  final List<Cycle> cycles;
+  final int given;
+  final Color ink;
+  final Color muted;
+  final Color hair;
+  final Color fill;
+  final TextScaler text;
+
+  TextPainter _t(String s, Color color, {bool bold = false}) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(
+        color: color,
+        fontSize: text.scale(12).clamp(12, 15),
+        fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final head = _t('C1', ink, bold: true);
+    final cy = head.height + 22;
+    const r = 11.0;
+    final left = r + 6;
+    final right = size.width - r - 6;
+    double x(int i) => left + (right - left) * i / (cycles.length - 1);
+    final widest = cycles.map((c) => _t(ChemoWords.day(c.day), ink).width).reduce(math.max);
+    final stagger = widest + 6 > (right - left) / (cycles.length - 1);
+    canvas.drawLine(
+      Offset(left, cy),
+      Offset(right, cy),
+      Paint()
+        ..color = hair
+        ..strokeWidth = 2,
+    );
+    if (given > 1) {
+      canvas.drawLine(
+        Offset(left, cy),
+        Offset(x(math.min(given, cycles.length) - 1), cy),
+        Paint()
+          ..color = ink
+          ..strokeWidth = 2.5,
+      );
+    }
+    for (final (i, c) in cycles.indexed) {
+      final o = Offset(x(i), cy);
+      final isNext = i == given;
+      if (i < given) {
+        canvas.drawCircle(o, r, Paint()..color = ink);
+      } else {
+        if (isNext) canvas.drawCircle(o, r + 6, Paint()..color = fill);
+        canvas.drawCircle(o, r, Paint()..color = const Color(0x00000000));
+        canvas.drawCircle(
+          o,
+          r,
+          Paint()
+            ..color = isNext ? ink : hair
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = isNext ? 2.5 : 1.6,
+        );
+      }
+      final n = _t('C${c.n}', i < given || isNext ? ink : muted, bold: true);
+      n.paint(canvas, Offset((o.dx - n.width / 2).clamp(0, size.width - n.width), 0));
+      final d = _t(ChemoWords.day(c.day), i < given || isNext ? ink : muted);
+      final low = stagger && i.isOdd ? d.height + 2 : 0.0;
+      d.paint(canvas, Offset((o.dx - d.width / 2).clamp(0, size.width - d.width), cy + r + 10 + low));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CycleLine old) => old.given != given || old.ink != ink || old.text != text;
 }
