@@ -17,6 +17,8 @@
 // an unchecked pad line (SCRIBE-03).
 // SIGN: every part hers to change, marked (SIGN-01); eSign switches on soon, the seal signs (SIGN-02); signed: who,
 // council, time, sent, audio deleted (SIGN-03).
+// PVIDEO: who this is confirmed first (PVIDEO-01); captions and scribe with their yes (PVIDEO-02); the prohibited list
+// greyed, never signed by video (PVIDEO-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -521,5 +523,43 @@ void main() {
     expect(find.text(SignWords.audio), findsOneWidget);
     await _tap(tester, SignWords.today);
     expect(find.text('opened P5'), findsOneWidget);
+  });
+
+  testWidgets('PVIDEO-01: confirm who this is before anything clinical; someone else is said plainly', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProVideo()));
+    await tester.pumpAndSettle();
+    expect(find.text(VideoWords.confirm), findsOneWidget);
+    expect(find.text('Ritu Verma'), findsOneWidget);
+    expect(find.text(VideoWords.caption), findsNothing, reason: 'nothing clinical before the check');
+    await _tap(tester, VideoWords.someoneElse);
+    expect(find.text(VideoWords.elseLine), findsOneWidget);
+    await _tap(tester, VideoWords.yes);
+    expect(find.text(VideoWords.confirm), findsNothing);
+    expect(find.text(VideoWords.caption), findsOneWidget);
+  });
+
+  testWidgets('PVIDEO-02: captions and the scribe say they run with the patient’s yes; the pad opens', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProVideo(confirmed: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(VideoWords.captionsOn), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(VideoWords.pad));
+    await tester.pumpAndSettle();
+    expect(find.text('opened PVIDEO-pad'), findsOneWidget);
+  });
+
+  testWidgets('PVIDEO-03: the prohibited list is a grey row, never signed by video; ask them in', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProVideoPad()));
+    await tester.pumpAndSettle();
+    expect(_onSheet(VideoWords.notAllowed), findsOneWidget);
+    expect(_onSheet(VideoWords.notAllowedLine), findsOneWidget);
+    expect(_onSheet(VideoWords.rule), findsOneWidget);
+    await _tapSheet(tester, VideoWords.remove);
+    expect(_onSheet(VideoWords.removed), findsOneWidget);
+    expect(_onSheet(VideoWords.notAllowed), findsNothing);
+    await _tapSheet(tester, VideoWords.askIn);
+    expect(_onSheet(VideoWords.asked), findsOneWidget);
   });
 }

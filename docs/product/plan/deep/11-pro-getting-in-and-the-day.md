@@ -618,6 +618,27 @@ and lab get it when she chooses one.", "The scribe's audio is deleted.", Back to
 - at the start, **confirm who the patient is** (name, age; the telemedicine guidelines ask for it)
 - **the pad limits medicines to the guidelines' lists for a video consult**, and refuses those never allowed by video
 
+**Built (Porcelain, atlas PVIDEO, PVIDEO-call, PVIDEO-pad):** VCALL's look, dark at every hour (the ink ground turns
+light at night, so the call uses the night surface then): the patient in the middle, her own view top right, "Ritu Verma
+· 4:12", "Video visit · token 21". First a card, Confirm who this is: "Before anything clinical, the telemedicine
+guidelines ask you to check who you're speaking with.", the name on the booking, age and birth month, who booked; Yes,
+it's Ritu; It's someone else ("Ask who you're speaking with. Go on only if it's Ritu, or Ritu is there and says yes on
+camera; otherwise end the call."). Then the captions card with the scribe's rings ("Captions and the scribe, with Ritu's
+yes", her words labelled Ritu), and mute, camera, the pad, end. The pad over the call: "For video, the pad follows the
+telemedicine guidelines' lists of what may be prescribed"; an allowed line Checked; a medicine on the prohibited list as
+a grey row, "Not allowed by video", "If you decide on it, prescribe it in person.", Take it off; Ask Ritu to come in.
+"Lists from the Telemedicine Practice Guidelines (2020). The pad never suggests a medicine." The card sits under the
+header and scrolls at 200%; the confirm card opens at its title.
+
+**Edge cases (as built):**
+- PVIDEO-01: who this is is confirmed from the booking before anything clinical; someone else is said plainly.
+- PVIDEO-02: captions and the scribe run only with the patient's yes, said on the call.
+- PVIDEO-03: a medicine on the guidelines' prohibited list is a grey row that can't be signed by video; she can take it
+  off or ask them in.
+
+**Waits:** video (a provider), the guidelines' lists matched against the medicine catalogue (a drug database, checked by
+a pharmacist), the patient's yes for captions on their phone.
+
 ---
 
 ## INBOX. Inbox (NEW)

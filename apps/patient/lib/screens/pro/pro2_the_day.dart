@@ -22,6 +22,8 @@
 // frees their later token) or Open for walk-ins; never a double booking (SCHED-02). Her hours by day; changing them
 // never moves anyone already booked (SCHED-03).
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../atlas.dart';
@@ -64,6 +66,9 @@ final List<ScreenEntry> proDayScreens = [
   _e('SCRIBE-P-no', 'Scribe: they said no', (c) => const ProRoom(tab: RoomTab.scribe, scribe: Scribe.no)),
   _e('SIGN', 'Review and sign', (c) => const ProSign()),
   _e('SIGN-signed', 'Review and sign: signed', (c) => const ProSign(signed: true)),
+  _e('PVIDEO', 'Video consult: confirm who this is', (c) => const ProVideo()),
+  _e('PVIDEO-call', 'Video consult: in the call', (c) => const ProVideo(confirmed: true)),
+  _e('PVIDEO-pad', 'Video consult: the pad for video', (c) => const ProVideoPad()),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -2912,4 +2917,267 @@ class _EditPartState extends State<_EditPart> {
       ),
     ],
   );
+}
+
+// ------------------------------------------------------------------------------------------------------------- PVIDEO
+
+abstract final class VideoWords {
+  static const who = 'Ritu Verma · 4:12';
+  static const kind = 'Video visit · token 21';
+  static const confirm = 'Confirm who this is';
+  static const confirmLine =
+      'Before anything clinical, the telemedicine guidelines ask you to check who you’re speaking with.';
+  static const name = 'Name on the booking';
+  static const age = 'Age';
+  static const bookedBy = 'Booked by';
+  static const yes = 'Yes, it’s Ritu';
+  static const someoneElse = 'It’s someone else';
+  static const elseLine =
+      'Ask who you’re speaking with. Go on only if it’s Ritu, or Ritu is there and says yes on camera; otherwise end the '
+      'call.';
+  static const speaker = 'Ritu';
+  static const caption = '“It started on Sunday, after the wedding food. Since then, six or seven times a day.”';
+  static const captionsOn = 'Captions and the scribe, with Ritu’s yes';
+  static const mute = 'Mute';
+  static const camera = 'Camera';
+  static const pad = 'The pad';
+  static const end = 'End the call';
+  static const padTitle = 'The pad, for a video visit';
+  static const padLine = 'For video, the pad follows the telemedicine guidelines’ lists of what may be prescribed.';
+  static const allowed = 'ORS, 1 sachet after each loose stool, for 3 days';
+  static const allowedFrom = 'Written by you';
+  static const prohibited = 'Alprazolam 0.25 mg';
+  static const notAllowed = 'Not allowed by video';
+  static const notAllowedLine = 'On the guidelines’ prohibited list. If you decide on it, prescribe it in person.';
+  static const remove = 'Take it off';
+  static const removed = 'Taken off the pad.';
+  static const askIn = 'Ask Ritu to come in';
+  static const asked = 'Asked. Ritu can book a token at your clinic.';
+  static const rule = 'Lists from the Telemedicine Practice Guidelines (2020). The pad never suggests a medicine.';
+}
+
+/// PVIDEO. The video call in VCALL's look: confirm who this is first, then captions and the scribe with their yes.
+class ProVideo extends StatefulWidget {
+  const ProVideo({super.key, this.confirmed = false});
+
+  final bool confirmed;
+
+  @override
+  State<ProVideo> createState() => _ProVideoState();
+}
+
+class _ProVideoState extends State<ProVideo> {
+  late var _confirmed = widget.confirmed;
+  var _else = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final mq = MediaQuery.of(context);
+    Widget control(RisoGlyph g, String label, VoidCallback onTap, {bool end = false}) => Pressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: end ? c.sos : c.card),
+        child: Center(child: RisoIcon(g, size: 24, color: end ? c.inkOn : c.ink)),
+      ),
+    );
+    final Widget bottom;
+    if (!_confirmed) {
+      bottom = PorcelainCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Txt.title(VideoWords.confirm),
+            const SizedBox(height: 4),
+            Text(VideoWords.confirmLine, style: PorcelainText.body.copyWith(color: c.muted)),
+            const SizedBox(height: 12),
+            for (final (k, v) in const [
+              (VideoWords.name, 'Ritu Verma'),
+              (VideoWords.age, '31, born March 1995'),
+              (VideoWords.bookedBy, 'Ritu, from her own phone'),
+            ]) ...[Txt.label(k, muted: true), Txt.sub(v, bold: true), const SizedBox(height: 8)],
+            if (_else) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(VideoWords.elseLine, style: PorcelainText.body.copyWith(color: c.warningDeep)),
+              ),
+              const SizedBox(height: 10),
+            ],
+            CapsuleButton(label: VideoWords.yes, expand: true, onPressed: () => setState(() => _confirmed = true)),
+            if (!_else)
+              Center(
+                child: TextLink(label: VideoWords.someoneElse, onPressed: () => setState(() => _else = true)),
+              ),
+          ],
+        ),
+      );
+    } else {
+      bottom = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const _Listening(on: true),
+                    const SizedBox(width: 8),
+                    Expanded(child: Txt.label(VideoWords.captionsOn, muted: true)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Txt.label(VideoWords.speaker, bold: true),
+                const Txt.sub(VideoWords.caption),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              control(RisoGlyph.mic, VideoWords.mute, () {}),
+              control(RisoGlyph.camera, VideoWords.camera, () {}),
+              control(RisoGlyph.records, VideoWords.pad, () => to(context, 'PVIDEO-pad')),
+              control(RisoGlyph.close, VideoWords.end, () => back(context), end: true),
+            ],
+          ),
+        ],
+      );
+    }
+    // a call is dark at every hour (the ink colour turns light at night)
+    final night = Porcelain.of(context).night;
+    final ground = night ? c.surface : c.ink;
+    final onGround = night ? c.ink : c.inkOn;
+    return ColoredBox(
+      color: ground,
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, mq.padding.top + 16, 16, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.sub(VideoWords.who, color: onGround, bold: true),
+                      Txt.label(VideoWords.kind, color: onGround),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 96,
+                  height: 128,
+                  decoration: BoxDecoration(color: c.muted, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+                  child: const Center(child: _Initials()),
+                ),
+              ],
+            ),
+          ),
+          // below the header: the caller in the middle, the card and controls at the foot, never over the name
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                children: [
+                  const Center(child: Initial('Ritu', kind: PorcelainKind.visit, size: 140)),
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: mq.padding.bottom + 24,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: math.max(0, box.maxHeight - mq.padding.bottom - 24)),
+                      // the confirm card opens at its title; the call keeps the captions by the controls
+                      child: SingleChildScrollView(reverse: _confirmed, child: bottom),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// PVIDEO-pad. The pad over the call: what may be prescribed by video, and what may not.
+class ProVideoPad extends StatefulWidget {
+  const ProVideoPad({super.key});
+
+  @override
+  State<ProVideoPad> createState() => _ProVideoPadState();
+}
+
+class _ProVideoPadState extends State<ProVideoPad> {
+  var _removed = false;
+  var _asked = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final grey = RolePalette(fill: c.stack1, deep: c.muted, print: c.muted);
+    return SheetScreen(
+      title: VideoWords.padTitle,
+      behind: const ProVideo(confirmed: true),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(VideoWords.padLine, style: PorcelainText.body.copyWith(color: c.muted)),
+          const SizedBox(height: 12),
+          ListCard(
+            children: [
+              ListRow(
+                title: VideoWords.allowed,
+                subtitle: VideoWords.allowedFrom,
+                chevron: false,
+                below: Align(
+                  alignment: Alignment.centerLeft,
+                  child: KindPill(label: RoomWords.checkedPill, palette: PorcelainKind.report.palette(c)),
+                ),
+              ),
+              if (_removed)
+                ListRow(title: VideoWords.removed, chevron: false)
+              else
+                // a grey row: it can't be signed by video
+                ColoredBox(
+                  color: c.stack1,
+                  child: ListRow(
+                    title: VideoWords.prohibited,
+                    subtitle: VideoWords.notAllowedLine,
+                    chevron: false,
+                    below: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        KindPill(label: VideoWords.notAllowed, palette: grey),
+                        TextLink(label: VideoWords.remove, onPressed: () => setState(() => _removed = true)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_asked)
+            Semantics(liveRegion: true, child: TakenPill(label: VideoWords.asked))
+          else
+            CapsuleButton(
+              label: VideoWords.askIn,
+              tone: CapsuleTone.white,
+              expand: true,
+              onPressed: () => setState(() => _asked = true),
+            ),
+          const SizedBox(height: 12),
+          Txt.caption(VideoWords.rule),
+        ],
+      ),
+    );
+  }
 }
