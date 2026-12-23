@@ -12,6 +12,8 @@
 // schedule against the record (S8-02); a first visit is a dot and asks for the card (S8-03).
 // S9: the pregnancy line from her plan (S9-01); a missed visit flagged with Remind or Book (S9-02); no tool records or
 // shows the baby's sex (S9-03).
+// S10: every medicine from every doctor as written (S10-01); the same salt twice flagged, never advice (S10-02);
+// interactions switch on soon, no unlicensed list (S10-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -354,5 +356,59 @@ void main() {
     for (final st in PregWords.stops) {
       expect(st.line.toLowerCase(), isNot(contains('sex')));
     }
+  });
+
+  test('S10-02: a salt is matched by its name only, across combinations, case and spaces', () {
+    final twice = GeriWords.twiceOver(GeriWords.meds);
+    expect(twice.keys, ['pantoprazole']);
+    expect([for (final m in twice['pantoprazole']!) m.by], ['Dr Anjali Mehta', 'Dr Vikram Iyer']);
+    final combo = GeriWords.twiceOver([
+      (name: 'A', salt: 'Calcium carbonate, Cholecalciferol', strength: '', how: '', by: 'x', when: ''),
+      (name: 'B', salt: 'cholecalciferol', strength: '', how: '', by: 'y', when: ''),
+    ]);
+    expect(combo.keys, ['cholecalciferol']);
+  });
+
+  testWidgets('S10-01: every medicine from every doctor, as written, with who wrote it and when', (tester) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(proPage(const ProAllMeds()));
+    await tester.pumpAndSettle();
+    expect(find.text(GeriWords.count(6, 3)), findsOneWidget);
+    for (final m in GeriWords.meds) {
+      expect(find.text(m.how), findsWidgets, reason: m.name);
+      expect(find.text('${m.by} · ${m.when}'), findsWidgets, reason: m.name);
+    }
+  });
+
+  testWidgets('S10-02: the same salt twice is flagged with both sources; a draft to the other doctor, sent by her', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(proPage(const ProAllMeds()));
+    await tester.pumpAndSettle();
+    expect(find.text(GeriWords.twiceLine('pantoprazole')), findsOneWidget);
+    await _tap(tester, GeriWords.write);
+    expect(find.text(GeriWords.sent), findsNothing);
+    await _tap(tester, 'Send');
+    expect(find.text(GeriWords.sent), findsOneWidget);
+    for (final word in ['stop', 'reduce', 'switch to', 'avoid', 'dangerous']) {
+      final advice = find.byWidgetPredicate(
+        (w) =>
+            w is Text && w.data != GeriWords.rule && RegExp('\\b$word\\b', caseSensitive: false).hasMatch(w.data ?? ''),
+      );
+      expect(advice, findsNothing, reason: word);
+    }
+  });
+
+  testWidgets('S10-03: interactions say nothing is checked yet; no unlicensed list; no salt twice is said', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2000));
+    await tester.pumpWidget(proPage(const ProAllMeds(one: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(GeriWords.none), findsOneWidget);
+    expect(find.text(GeriWords.twice), findsNothing);
+    expect(find.text(GeriWords.interactionsTitle), findsOneWidget);
+    expect(find.textContaining(RegExp('beers', caseSensitive: false)), findsNothing);
   });
 }

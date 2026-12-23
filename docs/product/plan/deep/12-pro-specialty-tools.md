@@ -154,6 +154,27 @@ it.
 - **Duplicates** (same salt) and **interactions** are flagged **from the drug database**.
 - No list we can't license (the AGS Beers criteria are copyrighted).
 
+**Built (Porcelain, atlas S10, S10-one):** Dr Suresh Nair's "Every medicine" for Hiralal Shah, 78: "6 medicines from 3
+doctors", "Brought together from 4 prescriptions shared with you, the last on 1 Dec, and his own list." The same salt
+twice leads the page in `warning`: "Pantoprazole, written by two doctors. Matched by the salt's name.", both lines as
+written with who and when (Dr Anjali Mehta, 2 Oct; Pantop 40 from Dr Vikram Iyer, 17 Nov), then Write to Dr Vikram
+Iyer (her draft, changed and sent by her to his inbox) or I've checked it (both stay on the list as written). Then
+every medicine as written by time of day: the name, its salt and strength, how it was written (1–0–0 · before
+breakfast), and who wrote it and when in Pro's pill (his own list too). Interactions: "switch on soon … nothing here
+is checked for interactions; this list is not a safety check." No unlicensed list (no Beers). Nothing says to start,
+stop or change a medicine.
+
+**Edge cases (as built):**
+- S10-01: every medicine from every shared prescription and his own list, as written, with who wrote it and when.
+- S10-02: a salt written twice is flagged with both sources, matched by the salt's name only (combinations split, case
+  and spaces ignored; no families, no database); the doctor writes to the other doctor or marks it checked; no advice
+  word appears (a test checks).
+- S10-03: interactions wait for a licensed drug database and say nothing is checked; no list we can't license appears;
+  no salt twice is said in words.
+
+**Waits:** the shared prescriptions from the pad and records, salts from a licensed drug database (until then the
+prescription's own salt line), interactions from it, messages between doctors on the live service.
+
 ### S11. Endocrinology
 - **14 days of glucose shown as one standard day chart**: the median and spread per hour of the day, from a continuous
   glucose monitor (through Health Connect, HealthKit, or the maker's partner access).

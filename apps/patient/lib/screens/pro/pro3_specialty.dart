@@ -40,6 +40,12 @@
 // scan and test from her own plan at its week, done in ink, coming up as rings, a test in its window waiting (S9-01);
 // a missed visit in `warning` with what the agent did (reminders sent) and Remind or Book (S9-02); the law built in:
 // under the PCPNDT Act no tool ever records or shows the baby's sex, said on the page, and no field exists for it (S9-03).
+//
+// S10, geriatrics (Dr Suresh Nair, Sterling Hospital): every medicine from every doctor in one list, copied as written
+// from the prescriptions shared with her, each with who wrote it and when (S10-01); the same salt twice flagged in
+// `warning` with both sources, matched by the salt's name only, with Write to the other doctor (a draft, sent by her)
+// or I've checked it; never "stop" or "change" (S10-02); interactions switch on with a licensed drug database, so the
+// page says nothing is checked yet, and no list we can't license (the AGS Beers criteria) appears (S10-03).
 
 import 'dart:math' as math;
 
@@ -69,6 +75,8 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S8-iap', 'Paediatrics: on IAP’s vaccine schedule', (c) => const ProGrowth(iap: true)),
   _e('S8-first', 'Paediatrics: a child’s first visit', (c) => const ProGrowth(first: true)),
   _e('S9', 'OB-GYN: the pregnancy line', (c) => const ProPregnancy()),
+  _e('S10', 'Geriatrics: every medicine from every doctor', (c) => const ProAllMeds()),
+  _e('S10-one', 'Geriatrics: no salt twice', (c) => const ProAllMeds(one: true)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -2149,4 +2157,250 @@ class _BeadsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BeadsPainter old) => old.now != now || old.ink != ink || old.brand != brand || old.text != text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S10
+
+typedef SharedMed = ({String name, String salt, String strength, String how, String by, String when});
+
+abstract final class GeriWords {
+  static const title = 'Every medicine';
+  static const who = 'Hiralal Shah, 78';
+  static String count(int meds, int doctors) => '$meds medicines from $doctors doctors';
+  static const read = 'Brought together from 4 prescriptions shared with you, the last on 1 Dec, and his own list.';
+  static const twice = 'Same salt twice';
+  static String twiceLine(String salt) =>
+      '${salt[0].toUpperCase()}${salt.substring(1)}, written by two doctors. Matched by the salt’s name.';
+  static const write = 'Write to Dr Vikram Iyer';
+  static const checked = 'I’ve checked it';
+  static const sent = 'Sent to Dr Vikram Iyer’s inbox at 10:42. You’ll see his reply here.';
+  static const kept = 'Checked by you at 10:42. Both stay on the list as written.';
+  static const draft =
+      'Dr Iyer, Hiralal Shah (78) has pantoprazole 40 mg from Dr Anjali Mehta (2 Oct) and Pantop 40 from you '
+      '(17 Nov). Could we talk about it before his next visit? Dr Suresh Nair';
+  static const list = 'As written, by time of day';
+  static const none = 'No salt appears twice.';
+  static const interactionsTitle = 'Interactions switch on soon';
+  static const interactionsLine =
+      'They need a licensed drug database. Until then nothing here is checked for interactions; this list is not a '
+      'safety check.';
+  static const rule =
+      'Copied from each signed prescription and his own list, as written. Nothing here says to start, stop or change a '
+      'medicine.';
+  static const meds = <SharedMed>[
+    (
+      name: 'Amlodipine 5 mg',
+      salt: 'amlodipine',
+      strength: '5 mg',
+      how: '1–0–0 · after breakfast',
+      by: 'Dr Anjali Mehta',
+      when: '2 Oct',
+    ),
+    (
+      name: 'Pantoprazole 40 mg',
+      salt: 'pantoprazole',
+      strength: '40 mg',
+      how: '1–0–0 · before breakfast',
+      by: 'Dr Anjali Mehta',
+      when: '2 Oct',
+    ),
+    (
+      name: 'Pantop 40',
+      salt: 'pantoprazole',
+      strength: '40 mg',
+      how: '1–0–0 · before breakfast, 4 weeks',
+      by: 'Dr Vikram Iyer',
+      when: '17 Nov',
+    ),
+    (
+      name: 'Calcium with vitamin D3',
+      salt: 'calcium carbonate, cholecalciferol',
+      strength: '500 mg, 250 IU',
+      how: '0–1–0 · after lunch',
+      by: 'Dr Vikram Iyer',
+      when: '17 Nov',
+    ),
+    (
+      name: 'Cetirizine 10 mg',
+      salt: 'cetirizine',
+      strength: '10 mg',
+      how: '0–0–1 · 5 days, to 6 Dec',
+      by: 'Dr Rahul Desai',
+      when: '1 Dec',
+    ),
+    (
+      name: 'Paracetamol 650 mg',
+      salt: 'paracetamol',
+      strength: '650 mg',
+      how: 'When needed · at most 3 a day, as his doctor told him',
+      by: 'His own list',
+      when: '20 Nov',
+    ),
+  ];
+
+  /// Salts written more than once, matched by the salt's name only (no database, no families).
+  static Map<String, List<SharedMed>> twiceOver(List<SharedMed> meds) {
+    final by = <String, List<SharedMed>>{};
+    for (final m in meds) {
+      for (final salt in m.salt.split(',').map((s) => s.trim().toLowerCase())) {
+        (by[salt] ??= []).add(m);
+      }
+    }
+    return {
+      for (final e in by.entries)
+        if (e.value.length > 1) e.key: e.value,
+    };
+  }
+}
+
+/// S10. Every medicine from every doctor in one list; the same salt twice flagged; interactions wait for a database.
+class ProAllMeds extends StatefulWidget {
+  const ProAllMeds({super.key, this.one = false});
+
+  /// The second pantoprazole was never written: no salt twice.
+  final bool one;
+
+  @override
+  State<ProAllMeds> createState() => _ProAllMedsState();
+}
+
+class _ProAllMedsState extends State<ProAllMeds> {
+  var _done = '';
+  var _writing = false;
+
+  List<SharedMed> get _meds => widget.one
+      ? [
+          for (final m in GeriWords.meds)
+            if (m.name != 'Pantop 40') m,
+        ]
+      : GeriWords.meds;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final meds = _meds;
+    final twice = GeriWords.twiceOver(meds);
+    final doctors = {
+      for (final m in meds)
+        if (m.by.startsWith('Dr ')) m.by,
+    }.length;
+    return DetailScaffold(
+      title: GeriWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(GeriWords.who, bold: true),
+          Text(GeriWords.count(meds.length, doctors), style: PorcelainText.headline.copyWith(color: c.ink)),
+          const SizedBox(height: 4),
+          Txt.label(GeriWords.read, muted: true),
+        ],
+      ),
+      sections: [
+        for (final MapEntry(key: salt, value: pair) in twice.entries)
+          Container(
+            padding: const EdgeInsets.all(PorcelainSpace.s4),
+            decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(GeriWords.twice, color: c.warningDeep, bold: true),
+                const SizedBox(height: 2),
+                Text(GeriWords.twiceLine(salt), style: PorcelainText.body.copyWith(color: c.ink)),
+                const SizedBox(height: 8),
+                for (final m in pair)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [Txt.sub(m.name, bold: true), Txt.label('${m.how} · ${m.by}, ${m.when}')],
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                if (_writing)
+                  ProEditField(
+                    text: GeriWords.draft,
+                    label: 'Send',
+                    lines: 5,
+                    onSave: (_) => setState(() {
+                      _writing = false;
+                      _done = GeriWords.sent;
+                    }),
+                  )
+                else if (_done.isNotEmpty)
+                  Semantics(liveRegion: true, child: TakenPill(label: _done))
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      CapsuleButton(label: GeriWords.write, onPressed: () => setState(() => _writing = true)),
+                      CapsuleButton(
+                        label: GeriWords.checked,
+                        tone: CapsuleTone.white,
+                        onPressed: () => setState(() => _done = GeriWords.kept),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        if (twice.isEmpty)
+          PorcelainCard(
+            child: Row(
+              children: [
+                const CheckBead(Check.done),
+                const SizedBox(width: 12),
+                Expanded(child: Txt.sub(GeriWords.none, bold: true)),
+              ],
+            ),
+          ),
+        Section(
+          GeriWords.list,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, m) in meds.indexed) ...[
+                  if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: CheckBead(
+                          m.salt.split(',').any((s) => twice.containsKey(s.trim().toLowerCase()))
+                              ? Check.missing
+                              : Check.done,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Txt.sub(m.name, bold: true),
+                            Txt.label('${m.salt} · ${m.strength}', muted: true),
+                            Text(m.how, style: PorcelainText.body.copyWith(color: c.ink)),
+                            const SizedBox(height: 4),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: KindPill(label: '${m.by} · ${m.when}', palette: p.palette),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SoonCard(title: GeriWords.interactionsTitle, line: GeriWords.interactionsLine),
+        Txt.label(GeriWords.rule, muted: true),
+      ],
+    );
+  }
 }
