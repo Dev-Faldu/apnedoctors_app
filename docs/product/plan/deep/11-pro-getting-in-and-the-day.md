@@ -673,6 +673,20 @@ model endpoint trained on nothing but her own replies.
 **You see:** patients the Care agent checked on (the next-morning check-in, her own questions), **anyone worse
 flagged** at the top, with Call, Message and Book earlier.
 
+**Built (Porcelain, atlas WATCH, WATCH-quiet):** a Detail page, "Follow-ups": "Everyone your Care agent checked on since
+your visits, worse first." Sections Worse, Same, Better, No answer yet, each person with their own tap as a pill (Worse
+in `warning`), when they said it, opening their page; Worse and Same with Call, Message and Book earlier ("Offered Meera
+11:20 today, the free token. They choose."). No answer: "Asked once; it won't ask again." Your questions: her own
+question and their answer as given. "The next-morning check-in asks once, in your words, and never again. Their answers
+are shown as they gave them; nothing says what they mean." Nobody worse: said in words.
+
+**Edge cases (as built):**
+- WATCH-01: anyone worse first, with Call, Message and Book earlier; booking earlier offers a free token, they choose.
+- WATCH-02: answers as given, asked once and never again; no answer is said as no answer; nothing interprets them.
+- WATCH-03: nobody worse is said in words.
+- CALL-01 (INBOX and WATCH): calls go through ApneDoctors so numbers stay private; until a calling provider, Call opens
+  "Calls switch on soon" with Message instead, never a dead button (INBOX's Call did nothing before; fixed).
+
 ---
 
 ## LETTERS. Letters and certificates (NEW)

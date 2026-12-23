@@ -71,6 +71,8 @@ final List<ScreenEntry> proDayScreens = [
   _e('PVIDEO-pad', 'Video consult: the pad for video', (c) => const ProVideoPad()),
   _e('INBOX', 'Inbox', (c) => const ProInbox()),
   _e('INBOX-clear', 'Inbox: nothing waiting', (c) => const ProInbox(clear: true)),
+  _e('WATCH', 'Follow-up watchlist', (c) => const ProWatch()),
+  _e('WATCH-quiet', 'Follow-up watchlist: nobody worse', (c) => const ProWatch(quiet: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -3301,7 +3303,11 @@ class _ProInboxState extends State<ProInbox> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              CapsuleButton(label: InboxWords.call, icon: RisoGlyph.phone, onPressed: () {}),
+              CapsuleButton(
+                label: InboxWords.call,
+                icon: RisoGlyph.phone,
+                onPressed: () => _callSoon(context, 'Meera', flagged: true),
+              ),
               TextLink(label: InboxWords.page, onPressed: () => to(context, 'PPAGE')),
             ],
           ),
@@ -3476,4 +3482,226 @@ class _EditReplyState extends State<_EditReply> {
       ),
     ],
   );
+}
+
+// -------------------------------------------------------------------------------------------------------------- calls
+
+abstract final class CallWords {
+  static String title(String first) => 'Call $first';
+  static const soon = 'Calls switch on soon';
+  static const soonLine = 'Calls go through ApneDoctors, so their number stays private. That needs a calling provider.';
+  static String meanwhile(String first) => 'Until then, message $first; they can call the clinic.';
+  static String flagged(String first) => 'Until then, message $first. They were shown 112 and 108 when they wrote.';
+  static const message = 'Message instead';
+}
+
+/// Call: through ApneDoctors so numbers stay private; until a calling provider, said honestly (CALL-01).
+Future<void> _callSoon(BuildContext context, String first, {bool flagged = false}) => showPorcelainSheet<void>(
+  context,
+  title: CallWords.title(first),
+  builder: (context) {
+    final c = Porcelain.of(context).colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SoonCard(title: CallWords.soon, line: CallWords.soonLine),
+        const SizedBox(height: 12),
+        Text(
+          flagged ? CallWords.flagged(first) : CallWords.meanwhile(first),
+          style: PorcelainText.body.copyWith(color: c.muted),
+        ),
+        const SizedBox(height: 16),
+        CapsuleButton(
+          label: CallWords.message,
+          expand: true,
+          onPressed: () {
+            Navigator.of(context).maybePop();
+            to(context, 'INBOX');
+          },
+        ),
+      ],
+    );
+  },
+);
+
+// -------------------------------------------------------------------------------------------------------------- WATCH
+
+/// How they said they were, in their own tap: Worse, Same, Better, or no answer yet.
+enum Checked { worse, same, better, none }
+
+typedef ProWatched = ({String name, int age, Checked said, String line});
+
+abstract final class WatchWords {
+  static const title = 'Follow-ups';
+  static const line = 'Everyone your Care agent checked on since your visits, worse first.';
+  static const quietLine = 'Nobody worse. 6 checked on since Monday, every answer Better or Same.';
+  static const pills = {
+    Checked.worse: 'Worse',
+    Checked.same: 'Same',
+    Checked.better: 'Better',
+    Checked.none: 'No answer',
+  };
+  static const sections = {
+    Checked.worse: 'Worse',
+    Checked.same: 'Same',
+    Checked.better: 'Better',
+    Checked.none: 'No answer yet',
+  };
+  static const call = 'Call';
+  static const message = 'Message';
+  static const earlier = 'Book earlier';
+  static String offered(String first) => 'Offered $first 11:20 today, the free token. They choose.';
+  static const yourQuestions = 'Your questions';
+  static const question = 'Your question for Nisha: “Has the rash gone?”';
+  static const answer = '“Mostly. A small patch is left on my wrist.”';
+  static const answerWhen = 'Nisha Kapoor, 31 · answered 7 Dec';
+  static const rule =
+      'The next-morning check-in asks once, in your words, and never again. Their answers are shown as they gave them; '
+      'nothing says what they mean.';
+  static const list = <ProWatched>[
+    (name: 'Meera Joshi', age: 29, said: Checked.worse, line: 'Said Worse this morning, the day after her visit.'),
+    (name: 'Arjun Nair', age: 38, said: Checked.same, line: 'Said Same on 7 Dec, three days after his visit.'),
+    (name: 'Kiran Shah', age: 27, said: Checked.better, line: 'Said Better on 6 Dec.'),
+    (name: 'Sana Shaikh', age: 24, said: Checked.better, line: 'Said Better on 5 Dec.'),
+    (
+      name: 'Farida Begum',
+      age: 52,
+      said: Checked.none,
+      line: 'Asked yesterday morning. Asked once; it won’t ask again.',
+    ),
+  ];
+}
+
+/// WATCH. Everyone the Care agent checked on, worse first, with Call, Message and Book earlier.
+class ProWatch extends StatefulWidget {
+  const ProWatch({super.key, this.quiet = false});
+
+  final bool quiet;
+
+  @override
+  State<ProWatch> createState() => _ProWatchState();
+}
+
+class _ProWatchState extends State<ProWatch> {
+  final _offered = <String>{};
+
+  RolePalette _palette(Checked k, PorcelainColors c) => switch (k) {
+    Checked.worse => RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep),
+    Checked.same => PorcelainKind.later.palette(c),
+    Checked.better => PorcelainKind.report.palette(c),
+    Checked.none => RolePalette(fill: c.stack1, deep: c.muted, print: c.muted),
+  };
+
+  Widget _row(ProWatched w) {
+    final c = Porcelain.of(context).colors;
+    final first = w.name.split(' ').first;
+    final act = w.said == Checked.worse || w.said == Checked.same;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Pressable(
+            onTap: () => to(context, 'PPAGE'),
+            semanticLabel: '${w.name}, ${w.age}. ${w.line}',
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Who(w.name),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.sub('${w.name}, ${w.age}', bold: true),
+                      Text(w.line, style: PorcelainText.body.copyWith(color: c.muted)),
+                      const SizedBox(height: 6),
+                      KindPill(label: WatchWords.pills[w.said]!, palette: _palette(w.said, c)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (act) ...[
+            const SizedBox(height: 12),
+            if (_offered.contains(w.name))
+              Semantics(liveRegion: true, child: TakenPill(label: WatchWords.offered(first)))
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  CapsuleButton(
+                    label: WatchWords.call,
+                    icon: RisoGlyph.phone,
+                    onPressed: () => _callSoon(context, first),
+                  ),
+                  CapsuleButton(
+                    label: WatchWords.message,
+                    tone: CapsuleTone.white,
+                    onPressed: () => to(context, 'INBOX'),
+                  ),
+                  CapsuleButton(
+                    label: WatchWords.earlier,
+                    tone: CapsuleTone.white,
+                    onPressed: () => setState(() => _offered.add(w.name)),
+                  ),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final quiet = widget.quiet;
+    final shown = [
+      for (final w in WatchWords.list)
+        if (!quiet || w.said != Checked.worse) w,
+    ];
+    return DetailScaffold(
+      title: WatchWords.title,
+      onBack: () => back(context),
+      hero: Text(quiet ? WatchWords.quietLine : WatchWords.line, style: PorcelainText.body.copyWith(color: c.ink)),
+      sections: [
+        for (final k in Checked.values)
+          if (shown.any((w) => w.said == k))
+            Section(
+              WatchWords.sections[k]!,
+              child: PorcelainCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (n, w) in shown.where((w) => w.said == k).indexed) ...[
+                      if (n > 0)
+                        Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+                      _row(w),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        Section(
+          WatchWords.yourQuestions,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Txt.label(WatchWords.question, muted: true),
+                const SizedBox(height: 6),
+                const Txt.sub(WatchWords.answer),
+                const SizedBox(height: 4),
+                Txt.label(WatchWords.answerWhen, muted: true),
+              ],
+            ),
+          ),
+        ),
+        Txt.label(WatchWords.rule, muted: true),
+      ],
+    );
+  }
 }

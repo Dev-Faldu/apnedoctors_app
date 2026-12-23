@@ -21,6 +21,8 @@
 // greyed, never signed by video (PVIDEO-03).
 // INBOX: red flags first, no draft (INBOX-01); drafts in her voice, sent only by her, with Undo (INBOX-02); nothing
 // waiting in words (INBOX-03).
+// WATCH: worse first with actions (WATCH-01); answers as given, asked once (WATCH-02); nobody worse in words
+// (WATCH-03). CALL-01: Call says calls switch on soon, never a dead button.
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -603,5 +605,49 @@ void main() {
     expect(find.text(InboxWords.clearTitle), findsOneWidget);
     expect(find.text(InboxWords.flag), findsNothing);
     expect(InboxWords.line(0, 0), 'Every message answered.');
+  });
+
+  testWidgets('WATCH-01: worse first, with Call, Message and Book earlier; book earlier offers, they choose', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProWatch()));
+    await tester.pumpAndSettle();
+    final ys = [
+      for (final k in ['Worse', 'Same', 'Better', 'No answer yet']) tester.getTopLeft(find.text(k).first).dy,
+    ];
+    expect(ys, orderedEquals([...ys]..sort()));
+    await _tap(tester, WatchWords.earlier);
+    expect(find.text(WatchWords.offered('Meera')), findsOneWidget);
+  });
+
+  testWidgets('WATCH-02 / WATCH-03: answers as given, asked once; nobody worse in words', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProWatch()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('it won’t ask again'), findsOneWidget);
+    expect(find.text(WatchWords.answer), findsOneWidget);
+    expect(WatchWords.rule, contains('nothing says what they mean'));
+    await tester.pumpWidget(proPage(const ProWatch(quiet: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(WatchWords.quietLine), findsOneWidget);
+    expect(find.text('Meera Joshi, 29'), findsNothing);
+  });
+
+  testWidgets('CALL-01: Call never sits dead: calls switch on soon, numbers stay private, message instead', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProWatch()));
+    await tester.pumpAndSettle();
+    await _tap(tester, WatchWords.call);
+    expect(_onSheet(CallWords.soon), findsOneWidget);
+    expect(_onSheet(CallWords.soonLine), findsOneWidget);
+    await _tapSheet(tester, CallWords.message);
+    expect(find.text('opened INBOX'), findsOneWidget);
+    await tester.pumpWidget(proPage(const ProInbox()));
+    await tester.pumpAndSettle();
+    await _tap(tester, InboxWords.call);
+    expect(_onSheet(CallWords.flagged('Meera')), findsOneWidget);
   });
 }
