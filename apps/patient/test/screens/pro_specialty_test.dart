@@ -18,6 +18,8 @@
 // ours (S11-02); fewer days than the consensus asks, said in words (S11-03).
 // S12: percent predicted and LMS z-scores on the GLI equation she chooses (S12-01); the change after the bronchodilator
 // (S12-02); no interpretation words (S12-03).
+// S13: the culture as printed (S13-01); flags only from the hospital's rules, labelled, a restricted start waits for his
+// yes (S13-02); no rules or still growing, said so (S13-03).
 
 import 'dart:math' as math;
 
@@ -528,5 +530,48 @@ void main() {
     ]) {
       expect(find.textContaining(RegExp(word, caseSensitive: false)), findsNothing, reason: word);
     }
+  });
+
+  testWidgets('S13-01: the culture as the lab printed it, every antibiotic with its letter and MIC', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProCulture()));
+    await tester.pumpAndSettle();
+    expect(find.text(CultureWords.organism), findsOneWidget);
+    expect(find.text(CultureWords.legend), findsOneWidget);
+    for (final r in CultureWords.rows) {
+      final label = '${r.drug}: ${r.letter}, MIC ${r.mic}';
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label),
+        findsOneWidget,
+        reason: r.drug,
+      );
+    }
+  });
+
+  testWidgets('S13-02: every flag is labelled as the hospital’s; a restricted start waits for his yes', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProCulture()));
+    await tester.pumpAndSettle();
+    expect(find.text(CultureWords.ruleTag), findsNWidgets(2));
+    expect(find.text(CultureWords.biogramTag), findsOneWidget);
+    expect(find.text(CultureWords.approved), findsNothing);
+    await _tap(tester, CultureWords.ask);
+    await _tap(tester, 'Send');
+    expect(find.text(CultureWords.asked), findsOneWidget);
+    for (final word in ['recommend', 'suggest', 'consider', 'switch to', 'start with']) {
+      expect(find.textContaining(RegExp(word, caseSensitive: false)), findsNothing, reason: word);
+    }
+  });
+
+  testWidgets('S13-03: no rules entered flags nothing and says so; still growing guesses nothing', (tester) async {
+    setPhone(tester, const Size(390, 2200));
+    await tester.pumpWidget(proPage(const ProCulture(rules: false)));
+    await tester.pumpAndSettle();
+    expect(find.text(CultureWords.noRules), findsOneWidget);
+    expect(find.text(CultureWords.ruleTag), findsNothing);
+    await tester.pumpWidget(proPage(const ProCulture(growing: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(CultureWords.growingLine), findsOneWidget);
+    expect(find.text(CultureWords.organism), findsNothing);
   });
 }

@@ -58,6 +58,12 @@
 // GLI-2012, whose "Other" group is used as it has no Indian equation); every measure with its percent predicted and its
 // z-score from the LMS formula, drawn on a ruler (S12-01). The change after the bronchodilator in mL and percent (S12-02).
 // No interpretation words anywhere: what it means is her call (S12-03).
+//
+// S13, infectious disease (Dr Imran Qureshi, CIMS Hospital): a culture result as the lab printed it, the organism, the
+// count and every antibiotic with the lab's own S, I or R and MIC (S13-01); flags only from CIMS's own rules (its
+// stewardship policy and antibiogram, entered by CIMS in ApneOS), each labelled as CIMS's with its version, word for
+// word; a restricted start waits for his yes or his question (S13-02); none entered: nothing flagged, said so; still
+// growing: the lab's stage, nothing guessed (S13-03).
 
 import 'dart:math' as math;
 
@@ -94,6 +100,9 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S11-few', 'Endocrinology: 5 days of readings', (c) => const ProGlucose(days: 5)),
   _e('S12', 'Pulmonology: a breathing test against GLI', (c) => const ProSpiro()),
   _e('S12-2012', 'Pulmonology: on GLI-2012', (c) => const ProSpiro(global: false)),
+  _e('S13', 'Infectious disease: a culture with the hospital’s rules', (c) => const ProCulture()),
+  _e('S13-norules', 'Infectious disease: no hospital rules entered', (c) => const ProCulture(rules: false)),
+  _e('S13-growing', 'Infectious disease: still growing', (c) => const ProCulture(growing: true)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -3062,4 +3071,243 @@ class _ZRuler extends CustomPainter {
 
   @override
   bool shouldRepaint(_ZRuler old) => old.z != z || old.ink != ink || old.text != text;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S13
+
+typedef Susceptibility = ({String drug, String letter, String mic});
+
+abstract final class CultureWords {
+  static const title = 'Culture result';
+  static const who = 'Leela Menon, 61 · Ward 4B, bed 12';
+  static const sample = 'Urine, sent 7 Dec, 8:40 pm · CIMS microbiology';
+  static const filed = 'Filed 8 Dec, 6:10 am, while you were away';
+  static const growingLine = 'Still growing. 18 hours in; the lab reports at 48 hours or sooner.';
+  static const organism = 'Escherichia coli';
+  static const count = 'More than 100,000 CFU/mL, as printed';
+  static const table = 'As the lab printed it';
+  static const legend = 'S, I and R and the MICs are the lab’s, on CLSI 2025 breakpoints as it states.';
+  static const rules = 'CIMS’s rules';
+  static const ruleTag = 'CIMS rule · v3, 1 Nov';
+  static const biogramTag = 'CIMS antibiogram · 2025';
+  static const restricted =
+      'Dr Anjali Mehta asked to start meropenem at 7:02 am. “Carbapenems are restricted: the ID team approves each '
+      'start.”';
+  static const approve = 'Approve the start';
+  static const ask = 'Ask Dr Mehta';
+  static const approved = 'Approved by you at 10:42, under CIMS’s rule. Dr Mehta was told.';
+  static const asked = 'Sent to Dr Mehta at 10:42. The start waits for your yes.';
+  static const draft =
+      'Dr Mehta, about meropenem for Leela Menon (61), bed 12: can we talk before it starts? Dr Qureshi';
+  static const onNow =
+      '“When the lab prints R for a drug the patient is on, tell the treating doctor.” Ceftriaxone: on since 6 Dec; the '
+      'lab printed R. Dr Mehta was told at 6:11 am.';
+  static const biogram = '“Urine E. coli, 2025: nitrofurantoin S in 91% of 412 isolates; fosfomycin S in 94% of 388.”';
+  static const noRules =
+      'CIMS hasn’t entered its antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in ApneOS.';
+  static const rule = 'Results as the lab printed them. Flags are CIMS’s own rules, word for word; we add none.';
+  static const rows = <Susceptibility>[
+    (drug: 'Ampicillin', letter: 'R', mic: '≥32'),
+    (drug: 'Amoxicillin-clavulanate', letter: 'R', mic: '≥32'),
+    (drug: 'Ceftriaxone', letter: 'R', mic: '≥64'),
+    (drug: 'Ciprofloxacin', letter: 'R', mic: '≥4'),
+    (drug: 'Piperacillin-tazobactam', letter: 'S', mic: '8'),
+    (drug: 'Nitrofurantoin', letter: 'S', mic: '≤16'),
+    (drug: 'Fosfomycin', letter: 'S', mic: '—'),
+    (drug: 'Amikacin', letter: 'S', mic: '≤2'),
+    (drug: 'Meropenem', letter: 'S', mic: '≤0.25'),
+  ];
+}
+
+/// One antibiotic as the lab printed it: the name, the lab's letter in a ring, the MIC. At large text the name takes
+/// its own line so it never breaks.
+class _SusceptibilityRow extends StatelessWidget {
+  const _SusceptibilityRow({required this.row});
+
+  final Susceptibility row;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final scaler = MediaQuery.textScalerOf(context);
+    final ring = math.max(30.0, scaler.scale(16) * 1.8);
+    final stacked = scaler.scale(16) > 22;
+    final letter = Container(
+      width: ring,
+      height: ring,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: c.hairlineStrong),
+      ),
+      child: Text(row.letter, style: PorcelainText.row.copyWith(color: c.ink, height: 1)),
+    );
+    final mic = Text(
+      stacked ? 'MIC ${row.mic}' : row.mic,
+      textAlign: TextAlign.end,
+      style: PorcelainText.body.copyWith(color: c.muted),
+    );
+    final name = Text(row.drug, style: PorcelainText.body.copyWith(color: c.ink));
+    return Semantics(
+      label: '${row.drug}: ${row.letter}, MIC ${row.mic}',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    name,
+                    const SizedBox(height: 4),
+                    Row(children: [letter, const SizedBox(width: 12), mic]),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: name),
+                    const SizedBox(width: 8),
+                    letter,
+                    const SizedBox(width: 10),
+                    SizedBox(width: 64, child: mic),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// S13. A culture as the lab printed it; flags only from the hospital's own rules, labelled as theirs.
+class ProCulture extends StatefulWidget {
+  const ProCulture({super.key, this.rules = true, this.growing = false});
+
+  /// Whether CIMS has entered its rules in ApneOS.
+  final bool rules;
+  final bool growing;
+
+  @override
+  State<ProCulture> createState() => _ProCultureState();
+}
+
+class _ProCultureState extends State<ProCulture> {
+  var _done = '';
+  var _asking = false;
+
+  Widget _flag(BuildContext context, String tag, String text, {List<Widget> then = const []}) {
+    final p = Porcelain.of(context);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KindPill(label: tag, palette: p.palette),
+          const SizedBox(height: 8),
+          Text(text, style: PorcelainText.body.copyWith(color: p.colors.ink)),
+          ...then,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: CultureWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(CultureWords.who, bold: true),
+          Txt.label(CultureWords.sample, muted: true),
+          if (!widget.growing) Txt.label(CultureWords.filed, muted: true),
+        ],
+      ),
+      sections: [
+        if (widget.growing)
+          PorcelainCard(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(padding: EdgeInsets.only(top: 4), child: CheckBead(Check.waiting)),
+                const SizedBox(width: 12),
+                Expanded(child: Txt.sub(CultureWords.growingLine, bold: true)),
+              ],
+            ),
+          )
+        else ...[
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  CultureWords.organism,
+                  style: PorcelainText.headline.copyWith(color: c.ink, fontStyle: FontStyle.italic),
+                ),
+                Txt.label(CultureWords.count, muted: true),
+                const SizedBox(height: 14),
+                Txt.label(CultureWords.table, bold: true),
+                const SizedBox(height: 6),
+                for (final r in CultureWords.rows) _SusceptibilityRow(row: r),
+                const SizedBox(height: 8),
+                Txt.caption(CultureWords.legend),
+              ],
+            ),
+          ),
+          Section(
+            CultureWords.rules,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!widget.rules)
+                  SoonCard(title: 'Nothing flagged', line: CultureWords.noRules)
+                else ...[
+                  _flag(
+                    context,
+                    CultureWords.ruleTag,
+                    CultureWords.restricted,
+                    then: [
+                      const SizedBox(height: 12),
+                      if (_asking)
+                        ProEditField(
+                          text: CultureWords.draft,
+                          label: 'Send',
+                          lines: 4,
+                          onSave: (_) => setState(() {
+                            _asking = false;
+                            _done = CultureWords.asked;
+                          }),
+                        )
+                      else if (_done.isNotEmpty)
+                        Semantics(liveRegion: true, child: TakenPill(label: _done))
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            CapsuleButton(
+                              label: CultureWords.approve,
+                              onPressed: () => setState(() => _done = CultureWords.approved),
+                            ),
+                            CapsuleButton(
+                              label: CultureWords.ask,
+                              tone: CapsuleTone.white,
+                              onPressed: () => setState(() => _asking = true),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _flag(context, CultureWords.ruleTag, CultureWords.onNow),
+                  const SizedBox(height: 12),
+                  _flag(context, CultureWords.biogramTag, CultureWords.biogram),
+                ],
+              ],
+            ),
+          ),
+        ],
+        Txt.label(CultureWords.rule, muted: true),
+      ],
+    );
+  }
 }

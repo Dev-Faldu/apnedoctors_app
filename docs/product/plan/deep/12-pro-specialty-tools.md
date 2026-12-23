@@ -231,6 +231,27 @@ sample L, M and S values for this one person; the formula is the real one), a pu
 - **Culture results** from the lab, with **flags from the hospital's own antibiotic rules** (its antibiogram and
   stewardship policy, entered by the hospital), never ours.
 
+**Built (Porcelain, atlas S13, S13-norules, S13-growing):** Dr Imran Qureshi's "Culture result" for Leela Menon, 61,
+Ward 4B, bed 12: urine, sent 7 Dec, 8:40 pm, CIMS microbiology, "Filed 8 Dec, 6:10 am, while you were away". The
+organism as printed (*Escherichia coli*, "More than 100,000 CFU/mL, as printed"), then every antibiotic as the lab
+printed it: the name, the lab's S, I or R in a hairline ring (no colour), the MIC; "S, I and R and the MICs are the
+lab's, on CLSI 2025 breakpoints as it states." At large text each name takes its own line. CIMS's rules, each in a card
+with its tag ("CIMS rule · v3, 1 Nov", "CIMS antibiogram · 2025") and its words in quotes: a restricted start ("Dr Anjali
+Mehta asked to start meropenem at 7:02 am. 'Carbapenems are restricted: the ID team approves each start.'") with
+Approve the start or Ask Dr Mehta (his draft, sent by him; the start waits); the rule that told the treating doctor when
+the lab printed R for a drug she's on; the antibiogram's own line. No rules entered: "CIMS hasn't entered its
+antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in ApneOS." Still growing: the lab's stage
+("18 hours in; the lab reports at 48 hours or sooner"), nothing guessed.
+
+**Edge cases (as built):**
+- S13-01: the culture exactly as printed, every antibiotic with the lab's letter and MIC; letters never coloured.
+- S13-02: every flag is the hospital's, tagged with its version, in its words; a restricted start waits for his yes or
+  his question; no advice word of ours appears (a test checks).
+- S13-03: no rules entered flags nothing and says who can add them; still growing shows the lab's stage only.
+
+**Waits:** results from the lab through ApneOS (FHIR DiagnosticReport), the hospital's rules entered in ApneOS
+(stewardship policy and antibiogram), approvals recorded on the live service.
+
 ### S14. Rheumatology
 - **A 28-joint count** on a body diagram (tender, swollen).
 - **DAS28** (ESR or CRP) and **CDAI** worked out from their published formulas, as a trend, with each scale's own
