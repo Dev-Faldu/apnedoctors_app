@@ -376,6 +376,30 @@ The slices here are drawn stand-ins until the PACS connects.
 - **Kidney test trends**, with eGFR worked out by CKD-EPI 2021.
 - Clinical weights for dialysis are doctor-side only. The patient app never shows weight targets.
 
+**Built (Porcelain, atlas S19, S19-this, S19-pre):** Dr Farhan Qureshi's "Dialysis and kidney tests" for Suresh Patel,
+61, "Haemodialysis since 4 Aug · Mon, Wed, Fri · Shalby dialysis unit". Last week or this week as chips; the week as
+seven columns (the day and date on top): a session as a tall frame filled in ink for its time against the 4 h
+prescribed, with the time under it ("3:10"); booked ones dashed; a record not sent in `warning` with a question mark; no
+session a faint dot. Tapping a session shows it as the unit recorded it: time on dialysis "of 4 h prescribed", "Stopped
+early. The unit wrote: “Cramps in the last hour…”", weights before and after with what came off, pressures, who
+recorded it and when, then "Dry weight you set: 66.0 kg · 12 Nov" and "Weights stay on your side. His app never shows
+them." A record not sent: "Not sent by the unit yet. Nothing is filled in until the unit sends it." with Ask the unit
+for it (then "Asked … It shows here when they send it."). Kidney tests: eGFR or creatinine as chips, dots joined in ink
+over two years, the lab's range as a soft band on creatinine, a dashed line where dialysis started; the formula in full
+under eGFR; every test with creatinine as printed with the lab's mark, and "eGFR 22 · CKD-EPI 2021, at 59", or after
+dialysis started, "Not worked out: CKD-EPI isn't for people on dialysis." Not on dialysis: trends only, eGFR for every
+test.
+
+**Edge cases (as built):**
+- S19-01: every session exactly as the unit recorded it, with the unit's own words when it stopped early.
+- S19-02: a session the unit hasn't sent is never filled in; Ask the unit sends one request.
+- S19-03: eGFR by CKD-EPI 2021 (race-free) from creatinine, his age on the day of the test and the sex on his record;
+  not worked out for tests after dialysis started.
+- S19-04: weights and the dry weight stay doctor-side; the dry weight is the doctor's own.
+
+**Waits:** the dialysis unit's records through ApneOS, lab results through ABDM or the lab partner, sending the request
+to the unit on the live service.
+
 ### S20. Haematology
 - **Blood count trends.**
 - **Transfusion planning**: units planned, cross-match requests sent to the blood bank (BB1).
