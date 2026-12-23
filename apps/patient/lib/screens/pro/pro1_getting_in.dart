@@ -84,6 +84,9 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('S2', 'How do you practise?', (c) => const ProPractise()),
   _e('S2-video', 'How do you practise? OPD and video', (c) => const ProPractise(on: {Practice.opd, Practice.video})),
   _e('S2-none', 'How do you practise? Nothing on', (c) => const ProPractise(on: {})),
+  _e('S3', 'Your Pro, built for you', (c) => const ProBuilt()),
+  _e('S3-added', 'Your Pro, built for you: a tool added', (c) => const ProBuilt(added: {'Geriatrics'})),
+  _e('S3-waiting', 'Your Pro, built for you: while a person checks', (c) => const ProBuilt(approved: false)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -3194,6 +3197,235 @@ class _ProPractiseState extends State<ProPractise> {
         expand: true,
         onPressed: none ? null : () => to(context, 'S3'),
       ),
+    );
+  }
+}
+
+// --------------------------------------------------------------------------------------------- S3 your Pro, built
+
+/// A tool in her Pro: what it's called, what it does, its mark.
+typedef ProTool = ({String name, String does, RisoGlyph glyph});
+
+abstract final class BuiltWords {
+  static const title = 'Your Pro, built for you';
+  static const specialty = 'General medicine';
+  static const ways = 'OPD';
+  static const core = 'Every Pro has';
+  static const always = 'Always on';
+  static const coreTools = <ProTool>[
+    (name: 'Today', does: 'Your day, the next patient, what needs you', glyph: RisoGlyph.today),
+    (name: 'Briefs', does: 'Each patient’s story before they walk in', glyph: RisoGlyph.records),
+    (name: 'The pad', does: 'Prescriptions you write and sign', glyph: RisoGlyph.capsule),
+    (name: 'Inbox', does: 'Messages, replies drafted for you to check', glyph: RisoGlyph.chat),
+    (name: 'Letters', does: 'Referrals, certificates and fitness letters', glyph: RisoGlyph.degree),
+  ];
+  static const forYou = 'For general medicine';
+  static const yourTools = <ProTool>[
+    (
+      name: 'Reviews you set, overdue',
+      does: 'Who’s past the review you asked for, with Remind and Book',
+      glyph: RisoGlyph.calendar,
+    ),
+    (
+      name: 'Today’s queue and the desk QR',
+      does: 'From OPD: tokens, check-ins and who’s next',
+      glyph: RisoGlyph.ticket,
+    ),
+  ];
+  static const addedTitle = 'Added by you';
+  static const others = <String, ProTool>{
+    'Geriatrics': (
+      name: 'One list of every medicine',
+      does: 'From every doctor’s shared prescriptions',
+      glyph: RisoGlyph.capsule,
+    ),
+    'Endocrinology': (
+      name: '14 days of glucose as one day',
+      does: 'From a glucose monitor, your target range',
+      glyph: RisoGlyph.drop,
+    ),
+    'Pulmonology': (
+      name: 'Breathing tests, predicted values',
+      does: 'From the spirometer, GLI equations',
+      glyph: RisoGlyph.clock,
+    ),
+  };
+  static const add = 'Add a tool from another specialty';
+  static const addTitle = 'Add a tool';
+  static const addNote = 'Your specialty stays as your register says. Only the tool is added.';
+  static const rule = 'Every number a tool works out names its formula and source. No tool makes a clinical judgement.';
+  static const open = 'Open my Pro';
+  static const waitingLine = 'Kept as you set it. Your Pro opens once a person approves you.';
+  static const backToReview = 'Back to my review';
+}
+
+/// S3. Her Pro: the core always on, her specialty's set and her practice's tools as switches, more to add.
+class ProBuilt extends StatefulWidget {
+  const ProBuilt({super.key, this.added = const {}, this.approved = true});
+
+  final Set<String> added;
+  final bool approved;
+
+  @override
+  State<ProBuilt> createState() => _ProBuiltState();
+}
+
+class _ProBuiltState extends State<ProBuilt> {
+  late final Set<String> _off = {};
+  late final Set<String> _added = {...widget.added};
+
+  Future<void> _addTool() async {
+    await showPorcelainSheet<void>(
+      context,
+      title: BuiltWords.addTitle,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) {
+          final c = Porcelain.of(context).colors;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final e in BuiltWords.others.entries) ...[
+                ChoiceCapsule(
+                  label: '${e.key}: ${e.value.name}',
+                  selected: _added.contains(e.key),
+                  onTap: () {
+                    setState(() => _added.contains(e.key) ? _added.remove(e.key) : _added.add(e.key));
+                    setSheet(() {});
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                BuiltWords.addNote,
+                textAlign: TextAlign.center,
+                style: PorcelainText.body.copyWith(color: c.muted),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    ListRow toolRow(ProTool t, {bool always = false}) => ListRow(
+      title: t.name,
+      subtitle: t.does,
+      leading: ProIconCircle(t.glyph),
+      trailing: always
+          ? Text(BuiltWords.always, style: PorcelainText.label.copyWith(color: c.muted))
+          : PzToggle(
+              on: !_off.contains(t.name),
+              label: t.name,
+              onChanged: (v) => setState(() => v ? _off.remove(t.name) : _off.add(t.name)),
+            ),
+      onTap: always ? null : () => setState(() => _off.contains(t.name) ? _off.remove(t.name) : _off.add(t.name)),
+      chevron: false,
+    );
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(text, style: PorcelainText.row.copyWith(color: c.ink)),
+    );
+    final added = [
+      for (final k in BuiltWords.others.keys)
+        if (_added.contains(k)) BuiltWords.others[k]!,
+    ];
+    return DetailScaffold(
+      title: BuiltWords.title,
+      onBack: () => back(context),
+      hero: const _ProCard(),
+      sections: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            label(BuiltWords.forYou),
+            ListCard(children: [for (final t in BuiltWords.yourTools) toolRow(t)]),
+          ],
+        ),
+        if (added.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              label(BuiltWords.addedTitle),
+              ListCard(children: [for (final t in added) toolRow(t)]),
+            ],
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextLink(label: BuiltWords.add, onPressed: _addTool),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            label(BuiltWords.core),
+            ListCard(children: [for (final t in BuiltWords.coreTools) toolRow(t, always: true)]),
+          ],
+        ),
+        Text(BuiltWords.rule, style: PorcelainText.body.copyWith(color: c.muted)),
+        if (!widget.approved) Text(BuiltWords.waitingLine, style: PorcelainText.body.copyWith(color: p.palette.deep)),
+      ],
+      action: widget.approved
+          ? CapsuleButton(label: BuiltWords.open, large: true, expand: true, onPressed: () => to(context, 'P5'))
+          : CapsuleButton(
+              label: BuiltWords.backToReview,
+              large: true,
+              expand: true,
+              onPressed: () => to(context, 'P4'),
+            ),
+    );
+  }
+}
+
+/// Her Pro on one card: her name, her specialty and how she practises as indigo pills, and Pro's own bar drawn small.
+class _ProCard extends StatelessWidget {
+  const _ProCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final pro = p.palette;
+    Widget pill(String t) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: ShapeDecoration(shape: const StadiumBorder(), color: pro.fill),
+      child: Text(t, style: PorcelainText.label.copyWith(color: pro.deep)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            ACircle(size: 44, child: LivingA(size: 24, eyes: c.brandEyes)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FitText(ProSample.doctor, style: PorcelainText.title.copyWith(color: c.ink)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [pill('Pro'), pill(BuiltWords.specialty), pill(BuiltWords.ways)]),
+        const SizedBox(height: 16),
+        ExcludeSemantics(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.card - 6)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                RisoIcon(RisoGlyph.today, size: 22, color: c.ink),
+                RisoIcon(RisoGlyph.patients, size: 22, color: c.muted),
+                ACircle(size: 36, child: LivingA(size: 18, eyes: c.brandEyes)),
+                RisoIcon(RisoGlyph.chat, size: 22, color: c.muted),
+                RisoIcon(RisoGlyph.studio, size: 22, color: c.muted),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

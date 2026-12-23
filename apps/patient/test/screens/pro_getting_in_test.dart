@@ -22,11 +22,13 @@
 // the table doesn't know goes to a person, core tools meanwhile (S1-02); wrong or newer, a person corrects it (S1-03).
 // S2, how do you practise: at least one way of seeing patients (S2-01); switching one on shows nothing to patients
 // until its hours are set (S2-02).
+// S3, your Pro: the core always on, her tools on and each a switch (S3-01); a tool from another specialty added, her
+// specialty unchanged (S3-02); set up while waiting, Pro opens once approved (S3-03); no tool judges (S3-04).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/core/porcelain/widgets.dart';
-import 'package:apnedoctors/screens/kit.dart' show SelfieState;
+import 'package:apnedoctors/screens/kit.dart' show PzToggle, SelfieState;
 import 'package:apnedoctors/screens/pro/pro1_getting_in.dart';
 import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
@@ -501,5 +503,45 @@ void main() {
     await tester.tap(next());
     await tester.pumpAndSettle();
     expect(find.text('opened S3'), findsOneWidget);
+  });
+
+  testWidgets('S3-01 and S3-04: the core is always on; her tools start on and switch off; no tool judges', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProBuilt()));
+    await tester.pumpAndSettle();
+    expect(find.text(BuiltWords.always), findsNWidgets(BuiltWords.coreTools.length));
+    final first = BuiltWords.yourTools.first.name;
+    PzToggle toggle(String name) =>
+        tester.widget<PzToggle>(find.byWidgetPredicate((w) => w is PzToggle && w.label == name));
+    expect(toggle(first).on, isTrue);
+    await tester.tap(find.text(first));
+    await tester.pumpAndSettle();
+    expect(toggle(first).on, isFalse);
+    expect(find.text(BuiltWords.rule), findsOneWidget);
+    await _tap(tester, BuiltWords.open);
+    expect(find.text('opened P5'), findsOneWidget);
+  });
+
+  testWidgets('S3-02 and S3-03: a tool from another specialty is added, the specialty unchanged; kept while waiting', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProBuilt(approved: false)));
+    await tester.pumpAndSettle();
+    expect(find.text(BuiltWords.addedTitle), findsNothing);
+    await _tap(tester, BuiltWords.add);
+    expect(find.text(BuiltWords.addNote), findsOneWidget);
+    await tester.tap(find.textContaining('Geriatrics: '));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text(BuiltWords.addedTitle), findsOneWidget);
+    expect(find.text(BuiltWords.others['Geriatrics']!.name), findsOneWidget);
+    expect(find.text(BuiltWords.specialty), findsOneWidget, reason: 'her specialty stays as the register says');
+    expect(find.text(BuiltWords.waitingLine), findsOneWidget);
+    await _tap(tester, BuiltWords.backToReview);
+    expect(find.text('opened P4'), findsOneWidget);
   });
 }

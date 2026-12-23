@@ -297,6 +297,26 @@ the plan now includes them.
 
 ---
 
+
+**Built (Porcelain, atlas S3, S3-added, S3-waiting):** a Detail page. The hero is her Pro on one card: the a beside
+her name, her specialty and how she practises as indigo pills, and Pro's own bar drawn small (Today, Patients, the a,
+Inbox, Studio). Then "For general medicine": her specialty's set and the tools from how she practises (reviews you set,
+overdue; today's queue and the desk QR from OPD), each on and each a switch the whole row flips. Add a tool from another
+specialty: a sheet of other specialties' tools (geriatrics' one list of every medicine, endocrinology's 14 days of
+glucose as one day, pulmonology's breathing tests), "Your specialty stays as your register says. Only the tool is
+added."; added ones land in their own card. "Every Pro has": Today, briefs, the pad, the inbox and letters, always on.
+"Every number a tool works out names its formula and source. No tool makes a clinical judgement." Approved: Open my Pro
+(P5). Still with a person (set up from P4): "Kept as you set it. Your Pro opens once a person approves you." and Back
+to my review.
+
+**Edge cases (as built):**
+- S3-01: the core is always on; her specialty's and her practice's tools start on and each switches off.
+- S3-02: a tool from another specialty is added; her specialty stays as the register says.
+- S3-03: set up while waiting, it's kept; Pro opens once a person approves.
+- S3-04: every number a tool works out names its formula and source; no tool judges.
+
+**Waits:** the server's table of tools per specialty and her choices (with the database layer).
+
 ## P5. Today
 
 **Now:** built:
