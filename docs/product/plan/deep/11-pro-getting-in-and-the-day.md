@@ -593,6 +593,22 @@ scribe. Nothing is heard or kept."
 
 **Needs:** an eSign provider (paid per signature).
 
+**Built (Porcelain, atlas SIGN, SIGN-signed):** a Detail page, "Review and sign": who and when, "Drafted from what you
+said. Change anything before you sign." The note's five parts in her words and the patient's, each with Change (a sheet
+with the words, Save; a change is marked "Changed by you"); the prescription's lines, each Checked. Sign opens "How you
+sign": Aadhaar eSign and your signing certificate, each "Switches on soon"; "Until eSign switches on, your ApneDoctors seal
+signs, as it does today." Sign with my seal: the seal stamps once (Pro's indigo ring, the a, SIGNED; in place with
+reduced motion), "Signed by Dr Anjali Mehta", "Gujarat Medical Council · G-24518", the time, "Sent to Priya. Her pharmacy
+and lab get it when she chooses one.", "The scribe's audio is deleted.", Back to Today.
+
+**Edge cases (as built):**
+- SIGN-01: everything drafted is hers to change before she signs; a change is marked as hers.
+- SIGN-02: the legal digital signature is never pretended: eSign and a certificate say "switches on soon"; the seal
+  signs until then.
+- SIGN-03: signed, the seal stamps once with who, council, number and time; it goes to the patient; the audio is deleted.
+- Found by the monkey and fixed: the edit sheet's field was thrown away while the sheet was still sliding out; the
+  sheet now owns it.
+
 ---
 
 ## PVIDEO. Video consult (NEW)

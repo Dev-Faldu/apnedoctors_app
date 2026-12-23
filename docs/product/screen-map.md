@@ -203,6 +203,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **PBRIEF Patient brief**: in Porcelain: a sheet over Today, the allergy band only from a shared card (never "no allergies"), lines in 20 seconds each with its source capsule, the pre-visit answers, two weeks of doses, Call in *(atlas PBRIEF, PBRIEF-first, PBRIEF-unshared; PBRIEF-01–PBRIEF-03)*
 - [~] **ROOM Consult room**: in Porcelain: brief, scribe and pad as three tabs on a phone, side by side from 840 px; sign waits for every line checked *(atlas ROOM, ROOM-pad; ROOM-01–ROOM-02)*
 - [~] **SCRIBE-P Scribe, live**: in Porcelain, inside ROOM: the listening rings with her yes, Pause, drafted lines by who said them muted until kept, a medicine said aloud an unchecked pad line, waiting and a no *(atlas SCRIBE-P, SCRIBE-P-wait, SCRIBE-P-no; SCRIBE-01–SCRIBE-03)*
+- [~] **SIGN Review and sign**: in Porcelain: the note drafted from what she said, every part hers to change (marked), the checked lines, eSign and a certificate switch on soon, the seal stamps once with council and time, sent, audio deleted *(atlas SIGN, SIGN-signed; SIGN-01–SIGN-03)*
 - [x] **Your practice and hours (PR9)**: Fee, clinic, kind of doctor, languages, visit length, free follow-up, room, what’s on site, the clinic on the map, the desk code; each day closed or one or two times
 - [x] **Today's patients (P5)**: The day's tokens with their words, checked in, running late; call them in, start, seen, didn't come
 - [ ] **P6 Question inbox**: Patients' free questions to answer

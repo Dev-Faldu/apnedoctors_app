@@ -62,6 +62,8 @@ final List<ScreenEntry> proDayScreens = [
     (c) => const ProRoom(tab: RoomTab.scribe, scribe: Scribe.waiting),
   ),
   _e('SCRIBE-P-no', 'Scribe: they said no', (c) => const ProRoom(tab: RoomTab.scribe, scribe: Scribe.no)),
+  _e('SIGN', 'Review and sign', (c) => const ProSign()),
+  _e('SIGN-signed', 'Review and sign: signed', (c) => const ProSign(signed: true)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -2636,4 +2638,278 @@ class _ProRoomState extends State<ProRoom> {
       ),
     );
   }
+}
+
+// --------------------------------------------------------------------------------------------------------------- SIGN
+
+abstract final class SignWords {
+  static const title = 'Review and sign';
+  static const who = 'Priya Sharma, 22 · token 14 · 8 December';
+  static const drafted = 'Drafted from what you said. Change anything before you sign.';
+  static const note = 'The note';
+  static const lines = 'The prescription';
+  static const edit = 'Change';
+  static const changed = 'Changed by you';
+  static const save = 'Save';
+  static const sign = 'Sign';
+  static const howTitle = 'How you sign';
+  static const esign = 'Aadhaar eSign';
+  static const esignLine = 'A legal digital signature with your Aadhaar. Switches on soon.';
+  static const cert = 'Your signing certificate';
+  static const certLine = 'If you already have one. Switches on soon.';
+  static const seal = 'Sign with my seal';
+  static const sealLine = 'Until eSign switches on, your ApneDoctors seal signs, as it does today.';
+  static const signedTitle = 'Signed';
+  static const by = 'Signed by Dr Anjali Mehta';
+  static const council = 'Gujarat Medical Council · G-24518';
+  static const at = '10:51 am, 8 December 2026 · with your ApneDoctors seal';
+  static const sent = 'Sent to Priya. Her pharmacy and lab get it when she chooses one.';
+  static const audio = 'The scribe’s audio is deleted.';
+  static const today = 'Back to Today';
+}
+
+/// SIGN. The note and the lines drafted from what she said; she changes anything, then signs.
+class ProSign extends StatefulWidget {
+  const ProSign({super.key, this.signed = false});
+
+  final bool signed;
+
+  @override
+  State<ProSign> createState() => _ProSignState();
+}
+
+class _ProSignState extends State<ProSign> with SingleTickerProviderStateMixin {
+  late var _signed = widget.signed;
+  late final _note = [for (final l in RoomWords.draft) l.words];
+  final _changed = <int>{};
+  late final _stamp = AnimationController(vsync: this, duration: PorcelainTimes.glide, value: widget.signed ? 1 : 0);
+
+  @override
+  void dispose() {
+    _stamp.dispose();
+    super.dispose();
+  }
+
+  Future<void> _edit(int i) => showPorcelainSheet<void>(
+    context,
+    title: RoomWords.draft[i].part,
+    builder: (context) => _EditPart(
+      text: _note[i],
+      onSave: (t) {
+        if (t.isNotEmpty && t != _note[i]) {
+          setState(() {
+            _note[i] = t;
+            _changed.add(i);
+          });
+        }
+      },
+    ),
+  );
+
+  Future<void> _how() => showPorcelainSheet<void>(
+    context,
+    title: SignWords.howTitle,
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SoonCard(title: SignWords.esign, line: SignWords.esignLine),
+        const SizedBox(height: 10),
+        const SoonCard(title: SignWords.cert, line: SignWords.certLine),
+        const SizedBox(height: 16),
+        Txt.label(SignWords.sealLine, muted: true),
+        const SizedBox(height: 12),
+        CapsuleButton(
+          label: SignWords.seal,
+          expand: true,
+          onPressed: () {
+            Navigator.of(context).maybePop();
+            setState(() => _signed = true);
+            if (porcelainMotion(context)) {
+              _stamp.forward(from: 0);
+            } else {
+              _stamp.value = 1;
+            }
+          },
+        ),
+      ],
+    ),
+  );
+
+  Widget _seal() {
+    final pro = Porcelain.of(context).palette;
+    // stamps once: down from a little larger, landing in place
+    return ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: _stamp,
+        builder: (context, child) {
+          final t = Curves.easeOutBack.transform(_stamp.value.clamp(0, 1));
+          return Opacity(
+            opacity: _stamp.value.clamp(0, 1),
+            child: Transform.scale(scale: 1.35 - .35 * t, child: child),
+          );
+        },
+        child: Container(
+          width: 96,
+          height: 96,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: pro.fill,
+            border: Border.all(color: pro.deep, width: 3),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AMark(size: 30),
+                const SizedBox(height: 2),
+                MediaQuery.withNoTextScaling(
+                  child: Text(
+                    'SIGNED',
+                    style: PorcelainText.label.copyWith(
+                      color: pro.deep,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    if (_signed) {
+      return DetailScaffold(
+        title: SignWords.signedTitle,
+        onBack: () => back(context),
+        hero: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _seal(),
+            const SizedBox(height: 16),
+            const Txt.title(SignWords.by),
+            const SizedBox(height: 2),
+            Txt.sub(SignWords.council, muted: true),
+            Txt.label(SignWords.at, muted: true),
+          ],
+        ),
+        sections: [
+          Semantics(
+            liveRegion: true,
+            child: ListCard(
+              children: [
+                ListRow(title: SignWords.sent, leading: const ProIconCircle(RisoGlyph.chat), chevron: false),
+                ListRow(title: SignWords.audio, leading: const ProIconCircle(RisoGlyph.lock), chevron: false),
+              ],
+            ),
+          ),
+        ],
+        action: CapsuleButton(label: SignWords.today, large: true, expand: true, onPressed: () => to(context, 'P5')),
+      );
+    }
+    return DetailScaffold(
+      title: SignWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Txt.sub(SignWords.who, bold: true),
+          const SizedBox(height: 4),
+          Text(SignWords.drafted, style: PorcelainText.body.copyWith(color: c.muted)),
+        ],
+      ),
+      sections: [
+        Section(
+          SignWords.note,
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _note.length; i++) ...[
+                  if (i > 0) Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Txt.label(RoomWords.draft[i].part, bold: true),
+                      if (_changed.contains(i)) Txt.label(SignWords.changed, muted: true),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_note[i], style: PorcelainText.body.copyWith(color: c.ink)),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextLink(label: SignWords.edit, onPressed: () => _edit(i)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Section(
+          SignWords.lines,
+          child: ListCard(
+            children: [
+              for (final l in _padLines)
+                ListRow(
+                  title: l.text,
+                  subtitle: l.from,
+                  chevron: false,
+                  below: Align(
+                    alignment: Alignment.centerLeft,
+                    child: KindPill(label: RoomWords.checkedPill, palette: PorcelainKind.report.palette(c)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+      action: CapsuleButton(label: SignWords.sign, large: true, expand: true, onPressed: _how),
+    );
+  }
+}
+
+/// One part of the note in a sheet: its words to change. The sheet owns its field, so nothing is thrown away while the
+/// sheet is still sliding out (the monkey found that).
+class _EditPart extends StatefulWidget {
+  const _EditPart({required this.text, required this.onSave});
+
+  final String text;
+  final ValueChanged<String> onSave;
+
+  @override
+  State<_EditPart> createState() => _EditPartState();
+}
+
+class _EditPartState extends State<_EditPart> {
+  late final _field = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PzInput(controller: _field, lines: 3),
+      const SizedBox(height: 16),
+      CapsuleButton(
+        label: SignWords.save,
+        expand: true,
+        onPressed: () {
+          widget.onSave(_field.text.trim());
+          Navigator.of(context).maybePop();
+        },
+      ),
+    ],
+  );
 }

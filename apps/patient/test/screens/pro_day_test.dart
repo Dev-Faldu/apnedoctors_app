@@ -15,6 +15,8 @@
 // ROOM: three tabs on a phone, three columns on a tablet (ROOM-01); signing waits for every line checked (ROOM-02).
 // SCRIBE-P: only with their yes (SCRIBE-01); her words and theirs, muted until kept (SCRIBE-02); a medicine said aloud is
 // an unchecked pad line (SCRIBE-03).
+// SIGN: every part hers to change, marked (SIGN-01); eSign switches on soon, the seal signs (SIGN-02); signed: who,
+// council, time, sent, audio deleted (SIGN-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -37,6 +39,9 @@ Future<void> _tapSheet(WidgetTester tester, String text) async {
   await tester.tap(f);
   await tester.pumpAndSettle();
 }
+
+/// The text field on the open sheet.
+Finder _sheetField() => find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText));
 
 Future<void> _tap(WidgetTester tester, String text) async {
   final f = find.text(text);
@@ -485,5 +490,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(RoomWords.no), findsOneWidget);
     expect(find.text(RoomWords.noLine), findsOneWidget);
+  });
+
+  testWidgets('SIGN-01: every part of the note is hers to change; a change is marked as hers', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProSign()));
+    await tester.pumpAndSettle();
+    expect(find.text(SignWords.edit), findsNWidgets(5));
+    await _tap(tester, SignWords.edit);
+    await tester.enterText(_sheetField(), 'Tired most afternoons for three weeks.');
+    await _tapSheet(tester, SignWords.save);
+    expect(find.text('Tired most afternoons for three weeks.'), findsOneWidget);
+    expect(find.text(SignWords.changed), findsOneWidget);
+  });
+
+  testWidgets('SIGN-02 / SIGN-03: eSign says switches on soon; the seal signs once, with who, council and time', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProSign()));
+    await tester.pumpAndSettle();
+    await _tap(tester, SignWords.sign);
+    expect(_onSheet(SignWords.esign), findsOneWidget);
+    expect(_onSheet(SignWords.esignLine), findsOneWidget);
+    expect(_onSheet(SignWords.sealLine), findsOneWidget);
+    await _tapSheet(tester, SignWords.seal);
+    expect(find.text(SignWords.by), findsOneWidget);
+    expect(find.text(SignWords.council), findsOneWidget);
+    expect(find.text(SignWords.sent), findsOneWidget);
+    expect(find.text(SignWords.audio), findsOneWidget);
+    await _tap(tester, SignWords.today);
+    expect(find.text('opened P5'), findsOneWidget);
   });
 }
