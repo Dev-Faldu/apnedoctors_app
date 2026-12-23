@@ -4065,11 +4065,12 @@ class _ProEyesState extends State<ProEyes> {
         ],
       ),
     );
-    if (waiting)
+    if (waiting) {
       return Semantics(
         label: '${e.name}. $caption',
         child: ExcludeSemantics(child: tile),
       );
+    }
     return Pressable(onTap: () => _openImage(e, im), semanticLabel: '${e.name}, ${im.kind}, ${im.date}', child: tile);
   }
 
