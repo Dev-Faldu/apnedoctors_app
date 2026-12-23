@@ -96,6 +96,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S33-done', 'Rehab: the Barthel Index, all ten scored', (c) => const ProRehab(done: true)),
   _e('S34', 'Sports medicine: return to play, stage by stage', (c) => const ProReturnToPlay()),
   _e('S34-back', 'Sports medicine: his words say it came back', (c) => const ProReturnToPlay(back: true)),
+  _e('S35', 'Radiology: dictation to report', (c) => const ProRadiology()),
+  _e('S35-critical', 'Radiology: a critical finding in the chain', (c) => const ProRadiology(critical: true)),
+  _e('S35-signed', 'Radiology: the report signed', (c) => const ProRadiology(signed: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -7857,4 +7860,469 @@ class _ProReturnToPlayState extends State<ProReturnToPlay> {
       ],
     ),
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S35
+
+typedef ReportPart = ({String name, String from, String? words});
+
+abstract final class RadWords {
+  static const title = 'Report';
+  static const who = 'Mahesh Gupta, 58 · CT chest, no contrast';
+  static const away =
+      'While you were away: the scanner sent his CT at 9:52. His CT from 14 Jun was found and put beside '
+      'it; the request and the technique are filled in from where they came.';
+  static const template = 'RadReport’s CT chest template (RSNA, free to use).';
+  static const today = 'Today, 9:52';
+  static const prior = '14 Jun';
+  static const side = 'Side by side';
+  static const one = 'Today only';
+  static const linked = 'Slices move together';
+  static const total = 240;
+
+  static const parts = <ReportPart>[
+    (name: 'Clinical information', from: 'From Dr Anjali Mehta’s request', words: 'Cough for six weeks.'),
+    (name: 'Comparison', from: 'Found by ApneDoctors in his records', words: 'CT chest, 14 Jun 2026, Shalby.'),
+    (name: 'Technique', from: 'From the scanner', words: 'Non-contrast CT of the chest, 1 mm slices.'),
+    (
+      name: 'Findings',
+      from: 'Your words, dictated at 10:02',
+      words:
+          'Lungs: a 6 mm solid nodule in the right upper lobe, the same size as on 14 Jun. No new nodules. Pleura: no '
+          'fluid. Heart and great vessels: normal size. Mediastinum: no enlarged nodes. Bones: no focal lesion.',
+    ),
+    (name: 'Impression', from: 'Your words', words: null),
+  ];
+
+  static const findingsCritical =
+      'Lungs: air around the right lung, a large amount, new since 14 Jun. A 6 mm solid '
+      'nodule in the right upper lobe, the same size as on 14 Jun. Heart and great vessels: normal size. Mediastinum: no '
+      'enlarged nodes. Bones: no focal lesion.';
+  static const dictate = 'Dictate';
+  static const listening = 'Listening… tap to stop';
+  static const heard = 'The 6 mm nodule in the right upper lobe is the same as on 14 Jun.';
+  static const heardFrom = 'Your words, dictated at 10:14';
+  static const stillToSay = 'Still to say';
+  static const asSaid = 'Written as you said it. Check it before you sign.';
+  static const type = 'Type it';
+
+  static const critical = 'Mark a critical finding';
+  static const criticalTitle = 'A critical finding, in your words';
+  static const criticalSample = 'Air around the right lung, a large amount. New since 14 Jun.';
+  static const send = 'Send through the critical chain';
+  static const chain = 'Shalby’s critical chain, the same as for critical lab values';
+  static const chainTimes = 'Shalby’s own times: a read-back within 15 minutes, then the next person.';
+  static const steps = <(String, String)>[
+    ('Dr Anjali Mehta', 'Who asked for the scan'),
+    ('Dr Rakesh Shah', 'Her deputy today'),
+    ('Dr Hemant Joshi', 'Head of medicine'),
+  ];
+  static const called = 'Called 10:05 · 9 minutes, waiting for her read-back';
+  static const calledNow = 'Called 10:14 · waiting for her read-back';
+  static const readBack = 'She read it back';
+  static const readBackDone = 'Read back by Dr Anjali Mehta, 10:14.';
+
+  static const sign = 'Sign the report';
+  static const signed = 'Signed 10:22. Sent to Dr Anjali Mehta and to his records.';
+  static String left(int n) => n == 1 ? '1 part to check before you sign.' : '$n parts to check before you sign.';
+}
+
+/// S35. A report from its template, dictated part by part, beside the earlier scan; the critical chain.
+class ProRadiology extends StatefulWidget {
+  const ProRadiology({super.key, this.critical = false, this.signed = false});
+
+  final bool critical;
+  final bool signed;
+
+  @override
+  State<ProRadiology> createState() => _ProRadiologyState();
+}
+
+class _ProRadiologyState extends State<ProRadiology> {
+  late final List<String?> _words = [for (final p in RadWords.parts) p.words]
+    ..[3] = widget.critical ? RadWords.findingsCritical : RadWords.parts[3].words
+    ..[4] = widget.signed ? RadWords.heard : null;
+  late final List<String> _from = [for (final p in RadWords.parts) p.from]
+    ..[4] = widget.signed ? RadWords.heardFrom : RadWords.parts[4].from;
+  late final Set<int> _checked = widget.signed ? {0, 1, 2, 3, 4} : {0, 1, 2};
+  late bool _signed = widget.signed;
+  late bool _chain = widget.critical;
+  late String _critical = RadWords.criticalSample;
+  bool _read = false;
+  bool _side = true;
+  bool _linked = true;
+  int _slice = 112;
+  int _priorSlice = 112;
+  int _section = 4;
+  bool _listening = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final left = RadWords.parts.length - _checked.length;
+    final ready = left == 0 && _words.every((w) => w != null);
+    return DetailScaffold(
+      title: RadWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(RadWords.who, bold: true), Txt.label(RadWords.away, muted: true)],
+      ),
+      sections: [
+        if (_chain) _chainCard(context),
+        _viewer(context),
+        Section(
+          'The report',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(RadWords.template, muted: true),
+                for (final (i, p) in RadWords.parts.indexed) ...[
+                  Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                  _part(context, i, p),
+                ],
+                Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                if (_signed)
+                  TakenPill(label: RadWords.signed)
+                else ...[
+                  if (!ready) Txt.label(RadWords.left(left == 0 ? 1 : left), color: c.warningDeep),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      CapsuleButton(
+                        label: RadWords.sign,
+                        onPressed: ready ? () => setState(() => _signed = true) : null,
+                      ),
+                      if (!_chain)
+                        CapsuleButton(
+                          label: RadWords.critical,
+                          tone: CapsuleTone.white,
+                          onPressed: () => _markCritical(context),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _viewer(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    Widget pane(String label, int slice, bool prior) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _ScanPainter(
+                  slice: slice,
+                  prior: prior,
+                  ground: PorcelainColors.night.surface,
+                  body: PorcelainColors.night.card,
+                  lung: PorcelainColors.night.surface,
+                  bone: PorcelainColors.night.muted,
+                  mark: PorcelainColors.night.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Txt.label(label, bold: true),
+        Txt.caption('Slice $slice of ${RadWords.total}'),
+      ],
+    );
+    void step(int d) => setState(() {
+      _slice = (_slice + d).clamp(1, RadWords.total);
+      if (_linked) _priorSlice = _slice;
+    });
+    return Section(
+      'His scans',
+      child: PorcelainCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                PzChip(RadWords.side, on: _side, palette: p.palette, onTap: () => setState(() => _side = true)),
+                PzChip(RadWords.one, on: !_side, palette: p.palette, onTap: () => setState(() => _side = false)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Semantics(
+              label: _side
+                  ? 'Today’s CT, slice $_slice, beside the CT from 14 Jun, slice $_priorSlice'
+                  : 'Today’s CT, slice $_slice',
+              child: ExcludeSemantics(
+                child: _side
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: pane(RadWords.today, _slice, false)),
+                          const SizedBox(width: 10),
+                          Expanded(child: pane(RadWords.prior, _priorSlice, true)),
+                        ],
+                      )
+                    : pane(RadWords.today, _slice, false),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                CapsuleButton(label: 'Back a slice', tone: CapsuleTone.white, onPressed: () => step(-1)),
+                CapsuleButton(label: 'Next slice', tone: CapsuleTone.white, onPressed: () => step(1)),
+              ],
+            ),
+            if (_side) ...[
+              const SizedBox(height: 6),
+              ToggleRow(
+                RadWords.linked,
+                on: _linked,
+                onChanged: (v) => setState(() {
+                  _linked = v;
+                  if (v) _priorSlice = _slice;
+                }),
+              ),
+            ],
+            Txt.caption('Drawn here as a stand-in; the real images open from the hospital’s PACS.', color: c.muted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _part(BuildContext context, int i, ReportPart p) {
+    final c = Porcelain.of(context).colors;
+    final words = _words[i];
+    final checked = _checked.contains(i);
+    final picked = _section == i && !_signed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Pressable(
+              onTap: _signed || words == null
+                  ? null
+                  : () => setState(() => checked ? _checked.remove(i) : _checked.add(i)),
+              semanticLabel: 'Check ${p.name}',
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: CheckBead(checked ? Check.done : (words == null ? Check.missing : Check.waiting), size: 18),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(child: Txt.sub(p.name, bold: true)),
+          ],
+        ),
+        if (words == null)
+          Txt.label(RadWords.stillToSay, color: c.warningDeep)
+        else ...[
+          Txt.sub(words),
+          Txt.caption(_from[i]),
+        ],
+        if (!_signed && i >= 3) ...[
+          const SizedBox(height: 8),
+          if (_listening && picked)
+            Pressable(
+              onTap: () => setState(() {
+                _listening = false;
+                _words[i] = i == 4 ? RadWords.heard : '${_words[i]} ${RadWords.heard}';
+                _from[i] = RadWords.heardFrom;
+                _checked.remove(i);
+              }),
+              semanticLabel: RadWords.listening,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.pill)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const LiveDot(),
+                    const SizedBox(width: 8),
+                    Flexible(child: Txt.label(RadWords.listening, bold: true)),
+                  ],
+                ),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                CapsuleButton(
+                  label: RadWords.dictate,
+                  icon: RisoGlyph.mic,
+                  tone: CapsuleTone.white,
+                  onPressed: () => setState(() {
+                    _section = i;
+                    _listening = true;
+                  }),
+                ),
+                CapsuleButton(label: RadWords.type, tone: CapsuleTone.white, onPressed: () => _type(context, i, p)),
+              ],
+            ),
+          if (_from[i] == RadWords.heardFrom && !checked) ...[const SizedBox(height: 4), Txt.caption(RadWords.asSaid)],
+        ],
+      ],
+    );
+  }
+
+  Future<void> _type(BuildContext context, int i, ReportPart p) => showPorcelainSheet<void>(
+    context,
+    title: p.name,
+    builder: (sheet) => ProEditField(
+      text: _words[i] ?? '',
+      lines: 4,
+      onSave: (v) {
+        if (v.trim().isEmpty) return;
+        setState(() {
+          _words[i] = v.trim();
+          _from[i] = 'Your words, typed at 10:14';
+          _checked.remove(i);
+        });
+        Navigator.of(sheet).pop();
+      },
+    ),
+  );
+
+  Future<void> _markCritical(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: RadWords.criticalTitle,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label('${RadWords.chain}. ${RadWords.chainTimes}', muted: true),
+        const SizedBox(height: 10),
+        ProEditField(
+          text: '',
+          lines: 3,
+          label: RadWords.send,
+          onSave: (v) {
+            if (v.trim().isEmpty) return;
+            setState(() {
+              _chain = true;
+              _critical = v.trim();
+            });
+            Navigator.of(sheet).pop();
+          },
+        ),
+      ],
+    ),
+  );
+
+  Widget _chainCard(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(color: c.sosSoft, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: c.sos, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Txt.sub('A critical finding, marked by you', color: c.ink, bold: true)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Txt.sub('“$_critical”', color: c.ink),
+          const SizedBox(height: 10),
+          Txt.label(RadWords.chain, color: c.ink, bold: true),
+          for (final (i, st) in RadWords.steps.indexed) ...[
+            const SizedBox(height: 6),
+            Txt.sub('${i + 1}. ${st.$1}', color: c.ink, bold: i == 0),
+            Txt.label(
+              i == 0
+                  ? (_read ? RadWords.readBackDone : (widget.critical ? RadWords.called : RadWords.calledNow))
+                  : '${st.$2} · only if there’s no read-back',
+              color: c.ink,
+            ),
+          ],
+          const SizedBox(height: 8),
+          Txt.caption(RadWords.chainTimes, color: c.ink),
+          const SizedBox(height: 10),
+          if (_read)
+            TakenPill(label: RadWords.readBackDone)
+          else
+            CapsuleButton(label: RadWords.readBack, onPressed: () => setState(() => _read = true)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A CT slice drawn as a stand-in: the body, two lungs, the spine, and a small round mark near slice 112.
+class _ScanPainter extends CustomPainter {
+  _ScanPainter({
+    required this.slice,
+    required this.prior,
+    required this.ground,
+    required this.body,
+    required this.lung,
+    required this.bone,
+    required this.mark,
+  });
+
+  final int slice;
+  final bool prior;
+  final Color ground;
+  final Color body;
+  final Color lung;
+  final Color bone;
+  final Color mark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final t = (slice - 112) / 120;
+    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+    final c = Offset(w / 2, h / 2);
+    canvas.drawOval(Rect.fromCenter(center: c, width: w * .86, height: h * .62), Paint()..color = body);
+    final lw = w * (.28 - t.abs() * .06);
+    final lh = h * (.4 - t.abs() * .08);
+    canvas.drawOval(
+      Rect.fromCenter(center: c + Offset(-w * .19, -h * .02), width: lw, height: lh),
+      Paint()..color = lung,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: c + Offset(w * .19, -h * .02), width: lw, height: lh),
+      Paint()..color = lung,
+    );
+    canvas.drawCircle(c + Offset(0, h * .2), w * .05, Paint()..color = bone);
+    canvas.drawOval(
+      Rect.fromCenter(center: c + Offset(w * .03, h * .02), width: w * .14, height: h * .16),
+      Paint()..color = bone.withValues(alpha: .5),
+    );
+    // The mark the report talks about, seen only on the slices near 112, on the image's left (his right).
+    final near = (slice - 112).abs();
+    if (near <= 3) {
+      canvas.drawCircle(c + Offset(-w * .21, -h * .1), w * .018 * (1 - near / 4), Paint()..color = mark);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScanPainter old) => old.slice != slice || old.prior != prior;
 }

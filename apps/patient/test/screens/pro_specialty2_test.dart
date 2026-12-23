@@ -49,6 +49,9 @@
 // S34: stages cleared only by her, with when (S34-01); sooner than 24 hours asks first, never refuses (S34-02); full
 // contact only with her signed clearance (S34-03); his words that it came back are put to her, never moved for her
 // (S34-04); his coach sees only the stage, with his yes (S34-05).
+// S35: each part from where it came, checked by her (S35-01); dictation lands as said, unchecked (S35-02); the earlier
+// scan beside it, slices together or apart (S35-03); a critical finding only when she marks it, through the chain until
+// read back (S35-04); signing waits for every part checked and an impression (S35-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1108,5 +1111,58 @@ void main() {
     expect(find.text(PlayWords.coachLine), findsOneWidget);
     await _tap(tester, PlayWords.coach);
     expect(tester.widget<ToggleRow>(find.byType(ToggleRow)).on, isFalse);
+  });
+
+  testWidgets('S35-01/02/05: parts from where they came; dictation lands as said; sign waits for every check', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 3000));
+    await tester.pumpWidget(proPage(const ProRadiology()));
+    await tester.pumpAndSettle();
+    expect(find.text('From the scanner'), findsOneWidget);
+    expect(find.text('Found by ApneDoctors in his records'), findsOneWidget);
+    expect(find.text(RadWords.stillToSay), findsOneWidget);
+    expect(find.text(RadWords.left(2)), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, RadWords.sign)).onPressed, isNull);
+    await tester.tap(find.text(RadWords.dictate).last);
+    await tester.pumpAndSettle();
+    await _press(tester, RadWords.listening);
+    expect(find.text(RadWords.heard), findsOneWidget);
+    expect(find.text(RadWords.asSaid), findsOneWidget);
+    await _press(tester, 'Check Findings');
+    await _press(tester, 'Check Impression');
+    await _tap(tester, RadWords.sign);
+    expect(find.text(RadWords.signed), findsOneWidget);
+  });
+
+  testWidgets('S35-03: the earlier scan beside today’s; slices together, or apart', (tester) async {
+    setPhone(tester, const Size(390, 3000));
+    await tester.pumpWidget(proPage(const ProRadiology()));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Next slice');
+    expect(find.text('Slice 113 of 240'), findsNWidgets(2));
+    await _tap(tester, RadWords.linked);
+    await _tap(tester, 'Next slice');
+    expect(find.text('Slice 114 of 240'), findsOneWidget);
+    expect(find.text('Slice 113 of 240'), findsOneWidget);
+    await tester.tap(find.widgetWithText(PzChip, RadWords.one));
+    await tester.pumpAndSettle();
+    expect(find.text(RadWords.prior), findsNothing);
+  });
+
+  testWidgets('S35-04: a critical finding in her words goes through the chain until it’s read back', (tester) async {
+    setPhone(tester, const Size(390, 3000));
+    await tester.pumpWidget(proPage(const ProRadiology()));
+    await tester.pumpAndSettle();
+    expect(find.text(RadWords.chain), findsNothing);
+    await _tap(tester, RadWords.critical);
+    await tester.enterText(find.byType(EditableText), 'Air around the right lung.');
+    await tester.tap(_onSheet(RadWords.send).first);
+    await tester.pumpAndSettle();
+    expect(find.text('“Air around the right lung.”'), findsOneWidget);
+    expect(find.text(RadWords.calledNow), findsOneWidget);
+    expect(find.text(RadWords.critical), findsNothing);
+    await _tap(tester, RadWords.readBack);
+    expect(find.text(RadWords.readBackDone), findsWidgets);
   });
 }

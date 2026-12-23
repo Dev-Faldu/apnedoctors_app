@@ -917,6 +917,32 @@ herself.
 - **Comparison with earlier scans** (OHIF's layouts).
 - **Critical findings** go through the same chain as critical lab values.
 
+**Built (Porcelain, atlas S35, S35-critical, S35-signed):** Dr Pooja Bhatt's "Report" for Mahesh Gupta, 58, "CT chest,
+no contrast", and the agent's line ("While you were away: the scanner sent his CT at 9:52. His CT from 14 Jun was found
+and put beside it; the request and the technique are filled in from where they came."). His scans: side by side (today
+and 14 Jun) or today only, Back a slice and Next slice ("Slice 112 of 240"), Slices move together (her switch), drawn as
+stand-ins ("the real images open from the hospital's PACS"). The report on RadReport's CT chest template (RSNA, free to
+use): each part with its check bead, its words and where they came from ("From Dr Anjali Mehta's request", "Found by
+ApneDoctors in his records", "From the scanner", "Your words, dictated at 10:02"); Impression "Still to say" in `warning`.
+Dictate ("Listening… tap to stop") lands her words in that part as said, "Written as you said it. Check it before you
+sign."; Type it. "2 parts to check before you sign." until every part is checked and the impression said, then Sign the
+report ("Signed 10:22. Sent to Dr Anjali Mehta and to his records."). Mark a critical finding: her words, then "Send
+through the critical chain": an SOS-soft band at the top with her words quoted, "Shalby's critical chain, the same as for
+critical lab values", Dr Anjali Mehta (who asked for the scan) "Called 10:14 · waiting for her read-back", her deputy and
+the head of medicine "only if there's no read-back", "Shalby's own times: a read-back within 15 minutes, then the next
+person.", and She read it back ("Read back by Dr Anjali Mehta, 10:14.").
+
+**Edge cases (as built):**
+- S35-01: each part of the template says where its words came from; she checks each one.
+- S35-02: her dictation lands in the part she chose, as she said it, unchecked; nothing is written for her.
+- S35-03: the earlier scan sits beside today's; slices move together or apart, by her switch.
+- S35-04: a critical finding goes only when she marks it, in her words, through the hospital's own chain and times,
+  and stays until it's read back.
+- S35-05: signing waits for every part checked and an impression said.
+
+**Waits:** the hospital's PACS and a DICOM viewer (OHIF), speech to text on a private endpoint, RadReport's templates
+loaded by their IDs, the critical chain's calls and read-backs through ApneOS.
+
 ### S36. Pathology
 - **A sign-off queue.**
 - **Results flagged when they jump from last time**: delta checks, with thresholds set by the lab director.
