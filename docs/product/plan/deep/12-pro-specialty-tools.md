@@ -1040,6 +1040,29 @@ formulary's full list, NAMASTE's terms, the vaidya's registration (NCISM's centr
 ### S39. Homoeopathy
 - **Case notes and a potency log**, **from homoeopathy only**.
 
+**Built (Porcelain, atlas S39, S39-signed):** Dr Farida Shaikh's "Homoeopathy" for Rajiv Menon, 41, and the agent's line
+("While you were away: he wrote at 7:50 how the last two weeks went."). Case notes in her words by section (In his words,
+quoted as his; Mind; Generals; Modalities), "Your case notes, taken 12 Oct, added to on 26 Oct.", each tapped to change.
+The potency log by date: the remedy, its potency in an ink ring ("30C"), her dose words ("2 pills at night for 7 days."),
+then "His words, 26 Oct" and what he wrote, "His words, as he wrote them. Nothing here reads them for meaning." Today's
+remedy: "From the Homoeopathic Pharmacopoeia of India. This pad writes from homoeopathy only.", the remedy (a list, or
+typed; anything else: "“Amoxicillin” isn't in the Homoeopathic Pharmacopoeia of India. This pad writes from homoeopathy
+only."), "Given before: 30C on 12 Oct, 200C on 26 Oct.", "Potency, yours to pick" as chips with none chosen, "How he takes
+it, in your words"; "Still to add: a potency, your words for how he takes it." until all three are in, then Sign today's
+remedy ("Signed 10:14 with your registration. Added to his potency log and sent to his app.").
+
+**Edge cases (as built):**
+- S39-01: case notes are hers, in her words, by section; his own words are quoted as his.
+- S39-02: the potency log keeps each remedy, potency and her dose words by date, and his words after as he wrote them,
+  never read for meaning.
+- S39-03: only remedies in the Homoeopathic Pharmacopoeia of India; anything else, an allopathic medicine included, is
+  refused in words.
+- S39-04: the potency is hers to pick, none chosen for her; signing waits for a remedy, a potency and her own words.
+- S39-05: a remedy given before shows its earlier potencies and dates beside it.
+
+**Waits:** the pharmacopoeia's full list, his words from his own app, her registration (the National Commission for
+Homoeopathy's register), the patient's app.
+
 ---
 
 ## Where this part stands

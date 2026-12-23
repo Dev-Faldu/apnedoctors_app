@@ -105,6 +105,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S37-sent', 'Dentistry: the plan sent for her yes', (c) => const ProTeeth(sent: true)),
   _e('S38', 'Ayurveda: Prakriti and the pad', (c) => const ProAyurveda()),
   _e('S38-signed', 'Ayurveda: the prescription signed', (c) => const ProAyurveda(signed: true)),
+  _e('S39', 'Homoeopathy: case notes and the potency log', (c) => const ProHomoeopathy()),
+  _e('S39-signed', 'Homoeopathy: today’s remedy signed', (c) => const ProHomoeopathy(signed: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -9459,6 +9461,359 @@ class _ProAyurvedaState extends State<ProAyurveda> {
             text: '',
             lines: 1,
             label: 'Add',
+            onSave: (v) {
+              if (v.trim().isEmpty) return;
+              _put(v);
+              Navigator.of(sheet).pop();
+            },
+          ),
+        ],
+      );
+    },
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S39
+
+typedef PotencyEntry = ({String date, String remedy, String potency, String dose, String? his, String? hisOn});
+
+abstract final class HomoeoWords {
+  static const title = 'Homoeopathy';
+  static const who = 'Rajiv Menon, 41';
+  static const away = 'While you were away: he wrote at 7:50 how the last two weeks went.';
+  static const notes = <(String, String)>[
+    ('In his words', '“I wake at 3 and can’t sleep again. Small things make me snap at home.”'),
+    ('Mind', 'Irritable in the mornings. Wants things done his way. Worse when contradicted.'),
+    ('Generals', 'Chilly. Thirsty for small sips. Likes spicy food. Sleeps on his back.'),
+    ('Modalities', 'Worse early morning, after coffee. Better after a nap and in the evening.'),
+  ];
+  static const notesBy = 'Your case notes, taken 12 Oct, added to on 26 Oct.';
+  static const log = <PotencyEntry>[
+    (
+      date: '12 Oct',
+      remedy: 'Nux vomica',
+      potency: '30C',
+      dose: '2 pills at night for 7 days.',
+      his: '“Sleeping better. Still snappy in the mornings.”',
+      hisOn: '26 Oct',
+    ),
+    (
+      date: '26 Oct',
+      remedy: 'Nux vomica',
+      potency: '200C',
+      dose: 'One dose, then wait.',
+      his: '“Much calmer. Waking at 3 only twice this fortnight.”',
+      hisOn: '8 Dec, 7:50',
+    ),
+  ];
+  static const pharmacopoeia = 'From the Homoeopathic Pharmacopoeia of India. This pad writes from homoeopathy only.';
+  static const remedies = [
+    'Nux vomica',
+    'Arsenicum album',
+    'Pulsatilla',
+    'Sulphur',
+    'Lycopodium clavatum',
+    'Natrum muriaticum',
+    'Bryonia alba',
+    'Calcarea carbonica',
+  ];
+  static const potencies = ['6C', '30C', '200C', '1M', '10M', 'LM1', 'LM2', 'LM3'];
+  static const pick = 'Pick a remedy';
+  static const potency = 'Potency, yours to pick';
+  static const dose = 'How he takes it, in your words';
+  static const typeOne = 'Not in the list? Type its name';
+  static const sign = 'Sign today’s remedy';
+  static const signed = 'Signed 10:14 with your registration. Added to his potency log and sent to his app.';
+  static const unread = 'His words, as he wrote them. Nothing here reads them for meaning.';
+
+  /// Only remedies in the pharmacopoeia; anything else (an allopathic medicine included) is refused.
+  static String? refuse(String name) {
+    final n = name.trim().toLowerCase();
+    if (remedies.any((r) => r.toLowerCase() == n)) return null;
+    return '“${name.trim()}” isn’t in the Homoeopathic Pharmacopoeia of India. This pad writes from homoeopathy only.';
+  }
+
+  /// Earlier potencies of the same remedy, oldest first.
+  static String? before(String remedy, List<PotencyEntry> log) {
+    final given = [
+      for (final e in log)
+        if (e.remedy == remedy) '${e.potency} on ${e.date}',
+    ];
+    return given.isEmpty ? null : 'Given before: ${given.join(', ')}.';
+  }
+
+  static List<String> missing(String? remedy, String? potency, String? dose) => [
+    if (remedy == null) 'a remedy',
+    if (potency == null) 'a potency',
+    if (dose == null) 'your words for how he takes it',
+  ];
+}
+
+/// S39. Case notes in her words, the potency log over time, and today's remedy from homoeopathy only.
+class ProHomoeopathy extends StatefulWidget {
+  const ProHomoeopathy({super.key, this.signed = false});
+
+  final bool signed;
+
+  @override
+  State<ProHomoeopathy> createState() => _ProHomoeopathyState();
+}
+
+class _ProHomoeopathyState extends State<ProHomoeopathy> {
+  late final List<(String, String)> _notes = [...HomoeoWords.notes];
+  late final List<PotencyEntry> _log = [
+    ...HomoeoWords.log,
+    if (widget.signed)
+      (
+        date: '8 Dec',
+        remedy: 'Nux vomica',
+        potency: '200C',
+        dose: 'One dose today, then wait four weeks.',
+        his: null,
+        hisOn: null,
+      ),
+  ];
+  String? _remedy = 'Nux vomica';
+  String? _potency;
+  String? _dose;
+  String? _refused;
+  late bool _signed = widget.signed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: HomoeoWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(HomoeoWords.who, bold: true), Txt.label(HomoeoWords.away, muted: true)],
+      ),
+      sections: [
+        Section(
+          'Case notes',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Txt.label(HomoeoWords.notesBy, muted: true),
+                for (final (i, n) in _notes.indexed) ...[
+                  Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                  Pressable(
+                    onTap: () => _editNote(context, i),
+                    semanticLabel: '${n.$1}: ${n.$2}. Change it',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [Txt.label(n.$1, bold: true), Txt.sub(n.$2)],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Section(
+          'Potency log',
+          child: PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, e) in _log.indexed) ...[
+                  if (i > 0) Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                  _entry(context, e),
+                ],
+                const SizedBox(height: 8),
+                Txt.caption(HomoeoWords.unread),
+              ],
+            ),
+          ),
+        ),
+        if (!_signed) Section('Today’s remedy', child: _pad(context)) else TakenPill(label: HomoeoWords.signed),
+      ],
+    );
+  }
+
+  Widget _entry(BuildContext context, PotencyEntry e) {
+    final c = Porcelain.of(context).colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Txt.label(e.date, muted: true),
+            Txt.sub(e.remedy, bold: true),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(PorcelainRadius.pill),
+                border: Border.all(color: c.ink, width: 1.2),
+              ),
+              child: Txt.label(e.potency, bold: true),
+            ),
+          ],
+        ),
+        Txt.label(e.dose),
+        if (e.his case final h?) ...[const SizedBox(height: 6), Txt.caption('His words, ${e.hisOn}'), Txt.sub(h)],
+      ],
+    );
+  }
+
+  Widget _pad(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final missing = HomoeoWords.missing(_remedy, _potency, _dose);
+    final before = _remedy == null ? null : HomoeoWords.before(_remedy!, _log);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(HomoeoWords.pharmacopoeia, muted: true),
+          const SizedBox(height: 10),
+          Pressable(
+            onTap: () => _pick(context),
+            semanticLabel: _remedy == null ? HomoeoWords.pick : '$_remedy. Change the remedy',
+            child: Row(
+              children: [
+                Expanded(
+                  child: _remedy == null ? Txt.sub(HomoeoWords.pick, color: c.warningDeep) : Txt.title(_remedy!),
+                ),
+                RisoIcon(RisoGlyph.forward, size: 20, color: c.muted),
+              ],
+            ),
+          ),
+          if (before != null) Txt.label(before, muted: true),
+          if (_refused case final r?) ...[const SizedBox(height: 6), Txt.label(r, color: c.warningDeep)],
+          const SizedBox(height: 12),
+          Txt.label(HomoeoWords.potency, bold: true),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in HomoeoWords.potencies)
+                PzChip(k, on: _potency == k, palette: p.palette, onTap: () => setState(() => _potency = k)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Txt.label(HomoeoWords.dose, bold: true),
+          const SizedBox(height: 4),
+          Pressable(
+            onTap: () => _writeDose(context),
+            semanticLabel: _dose ?? HomoeoWords.dose,
+            child: _dose == null ? DashedBox(child: Txt.sub('Write it', muted: true)) : Txt.sub(_dose!),
+          ),
+          const SizedBox(height: 12),
+          if (missing.isNotEmpty) ...[
+            Txt.label('Still to add: ${missing.join(', ')}.', color: c.warningDeep),
+            const SizedBox(height: 8),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: HomoeoWords.sign,
+              onPressed: missing.isEmpty
+                  ? () => setState(() {
+                      _log.add((
+                        date: '8 Dec',
+                        remedy: _remedy!,
+                        potency: _potency!,
+                        dose: _dose!,
+                        his: null,
+                        hisOn: null,
+                      ));
+                      _signed = true;
+                    })
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editNote(BuildContext context, int i) => showPorcelainSheet<void>(
+    context,
+    title: _notes[i].$1,
+    builder: (sheet) => ProEditField(
+      text: _notes[i].$2,
+      lines: 4,
+      onSave: (v) {
+        if (v.trim().isEmpty) return;
+        setState(() => _notes[i] = (_notes[i].$1, v.trim()));
+        Navigator.of(sheet).pop();
+      },
+    ),
+  );
+
+  Future<void> _writeDose(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: HomoeoWords.dose,
+    builder: (sheet) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label('In your words; nothing is filled in for you.', muted: true),
+        const SizedBox(height: 10),
+        ProEditField(
+          text: _dose ?? '',
+          lines: 2,
+          onSave: (v) {
+            if (v.trim().isEmpty) return;
+            setState(() => _dose = v.trim());
+            Navigator.of(sheet).pop();
+          },
+        ),
+      ],
+    ),
+  );
+
+  void _put(String name) {
+    final why = HomoeoWords.refuse(name);
+    setState(() {
+      _refused = why;
+      if (why == null) _remedy = HomoeoWords.remedies.firstWhere((r) => r.toLowerCase() == name.trim().toLowerCase());
+    });
+  }
+
+  Future<void> _pick(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: HomoeoWords.pick,
+    builder: (sheet) {
+      final c = Porcelain.of(sheet).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(HomoeoWords.pharmacopoeia, muted: true),
+          const SizedBox(height: 10),
+          for (final r in HomoeoWords.remedies)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Pressable(
+                onTap: () {
+                  _put(r);
+                  Navigator.of(sheet).pop();
+                },
+                semanticLabel: r,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _remedy == r ? c.stack1 : c.card,
+                    borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                    border: Border.all(color: _remedy == r ? c.ink : c.hairlineStrong),
+                  ),
+                  child: Txt.sub(r),
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Txt.label(HomoeoWords.typeOne, bold: true),
+          const SizedBox(height: 6),
+          ProEditField(
+            text: '',
+            lines: 1,
+            label: 'Use it',
             onSave: (v) {
               if (v.trim().isEmpty) return;
               _put(v);

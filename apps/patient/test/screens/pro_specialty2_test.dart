@@ -61,6 +61,9 @@
 // S38: her answers added up as the questionnaire says, with its source (S38-01); the Prakriti recorded is the vaidya's
 // choice (S38-02); the pad writes only formulations in the Ayurvedic Formulary of India (S38-03); every line in the
 // vaidya's words before signing (S38-04); NAMASTE's codes switch on soon (S38-05).
+// S39: case notes in her words (S39-01); the potency log keeps his words as written (S39-02); only the pharmacopoeia's
+// remedies (S39-03); the potency is hers and signing waits for remedy, potency and her words (S39-04); earlier
+// potencies of the same remedy beside it (S39-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1329,5 +1332,56 @@ void main() {
     expect(find.text('Brahmi ghrita'), findsOneWidget);
     expect(find.text(AyurWords.left(2)), findsOneWidget);
     expect(find.text(AyurWords.namasteLine), findsOneWidget);
+  });
+
+  test('S39-03/05 (unit): only the pharmacopoeia’s remedies; earlier potencies of the same remedy', () {
+    expect(HomoeoWords.refuse('nux vomica'), isNull);
+    expect(HomoeoWords.refuse('Amoxicillin'), contains('isn’t in the Homoeopathic Pharmacopoeia of India'));
+    expect(HomoeoWords.before('Nux vomica', HomoeoWords.log), 'Given before: 30C on 12 Oct, 200C on 26 Oct.');
+    expect(HomoeoWords.before('Pulsatilla', HomoeoWords.log), isNull);
+    expect(HomoeoWords.missing('Sulphur', null, null), ['a potency', 'your words for how he takes it']);
+  });
+
+  testWidgets('S39-01/02/04: notes and his words as written; signing waits for her potency and her words', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2800));
+    await tester.pumpWidget(proPage(const ProHomoeopathy()));
+    await tester.pumpAndSettle();
+    expect(find.text('“Much calmer. Waking at 3 only twice this fortnight.”'), findsOneWidget);
+    expect(find.text(HomoeoWords.unread), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, HomoeoWords.sign)).onPressed, isNull);
+    await tester.tap(find.widgetWithText(PzChip, '200C'));
+    await tester.pumpAndSettle();
+    expect(find.text('Still to add: your words for how he takes it.'), findsOneWidget);
+    await _press(tester, HomoeoWords.dose);
+    await tester.enterText(find.byType(EditableText), 'One dose today, then wait four weeks.');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    await _tap(tester, HomoeoWords.sign);
+    expect(find.text(HomoeoWords.signed), findsOneWidget);
+    expect(find.text('8 Dec'), findsOneWidget);
+    await _press(tester, 'Mind: ${HomoeoWords.notes[1].$2}. Change it');
+    await tester.enterText(find.byType(EditableText), 'Calmer in the mornings now.');
+    await tester.tap(_onSheet('Save').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Calmer in the mornings now.'), findsOneWidget);
+  });
+
+  testWidgets('S39-03/05: an allopathic name is refused; another remedy shows nothing given before', (tester) async {
+    setPhone(tester, const Size(390, 2800));
+    await tester.pumpWidget(proPage(const ProHomoeopathy()));
+    await tester.pumpAndSettle();
+    expect(find.text('Given before: 30C on 12 Oct, 200C on 26 Oct.'), findsOneWidget);
+    await _press(tester, 'Nux vomica. Change the remedy');
+    await tester.enterText(find.byType(EditableText), 'Amoxicillin');
+    await tester.tap(_onSheet('Use it').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('isn’t in the Homoeopathic Pharmacopoeia of India'), findsOneWidget);
+    await _press(tester, 'Nux vomica. Change the remedy');
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Pulsatilla'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Given before'), findsNothing);
+    expect(find.text('Pulsatilla'), findsOneWidget);
   });
 }
