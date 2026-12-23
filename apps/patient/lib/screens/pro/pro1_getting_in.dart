@@ -81,6 +81,9 @@ final List<ScreenEntry> proGettingInScreens = [
     'We read it from your registration: a qualification we don’t know yet',
     (c) => const ProSpecialty(qualifications: [('MD (Aviation Medicine)', '2015'), ('MBBS', '2011')]),
   ),
+  _e('S2', 'How do you practise?', (c) => const ProPractise()),
+  _e('S2-video', 'How do you practise? OPD and video', (c) => const ProPractise(on: {Practice.opd, Practice.video})),
+  _e('S2-none', 'How do you practise? Nothing on', (c) => const ProPractise(on: {})),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -3106,4 +3109,91 @@ class FitText extends StatelessWidget {
       );
     },
   );
+}
+
+// ------------------------------------------------------------------------------------------ S2 how do you practise
+
+/// The ways a clinician sees patients, each bringing its own tools.
+enum Practice {
+  opd('OPD', 'Tokens, the desk QR and today’s queue', RisoGlyph.ticket),
+  procedures('Procedures', 'Consent forms and procedure notes', RisoGlyph.tube),
+  ot('OT', 'Today’s OT list and op notes', RisoGlyph.plus),
+  rounds('Ward rounds', 'Your inpatients and their round notes', RisoGlyph.patients),
+  video('Video', 'Video consults in your own video hours', RisoGlyph.studio),
+  home('Home visits', 'Visits on a map, in the areas you choose', RisoGlyph.pin);
+
+  const Practice(this.title, this.brings, this.glyph);
+  final String title;
+  final String brings;
+  final RisoGlyph glyph;
+}
+
+abstract final class PractiseWords {
+  static const question = 'How do you practise?';
+  static const line = 'Switch on what you do. Each adds its own tools to your Pro.';
+  static const fromClinic = 'On because you have a clinic, Mehta Clinic. ';
+  static const nothingYet = 'Switching one on shows nothing to patients until you set its hours.';
+  static const none = 'Switch on at least one way you see patients.';
+  static const go = 'Next';
+}
+
+/// S2. How she practises: six switches, each with what it brings.
+class ProPractise extends StatefulWidget {
+  const ProPractise({super.key, this.on = const {Practice.opd}});
+
+  final Set<Practice> on;
+
+  @override
+  State<ProPractise> createState() => _ProPractiseState();
+}
+
+class _ProPractiseState extends State<ProPractise> {
+  late final Set<Practice> _on = {...widget.on};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final none = _on.isEmpty;
+    return FlowStepScaffold(
+      question: PractiseWords.question,
+      line: PractiseWords.line,
+      onBack: () => back(context),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListCard(
+            children: [
+              for (final w in Practice.values)
+                ListRow(
+                  title: w.title,
+                  subtitle: w == Practice.opd && _on.contains(w) ? '${PractiseWords.fromClinic}${w.brings}' : w.brings,
+                  leading: ProIconCircle(w.glyph),
+                  trailing: PzToggle(
+                    on: _on.contains(w),
+                    label: w.title,
+                    onChanged: (v) => setState(() => v ? _on.add(w) : _on.remove(w)),
+                  ),
+                  onTap: () => setState(() => _on.contains(w) ? _on.remove(w) : _on.add(w)),
+                  chevron: false,
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (none)
+            Semantics(
+              liveRegion: true,
+              child: Text(PractiseWords.none, style: PorcelainText.body.copyWith(color: c.warningDeep)),
+            )
+          else
+            Text(PractiseWords.nothingYet, style: PorcelainText.body.copyWith(color: c.muted)),
+        ],
+      ),
+      action: CapsuleButton(
+        label: PractiseWords.go,
+        large: true,
+        expand: true,
+        onPressed: none ? null : () => to(context, 'S3'),
+      ),
+    );
+  }
 }

@@ -277,6 +277,16 @@ with large text only until the longest fills the line.
 
 **You see:** switches: **OPD, procedures, OT, ward rounds, video, home visits**.
 
+**Built (Porcelain, atlas S2, S2-video, S2-none):** a Flow step, "How do you practise?": six switch rows on one card,
+each with its riso mark in Pro's indigo and what it brings (OPD: tokens, the desk QR and today's queue; procedures:
+consent forms and procedure notes; OT: today's OT list and op notes; ward rounds: your inpatients and their round notes;
+video: video consults in your own video hours; home visits: visits on a map, in the areas you choose). OPD starts on,
+with why: "On because you have a clinic, Mehta Clinic." The whole row flips its switch.
+
+**Edge cases (as built):**
+- S2-01: at least one way of seeing patients; with none, "Switch on at least one way you see patients." and Next waits.
+- S2-02: switching one on shows nothing to patients until its hours are set.
+
 ---
 
 ## S3. Your Pro, built for you

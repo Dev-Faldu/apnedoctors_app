@@ -20,6 +20,8 @@
 // before it goes, and still wrong is said with what to do (P4b-03).
 // S1, read from your registration: the specialty only from the fixed table, the line shown (S1-01); a qualification
 // the table doesn't know goes to a person, core tools meanwhile (S1-02); wrong or newer, a person corrects it (S1-03).
+// S2, how do you practise: at least one way of seeing patients (S2-01); switching one on shows nothing to patients
+// until its hours are set (S2-02).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -475,5 +477,29 @@ void main() {
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(find.text(SpecialtyWords.sent), findsOneWidget);
+  });
+
+  testWidgets('S2-01 and S2-02: at least one way of seeing patients; nothing reaches patients until its hours', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1100));
+    await tester.pumpWidget(proPage(const ProPractise()));
+    await tester.pumpAndSettle();
+    Finder next() => find.widgetWithText(CapsuleButton, PractiseWords.go);
+    expect(find.textContaining(PractiseWords.fromClinic), findsOneWidget, reason: 'OPD on, with why');
+    expect(find.text(PractiseWords.nothingYet), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(next()).onPressed, isNotNull);
+
+    await tester.tap(find.text('OPD'));
+    await tester.pumpAndSettle();
+    expect(find.text(PractiseWords.none), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(next()).onPressed, isNull);
+
+    await tester.tap(find.text('Video'));
+    await tester.pumpAndSettle();
+    expect(find.text(PractiseWords.none), findsNothing);
+    await tester.tap(next());
+    await tester.pumpAndSettle();
+    expect(find.text('opened S3'), findsOneWidget);
   });
 }
