@@ -46,6 +46,12 @@
 // `warning` with both sources, matched by the salt's name only, with Write to the other doctor (a draft, sent by her)
 // or I've checked it; never "stop" or "change" (S10-02); interactions switch on with a licensed drug database, so the
 // page says nothing is checked yet, and no list we can't license (the AGS Beers criteria) appears (S10-03).
+//
+// S11, endocrinology (Dr Priyanka Rao, Apollo Hospitals): 14 days of sensor glucose as one standard day, the 14-day
+// profile (the "AGP" name is a trademark): per hour of the day the median in ink, the 25th–75th percentile as an indigo
+// band, the 5th and 95th as hairlines, every number from the readings with the method named (S11-01). Time in range
+// only in the range she set; with none set it says so and never picks one (S11-02). Fewer days than the consensus asks
+// (70% of 14) is said in words, the profile still drawn (S11-03).
 
 import 'dart:math' as math;
 
@@ -77,6 +83,9 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S9', 'OB-GYN: the pregnancy line', (c) => const ProPregnancy()),
   _e('S10', 'Geriatrics: every medicine from every doctor', (c) => const ProAllMeds()),
   _e('S10-one', 'Geriatrics: no salt twice', (c) => const ProAllMeds(one: true)),
+  _e('S11', 'Endocrinology: the 14-day profile', (c) => const ProGlucose()),
+  _e('S11-unset', 'Endocrinology: no range set yet', (c) => const ProGlucose(range: null)),
+  _e('S11-few', 'Endocrinology: 5 days of readings', (c) => const ProGlucose(days: 5)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -2403,4 +2412,382 @@ class _ProAllMedsState extends State<ProAllMeds> {
       ],
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S11
+
+typedef GlucoseRange = ({int low, int high});
+
+typedef HourBand = ({double p5, double p25, double p50, double p75, double p95});
+
+abstract final class GlucoseWords {
+  static const title = '14-day profile';
+  static const who = 'Mohan Lal, 52';
+  static String source(int days) =>
+      days >= 14 ? 'From his sensor through Health Connect, 25 Nov to 8 Dec' : 'From his sensor, $days days to 8 Dec';
+  static const method =
+      'Each hour of the day across the days: the median (line), the 25th to 75th percentile (band), the 5th and 95th '
+      '(hairlines). From the international consensus on sensor metrics (2019).';
+  static String inRange(GlucoseRange r) => 'of readings in ${r.low}–${r.high} mg/dL, the range you set on 2 Dec';
+  static String belowAbove(GlucoseRange r, int below, int above) =>
+      'Below ${r.low}: $below% · Above ${r.high}: $above%';
+  static const noRange = 'Time in range shows once you set his range. We never set one.';
+  static const setRange = 'Set his range';
+  static const changeRange = 'Change his range';
+  static const low = 'Low end, mg/dL';
+  static const high = 'High end, mg/dL';
+  static const save = 'Save range';
+  static const wrong = 'Use whole numbers from 40 to 400, the low end below the high.';
+  static String coverage(int pct) => 'Readings cover $pct% of 14 days (one every 15 minutes when the sensor is on).';
+  static const block = 'The shaded block is your range.';
+  static String few(int days) =>
+      'Only $days days of readings. The consensus asks for at least 70% of 14 days before reading a profile.';
+  static const rule = 'Numbers from his readings. Nothing here says what they mean; the range is yours.';
+
+  /// The p-th percentile of [xs] (0–100), linear between the closest ranks.
+  static double percentile(List<double> xs, double p) {
+    final s = [...xs]..sort();
+    if (s.isEmpty) return double.nan;
+    final i = (s.length - 1) * p / 100;
+    final lo = i.floor();
+    final hi = i.ceil();
+    return s[lo] + (s[hi] - s[lo]) * (i - lo);
+  }
+
+  /// Sample sensor readings: one every 15 minutes for [days] days, deterministic.
+  static List<({int hour, double mg})> readings(int days) {
+    var seed = 20261208;
+    double noise() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff - .5;
+    }
+
+    double around(double h, double at, double width) => math.exp(-math.pow((h - at) / width, 2));
+    final out = <({int hour, double mg})>[];
+    for (var d = 0; d < days; d++) {
+      final dayShift = noise() * 44;
+      for (var q = 0; q < 96; q++) {
+        // the sensor was off one night (day 4, 2:00 to 9:00): a real gap, counted in the coverage
+        if (d == 3 && q >= 8 && q < 36) continue;
+        final h = q / 4;
+        final mg =
+            108 +
+            dayShift +
+            18 * around(h, 6.5, 1.6) +
+            70 * around(h, 9.5, 1.3) +
+            62 * around(h, 14.5, 1.4) +
+            78 * around(h, 21.5, 1.5) +
+            noise() * 74;
+        out.add((hour: h.floor(), mg: mg.clamp(48, 330).toDouble()));
+      }
+    }
+    return out;
+  }
+
+  static List<HourBand> bands(List<({int hour, double mg})> rs) => [
+    for (var h = 0; h < 24; h++)
+      () {
+        final xs = [
+          for (final r in rs)
+            if (r.hour == h) r.mg,
+        ];
+        return (
+          p5: percentile(xs, 5),
+          p25: percentile(xs, 25),
+          p50: percentile(xs, 50),
+          p75: percentile(xs, 75),
+          p95: percentile(xs, 95),
+        );
+      }(),
+  ];
+
+  /// Percent of readings below, in and above [r], whole numbers adding to 100.
+  static ({int below, int inside, int above}) split(List<({int hour, double mg})> rs, GlucoseRange r) {
+    final below = rs.where((x) => x.mg < r.low).length;
+    final above = rs.where((x) => x.mg > r.high).length;
+    final b = (100 * below / rs.length).round();
+    final a = (100 * above / rs.length).round();
+    return (below: b, inside: 100 - b - a, above: a);
+  }
+}
+
+/// S11. Fourteen days of sensor glucose as one standard day, and time in the range she set.
+class ProGlucose extends StatefulWidget {
+  const ProGlucose({super.key, this.range = const (low: 70, high: 180), this.days = 14});
+
+  /// The range she set, or none yet.
+  final GlucoseRange? range;
+  final int days;
+
+  @override
+  State<ProGlucose> createState() => _ProGlucoseState();
+}
+
+class _ProGlucoseState extends State<ProGlucose> {
+  late GlucoseRange? _range = widget.range;
+  late final _readings = GlucoseWords.readings(widget.days);
+  late final _bands = GlucoseWords.bands(_readings);
+
+  Future<void> _setRange() => showPorcelainSheet<void>(
+    context,
+    title: _range == null ? GlucoseWords.setRange : GlucoseWords.changeRange,
+    builder: (context) => _RangeSheet(range: _range, onSave: (r) => setState(() => _range = r)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final r = _range;
+    final split = r == null ? null : GlucoseWords.split(_readings, r);
+    final coverage = (100 * _readings.length / (14 * 96)).round().clamp(0, 100);
+    return DetailScaffold(
+      title: GlucoseWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(GlucoseWords.who, bold: true), Txt.label(GlucoseWords.source(widget.days), muted: true)],
+      ),
+      sections: [
+        if (widget.days < 10)
+          Container(
+            padding: const EdgeInsets.all(PorcelainSpace.s4),
+            decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+            child: Text(GlucoseWords.few(widget.days), style: PorcelainText.body.copyWith(color: c.ink)),
+          ),
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (split != null && r != null) ...[
+                Wrap(
+                  spacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  children: [
+                    Text('${split.inside}%', style: PorcelainText.display.copyWith(color: c.ink)),
+                    Padding(padding: const EdgeInsets.only(bottom: 6), child: Txt.sub('time in range', bold: true)),
+                  ],
+                ),
+                Txt.label(GlucoseWords.inRange(r), muted: true),
+                const SizedBox(height: 2),
+                Txt.label(GlucoseWords.belowAbove(r, split.below, split.above)),
+              ] else ...[
+                Txt.sub(GlucoseWords.noRange, bold: true),
+              ],
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CapsuleButton(
+                  label: r == null ? GlucoseWords.setRange : GlucoseWords.changeRange,
+                  tone: r == null ? CapsuleTone.ink : CapsuleTone.white,
+                  onPressed: _setRange,
+                ),
+              ),
+            ],
+          ),
+        ),
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                label: [
+                  for (final h in [0, 6, 9, 12, 15, 18, 21])
+                    '$h:00, median ${_bands[h].p50.round()} mg/dL, middle half ${_bands[h].p25.round()} to '
+                        '${_bands[h].p75.round()}',
+                ].join('. '),
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 240,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _ProfilePainter(
+                          bands: _bands,
+                          range: r,
+                          ink: c.ink,
+                          band: p.palette.deep.withValues(alpha: .2),
+                          hair: c.hairline,
+                          edge: c.hairlineStrong,
+                          target: c.stack1,
+                          muted: c.muted,
+                          text: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Txt.caption(r == null ? GlucoseWords.method : '${GlucoseWords.method} ${GlucoseWords.block}'),
+              const SizedBox(height: 4),
+              Txt.caption(GlucoseWords.coverage(coverage)),
+            ],
+          ),
+        ),
+        Txt.label(GlucoseWords.rule, muted: true),
+      ],
+    );
+  }
+}
+
+/// Her range, typed as two whole numbers; the controllers live and die with the sheet.
+class _RangeSheet extends StatefulWidget {
+  const _RangeSheet({required this.range, required this.onSave});
+
+  final GlucoseRange? range;
+  final ValueChanged<GlucoseRange> onSave;
+
+  @override
+  State<_RangeSheet> createState() => _RangeSheetState();
+}
+
+class _RangeSheetState extends State<_RangeSheet> {
+  late final _lo = TextEditingController(text: widget.range == null ? '' : '${widget.range!.low}');
+  late final _hi = TextEditingController(text: widget.range == null ? '' : '${widget.range!.high}');
+  var _wrong = false;
+
+  @override
+  void dispose() {
+    _lo.dispose();
+    _hi.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final l = int.tryParse(_lo.text.trim());
+    final h = int.tryParse(_hi.text.trim());
+    if (l == null || h == null || l < 40 || h > 400 || l >= h) {
+      setState(() => _wrong = true);
+      return;
+    }
+    widget.onSave((low: l, high: h));
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Txt.label(GlucoseWords.low),
+      const SizedBox(height: 6),
+      PzInput(hint: '', controller: _lo, keyboardType: TextInputType.number),
+      const SizedBox(height: 12),
+      Txt.label(GlucoseWords.high),
+      const SizedBox(height: 6),
+      PzInput(hint: '', controller: _hi, keyboardType: TextInputType.number),
+      if (_wrong) ...[
+        const SizedBox(height: 10),
+        Semantics(
+          liveRegion: true,
+          child: Txt.label(GlucoseWords.wrong, color: Porcelain.of(context).colors.warningDeep, bold: true),
+        ),
+      ],
+      const SizedBox(height: 16),
+      CapsuleButton(label: GlucoseWords.save, onPressed: _save),
+    ],
+  );
+}
+
+class _ProfilePainter extends CustomPainter {
+  _ProfilePainter({
+    required this.bands,
+    required this.range,
+    required this.ink,
+    required this.band,
+    required this.hair,
+    required this.edge,
+    required this.target,
+    required this.muted,
+    required this.text,
+  });
+
+  final List<HourBand> bands;
+  final GlucoseRange? range;
+  final Color ink;
+  final Color band;
+  final Color hair;
+  final Color edge;
+  final Color target;
+  final Color muted;
+  final TextScaler text;
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: muted, fontSize: text.scale(12).clamp(12, 16)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const lo = 40.0;
+    const hi = 320.0;
+    final left = _label('320').width + 8;
+    final bottom = _label('24').height + 6;
+    final chart = Rect.fromLTRB(left, 6, size.width - 4, size.height - bottom);
+    double x(double h) => chart.left + chart.width * h / 24;
+    double y(double v) => chart.bottom - chart.height * (v.clamp(lo, hi) - lo) / (hi - lo);
+    if (range case final r?) {
+      canvas.drawRect(
+        Rect.fromLTRB(chart.left, y(r.high.toDouble()), chart.right, y(r.low.toDouble())),
+        Paint()..color = target,
+      );
+    }
+    final grid = Paint()
+      ..color = hair
+      ..strokeWidth = 1;
+    for (final v in [40, 120, 200, 280]) {
+      canvas.drawLine(Offset(chart.left, y(v.toDouble())), Offset(chart.right, y(v.toDouble())), grid);
+      final t = _label('$v');
+      t.paint(canvas, Offset(chart.left - t.width - 6, y(v.toDouble()) - t.height / 2));
+    }
+    for (final h in [0, 6, 12, 18, 24]) {
+      final t = _label(h == 24 ? '24:00' : '$h');
+      t.paint(canvas, Offset((x(h.toDouble()) - t.width / 2).clamp(0, size.width - t.width), chart.bottom + 6));
+    }
+    List<Offset> at(double Function(HourBand b) f) => [
+      Offset(x(0), y(f(bands.first))),
+      for (var h = 0; h < 24; h++) Offset(x(h + .5), y(f(bands[h]))),
+      Offset(x(24), y(f(bands.last))),
+    ];
+    Path smooth(List<Offset> pts, {Path? into}) {
+      final path = into ?? (Path()..moveTo(pts.first.dx, pts.first.dy));
+      if (into != null) path.lineTo(pts.first.dx, pts.first.dy);
+      for (var i = 1; i < pts.length; i++) {
+        final a = pts[i - 1];
+        final b = pts[i];
+        final mx = (a.dx + b.dx) / 2;
+        path.cubicTo(mx, a.dy, mx, b.dy, b.dx, b.dy);
+      }
+      return path;
+    }
+
+    final top = at((b) => b.p75);
+    final under = at((b) => b.p25).reversed.toList();
+    final bandPath = smooth(under, into: smooth(top))..close();
+    canvas.drawPath(bandPath, Paint()..color = band);
+    for (final f in [(HourBand b) => b.p5, (HourBand b) => b.p95]) {
+      canvas.drawPath(
+        smooth(at(f)),
+        Paint()
+          ..color = edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1,
+      );
+    }
+    canvas.drawPath(
+      smooth(at((b) => b.p50)),
+      Paint()
+        ..color = ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ProfilePainter old) =>
+      old.range != range || old.ink != ink || old.band != band || old.text != text || old.bands != bands;
 }

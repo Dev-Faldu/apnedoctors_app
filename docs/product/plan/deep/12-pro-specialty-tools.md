@@ -181,6 +181,29 @@ prescription's own salt line), interactions from it, messages between doctors on
 - **Time in her target range**, with the range set by the doctor.
 - The "AGP" name is a trademark, so we call it the 14-day profile unless licensed.
 
+**Built (Porcelain, atlas S11, S11-unset, S11-few):** Dr Priyanka Rao's "14-day profile" for Mohan Lal, 52, from his
+sensor through Health Connect, 25 Nov to 8 Dec. Time in range as the page's number ("86%", "time in range", "of readings
+in 70–180 mg/dL, the range you set on 2 Dec", "Below 70: 2% · Above 180: 12%"), Change his range. The chart: one day
+from 0 to 24:00, her range as a shaded stack-1 block, the 25th–75th percentile per hour as an indigo band at 20%, the
+5th and 95th as hairlines, the median in ink; the method named under it (each hour across the days, from the
+international consensus on sensor metrics, 2019) and the coverage from the readings themselves ("Readings cover 98% of
+14 days", one night without the sensor counted). No range set: "Time in range shows once you set his range. We never
+set one.", Set his range (two whole numbers, 40–400, the low end below the high, said in words when not). Five days:
+"Only 5 days of readings. The consensus asks for at least 70% of 14 days before reading a profile.", the profile still
+drawn. Nothing says what a number means.
+
+**Edge cases (as built):**
+- S11-01: every number comes from the readings (percentiles linear between ranks, the split adding to 100); the method
+  is named; the trademarked name never appears.
+- S11-02: time in range only in the range she set; with none, none is picked; a range is checked before it's kept.
+- S11-03: fewer days than the consensus asks is said in words; the profile is still drawn.
+
+**Found by the monkey and fixed:** the range sheet's fields were disposed while the sheet was still closing (a crash on
+a fast second tap); they now live and die with the sheet.
+
+**Waits:** the sensor's readings through Health Connect, HealthKit or the maker's partner access; her range saved on the
+patient's record; the AGP name only if licensed.
+
 ### S12. Pulmonology
 - **Breathing tests imported** (the spirometer's export).
 - **Predicted values from the standard equations**: GLI-2012, or the newer race-neutral GLI Global, chosen by the

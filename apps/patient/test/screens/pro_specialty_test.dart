@@ -14,6 +14,8 @@
 // shows the baby's sex (S9-03).
 // S10: every medicine from every doctor as written (S10-01); the same salt twice flagged, never advice (S10-02);
 // interactions switch on soon, no unlicensed list (S10-03).
+// S11: the 14-day profile from the readings, the method named (S11-01); time in range only in her range, never one of
+// ours (S11-02); fewer days than the consensus asks, said in words (S11-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -410,5 +412,62 @@ void main() {
     expect(find.text(GeriWords.twice), findsNothing);
     expect(find.text(GeriWords.interactionsTitle), findsOneWidget);
     expect(find.textContaining(RegExp('beers', caseSensitive: false)), findsNothing);
+  });
+
+  test('S11-01: percentiles and the split come from the readings; the split adds to 100', () {
+    expect(GlucoseWords.percentile([1, 2, 3, 4, 5], 50), 3);
+    expect(GlucoseWords.percentile([10, 20], 25), 12.5);
+    final rs = GlucoseWords.readings(14);
+    expect(rs.length, 14 * 96 - 28, reason: 'one night without the sensor');
+    final bands = GlucoseWords.bands(rs);
+    expect(bands, hasLength(24));
+    for (final b in bands) {
+      expect(b.p5 <= b.p25 && b.p25 <= b.p50 && b.p50 <= b.p75 && b.p75 <= b.p95, isTrue);
+    }
+    final split = GlucoseWords.split(rs, (low: 70, high: 180));
+    expect(split.below + split.inside + split.above, 100);
+    final wide = GlucoseWords.split(rs, (low: 40, high: 400));
+    expect(wide.inside, 100);
+  });
+
+  testWidgets('S11-01: time in range in her range, the method and the trademark-free name', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProGlucose()));
+    await tester.pumpAndSettle();
+    final split = GlucoseWords.split(GlucoseWords.readings(14), (low: 70, high: 180));
+    expect(find.text('${split.inside}%'), findsOneWidget);
+    expect(find.text(GlucoseWords.inRange((low: 70, high: 180))), findsOneWidget);
+    expect(find.textContaining(GlucoseWords.method), findsOneWidget);
+    expect(find.textContaining('AGP'), findsNothing);
+    expect(find.text(GlucoseWords.coverage(98)), findsOneWidget);
+  });
+
+  testWidgets('S11-02: with no range set, none is picked; hers is checked before it is kept', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProGlucose(range: null)));
+    await tester.pumpAndSettle();
+    expect(find.text(GlucoseWords.noRange), findsOneWidget);
+    expect(find.text('time in range'), findsNothing);
+    await _tap(tester, GlucoseWords.setRange);
+    final fields = find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText));
+    await tester.enterText(fields.first, '180');
+    await tester.enterText(fields.last, '70');
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(GlucoseWords.save)));
+    await tester.pumpAndSettle();
+    expect(find.text(GlucoseWords.wrong), findsOneWidget);
+    await tester.enterText(fields.first, '80');
+    await tester.enterText(fields.last, '160');
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(GlucoseWords.save)));
+    await tester.pumpAndSettle();
+    expect(find.text('time in range'), findsOneWidget);
+    expect(find.text(GlucoseWords.inRange((low: 80, high: 160))), findsOneWidget);
+  });
+
+  testWidgets('S11-03: fewer days than the consensus asks is said; the profile is still drawn', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProGlucose(days: 5)));
+    await tester.pumpAndSettle();
+    expect(find.text(GlucoseWords.few(5)), findsOneWidget);
+    expect(find.text(GlucoseWords.coverage(34)), findsOneWidget);
   });
 }
