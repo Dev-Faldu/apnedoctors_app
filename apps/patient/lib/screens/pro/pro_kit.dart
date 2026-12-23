@@ -196,3 +196,42 @@ class FitText extends StatelessWidget {
     },
   );
 }
+
+/// A dashed outline in the card's radius: a free slot, a place still empty.
+class DashedBox extends StatelessWidget {
+  const DashedBox({super.key, required this.child, this.radius = PorcelainRadius.card, this.color});
+
+  final Widget child;
+  final double radius;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _DashedBoxPainter(color ?? Porcelain.of(context).colors.hairlineStrong, radius),
+    child: child,
+  );
+}
+
+class _DashedBoxPainter extends CustomPainter {
+  _DashedBoxPainter(this.colour, this.radius);
+
+  final Color colour;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 10) {
+        canvas.drawPath(m.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBoxPainter old) => old.colour != colour || old.radius != radius;
+}

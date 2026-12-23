@@ -15,6 +15,12 @@
 // visit as chips; when it comes. Built only from structured events, each row opening where it came from; never a
 // diagnosis or a treatment (MBRIEF-01). Unsigned reports still reach the patient on time, as printed (MBRIEF-02).
 // Nothing new says so in words, never an empty sheet (MBRIEF-03).
+//
+// SCHED, schedule and hours: today as a time column, each token a white card; "Likely to miss" as a lilac capsule
+// from her own clinic's history, never a number about a person, with why and Ask them to confirm (SCHED-01); a free
+// slot is a dashed card: Fill from waitlist offers it to people booked later (they choose; the first yes gets it and
+// frees their later token) or Open for walk-ins; never a double booking (SCHED-02). Her hours by day; changing them
+// never moves anyone already booked (SCHED-03).
 
 import 'package:flutter/widgets.dart';
 
@@ -35,6 +41,9 @@ final List<ScreenEntry> proDayScreens = [
   _e('P5-done', 'Today: everyone seen', (c) => const ProToday(day: ProDayKind.done)),
   _e('MBRIEF', 'Morning brief', (c) => const ProMorningBrief()),
   _e('MBRIEF-quiet', 'Morning brief: nothing new', (c) => const ProMorningBrief(quiet: true)),
+  _e('SCHED', 'Schedule and hours', (c) => const ProSchedule()),
+  _e('SCHED-offered', 'Schedule: a free slot offered', (c) => const ProSchedule(offered: true)),
+  _e('SCHED-hours', 'Schedule: your hours', (c) => const ProHours()),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -698,7 +707,7 @@ class _FirstCard extends StatelessWidget {
         const Txt.title(ProTodayWords.firstTitle),
         const Txt.sub(ProTodayWords.firstSub, muted: true),
         const SizedBox(height: 16),
-        CapsuleButton(label: ProTodayWords.firstGo, expand: true, onPressed: () => to(context, 'SCHED')),
+        CapsuleButton(label: ProTodayWords.firstGo, expand: true, onPressed: () => to(context, 'SCHED-hours')),
       ],
     );
   }
@@ -1025,6 +1034,367 @@ class _Clock extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- SCHED
+
+/// A token on her schedule: its time, who (null for a free slot), what kind of visit, here, likely to miss.
+typedef ProSlot = ({String time, String? name, String visit, bool here, bool likely});
+
+abstract final class SchedWords {
+  static const title = 'Today’s schedule';
+  static const day = 'Tuesday, 8 December';
+  static const summary = '14 booked · 2 free';
+  static const hours = 'OPD 10:30 to 1:30 and 5:00 to 8:00';
+  static const changeHours = 'Change your hours';
+  static const morning = 'Morning';
+  static const evening = 'Evening';
+  static const here = 'Here';
+  static const likely = 'Likely to miss';
+  static const free = 'Free';
+  static const fill = 'Fill from waitlist';
+  static const walkIn = 'Keep it for walk-ins';
+  static const walkInOn = 'Open for walk-ins. The desk can give it to someone who walks in.';
+  static String offered(int n) => 'Offered to $n. The first yes gets it.';
+  static String more(int n, String till) => '$n more till $till';
+  static const morningSlots = <ProSlot>[
+    (time: '10:40', name: 'Priya Sharma', visit: 'Follow-up', here: true, likely: false),
+    (time: '10:50', name: 'Ananya Iyer', visit: 'First visit', here: true, likely: false),
+    (time: '11:00', name: 'Meera Joshi', visit: 'Follow-up', here: true, likely: false),
+    (time: '11:10', name: 'Rakesh Patel', visit: 'Follow-up', here: false, likely: false),
+    (time: '11:20', name: null, visit: '', here: false, likely: false),
+    (time: '11:30', name: 'Sunil Verma', visit: 'First visit', here: false, likely: true),
+    (time: '11:40', name: 'Nisha Kapoor', visit: 'Follow-up', here: false, likely: false),
+  ];
+  static const eveningSlots = <ProSlot>[
+    (time: '5:00', name: 'Arjun Nair', visit: 'Follow-up', here: false, likely: false),
+    (time: '5:10', name: null, visit: '', here: false, likely: false),
+    (time: '5:20', name: 'Farida Begum', visit: 'Follow-up', here: false, likely: true),
+  ];
+  static const likelyTitle = 'Why likely to miss';
+  static const likelyWhy =
+      'From your own clinic’s history: booked well ahead, a first visit, and visits missed here before. Never shown to '
+      'them, and never a number about a person.';
+  static const confirm = 'Ask them to confirm';
+  static const confirmed = 'Asked. They can confirm or free the slot; you’ll see which here.';
+  static String fillTitle(String t) => 'Fill $t from the waitlist';
+  static const fillLine = 'Two people booked later today asked for an earlier token if one frees up.';
+  static const waitlist = [('Kiran Shah', 'Booked 6:10 pm'), ('Sana Shaikh', 'Booked 7:30 pm')];
+  static String offer(String t) => 'Offer $t to both';
+  static const fillRule = 'They choose. The first yes gets it and frees their later token. Nobody is double-booked.';
+  static const rule = 'Changing your hours never moves anyone already booked.';
+}
+
+/// SCHED. Today as a time column: tokens as white cards, free slots dashed, likely to miss in lilac.
+class ProSchedule extends StatefulWidget {
+  const ProSchedule({super.key, this.offered = false});
+
+  /// The morning's free slot already offered to the waitlist.
+  final bool offered;
+
+  @override
+  State<ProSchedule> createState() => _ProScheduleState();
+}
+
+class _ProScheduleState extends State<ProSchedule> {
+  late final _offered = <String>{if (widget.offered) '11:20'};
+  final _walkIn = <String>{};
+  final _asked = <String>{};
+
+  Future<void> _why(String name) => showPorcelainSheet<void>(
+    context,
+    title: SchedWords.likelyTitle,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setSheet) {
+        final c = Porcelain.of(context).colors;
+        final asked = _asked.contains(name);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Txt.sub(name, bold: true),
+            const SizedBox(height: 6),
+            Text(SchedWords.likelyWhy, style: PorcelainText.body.copyWith(color: c.muted)),
+            const SizedBox(height: 16),
+            if (asked)
+              Semantics(liveRegion: true, child: TakenPill(label: SchedWords.confirmed))
+            else
+              CapsuleButton(
+                label: SchedWords.confirm,
+                expand: true,
+                onPressed: () {
+                  setState(() => _asked.add(name));
+                  setSheet(() {});
+                },
+              ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Future<void> _fill(String time) => showPorcelainSheet<void>(
+    context,
+    title: SchedWords.fillTitle(time),
+    builder: (context) {
+      final c = Porcelain.of(context).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(SchedWords.fillLine, style: PorcelainText.body.copyWith(color: c.muted)),
+          const SizedBox(height: 12),
+          ListCard(
+            children: [
+              for (final (n, booked) in SchedWords.waitlist)
+                ListRow(title: n, subtitle: booked, leading: _Who(n), chevron: false),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Txt.label(SchedWords.fillRule, muted: true),
+          const SizedBox(height: 16),
+          CapsuleButton(
+            label: SchedWords.offer(time),
+            expand: true,
+            onPressed: () {
+              setState(() => _offered.add(time));
+              Navigator.of(context).maybePop();
+            },
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _slot(ProSlot s) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final name = s.name;
+    final Widget card;
+    if (name == null) {
+      final offered = _offered.contains(s.time);
+      final walkIn = _walkIn.contains(s.time);
+      card = DashedBox(
+        child: Padding(
+          padding: const EdgeInsets.all(PorcelainSpace.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt.sub(SchedWords.free, bold: true),
+              const SizedBox(height: 8),
+              if (offered)
+                Row(
+                  children: [
+                    const LiveDot(),
+                    const SizedBox(width: 8),
+                    Expanded(child: Txt.label(SchedWords.offered(SchedWords.waitlist.length), muted: true)),
+                  ],
+                )
+              else if (walkIn)
+                Txt.label(SchedWords.walkInOn, muted: true)
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CapsuleButton(label: SchedWords.fill, onPressed: () => _fill(s.time)),
+                    TextLink(label: SchedWords.walkIn, onPressed: () => setState(() => _walkIn.add(s.time))),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      card = PorcelainCard(
+        padding: const EdgeInsets.symmetric(horizontal: PorcelainSpace.s4, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Txt.sub(name, bold: true),
+            Txt.label(s.visit, muted: true),
+            if (s.here || s.likely) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (s.here) KindPill(label: SchedWords.here, palette: p.palette),
+                  if (s.likely)
+                    Pressable(
+                      onTap: () => _why(name),
+                      semanticLabel: '${SchedWords.likely}, why',
+                      child: KindPill(label: SchedWords.likely, palette: PorcelainKind.later.palette(c)),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 52,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 14),
+              // a time stays whole: at large text it shrinks to its column, never "10:4 / 0"
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  s.time,
+                  style: PorcelainText.label.copyWith(color: c.muted, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: card),
+        ],
+      ),
+    );
+  }
+
+  Widget _column(String title, List<ProSlot> slots, String more) {
+    final c = Porcelain.of(context).colors;
+    return Section(
+      title,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final s in slots) _slot(s),
+          Padding(
+            padding: const EdgeInsets.only(left: 52),
+            child: Text(more, style: PorcelainText.label.copyWith(color: c.muted)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: SchedWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.label(SchedWords.day, muted: true),
+          const SizedBox(height: 4),
+          const Txt.title(SchedWords.summary),
+          const SizedBox(height: 2),
+          Text(SchedWords.hours, style: PorcelainText.body.copyWith(color: c.muted)),
+          const SizedBox(height: 6),
+          TextLink(label: SchedWords.changeHours, onPressed: () => to(context, 'SCHED-hours')),
+        ],
+      ),
+      sections: [
+        _column(SchedWords.morning, SchedWords.morningSlots, SchedWords.more(3, '1:30')),
+        _column(SchedWords.evening, SchedWords.eveningSlots, SchedWords.more(3, '8:00')),
+      ],
+    );
+  }
+}
+
+// --------------------------------------------------------------------------------------------------------- SCHED-hours
+
+/// How a day runs: morning and evening, one of them, or closed.
+enum OpdDay {
+  both('Morning and evening', '10:30 to 1:30, 5:00 to 8:00'),
+  morning('Morning only', '10:30 to 1:30'),
+  evening('Evening only', '5:00 to 8:00'),
+  closed('Closed', 'No tokens');
+
+  const OpdDay(this.title, this.times);
+  final String title;
+  final String times;
+}
+
+abstract final class HoursWords {
+  static const title = 'Your hours';
+  static const where = 'OPD at Mehta Clinic';
+  static const length = 'Each visit 10 minutes';
+  static const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const same = 'Same every weekday';
+  static const save = 'Save my hours';
+}
+
+/// SCHED-hours. Her week: each day morning and evening, one of them, or closed.
+class ProHours extends StatefulWidget {
+  const ProHours({super.key});
+
+  @override
+  State<ProHours> createState() => _ProHoursState();
+}
+
+class _ProHoursState extends State<ProHours> {
+  final _week = [OpdDay.both, OpdDay.both, OpdDay.both, OpdDay.both, OpdDay.both, OpdDay.morning, OpdDay.closed];
+
+  Future<void> _pick(int i) => showPorcelainSheet<void>(
+    context,
+    title: HoursWords.days[i],
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final d in OpdDay.values) ...[
+          ChoiceCapsule(
+            label: '${d.title}: ${d.times}',
+            selected: _week[i] == d,
+            onTap: () {
+              setState(() => _week[i] = d);
+              Navigator.of(context).maybePop();
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: HoursWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Txt.title(HoursWords.where),
+          Text(HoursWords.length, style: PorcelainText.body.copyWith(color: c.muted)),
+        ],
+      ),
+      sections: [
+        ListCard(
+          children: [
+            for (var i = 0; i < 7; i++)
+              ListRow(
+                title: HoursWords.days[i],
+                subtitle: _week[i] == OpdDay.closed ? OpdDay.closed.title : _week[i].times,
+                leading: ProIconCircle(_week[i] == OpdDay.closed ? RisoGlyph.moon : RisoGlyph.clock),
+                onTap: () => _pick(i),
+              ),
+          ],
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextLink(
+            label: HoursWords.same,
+            onPressed: () => setState(() {
+              for (var i = 1; i < 5; i++) {
+                _week[i] = _week[0];
+              }
+            }),
+          ),
+        ),
+        Txt.label(SchedWords.rule, muted: true),
+      ],
+      action: CapsuleButton(label: HoursWords.save, large: true, expand: true, onPressed: () => back(context)),
     );
   }
 }

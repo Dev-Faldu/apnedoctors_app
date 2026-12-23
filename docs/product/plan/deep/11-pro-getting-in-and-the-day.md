@@ -415,6 +415,27 @@ It's shown as "likely" or "unlikely", never as a number about a person.
 - open walk-in tokens
 - offer earlier slots to people waiting for later ones (they choose)
 
+**Built (Porcelain, atlas SCHED, SCHED-offered, SCHED-hours):** a Detail page, "Today's schedule": the day and "14
+booked · 2 free", her OPD hours and Change your hours. The day as a time column, morning and evening: each token a white
+card (who, what kind of visit, Here in Pro's indigo once they've checked in), a free slot a dashed card with Fill from
+waitlist (ink) and Keep it for walk-ins. "Likely to miss" is a small lilac capsule, never a number; tapped, why ("from
+your own clinic's history: booked well ahead, a first visit, and visits missed here before. Never shown to them, and
+never a number about a person.") and Ask them to confirm. Fill from waitlist: the people booked later who asked for an
+earlier token, "They choose. The first yes gets it and frees their later token. Nobody is double-booked.", Offer it to
+both; the slot then shows "Offered to 2" with the live dot. Your hours: each day morning and evening, one of them, or
+closed (a sheet of four choices), Same every weekday, "Changing your hours never moves anyone already booked.", Save my
+hours. P5's first day opens it.
+
+**Edge cases (as built):**
+- SCHED-01: likely to miss is a word with its reasons in general terms, never a number about a person, never shown to
+  the patient; she can ask them to confirm.
+- SCHED-02: a free slot is offered to the waitlist (they choose, the first yes takes it and frees their later token) or
+  kept for walk-ins; never a double booking.
+- SCHED-03: hours by day; changing them never moves anyone already booked.
+
+**Waits:** the prediction from her clinic's own history (the server), the waitlist's yes on the patient's phone (push),
+and saving hours to the live practice (PR9's functions).
+
 ---
 
 ## PLIST. Patient list (NEW)

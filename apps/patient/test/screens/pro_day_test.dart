@@ -6,6 +6,8 @@
 // MBRIEF, the morning brief: anyone worse first, every row from a structured event and opening its source, never a
 // diagnosis (MBRIEF-01); unsigned reports still go on time, with their clocks (MBRIEF-02); nothing new is said in words
 // (MBRIEF-03).
+// SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
+// kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,7 +139,7 @@ void main() {
     expect(find.text(ProTodayWords.firstLine), findsOneWidget);
     expect(find.text(ProTodayWords.needsYou), findsNothing);
     await _tap(tester, ProTodayWords.firstGo);
-    expect(find.text('opened SCHED'), findsOneWidget);
+    expect(find.text('opened SCHED-hours'), findsOneWidget);
 
     await tester.pumpWidget(proPage(const ProToday(day: ProDayKind.done)));
     await tester.pumpAndSettle();
@@ -205,5 +207,47 @@ void main() {
     await tester.pumpAndSettle();
     final picked = tester.widgetList<PzChip>(find.byType(PzChip)).where((c) => c.on).map((c) => c.label).toList();
     expect(picked, ['8:30 am']);
+  });
+
+  testWidgets('SCHED-01: likely to miss is a word with its why, never a number; ask them to confirm', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProSchedule()));
+    await tester.pumpAndSettle();
+    expect(find.text(SchedWords.likely), findsNWidgets(2));
+    expect(find.textContaining('%'), findsNothing);
+    await tester.tap(find.text(SchedWords.likely).first);
+    await tester.pumpAndSettle();
+    expect(find.text(SchedWords.likelyWhy), findsOneWidget);
+    expect(SchedWords.likelyWhy, contains('never a number about a person'));
+    await _tap(tester, SchedWords.confirm);
+    expect(find.text(SchedWords.confirmed), findsOneWidget);
+  });
+
+  testWidgets('SCHED-02: a free slot goes to the waitlist (they choose) or is kept for walk-ins', (tester) async {
+    setPhone(tester, const Size(390, 1900));
+    await tester.pumpWidget(proPage(const ProSchedule()));
+    await tester.pumpAndSettle();
+    expect(find.text(SchedWords.free), findsNWidgets(2));
+    await _tap(tester, SchedWords.fill);
+    expect(find.text(SchedWords.fillTitle('11:20')), findsOneWidget);
+    expect(find.text(SchedWords.fillRule), findsOneWidget);
+    await _tap(tester, SchedWords.offer('11:20'));
+    expect(find.text(SchedWords.offered(2)), findsOneWidget);
+    await _tap(tester, SchedWords.walkIn);
+    expect(find.text(SchedWords.walkInOn), findsOneWidget, reason: 'the evening slot, kept for walk-ins');
+    expect(find.text(SchedWords.fill), findsNothing);
+  });
+
+  testWidgets('SCHED-03: hours by day; changing them never moves anyone already booked', (tester) async {
+    setPhone(tester, const Size(390, 1400));
+    await tester.pumpWidget(proPage(const ProHours()));
+    await tester.pumpAndSettle();
+    expect(find.text(SchedWords.rule), findsOneWidget);
+    await _tap(tester, 'Monday');
+    await _tap(tester, '${OpdDay.morning.title}: ${OpdDay.morning.times}');
+    await _tap(tester, HoursWords.same);
+    expect(find.text(OpdDay.morning.times), findsNWidgets(6), reason: 'Monday copied to Tuesday–Friday, and Saturday');
+    expect(find.text(OpdDay.closed.title), findsOneWidget, reason: 'Sunday stays closed');
+    await _tap(tester, HoursWords.save);
   });
 }
