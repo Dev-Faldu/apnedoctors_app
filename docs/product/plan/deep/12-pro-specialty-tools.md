@@ -73,7 +73,7 @@ from her dictation. Implants: each logged by its barcode with its lot ("Logged a
 finds him."); one still to scan has Scan its barcode, which opens the Camera pattern with a new barcode subject: the GS1
 label read into the maker's number (GTIN), lot, use-by and serial, "Log it against Ramesh". "1 part to say and 1
 implant to scan" holds Sign the op note until both are in; signed, the note closes. A recall: "The maker's field safety
-notice, 20 Dec: tibial trays, lot 24K118. 2 of your patients have one from this lot.", each with Message and Draft a
+notice, 8 Dec: tibial trays, lot 24K118. 2 of your patients have one from this lot.", each with Message and Draft a
 letter; "Found from the implants you logged by barcode. What to do next is yours."
 
 **Edge cases (as built):**
@@ -90,7 +90,7 @@ notices (the maker's and CDSCO's), a doctor in orthopaedics to read it.
 
 **Built (Porcelain, atlas S6, S6-first):** a Detail page, "Range of movement", for Kiran Shah, seen since 6 Oct. Joints as
 chips (Left shoulder, Right knee), each joint's directions as capsules (Flexion, Abduction, External rotation). The latest
-measurement is the page's big number ("142°", "+47° since 6 Oct", "15 Dec · Dr Vikram Iyer"), then the chart: degrees in
+measurement is the page's big number ("142°", "+47° since 6 Oct", "1 Dec · Dr Vikram Iyer"), then the chart: degrees in
 45° hairlines, the measurements as ink dots joined by one indigo line, dates under the first and the last, and her goal
 as a dashed ink line only if she set one ("Your goal 160° · Set by you, 6 Oct"; Set a goal or Change your goal). Add
 today's measurement takes the degrees as measured (a whole number 0 to 360, asked again in words otherwise); Send physio
@@ -130,6 +130,24 @@ draws from the second." A screen reader hears every value and the goal.
 ### S7. General medicine
 - **Patients overdue for the reviews the doctor herself set** ("See again in 3 months"), with Remind (a message drafted
   for her) and Book.
+
+**Built (Porcelain, atlas S7, S7-none):** Dr Anjali Mehta's "Reviews due": "3 patients are past the review you set. 2
+coming up this fortnight." Past the date: each patient with her own words and when she wrote them ("You wrote “See again
+in 3 months” on 17 Aug"), how far past in `warning` ("Due 17 Nov · 21 days past"), what the agent noticed ("His blood
+test was filed on 20 Nov.", "You reminded her on 24 Nov. No booking yet."), Remind (a sheet with a message drafted in
+her voice, hers to change; Send; "Reminder sent to Kamla at 10:42") and Book ("Offered Arvind Thursday 11:10, a free
+token. They choose."). Coming up this fortnight; Closed on their own ("Booked her review herself for 10 Dec."). "Only the
+reviews you set yourself. Nothing is sent to anyone without you." None past: "Every review you set is still ahead of its
+date."
+
+**Edge cases (as built):**
+- S7-01: only the reviews she set herself, past their date first; Remind is her draft, sent only by her; Book offers a
+  free token and the patient chooses.
+- S7-02: reviews coming up this fortnight, and the ones that closed on their own while she was away.
+- S7-03: nobody past a review is said in words.
+
+**Waits:** follow-up dates from her signed plans (the server), messages through ApneDoctors, a general physician to read
+it.
 
 ### S10. Geriatrics
 - **Every medicine from every doctor in one list**, from all shared prescriptions.

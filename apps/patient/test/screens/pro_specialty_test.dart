@@ -6,6 +6,8 @@
 // and implant (S5-02); a recall finds every patient with the lot (S5-03).
 // S6: range of movement per joint and direction, as measured, with who (S6-01); a goal line only hers (S6-02); one
 // measurement is a dot (S6-03).
+// S7: only her reviews, past first, Remind drafted and sent only by her, Book offers (S7-01); coming up and closed on
+// their own (S7-02); nobody past in words (S7-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -165,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('142°'), findsOneWidget);
     expect(find.text(RomWords.since(47, '6 Oct')), findsOneWidget);
-    expect(find.text('15 Dec · Dr Vikram Iyer'), findsOneWidget);
+    expect(find.text('1 Dec · Dr Vikram Iyer'), findsOneWidget);
     await _tap(tester, 'Abduction');
     expect(find.text('120°'), findsOneWidget);
     await _tap(tester, 'Right knee');
@@ -211,5 +213,42 @@ void main() {
     expect(find.text('95°'), findsOneWidget);
     expect(find.text(RomWords.firstLine), findsOneWidget);
     expect(find.textContaining('° since'), findsNothing);
+  });
+
+  testWidgets('S7-01: only the reviews she set, past first; Remind is her draft, sent by her; Book offers', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProReviews()));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.line(3, 2)), findsOneWidget);
+    expect(find.text('His blood test was filed on 20 Nov.'), findsOneWidget);
+    await _tap(tester, ReviewWords.remind);
+    final field = find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText));
+    expect(tester.widget<EditableText>(field).controller.text, ReviewWords.overdue.first.draft);
+    expect(find.text(ReviewWords.reminded('Kamla')), findsNothing, reason: 'nothing goes until she sends it');
+    await tester.tap(find.descendant(of: find.byType(PorcelainSheet), matching: find.text(ReviewWords.send)));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.reminded('Kamla')), findsOneWidget);
+    await _tap(tester, ReviewWords.book);
+    expect(find.text(ReviewWords.offered('Arvind')), findsOneWidget);
+    expect(ReviewWords.rule, contains('Only the reviews you set yourself'));
+  });
+
+  testWidgets('S7-02: coming up this fortnight, and what closed on its own while she was away', (tester) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProReviews()));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.soon), findsOneWidget);
+    expect(find.text('Booked her review herself for 10 Dec.'), findsOneWidget);
+  });
+
+  testWidgets('S7-03: no one past a review is said in words', (tester) async {
+    setPhone(tester, const Size(390, 1000));
+    await tester.pumpWidget(proPage(const ProReviews(none: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(ReviewWords.noneHero), findsOneWidget);
+    expect(find.text(ReviewWords.remind), findsNothing);
+    expect(find.text(ReviewWords.closed), findsNothing);
   });
 }

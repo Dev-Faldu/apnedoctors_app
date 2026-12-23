@@ -22,6 +22,12 @@
 // the physio with who measured each, drawn in ink with one indigo line (S6-01); a goal line only if she set one, labelled
 // as hers, never a "normal" of ours (S6-02); one measurement is a dot, the line draws from the second (S6-03). Send physio
 // plan opens S40's exercise library.
+//
+// S7, general medicine (Dr Anjali Mehta): only the reviews she set herself ("See again in 3 months"), past their date
+// first with how far past and what the agent noticed (a test already filed, a reminder she sent), each with Remind (a
+// message drafted in her voice, hers to change, sent only by her) and Book (a free token offered; they choose) (S7-01);
+// reviews coming up this fortnight, and the ones that closed on their own while she was away (the patient booked)
+// (S7-02); nobody past a review is said in words (S7-03).
 
 import 'dart:math' as math;
 
@@ -45,6 +51,8 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S5-recall', 'Ortho surgeon: a recall finds every patient with that lot', (c) => const ProRecall()),
   _e('S6', 'Ortho, no surgery: the joint clinic', (c) => const ProJoints()),
   _e('S6-first', 'Ortho, no surgery: the first measurement', (c) => const ProJoints(first: true)),
+  _e('S7', 'General medicine: reviews past the date you set', (c) => const ProReviews()),
+  _e('S7-none', 'General medicine: no one past a review', (c) => const ProReviews(none: true)),
 ];
 
 // ----------------------------------------------------------------------------------------------------------------- S4
@@ -87,10 +95,10 @@ abstract final class OtWords {
       age: 64,
       procedure: 'Total knee replacement, right',
       checks: [
-        (name: 'Consent', state: Check.done, line: 'Signed by Ramesh in the app, 18 Dec, 8:12 pm · form v3'),
-        (name: 'Fitness', state: Check.done, line: 'Dr Kavita Sen’s pre-anaesthetic check, 19 Dec: fit, her words'),
+        (name: 'Consent', state: Check.done, line: 'Signed by Ramesh in the app, 7 Dec, 8:12 pm · form v3'),
+        (name: 'Fitness', state: Check.done, line: 'Dr Kavita Sen’s pre-anaesthetic check, 6 Dec: fit, her words'),
         (name: 'Implant', state: Check.done, line: 'Knee, size 5: ordered, available, in OT 3 since 7:40 am'),
-        (name: 'Tests', state: Check.done, line: 'Blood count, kidney tests, ECG: filed 17 Dec'),
+        (name: 'Tests', state: Check.done, line: 'Blood count, kidney tests, ECG: filed 5 Dec'),
         (name: 'WHO checklist', state: Check.waiting, line: 'Runs in theatre: Sign in, Time out, Sign out'),
       ],
       missing: null,
@@ -104,10 +112,10 @@ abstract final class OtWords {
       age: 58,
       procedure: 'Total hip replacement, left',
       checks: [
-        (name: 'Consent', state: Check.done, line: 'Signed by Meenakshi in the app, 19 Dec, 6:40 pm · form v3'),
-        (name: 'Fitness', state: Check.done, line: 'Dr Kavita Sen’s pre-anaesthetic check, 20 Dec: fit, her words'),
+        (name: 'Consent', state: Check.done, line: 'Signed by Meenakshi in the app, 6 Dec, 6:40 pm · form v3'),
+        (name: 'Fitness', state: Check.done, line: 'Dr Kavita Sen’s pre-anaesthetic check, 7 Dec: fit, her words'),
         (name: 'Implant', state: Check.missing, line: 'Hip stem, size 12: ordered; not in OT 3 yet'),
-        (name: 'Tests', state: Check.done, line: 'Blood count, kidney tests, ECG, chest X-ray: filed 19 Dec'),
+        (name: 'Tests', state: Check.done, line: 'Blood count, kidney tests, ECG, chest X-ray: filed 6 Dec'),
         (name: 'WHO checklist', state: Check.waiting, line: 'Runs in theatre: Sign in, Time out, Sign out'),
       ],
       missing: 'Hip stem, size 12, isn’t in OT 3 yet. The OT store has sizes 11 and 13; the central store has 12.',
@@ -121,10 +129,10 @@ abstract final class OtWords {
       age: 47,
       procedure: 'Knee arthroscopy, left',
       checks: [
-        (name: 'Consent', state: Check.missing, line: 'Form v3 sent to Sunita, 20 Dec, 6:10 pm; not signed yet'),
-        (name: 'Fitness', state: Check.done, line: 'Dr Kavita Sen’s pre-anaesthetic check, 20 Dec: fit, her words'),
+        (name: 'Consent', state: Check.missing, line: 'Form v3 sent to Sunita, 7 Dec, 6:10 pm; not signed yet'),
+        (name: 'Fitness', state: Check.done, line: 'Dr Kavita Sen’s pre-anaesthetic check, 7 Dec: fit, her words'),
         (name: 'Implant', state: Check.done, line: 'No implant for this case'),
-        (name: 'Tests', state: Check.done, line: 'Blood count, ECG: filed 19 Dec'),
+        (name: 'Tests', state: Check.done, line: 'Blood count, ECG: filed 6 Dec'),
         (name: 'WHO checklist', state: Check.waiting, line: 'Runs in theatre: Sign in, Time out, Sign out'),
       ],
       missing: 'Sunita hasn’t signed the consent form yet.',
@@ -769,14 +777,14 @@ typedef RecallHit = ({String name, int age, String op});
 
 abstract final class RecallWords {
   static const title = 'A recall';
-  static const notice = 'The maker’s field safety notice, 20 Dec: tibial trays, lot 24K118.';
+  static const notice = 'The maker’s field safety notice, 8 Dec: tibial trays, lot 24K118.';
   static const line = '2 of your patients have one from this lot.';
   static const found = 'Found from the implants you logged by barcode.';
   static const message = 'Message';
   static const letter = 'Draft a letter';
   static const rule = 'What to do next is yours. Nothing is sent to them without you.';
   static const hits = <RecallHit>[
-    (name: 'Ramesh Patel', age: 64, op: 'Total knee replacement, right · 21 Dec, OT 3'),
+    (name: 'Ramesh Patel', age: 64, op: 'Total knee replacement, right · 8 Dec, OT 3'),
     (name: 'Harish Shah', age: 71, op: 'Total knee replacement, left · 2 Oct, OT 3'),
   ];
 }
@@ -871,7 +879,7 @@ abstract final class RomWords {
   static const firstLine = 'One measurement so far. The line draws from the second.';
   static const rule = 'A goal line is only ever yours. Nothing here says what’s normal.';
   static const save = 'Save';
-  static const today = '22 Dec';
+  static const today = '8 Dec';
   static const joints = <RomJoint>[
     (
       joint: 'Left shoulder',
@@ -883,8 +891,8 @@ abstract final class RomWords {
             (date: '20 Oct', degrees: 104, by: 'Ruchi Desai, physio'),
             (date: '3 Nov', degrees: 118, by: 'Ruchi Desai, physio'),
             (date: '17 Nov', degrees: 126, by: 'Dr Vikram Iyer'),
-            (date: '1 Dec', degrees: 135, by: 'Ruchi Desai, physio'),
-            (date: '15 Dec', degrees: 142, by: 'Dr Vikram Iyer'),
+            (date: '24 Nov', degrees: 135, by: 'Ruchi Desai, physio'),
+            (date: '1 Dec', degrees: 142, by: 'Dr Vikram Iyer'),
           ],
           goal: 160,
           goalSet: '6 Oct',
@@ -894,8 +902,8 @@ abstract final class RomWords {
           points: [
             (date: '6 Oct', degrees: 80, by: 'Dr Vikram Iyer'),
             (date: '3 Nov', degrees: 96, by: 'Ruchi Desai, physio'),
-            (date: '1 Dec', degrees: 112, by: 'Ruchi Desai, physio'),
-            (date: '15 Dec', degrees: 120, by: 'Dr Vikram Iyer'),
+            (date: '24 Nov', degrees: 112, by: 'Ruchi Desai, physio'),
+            (date: '1 Dec', degrees: 120, by: 'Dr Vikram Iyer'),
           ],
           goal: null,
           goalSet: null,
@@ -905,7 +913,7 @@ abstract final class RomWords {
           points: [
             (date: '6 Oct', degrees: 20, by: 'Dr Vikram Iyer'),
             (date: '17 Nov', degrees: 34, by: 'Dr Vikram Iyer'),
-            (date: '15 Dec', degrees: 45, by: 'Dr Vikram Iyer'),
+            (date: '1 Dec', degrees: 45, by: 'Dr Vikram Iyer'),
           ],
           goal: null,
           goalSet: null,
@@ -919,7 +927,7 @@ abstract final class RomWords {
           direction: 'Flexion',
           points: [
             (date: '17 Nov', degrees: 118, by: 'Dr Vikram Iyer'),
-            (date: '15 Dec', degrees: 126, by: 'Dr Vikram Iyer'),
+            (date: '1 Dec', degrees: 126, by: 'Dr Vikram Iyer'),
           ],
           goal: null,
           goalSet: null,
@@ -1215,4 +1223,214 @@ class _RomPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RomPainter old) =>
       old.points != points || old.goal != goal || old.ink != ink || old.line != line || old.text != text;
+}
+
+// ----------------------------------------------------------------------------------------------------------------- S7
+
+typedef DueReview = ({String name, int age, String said, String due, String? noticed, String draft});
+
+abstract final class ReviewWords {
+  static const title = 'Reviews due';
+  static String line(int past, int soon) =>
+      '${past == 1 ? '1 patient is' : '$past patients are'} past the review you set. $soon coming up this fortnight.';
+  static const past = 'Past the date';
+  static const soon = 'Coming up';
+  static const closed = 'Closed on their own';
+  static const remind = 'Remind';
+  static const book = 'Book';
+  static const send = 'Send';
+  static String reminded(String first) => 'Reminder sent to $first at 10:42';
+  static String offered(String first) => 'Offered $first Thursday 11:10, a free token. They choose.';
+  static const rule = 'Only the reviews you set yourself. Nothing is sent to anyone without you.';
+  static const noneTitle = 'No one is past a review you set';
+  static const noneHero = 'Every review you set is still ahead of its date.';
+  static const noneLine = 'When you write “See again in…”, the date lands here and the Care agent watches it.';
+  static const overdue = <DueReview>[
+    (
+      name: 'Kamla Devi',
+      age: 67,
+      said: 'You wrote “See again in 3 months” on 17 Aug',
+      due: 'Due 17 Nov · 21 days past',
+      noticed: 'You reminded her on 24 Nov. No booking yet.',
+      draft:
+          'Namaste Kamla ji, it’s time for the review I asked for in August. Thursday at 11:10 is free, or pick any '
+          'time in the app. Dr Mehta',
+    ),
+    (
+      name: 'Arvind Kulkarni',
+      age: 55,
+      said: 'You wrote “Blood test, then see me in 6 weeks” on 13 Oct',
+      due: 'Due 24 Nov · 14 days past',
+      noticed: 'His blood test was filed on 20 Nov.',
+      draft:
+          'Hi Arvind, your blood test is in. Let’s go over it at the review I asked for. Thursday at 11:10 is free, or '
+          'pick any time in the app. Dr Mehta',
+    ),
+    (
+      name: 'Fatima Sheikh',
+      age: 44,
+      said: 'You wrote “Review in 1 month” on 3 Nov',
+      due: 'Due 3 Dec · 5 days past',
+      noticed: null,
+      draft: 'Hi Fatima, it’s time for your review. Thursday at 11:10 is free, or pick any time in the app. Dr Mehta',
+    ),
+  ];
+  static const upcoming = [
+    ('Sana Shaikh, 24', 'You wrote “Review in 10 days” · due 12 Dec'),
+    ('Nitin Joshi, 36', 'You wrote “Review in 2 weeks” · due 15 Dec'),
+  ];
+  static const closedRows = [('Ananya Gupta, 26', 'Booked her review herself for 10 Dec.')];
+}
+
+/// S7. The reviews she set, past their date first, with Remind and Book; coming up; and the ones that closed by themselves.
+class ProReviews extends StatefulWidget {
+  const ProReviews({super.key, this.none = false});
+
+  final bool none;
+
+  @override
+  State<ProReviews> createState() => _ProReviewsState();
+}
+
+class _ProReviewsState extends State<ProReviews> {
+  final _reminded = <int>{};
+  final _offered = <int>{};
+  late final _drafts = [for (final r in ReviewWords.overdue) r.draft];
+
+  Future<void> _remind(int i) => showPorcelainSheet<void>(
+    context,
+    title: '${ReviewWords.remind} ${ReviewWords.overdue[i].name.split(' ').first}',
+    builder: (context) => ProEditField(
+      text: _drafts[i],
+      label: ReviewWords.send,
+      lines: 4,
+      onSave: (t) => setState(() {
+        if (t.isNotEmpty) _drafts[i] = t;
+        _reminded.add(i);
+      }),
+    ),
+  );
+
+  Widget _row(int i) {
+    final c = Porcelain.of(context).colors;
+    final r = ReviewWords.overdue[i];
+    final first = r.name.split(' ').first;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PatientMark(r.name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Txt.sub('${r.name}, ${r.age}', bold: true),
+                Text(r.said, style: PorcelainText.body.copyWith(color: c.muted)),
+                Txt.label(r.due, color: c.warningDeep, bold: true),
+                if (r.noticed case final n?) ...[const SizedBox(height: 2), Txt.label(n, color: c.ink)],
+                const SizedBox(height: 10),
+                if (_reminded.contains(i))
+                  Semantics(liveRegion: true, child: TakenPill(label: ReviewWords.reminded(first)))
+                else if (_offered.contains(i))
+                  Semantics(liveRegion: true, child: TakenPill(label: ReviewWords.offered(first)))
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      CapsuleButton(label: ReviewWords.remind, onPressed: () => _remind(i)),
+                      CapsuleButton(
+                        label: ReviewWords.book,
+                        tone: CapsuleTone.white,
+                        onPressed: () => setState(() => _offered.add(i)),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _plain(List<(String, String)> rows) {
+    final c = Porcelain.of(context).colors;
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (n, (who, line)) in rows.indexed) ...[
+            if (n > 0) Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PatientMark(who.split(',').first),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt.sub(who, bold: true),
+                      Text(line, style: PorcelainText.body.copyWith(color: c.muted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final none = widget.none;
+    return DetailScaffold(
+      title: ReviewWords.title,
+      onBack: () => back(context),
+      hero: Text(
+        none ? ReviewWords.noneHero : ReviewWords.line(ReviewWords.overdue.length, ReviewWords.upcoming.length),
+        style: PorcelainText.body.copyWith(color: c.ink),
+      ),
+      sections: [
+        if (none)
+          PorcelainCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ProIconCircle(RisoGlyph.calendar),
+                const SizedBox(height: 12),
+                const Txt.title(ReviewWords.noneTitle),
+                const SizedBox(height: 4),
+                Text(ReviewWords.noneLine, style: PorcelainText.body.copyWith(color: c.muted)),
+              ],
+            ),
+          )
+        else
+          Section(
+            ReviewWords.past,
+            child: PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < ReviewWords.overdue.length; i++) ...[
+                    if (i > 0)
+                      Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+                    _row(i),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        Section(ReviewWords.soon, child: _plain(ReviewWords.upcoming)),
+        if (!none) Section(ReviewWords.closed, child: _plain(ReviewWords.closedRows)),
+        Txt.label(ReviewWords.rule, muted: true),
+      ],
+    );
+  }
 }
