@@ -53,6 +53,15 @@ final List<ScreenEntry> proDayScreens = [
   _e('PBRIEF', 'Patient brief', (c) => const ProBrief()),
   _e('PBRIEF-first', 'Patient brief: a first visit', (c) => const ProBrief(who: BriefWho.first)),
   _e('PBRIEF-unshared', 'Patient brief: card not shared', (c) => const ProBrief(who: BriefWho.unshared)),
+  _e('ROOM', 'Consult room', (c) => const ProRoom()),
+  _e('ROOM-pad', 'Consult room: the pad', (c) => const ProRoom(tab: RoomTab.pad)),
+  _e('SCRIBE-P', 'Scribe, live', (c) => const ProRoom(tab: RoomTab.scribe)),
+  _e(
+    'SCRIBE-P-wait',
+    'Scribe: waiting for their yes',
+    (c) => const ProRoom(tab: RoomTab.scribe, scribe: Scribe.waiting),
+  ),
+  _e('SCRIBE-P-no', 'Scribe: they said no', (c) => const ProRoom(tab: RoomTab.scribe, scribe: Scribe.no)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -2105,8 +2114,6 @@ class ProBrief extends StatelessWidget {
     final p = Porcelain.of(context);
     final c = p.colors;
     final b = _briefs[who]!;
-    final warn = RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep);
-    final source = RolePalette(fill: c.stack1, deep: c.ink, print: c.ink);
     final allergy = b.allergy;
     final doses = b.doses;
     return SheetScreen(
@@ -2117,28 +2124,7 @@ class ProBrief extends StatelessWidget {
         children: [
           Txt.label(b.meta, muted: true),
           const SizedBox(height: 12),
-          // the allergy band only from a shared card; not shared is never "none"
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: allergy == null ? c.stack1 : warn.fill,
-              borderRadius: BorderRadius.circular(PorcelainRadius.chip),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RisoIcon(RisoGlyph.allergy, size: 20, color: allergy == null ? c.ink : warn.deep),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Txt.label(
-                    allergy == null ? PbriefWords.noCard : PbriefWords.allergy(allergy),
-                    color: allergy == null ? c.ink : warn.deep,
-                    bold: true,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _AllergyBand(allergy),
           const SizedBox(height: 18),
           // the heading and the reading time share a line only while both fit (never "Sin / ce" at 200%)
           Wrap(
@@ -2152,22 +2138,7 @@ class ProBrief extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          for (final l in b.lines)
-            Pressable(
-              onTap: () => to(context, l.opens),
-              semanticLabel: '${l.text} From ${l.source}',
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.text, style: PorcelainText.body.copyWith(color: c.ink)),
-                    const SizedBox(height: 6),
-                    KindPill(label: l.source, palette: source),
-                  ],
-                ),
-              ),
-            ),
+          for (final l in b.lines) _BriefLine(l),
           if (who == BriefWho.first) ...[const SizedBox(height: 4), Txt.label(PbriefWords.nothingBefore, muted: true)],
           if (b.answers.isNotEmpty) ...[
             const SizedBox(height: 18),
@@ -2211,6 +2182,455 @@ class ProBrief extends StatelessWidget {
           const SizedBox(height: 4),
           Center(
             child: TextLink(label: PbriefWords.page, onPressed: () => to(context, 'PPAGE')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The allergy band: only from a card shared for today; not shared is said as not shared, never as none (PBRIEF-02).
+class _AllergyBand extends StatelessWidget {
+  const _AllergyBand(this.allergy);
+
+  final String? allergy;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final a = allergy;
+    final ink = a == null ? c.ink : c.warningDeep;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: a == null ? c.stack1 : c.warning,
+        borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RisoIcon(RisoGlyph.allergy, size: 20, color: ink),
+          const SizedBox(width: 10),
+          Expanded(child: Txt.label(a == null ? PbriefWords.noCard : PbriefWords.allergy(a), color: ink, bold: true)),
+        ],
+      ),
+    );
+  }
+}
+
+/// One line of a brief with its source as a capsule; tapped, it opens where it came from (PBRIEF-01).
+class _BriefLine extends StatelessWidget {
+  const _BriefLine(this.line);
+
+  final BriefLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Pressable(
+      onTap: () => to(context, line.opens),
+      semanticLabel: '${line.text} From ${line.source}',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(line.text, style: PorcelainText.body.copyWith(color: c.ink)),
+            const SizedBox(height: 6),
+            KindPill(
+              label: line.source,
+              palette: RolePalette(fill: c.stack1, deep: c.ink, print: c.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------------------------------------------------------- ROOM, SCRIBE-P
+
+enum RoomTab { brief, scribe, pad }
+
+/// The scribe: listening (with their yes), waiting for their yes, or they said no.
+enum Scribe { on, waiting, no }
+
+/// One drafted line: the part of the note, who said it, and the words.
+typedef ScribeLine = ({String part, bool hers, String words});
+
+abstract final class RoomWords {
+  static const since = 'In the room since 10:42';
+  static const tabs = {RoomTab.brief: 'Brief', RoomTab.scribe: 'Scribe', RoomTab.pad: 'Pad'};
+  static const listening = 'Listening, with Priya’s yes';
+  static const pause = 'Pause';
+  static const paused = 'Paused. Nothing is heard until you go on.';
+  static const goOn = 'Go on';
+  static const waiting = 'Waiting for Priya’s yes';
+  static const waitingLine =
+      'Asked on her phone at 10:42. The scribe starts only if she says yes; your pad works as always.';
+  static const no = 'Priya said no to the scribe';
+  static const noLine = 'Nothing is heard or kept. Write on the pad as always.';
+  static const keep = 'Keep';
+  static const kept = 'Kept';
+  static const priyaSaid = 'Priya said';
+  static const youSaid = 'You said';
+  static const rule =
+      'It writes down your words and hers, nothing else. It never adds a diagnosis, a test or a dose. The audio is '
+      'deleted when you sign.';
+  static const draft = <ScribeLine>[
+    (
+      part: 'What brings her',
+      hers: true,
+      words: 'Tired most afternoons for about three weeks, dizzy when I stand up fast.',
+    ),
+    (part: 'History', hers: true, words: 'Eating less breakfast since my exams started.'),
+    (part: 'Examination', hers: false, words: 'Looks pale. Pulse 92, regular. Blood pressure 104 over 66, sitting.'),
+    (part: 'Assessment', hers: false, words: 'Her blood test fits what she describes.'),
+    (part: 'Plan', hers: false, words: 'Keep taking what Dr Rao started. Blood test again in six weeks.'),
+  ];
+  static const fromScribe = 'From what you said';
+  static const padLines = 'On the pad';
+  static const unchecked = 'Not checked';
+  static const checkedPill = 'Checked';
+  static const openPad = 'Open the pad';
+  static const sign = 'Review and sign';
+  static String toCheck(int n) => n == 1 ? '1 line to check before you sign' : '$n lines to check before you sign';
+  static const check = 'Check it';
+}
+
+typedef PadLine = ({String text, String from, bool scribe});
+
+const _padLines = <PadLine>[
+  (text: 'Dr Rao’s prescription of 25 Nov, kept as written', from: 'From what you said', scribe: true),
+  (text: 'Complete blood count, in 6 weeks', from: 'Written by you', scribe: false),
+  (text: 'See again in 6 weeks', from: 'Written by you', scribe: false),
+];
+
+/// The scribe's mark: a small indigo dot with rings going out while it listens; still with reduced motion.
+class _Listening extends StatefulWidget {
+  const _Listening({required this.on});
+
+  final bool on;
+
+  @override
+  State<_Listening> createState() => _ListeningState();
+}
+
+class _ListeningState extends State<_Listening> with SingleTickerProviderStateMixin {
+  late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Listening old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final go = widget.on && porcelainMotion(context);
+    if (go && !_loop.isAnimating) {
+      _loop.repeat();
+    } else if (!go && _loop.isAnimating) {
+      _loop.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = Porcelain.of(context).palette;
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: SizedBox.square(
+          dimension: 28,
+          child: CustomPaint(painter: _RingsPainter(pro.deep, _loop, moving: _loop.isAnimating)),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter(this.colour, this.loop, {required this.moving}) : super(repaint: loop);
+
+  final Color colour;
+  final Animation<double> loop;
+  final bool moving;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(o, r * .32, Paint()..color = colour);
+    for (final phase in const [0.0, .5]) {
+      final t = moving ? (loop.value + phase) % 1 : phase + .25;
+      canvas.drawCircle(
+        o,
+        r * (.4 + .6 * t),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = colour.withValues(alpha: (1 - t) * .7),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingsPainter old) => old.colour != colour || old.moving != moving;
+}
+
+/// ROOM (and SCRIBE-P inside it). The brief, the scribe and the pad: tabs on a phone, side by side on a tablet.
+class ProRoom extends StatefulWidget {
+  const ProRoom({super.key, this.tab = RoomTab.brief, this.scribe = Scribe.on});
+
+  final RoomTab tab;
+  final Scribe scribe;
+
+  @override
+  State<ProRoom> createState() => _ProRoomState();
+}
+
+class _ProRoomState extends State<ProRoom> {
+  late var _tab = widget.tab;
+  var _paused = false;
+  final _kept = <int>{0, 1};
+  final _checked = <int>{1, 2};
+
+  Widget _card(Widget child) => PorcelainCard(child: child);
+
+  Widget _brief() {
+    final b = _briefs[BriefWho.follow]!;
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_AllergyBand(b.allergy), const SizedBox(height: 12), for (final l in b.lines) _BriefLine(l)],
+      ),
+    );
+  }
+
+  Widget _scribe() {
+    final c = Porcelain.of(context).colors;
+    final sc = widget.scribe;
+    if (sc != Scribe.on) {
+      final waiting = sc == Scribe.waiting;
+      return _card(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (waiting) ...[const LiveDot(), const SizedBox(width: 10)],
+                Expanded(child: Txt.sub(waiting ? RoomWords.waiting : RoomWords.no, bold: true)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              waiting ? RoomWords.waitingLine : RoomWords.noLine,
+              style: PorcelainText.body.copyWith(color: c.muted),
+            ),
+          ],
+        ),
+      );
+    }
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Listening(on: !_paused),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Txt.sub(_paused ? RoomWords.paused : RoomWords.listening, bold: true),
+                    ),
+                    TextLink(
+                      label: _paused ? RoomWords.goOn : RoomWords.pause,
+                      onPressed: () => setState(() => _paused = !_paused),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          for (var i = 0; i < RoomWords.draft.length; i++) ...[
+            Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Txt.label(RoomWords.draft[i].part, bold: true),
+                Txt.label(RoomWords.draft[i].hers ? RoomWords.priyaSaid : RoomWords.youSaid, muted: true),
+              ],
+            ),
+            const SizedBox(height: 4),
+            // muted until she keeps it
+            Text(
+              RoomWords.draft[i].words,
+              style: PorcelainText.body.copyWith(color: _kept.contains(i) ? c.ink : c.muted),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _kept.contains(i)
+                  ? KindPill(label: RoomWords.kept, palette: PorcelainKind.report.palette(c))
+                  : CapsuleButton(
+                      label: RoomWords.keep,
+                      tone: CapsuleTone.white,
+                      onPressed: () => setState(() => _kept.add(i)),
+                    ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Txt.caption(RoomWords.rule),
+        ],
+      ),
+    );
+  }
+
+  Widget _pad() {
+    final c = Porcelain.of(context).colors;
+    final warn = RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep);
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub(RoomWords.padLines, bold: true),
+          for (var i = 0; i < _padLines.length; i++) ...[
+            Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+            Txt.sub(_padLines[i].text),
+            const SizedBox(height: 2),
+            Txt.label(_padLines[i].from, muted: true),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (_checked.contains(i))
+                  KindPill(label: RoomWords.checkedPill, palette: PorcelainKind.report.palette(c))
+                else ...[
+                  KindPill(label: RoomWords.unchecked, palette: warn),
+                  CapsuleButton(
+                    label: RoomWords.check,
+                    tone: CapsuleTone.white,
+                    onPressed: () => setState(() => _checked.add(i)),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextLink(label: RoomWords.openPad, onPressed: () => to(context, 'P12')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final left = _padLines.length - _checked.length;
+    return DetailScaffold(
+      title: 'Priya Sharma, 22',
+      onBack: () => back(context),
+      hero: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NowDot(),
+              SizedBox(width: 10),
+              Flexible(child: Txt.sub(RoomWords.since)),
+            ],
+          ),
+          KindPill(label: 'Token 14', palette: p.palette),
+        ],
+      ),
+      sections: [
+        LayoutBuilder(
+          builder: (context, box) {
+            // a tablet or a desktop: all three side by side (ROOM-01)
+            if (box.maxWidth >= 840) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (t, w) in [
+                    (RoomTab.brief, _brief()),
+                    (RoomTab.scribe, _scribe()),
+                    (RoomTab.pad, _pad()),
+                  ]) ...[
+                    if (t != RoomTab.brief) const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [Txt.sub(RoomWords.tabs[t]!, bold: true), const SizedBox(height: 10), w],
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SegmentedCapsule<RoomTab>(
+                  options: [for (final t in RoomTab.values) (t, RoomWords.tabs[t]!)],
+                  selected: _tab,
+                  onChanged: (t) => setState(() => _tab = t),
+                ),
+                const SizedBox(height: 16),
+                switch (_tab) {
+                  RoomTab.brief => _brief(),
+                  RoomTab.scribe => _scribe(),
+                  RoomTab.pad => _pad(),
+                },
+              ],
+            );
+          },
+        ),
+      ],
+      // a phone's width on a tablet too: one button, never a bar across the screen
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (left > 0) ...[
+            Center(child: Txt.label(RoomWords.toCheck(left), color: c.warningDeep, bold: true)),
+            const SizedBox(height: 8),
+          ],
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: CapsuleButton(
+                label: RoomWords.sign,
+                large: true,
+                expand: true,
+                onPressed: left > 0 ? null : () => to(context, 'SIGN'),
+              ),
+            ),
           ),
         ],
       ),

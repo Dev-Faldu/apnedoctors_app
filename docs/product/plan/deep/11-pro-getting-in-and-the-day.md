@@ -534,6 +534,17 @@ write and approve it), the 20-second timing from the live queue.
 **You see:** **the in-person workspace**: the brief, the scribe and the pad **side by side** on a tablet or desktop; on
 a phone, as three tabs.
 
+**Built (Porcelain, atlas ROOM, ROOM-pad):** a Detail page, "Priya Sharma, 22", the Now dot and "In the room since
+10:42", her token. On a phone three capsule tabs (Brief, Scribe, Pad); 840 px and wider, the three side by side as white
+cards. Brief: the allergy band and the brief's lines with their sources (the same pieces as PBRIEF). Pad: the lines,
+each Checked or Not checked with Check it, where each came from (From what you said, Written by you), Open the pad.
+Review and sign stays off with "1 line to check before you sign" until every line is checked; on a tablet it keeps a
+phone's width.
+
+**Edge cases (as built):**
+- ROOM-01: one workspace at every size: tabs on a phone, side by side from 840 px.
+- ROOM-02: signing waits until every pad line is checked, and says how many are left.
+
 ---
 
 ## SCRIBE-P. Scribe, live (NEW)
@@ -554,6 +565,20 @@ a phone, as three tabs.
 signs.
 
 **Needs:** a private speech endpoint; a lawyer for consent.
+
+**Built (Porcelain, atlas SCRIBE-P, SCRIBE-P-wait, SCRIBE-P-no; inside ROOM):** the scribe's card: a small indigo dot with
+rings going out (still with reduced motion), "Listening, with Priya's yes", Pause (then "Paused. Nothing is heard until
+you go on." and Go on). Drafted as the consult goes: what brings her, history, examination, assessment, plan, each line
+labelled Priya said or You said, in their words, muted until she keeps it (Keep, then Kept). "It writes down your words
+and hers, nothing else. It never adds a diagnosis, a test or a dose. The audio is deleted when you sign." A medicine she
+says aloud ("Keep taking what Dr Rao started") lands on the pad as a line, Not checked, From what you said. Before the
+yes: "Waiting for Priya's yes. Asked on her phone at 10:42 … your pad works as always." A no: "Priya said no to the
+scribe. Nothing is heard or kept."
+
+**Edge cases (as built):**
+- SCRIBE-01: only after the patient's yes on their phone; waiting and a no are said, nothing is drafted, the pad works.
+- SCRIBE-02: only their words and hers, kept apart by who said them, muted until she keeps each; nothing added.
+- SCRIBE-03: a medicine said aloud becomes a pad line, unchecked until she checks it.
 
 ---
 

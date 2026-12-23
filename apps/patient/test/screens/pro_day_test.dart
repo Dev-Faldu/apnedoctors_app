@@ -12,6 +12,9 @@
 // and sent as written (PPAGE-02); stopped sharing keeps only her own visits (PPAGE-03).
 // PBRIEF: every line with its source, opening it, never a condition (PBRIEF-01); an allergy only from a shared card,
 // not shared said as not shared (PBRIEF-02); a first visit has nothing before, answers are theirs (PBRIEF-03).
+// ROOM: three tabs on a phone, three columns on a tablet (ROOM-01); signing waits for every line checked (ROOM-02).
+// SCRIBE-P: only with their yes (SCRIBE-01); her words and theirs, muted until kept (SCRIBE-02); a medicine said aloud is
+// an unchecked pad line (SCRIBE-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
@@ -419,5 +422,68 @@ void main() {
     expect(find.text(PbriefWords.askedLine), findsOneWidget);
     expect(find.text('5 days'), findsOneWidget);
     expect(find.text(PbriefWords.doses), findsNothing);
+  });
+
+  testWidgets('ROOM-01: three capsule tabs on a phone, all three side by side on a tablet', (tester) async {
+    setPhone(tester, const Size(390, 1500));
+    await tester.pumpWidget(proPage(const ProRoom()));
+    await tester.pumpAndSettle();
+    expect(find.text(PbriefWords.allergy('Penicillin')), findsOneWidget);
+    expect(find.text(RoomWords.listening), findsNothing);
+    await _tap(tester, 'Scribe');
+    expect(find.text(RoomWords.listening), findsOneWidget);
+    expect(find.text(PbriefWords.allergy('Penicillin')), findsNothing);
+    setPhone(tester, const Size(1280, 1100));
+    await tester.pumpWidget(proPage(const ProRoom()));
+    await tester.pumpAndSettle();
+    expect(find.text(PbriefWords.allergy('Penicillin')), findsOneWidget);
+    expect(find.text(RoomWords.listening), findsOneWidget);
+    expect(find.text(RoomWords.padLines), findsOneWidget);
+  });
+
+  testWidgets('ROOM-02 / SCRIBE-03: a medicine said aloud is an unchecked pad line; sign waits until it is checked', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1500));
+    await tester.pumpWidget(proPage(const ProRoom(tab: RoomTab.pad)));
+    await tester.pumpAndSettle();
+    expect(find.text(RoomWords.unchecked), findsOneWidget);
+    expect(find.text(RoomWords.fromScribe), findsOneWidget);
+    expect(find.text(RoomWords.toCheck(1)), findsOneWidget);
+    await tester.tap(find.text(RoomWords.sign));
+    await tester.pumpAndSettle();
+    expect(find.text('opened SIGN'), findsNothing);
+    await _tap(tester, RoomWords.check);
+    expect(find.text(RoomWords.toCheck(1)), findsNothing);
+    await _tap(tester, RoomWords.sign);
+    expect(find.text('opened SIGN'), findsOneWidget);
+  });
+
+  testWidgets('SCRIBE-02: her words and theirs apart, muted until kept; it adds nothing; pause stops it', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 1700));
+    await tester.pumpWidget(proPage(const ProRoom(tab: RoomTab.scribe)));
+    await tester.pumpAndSettle();
+    expect(find.text(RoomWords.priyaSaid), findsNWidgets(2));
+    expect(find.text(RoomWords.youSaid), findsNWidgets(3));
+    expect(find.text(RoomWords.kept), findsNWidgets(2));
+    expect(RoomWords.rule, contains('never adds a diagnosis, a test or a dose'));
+    await _tap(tester, RoomWords.keep);
+    expect(find.text(RoomWords.kept), findsNWidgets(3));
+    await _tap(tester, RoomWords.pause);
+    expect(find.text(RoomWords.paused), findsOneWidget);
+  });
+
+  testWidgets('SCRIBE-01: only with their yes: waiting and a no are said, nothing drafted', (tester) async {
+    setPhone(tester, const Size(390, 1200));
+    await tester.pumpWidget(proPage(const ProRoom(tab: RoomTab.scribe, scribe: Scribe.waiting)));
+    await tester.pumpAndSettle();
+    expect(find.text(RoomWords.waiting), findsOneWidget);
+    expect(find.text(RoomWords.priyaSaid), findsNothing);
+    await tester.pumpWidget(proPage(const ProRoom(tab: RoomTab.scribe, scribe: Scribe.no)));
+    await tester.pumpAndSettle();
+    expect(find.text(RoomWords.no), findsOneWidget);
+    expect(find.text(RoomWords.noLine), findsOneWidget);
   });
 }
