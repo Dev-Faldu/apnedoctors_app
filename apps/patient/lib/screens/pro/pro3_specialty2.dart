@@ -15,6 +15,12 @@
 // tests as printed with the lab's range, eGFR worked out by CKD-EPI 2021 from creatinine, his age on the day and the sex
 // on his record, and not worked out once dialysis starts, since the equation isn't for people on dialysis (S19-03).
 // Weights stay doctor-side; the dry weight is the doctor's own (S19-04). Not on dialysis: trends only.
+//
+// S20, haematology (Dr Nandini Rao, CIMS): blood counts as printed with the lab's range and mark, her own planning line
+// dashed and labelled as hers (S20-01); transfusion plan rows, given ones as the day-care nurse recorded them; a new plan
+// stays a draft until she sends the cross-match request, which goes only with her yes (S20-02); the blood bank's progress
+// as they report it, each step with its time; when the bank can't fill it, their words in `warning` and the plan moved
+// only on her word (S20-03).
 
 import 'dart:math' as math;
 
@@ -34,6 +40,9 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S19', 'Nephrology: the dialysis week and kidney tests', (c) => const ProKidney()),
   _e('S19-this', 'Nephrology: this week, a record not sent yet', (c) => const ProKidney(thisWeek: true)),
   _e('S19-pre', 'Nephrology: not on dialysis, trends only', (c) => const ProKidney(dialysis: false)),
+  _e('S20', 'Haematology: blood counts and transfusion plans', (c) => const ProBlood()),
+  _e('S20-ready', 'Haematology: the units reserved', (c) => const ProBlood(bank: BankState.reserved)),
+  _e('S20-short', 'Haematology: the blood bank is short', (c) => const ProBlood(bank: BankState.short)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -938,4 +947,583 @@ class _KidneyTrend extends CustomPainter {
   @override
   bool shouldRepaint(_KidneyTrend old) =>
       old.points != points || old.range != range || old.ink != ink || old.text != text || old.started != started;
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S20
+
+enum BankState { matching, reserved, short }
+
+typedef CountSeries = ({String name, String unit, double low, double high, List<double> values, int decimals});
+
+typedef Transfusion = ({String when, String what, String where, String note});
+
+abstract final class BloodWords {
+  static const title = 'Blood counts and transfusions';
+  static const who = 'Fatima Shaikh, 34 · B+';
+  static const away = 'While you were away: the blood bank received her sample at 9:40 am.';
+  static const dates = ['4 July', '1 Aug', '28 Aug', '25 Sept', '23 Oct', '20 Nov', '7 Dec'];
+  static const lab = 'CIMS laboratory';
+  static const series = <CountSeries>[
+    (
+      name: 'Haemoglobin',
+      unit: 'g/dL',
+      low: 12.0,
+      high: 15.5,
+      values: [8.6, 8.9, 8.4, 8.8, 8.5, 8.7, 8.3],
+      decimals: 1,
+    ),
+    (
+      name: 'Platelets',
+      unit: 'lakh/cumm',
+      low: 1.5,
+      high: 4.1,
+      values: [2.4, 2.6, 2.2, 2.5, 2.3, 2.7, 2.4],
+      decimals: 1,
+    ),
+    (
+      name: 'WBC',
+      unit: '/cumm',
+      low: 4000,
+      high: 11000,
+      values: [6800, 7200, 6400, 7000, 6600, 7400, 6900],
+      decimals: 0,
+    ),
+  ];
+  static const yourLine = 9.0;
+  static const yourLineLabel = 'Your line for planning: Hb 9.0 · set 2 Oct';
+  static String range(CountSeries s) => 'The lab’s range ${_f(s.low, s.decimals)}–${_f(s.high, s.decimals)} ${s.unit}';
+  static String mark(CountSeries s, double v) => v < s.low ? 'L' : (v > s.high ? 'H' : '');
+  static String _f(double v, int d) => d == 0 ? _thousands(v.round()) : v.toStringAsFixed(d);
+  static String _thousands(num v) {
+    final n = v.round();
+    final t = '$n';
+    return t.length > 3 ? '${t.substring(0, t.length - 3)},${t.substring(t.length - 3)}' : t;
+  }
+
+  /// What the chart shows: the values, her line, and the nearer edge of the lab's range (both edges when the values sit
+  /// inside it), with room above and below.
+  static (double, double) domain(CountSeries s, double? line) {
+    final vs = s.values;
+    final pts = [...vs, ?line];
+    if (vs.every((v) => v < s.low)) {
+      pts.add(s.low);
+    } else if (vs.every((v) => v > s.high)) {
+      pts.add(s.high);
+    } else {
+      pts.addAll([s.low, s.high]);
+    }
+    final lo = pts.reduce(math.min);
+    final hi = pts.reduce(math.max);
+    final pad = (hi - lo) * .18;
+    return (lo - pad, hi + pad);
+  }
+
+  static String value(CountSeries s, double v) {
+    final m = mark(s, v);
+    return '${_f(v, s.decimals)} ${s.unit}${m.isEmpty ? '' : ' · $m'}';
+  }
+
+  static const plans = 'Transfusion plans';
+  static const planned = (
+    when: 'Thu 10 Dec',
+    what: '2 units packed red cells',
+    where: 'Day care, bed 4',
+    note: 'Planned by you, 7 Dec',
+  );
+  static const given = <Transfusion>[
+    (
+      when: '12 Nov',
+      what: '2 units packed red cells',
+      where: 'Day care, bed 2',
+      note: 'Given, as Nurse Rekha recorded · bags BB-24871, BB-24872',
+    ),
+    (
+      when: '15 Oct',
+      what: '2 units packed red cells',
+      where: 'Day care, bed 4',
+      note: 'Given, as Nurse Rekha recorded · bags BB-23110, BB-23111',
+    ),
+  ];
+  static const bank = 'CIMS blood bank';
+  static const steps = ['Request sent', 'Sample received', 'Cross-matched', 'Units reserved'];
+  static List<String?> times(BankState s) => switch (s) {
+    BankState.matching => ['8 Dec, 9:10 am, by you', '9:40 am', null, null],
+    BankState.reserved => ['8 Dec, 9:10 am, by you', '9:40 am', '11:05 am', '11:20 am'],
+    BankState.short => ['8 Dec, 9:10 am, by you', '9:40 am', '11:05 am', null],
+  };
+  static const reserved = '2 units B+ reserved · bags BB-25102, BB-25103 · held till Thu 10 Dec, 6 pm';
+  static const shortWords =
+      '“One unit of B+ is cross-matched. The second comes from the regional bank tomorrow morning.”';
+  static const shortFrom = 'CIMS blood bank, 11:20 am';
+  static const move = 'Move the plan to Fri 11 Dec';
+  static const moved = 'Moved to Fri 11 Dec. The blood bank has the new date.';
+  static const reply = 'Reply to the blood bank';
+  static const replied = 'Sent to the blood bank';
+  static const another = 'Plan another';
+  static const draft = 'Draft · not sent to the blood bank';
+  static const send = 'Send the cross-match request';
+  static const sent = 'Request sent just now. The blood bank’s steps show here as they report them.';
+  static const products = ['Packed red cells', 'Platelets', 'Plasma'];
+  static const days = ['Wed 9 Dec', 'Thu 10 Dec', 'Fri 11 Dec', 'Sat 12 Dec'];
+  static const save = 'Save as a draft';
+  static const rule = 'Counts as the lab printed them; steps as the blood bank reported them. The plans are yours.';
+}
+
+/// S20. Blood counts as printed, her own planning line, transfusion plans and the blood bank's cross-match steps.
+class ProBlood extends StatefulWidget {
+  const ProBlood({super.key, this.bank = BankState.matching});
+
+  final BankState bank;
+
+  @override
+  State<ProBlood> createState() => _ProBloodState();
+}
+
+class _ProBloodState extends State<ProBlood> {
+  var _series = 0;
+  var _moved = false;
+  String? _reply;
+  Transfusion? _draft;
+  var _draftSent = false;
+
+  Future<void> _plan() => showPorcelainSheet<void>(
+    context,
+    title: BloodWords.another,
+    builder: (context) => _PlanSheet(
+      onSave: (t) => setState(() {
+        _draft = t;
+        _draftSent = false;
+      }),
+    ),
+  );
+
+  Future<void> _write() => showPorcelainSheet<void>(
+    context,
+    title: BloodWords.reply,
+    builder: (context) => ProEditField(
+      text: _reply ?? '',
+      label: 'Send',
+      onSave: (t) {
+        if (t.trim().isNotEmpty) setState(() => _reply = t.trim());
+      },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final s = BloodWords.series[_series];
+    return DetailScaffold(
+      title: BloodWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Txt.sub(BloodWords.who, bold: true), Txt.label(BloodWords.away, muted: true)],
+      ),
+      sections: [
+        PorcelainCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, x) in BloodWords.series.indexed)
+                    PzChip(x.name, on: _series == i, palette: p.palette, onTap: () => setState(() => _series = i)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Semantics(
+                label: [for (final (i, v) in s.values.indexed) '${BloodWords.dates[i]}: ${BloodWords.value(s, v)}']
+                    .join('. '),
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: 190,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _CountTrend(
+                          series: s,
+                          line: _series == 0 ? BloodWords.yourLine : null,
+                          ink: c.ink,
+                          muted: c.muted,
+                          hair: c.hairline,
+                          band: c.stack1,
+                          text: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Txt.caption('${BloodWords.range(s)}, shaded. ${BloodWords.lab}, ${BloodWords.dates.first} to 7 Dec.'),
+              if (_series == 0) Txt.caption('Dashed: ${BloodWords.yourLineLabel}.'),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Txt.label('Latest, 7 Dec', muted: true),
+                  KindPill(label: BloodWords.value(s, s.values.last), palette: p.palette),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Section(
+          BloodWords.plans,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_draft case final d?) ...[_draftCard(context, d), const SizedBox(height: 12)],
+              _plannedCard(context),
+              const SizedBox(height: 12),
+              PorcelainCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, t) in BloodWords.given.indexed) ...[
+                      if (i > 0)
+                        Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+                      Txt.sub('${t.when} · ${t.what}', bold: true),
+                      Txt.label(t.where, muted: true),
+                      Txt.caption(t.note),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CapsuleButton(label: BloodWords.another, tone: CapsuleTone.white, onPressed: _plan),
+              ),
+            ],
+          ),
+        ),
+        Txt.label(BloodWords.rule, muted: true),
+      ],
+    );
+  }
+
+  Widget _plannedCard(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final t = BloodWords.planned;
+    final times = BloodWords.times(widget.bank);
+    final short = widget.bank == BankState.short && !_moved;
+    return Container(
+      padding: const EdgeInsets.all(PorcelainSpace.s4),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(PorcelainRadius.card),
+        border: Border.all(color: short ? c.warning : c.hairlineStrong, width: short ? 1.5 : 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub('${_moved ? 'Fri 11 Dec' : t.when} · ${t.what}', bold: true),
+          Txt.label(t.where, muted: true),
+          Txt.caption(t.note),
+          const SizedBox(height: 12),
+          Txt.label('Cross-match · ${BloodWords.bank}', bold: true),
+          const SizedBox(height: 6),
+          for (final (i, step) in BloodWords.steps.indexed)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: CheckBead(times[i] != null ? Check.done : (short && i == 3 ? Check.missing : Check.waiting)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 0,
+                      children: [
+                        Txt.sub(step, bold: times[i] != null),
+                        Txt.label(times[i] ?? (short && i == 3 ? 'Not yet' : 'Waiting'), muted: true),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (widget.bank == BankState.reserved) ...[const SizedBox(height: 10), TakenPill(label: BloodWords.reserved)],
+          if (widget.bank == BankState.short) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(PorcelainSpace.s4),
+              decoration: BoxDecoration(color: c.stack1, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(BloodWords.shortWords, style: PorcelainText.body.copyWith(color: c.ink)),
+                  Txt.caption(BloodWords.shortFrom),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_moved)
+              TakenPill(label: BloodWords.moved)
+            else
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  CapsuleButton(label: BloodWords.move, onPressed: () => setState(() => _moved = true)),
+                  CapsuleButton(label: BloodWords.reply, tone: CapsuleTone.white, onPressed: _write),
+                ],
+              ),
+            if (_reply case final r?) ...[
+              const SizedBox(height: 10),
+              Txt.label('${BloodWords.replied}: “$r”', muted: true),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _draftCard(BuildContext context, Transfusion d) {
+    final c = Porcelain.of(context).colors;
+    return DashedBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.sub('${d.when} · ${d.what}', bold: true),
+          Txt.label(d.where, muted: true),
+          const SizedBox(height: 4),
+          if (_draftSent)
+            TakenPill(label: BloodWords.sent)
+          else ...[
+            Txt.label(BloodWords.draft, bold: true, color: c.warningDeep),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(label: BloodWords.send, onPressed: () => setState(() => _draftSent = true)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A new plan: what, how many units, which day. Saved only as a draft; nothing goes to the blood bank from here.
+class _PlanSheet extends StatefulWidget {
+  const _PlanSheet({required this.onSave});
+
+  final ValueChanged<Transfusion> onSave;
+
+  @override
+  State<_PlanSheet> createState() => _PlanSheetState();
+}
+
+class _PlanSheetState extends State<_PlanSheet> {
+  int? _product;
+  var _units = 1;
+  int? _day;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final ready = _product != null && _day != null;
+    Widget step(String label, String glyph, int to) => Pressable(
+      onTap: to < 1 || to > 4 ? null : () => setState(() => _units = to),
+      semanticLabel: label,
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: c.hairlineStrong),
+        ),
+        child: Text(glyph, style: PorcelainText.title.copyWith(color: c.ink, height: 1)),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Txt.label('What', bold: true),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, x) in BloodWords.products.indexed)
+              PzChip(x, on: _product == i, palette: p.palette, onTap: () => setState(() => _product = i)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Txt.label('Units', bold: true),
+        const SizedBox(height: 8),
+        Semantics(
+          value: '$_units',
+          increasedValue: _units < 4 ? '${_units + 1}' : null,
+          decreasedValue: _units > 1 ? '${_units - 1}' : null,
+          onIncrease: _units < 4 ? () => setState(() => _units++) : null,
+          onDecrease: _units > 1 ? () => setState(() => _units--) : null,
+          child: Row(
+            children: [
+              step('Fewer units', '−', _units - 1),
+              SizedBox(
+                width: 56,
+                child: Text(
+                  '$_units',
+                  textAlign: TextAlign.center,
+                  style: PorcelainText.title.copyWith(color: c.ink),
+                ),
+              ),
+              step('More units', '+', _units + 1),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Txt.label('When', bold: true),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (i, x) in BloodWords.days.indexed)
+              PzChip(x, on: _day == i, palette: p.palette, onTap: () => setState(() => _day = i)),
+          ],
+        ),
+        const SizedBox(height: 20),
+        CapsuleButton(
+          label: BloodWords.save,
+          large: true,
+          expand: true,
+          onPressed: ready
+              ? () {
+                  widget.onSave((
+                    when: BloodWords.days[_day!],
+                    what: '$_units ${_units == 1 ? 'unit' : 'units'} ${BloodWords.products[_product!].toLowerCase()}',
+                    where: 'Day care',
+                    note: 'Planned by you, 8 Dec',
+                  ));
+                  Navigator.of(context).pop();
+                }
+              : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Counts over time as dots joined in ink, every value labelled; the lab's range as a soft band; her own line dashed.
+class _CountTrend extends CustomPainter {
+  _CountTrend({
+    required this.series,
+    required this.line,
+    required this.ink,
+    required this.muted,
+    required this.hair,
+    required this.band,
+    required this.text,
+  });
+
+  final CountSeries series;
+  final double? line;
+  final Color ink;
+  final Color muted;
+  final Color hair;
+  final Color band;
+  final TextScaler text;
+
+  TextPainter _t(String s, Color color) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: color, fontSize: text.scale(12).clamp(12, 15)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lh = _t('0', muted).height;
+    final chart = Rect.fromLTRB(10, lh + 8, size.width - 10, size.height - lh - 8);
+    final vs = series.values;
+    final (lo, hi) = BloodWords.domain(series, line);
+    double y(double v) => chart.bottom - chart.height * (v - lo) / (hi - lo);
+    double x(int i) => chart.left + chart.width * i / (vs.length - 1);
+    final shown = Rect.fromLTRB(chart.left, y(series.high), chart.right, y(series.low)).intersect(chart);
+    if (shown.height > 0) {
+      canvas.drawRect(shown, Paint()..color = band);
+      final f = series.decimals == 0 ? BloodWords._thousands : (double v) => v.toStringAsFixed(series.decimals);
+      final t = _t(
+        y(series.high) < chart.top
+            ? 'Lab’s range from ${f(series.low)}'
+            : (y(series.low) > chart.bottom ? 'Lab’s range up to ${f(series.high)}' : 'Lab’s range'),
+        muted,
+      );
+      final inside = shown.height >= t.height + 6;
+      t.paint(
+        canvas,
+        Offset(
+          chart.left + 6,
+          inside ? shown.center.dy - t.height / 2 : math.min(shown.bottom + 2, chart.bottom - t.height),
+        ),
+      );
+    }
+    if (line case final l?) {
+      final ly = y(l);
+      for (var xx = chart.left; xx < chart.right; xx += 8) {
+        canvas.drawLine(
+          Offset(xx, ly),
+          Offset(math.min(xx + 4, chart.right), ly),
+          Paint()
+            ..color = ink
+            ..strokeWidth = 1.2,
+        );
+      }
+    }
+    final path = Path();
+    for (final (i, v) in vs.indexed) {
+      i == 0 ? path.moveTo(x(i), y(v)) : path.lineTo(x(i), y(v));
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    for (final (i, v) in vs.indexed) {
+      final o = Offset(x(i), y(v));
+      canvas.drawCircle(o, 4.5, Paint()..color = ink);
+      if (i.isEven || i == vs.length - 1) {
+        final t = _t(series.decimals == 0 ? BloodWords._thousands(v.round()) : v.toStringAsFixed(series.decimals), ink);
+        final above = o.dy - t.height - 6;
+        final crosses = line != null && y(line!) > above - 2 && y(line!) < o.dy;
+        t.paint(
+          canvas,
+          Offset((o.dx - t.width / 2).clamp(0, size.width - t.width), above < 0 || crosses ? o.dy + 6 : above),
+        );
+      }
+    }
+    final a = _t(BloodWords.dates.first, muted);
+    final b = _t(BloodWords.dates.last, muted);
+    a.paint(canvas, Offset(chart.left - 4, chart.bottom + 6));
+    b.paint(canvas, Offset(chart.right - b.width + 4, chart.bottom + 6));
+    canvas.drawLine(
+      Offset(chart.left, chart.bottom),
+      Offset(chart.right, chart.bottom),
+      Paint()
+        ..color = hair
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CountTrend old) => old.series != series || old.line != line || old.ink != ink || old.text != text;
 }

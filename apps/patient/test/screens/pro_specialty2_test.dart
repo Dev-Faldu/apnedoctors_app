@@ -3,11 +3,14 @@
 // unlocked, each on its own (S18-02); one study shown alone and said so (S18-03).
 // S19: sessions as the unit recorded them (S19-01); a record not sent, never filled in, Ask the unit (S19-02); eGFR by
 // CKD-EPI 2021, not worked out once dialysis starts (S19-03); weights doctor-side with the dry weight his own (S19-04).
+// S20: counts as printed with the lab's range and mark, her own line labelled hers (S20-01); a new plan stays a draft
+// until her yes sends the cross-match request (S20-02); the bank's steps as reported, short said in their words and the
+// plan moved only on her word (S20-03).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, Pressable, TakenPill, ToggleRow;
+import 'package:apnedoctors/screens/kit.dart' show CapsuleButton, PorcelainSheet, Pressable, TakenPill, ToggleRow;
 import 'package:apnedoctors/screens/pro/pro3_specialty2.dart';
 
 import '../support/fonts.dart';
@@ -21,6 +24,15 @@ Future<void> _press(WidgetTester tester, String label) async {
   await tester.tap(f);
   await tester.pumpAndSettle();
 }
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(text).first);
+  await tester.pumpAndSettle();
+}
+
+Finder _onSheet(String text) => find.descendant(of: find.byType(PorcelainSheet), matching: find.text(text));
 
 void main() {
   setUpAll(loadAppFonts);
@@ -144,5 +156,85 @@ void main() {
     expect(find.text(KidneyWords.noEgfr), findsNothing);
     expect(find.text(KidneyWords.nothingWeek), findsOneWidget);
     expect(find.text(KidneyWords.lastWeek), findsNothing);
+  });
+
+  test(
+    'S20-01: values carry the lab\'s own mark; the chart keeps her line and the nearer edge of the lab\'s range',
+    () {
+      final hb = BloodWords.series[0];
+      final wbc = BloodWords.series[2];
+      expect(BloodWords.value(hb, 8.3), '8.3 g/dL · L');
+      expect(BloodWords.value(wbc, 6900), '6,900 /cumm');
+      final (lo, hi) = BloodWords.domain(hb, BloodWords.yourLine);
+      expect(lo, lessThan(8.3));
+      expect(hi, greaterThan(12.0), reason: 'the range starts at 12.0, above every value');
+      expect(hi, lessThan(15.5), reason: 'only the nearer edge');
+      final (plo, phi) = BloodWords.domain(BloodWords.series[1], null);
+      expect(plo, lessThan(1.5));
+      expect(phi, greaterThan(4.1), reason: 'inside the range, both edges');
+    },
+  );
+
+  testWidgets('S20-01: the latest value as printed; her line only on haemoglobin, labelled as hers', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProBlood()));
+    await tester.pumpAndSettle();
+    expect(find.text('8.3 g/dL · L'), findsOneWidget);
+    expect(find.text('Dashed: ${BloodWords.yourLineLabel}.'), findsOneWidget);
+    await _tap(tester, 'Platelets');
+    expect(find.text('2.4 lakh/cumm'), findsOneWidget);
+    expect(find.text('Dashed: ${BloodWords.yourLineLabel}.'), findsNothing);
+  });
+
+  testWidgets('S20-02: a new plan is a draft until her yes sends the cross-match request', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProBlood()));
+    await tester.pumpAndSettle();
+    await _tap(tester, BloodWords.another);
+    final save = find.descendant(
+      of: find.byType(PorcelainSheet),
+      matching: find.widgetWithText(CapsuleButton, BloodWords.save),
+    );
+    expect(tester.widget<CapsuleButton>(save).onPressed, isNull, reason: 'nothing chosen yet');
+    await tester.tap(_onSheet('Packed red cells'));
+    await tester.pump();
+    await _press(tester, 'More units');
+    await tester.tap(_onSheet('Fri 11 Dec'));
+    await tester.pump();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Fri 11 Dec · 2 units packed red cells'), findsOneWidget);
+    expect(find.text(BloodWords.draft), findsOneWidget);
+    await _tap(tester, BloodWords.send);
+    expect(find.widgetWithText(TakenPill, BloodWords.sent), findsOneWidget);
+    expect(find.text(BloodWords.draft), findsNothing);
+  });
+
+  testWidgets('S20-03: the bank\'s steps as reported; short in their words; the plan moves only on her word', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProBlood()));
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting'), findsNWidgets(2));
+    await tester.pumpWidget(proPage(const ProBlood(bank: BankState.reserved)));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TakenPill, BloodWords.reserved), findsOneWidget);
+    await tester.pumpWidget(proPage(const ProBlood(bank: BankState.short)));
+    await tester.pumpAndSettle();
+    expect(find.text(BloodWords.shortWords), findsOneWidget);
+    expect(find.text('Thu 10 Dec · 2 units packed red cells'), findsOneWidget);
+    await _tap(tester, BloodWords.reply);
+    await tester.enterText(
+      find.descendant(of: find.byType(PorcelainSheet), matching: find.byType(EditableText)),
+      'Keep the first unit for Thursday, please.',
+    );
+    await tester.tap(_onSheet('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('${BloodWords.replied}: “Keep the first unit for Thursday, please.”'), findsOneWidget);
+    expect(find.text('Thu 10 Dec · 2 units packed red cells'), findsOneWidget, reason: 'a reply moves nothing');
+    await _tap(tester, BloodWords.move);
+    expect(find.text('Fri 11 Dec · 2 units packed red cells'), findsOneWidget);
+    expect(find.widgetWithText(TakenPill, BloodWords.moved), findsOneWidget);
   });
 }

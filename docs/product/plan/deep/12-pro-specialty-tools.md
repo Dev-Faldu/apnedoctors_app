@@ -404,6 +404,28 @@ to the unit on the live service.
 - **Blood count trends.**
 - **Transfusion planning**: units planned, cross-match requests sent to the blood bank (BB1).
 
+**Built (Porcelain, atlas S20, S20-ready, S20-short):** Dr Nandini Rao's "Blood counts and transfusions" for Fatima
+Shaikh, 34, B+, "While you were away: the blood bank received her sample at 9:40 am." Haemoglobin, platelets or WBC as
+chips; seven results as dots joined in ink, each labelled, the lab's range as a soft band (labelled in the chart, "Lab's
+range from 12.0" when it sits above every value), her own planning line dashed ("Your line for planning: Hb 9.0 · set 2
+Oct", haemoglobin only); the latest as printed with the lab's mark ("8.3 g/dL · L"). The chart shows the values, her line
+and the nearer edge of the lab's range, so values never flatten against a range far away. Transfusion plans: the next
+one ("Thu 10 Dec · 2 units packed red cells · Day care, bed 4 · Planned by you") with the blood bank's cross-match steps
+as they report them (request sent by you, sample received, cross-matched, units reserved, each with its time); ready, "2
+units B+ reserved · bags … · held till Thu 10 Dec, 6 pm"; given ones as the day-care nurse recorded them, with bag
+numbers. Short: the bank's words ("One unit of B+ is cross-matched. The second comes from the regional bank tomorrow
+morning.") in a `warning`-edged card, with Move the plan to Fri 11 Dec or Reply to the blood bank; a reply moves nothing.
+Plan another: what, units (1–4), which day; saved as a draft ("Draft · not sent to the blood bank") until Send the
+cross-match request.
+
+**Edge cases (as built):**
+- S20-01: every count as printed with the lab's range and its own mark; her line is hers, dashed and labelled.
+- S20-02: a new plan is a draft; the cross-match request goes only when she sends it.
+- S20-03: the bank's steps show only as they report them; a shortfall is said in their words, and the plan moves only
+  when she moves it.
+
+**Waits:** the lab's results, the blood bank's system (BB1 in Partners) and the day-care records through ApneOS.
+
 ### S21. Oncology
 - **The chemotherapy calendar**: the regimen's cycles as the doctor set them.
 - **Labs due before each cycle**, from her protocol.
