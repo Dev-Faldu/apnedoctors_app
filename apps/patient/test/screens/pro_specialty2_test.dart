@@ -71,6 +71,9 @@
 // again (S41-02); no pad, a medicine question becomes a referral only with the patient's yes (S41-03); the recovery code
 // shown once, never kept by us (S41-04); her RCI registration with the notes, and the patient sees times, never notes
 // (S41-05).
+// S40: exercises only from the library, sets, reps and when hers (S40-01); his ticks as beads, no streaks (S40-02); his
+// words as written (S40-03); he sees the plan once sent, and a change asks to send again (S40-04); videos switch on
+// soon, the steps in words (S40-05).
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1504,5 +1507,61 @@ void main() {
     expect(find.text(TherapyWords.keySet), findsOneWidget);
     expect(find.text('K7QF'), findsNothing);
     expect(find.text('Session 5 · Tue 1 Dec'), findsOneWidget);
+  });
+
+  test('S40-01 (unit): her amount in words; a line waits until sets, reps and when are hers', () {
+    expect(PhysioWords.amount(PhysioWords.plan.first), '3 sets of 10 · morning and evening');
+    expect(
+      PhysioWords.amount((ex: 2, sets: 3, reps: 10, when: {'Evening', 'Morning', 'Afternoon'})),
+      '3 sets of 10 · morning, afternoon and evening',
+    );
+    expect(PhysioWords.amount((ex: 2, sets: 3, reps: null, when: {'Evening'})), PhysioWords.setIt);
+    expect(PhysioWords.ready(PhysioWords.plan), isTrue);
+    expect(PhysioWords.ready([]), isFalse);
+  });
+
+  testWidgets('S40-02/03: his ticks as beads and his words as written; no streaks', (tester) async {
+    setPhone(tester, const Size(390, 2600));
+    await tester.pumpWidget(proPage(const ProPhysio()));
+    await tester.pumpAndSettle();
+    expect(find.text(PhysioWords.ticksNote), findsOneWidget);
+    expect(find.textContaining('streak', findRichText: true), findsOneWidget);
+    final week = find.byWidgetPredicate(
+      (w) => w is Semantics && (w.properties.label ?? '').startsWith('His ticks this week.'),
+    );
+    expect(tester.widget<Semantics>(week).properties.label, contains('Today: morning ticked, evening later today'));
+    expect(tester.widget<Semantics>(week).properties.label, contains('Sat: morning not ticked, evening not ticked'));
+    expect(find.text('“Knee felt stiff on the stairs.”'), findsOneWidget);
+    expect(find.text(PhysioWords.wordsNote), findsOneWidget);
+    expect(find.text(PhysioWords.sentBefore), findsOneWidget);
+  });
+
+  testWidgets('S40-01/04/05: a library exercise added waits for her amount; the plan goes again once changed', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 2800));
+    await tester.pumpWidget(proPage(const ProPhysio(fresh: true)));
+    await tester.pumpAndSettle();
+    expect(find.text(PhysioWords.empty), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, PhysioWords.send)).onPressed, isNull);
+    await _tap(tester, PhysioWords.add);
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Calf raises'));
+    await tester.pumpAndSettle();
+    expect(find.text(PhysioWords.setIt), findsOneWidget);
+    expect(tester.widget<CapsuleButton>(find.widgetWithText(CapsuleButton, PhysioWords.send)).onPressed, isNull);
+    await _press(tester, 'Calf raises, ${PhysioWords.setIt}. Open');
+    expect(find.text(PhysioWords.library[5].steps), findsOneWidget);
+    expect(find.text(PhysioWords.videoSoon), findsOneWidget);
+    await _press(tester, 'Raise Sets');
+    await _press(tester, 'Raise Reps');
+    await tester.tap(find.widgetWithText(PzChip, 'Morning'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Done');
+    expect(find.text('2 sets of 10 · morning'), findsOneWidget);
+    await _tap(tester, PhysioWords.send);
+    expect(find.text(PhysioWords.sent), findsOneWidget);
+    await _press(tester, 'Remove Calf raises');
+    expect(find.text(PhysioWords.changed), findsOneWidget);
+    expect(find.text(PhysioWords.sent), findsNothing);
   });
 }

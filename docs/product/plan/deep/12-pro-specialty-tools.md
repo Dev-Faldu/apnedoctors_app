@@ -939,6 +939,33 @@ herself.
 - **Whether the patient is doing it**: their ticks.
 - **No streaks.**
 
+**Built (Porcelain, atlas S40, S40-new):** Arun Pillai's "Home exercises" for Ramesh Kulkarni, 56, "Referred by Dr Vikram
+Shah (orthopaedics), 20 Nov.", and the agent's line ("While you were away: he ticked this morning's set at 7:40 and wrote
+a line for you."; a new plan: "Dr Vikram Shah asked at 9:15 for a home plan for him."). His week: a bead per morning and
+evening over seven days, ink where he ticked, an open ring where he didn't, a faint ring for later today; "His ticks, as
+he marked them. No streaks here, and nothing said about days without one." His words, dated, "as he wrote them. Nothing
+here reads them for meaning." The plan: "From the exercise library. Each one's steps are reviewed by physiotherapists.
+Videos switch on soon; the steps are in words for now."; each exercise as a video card (a lilac tile with a play mark),
+its name and her amount ("3 sets of 10 · morning and evening") or "Set sets, reps and when" in `warning`; tapped, its
+steps in words, sets and reps with − and +, when as chips, Done; Add from the library; Send the plan to him ("Sent 10:14.",
+"He sees it in his app, with each exercise's steps and his ticks."); changed after sending: "Changed since you sent it.
+Send it again so he sees this plan." A new plan: "No exercises yet. Add them from the library; the sets, reps and when are
+yours."
+
+**Edge cases (as built):**
+- S40-01: exercises come only from the library; sets, reps and when are hers, nothing filled in, and sending waits until
+  every line has them.
+- S40-02: his ticks are shown as he marked them, as beads; no streaks, no days-in-a-row, nothing said about days without
+  a tick.
+- S40-03: his words are kept as he wrote them, never read for meaning.
+- S40-04: he sees the plan only once she sends it; a change after sending says so and asks to send again.
+- S40-05: the library's videos switch on soon, said on the plan and in each exercise; the steps are in words until then.
+  Every library line is marked for a physiotherapist's review before release (`physioReview`).
+
+**Waits:** the exercise library filmed and reviewed by physiotherapists, his ticks and words from his own app, sending to
+his app, her registration (physiotherapists come under the National Commission for Allied and Healthcare Professions Act
+2021).
+
 ---
 
 ## Diagnostics

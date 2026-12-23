@@ -112,6 +112,8 @@ final List<ScreenEntry> proSpecialtyScreens2 = [
   _e('S41', 'Clinical psychology: notes locked with her key', (c) => const ProTherapyNotes()),
   _e('S41-open', 'Clinical psychology: notes opened with her key', (c) => const ProTherapyNotes(open: true)),
   _e('S41-key', 'Clinical psychology: setting up her key', (c) => const ProTherapyNotes(firstTime: true)),
+  _e('S40', 'Physiotherapy: his home exercises and ticks', (c) => const ProPhysio()),
+  _e('S40-new', 'Physiotherapy: a new home plan', (c) => const ProPhysio(fresh: true)),
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- S18
@@ -10554,4 +10556,493 @@ class _ProTherapyNotesState extends State<ProTherapyNotes> {
       ],
     ),
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------------- S40
+
+typedef LibraryExercise = ({String name, String steps});
+typedef HomeExercise = ({int ex, int? sets, int? reps, Set<String> when});
+
+abstract final class PhysioWords {
+  static const title = 'Home exercises';
+  static const who = 'Ramesh Kulkarni, 56';
+  static const from = 'Referred by Dr Vikram Shah (orthopaedics), 20 Nov.';
+  static const away = 'While you were away: he ticked this morning’s set at 7:40 and wrote a line for you.';
+  static const awayNew = 'While you were away: Dr Vikram Shah asked at 9:15 for a home plan for him.';
+
+  /// The library's steps. physioReview: a physiotherapist reviews every line before release.
+  static const library = <LibraryExercise>[
+    (
+      name: 'Straight leg raise',
+      steps:
+          'Lie on your back, the other knee bent. Tighten the thigh of the straight leg, lift it to the height of the '
+          'bent knee, hold for 3 seconds, lower slowly.',
+    ),
+    (
+      name: 'Heel slides',
+      steps:
+          'Lie on your back. Slide the heel towards you as far as is comfortable, hold for 3 seconds, slide it back.',
+    ),
+    (
+      name: 'Thigh squeeze',
+      steps: 'Sit with the leg straight. Press the back of the knee down towards the floor, hold for 5 seconds, relax.',
+    ),
+    (
+      name: 'Sit to stand',
+      steps: 'Sit near the front of a firm chair. Stand up without your hands if you can, then sit down slowly.',
+    ),
+    (name: 'Ankle pumps', steps: 'Lying or sitting, point your toes away, then pull them towards you, slowly.'),
+    (name: 'Calf raises', steps: 'Hold a counter. Rise onto your toes, hold for 2 seconds, lower slowly.'),
+  ];
+  static const libraryNote =
+      'From the exercise library. Each one’s steps are reviewed by physiotherapists. Videos '
+      'switch on soon; the steps are in words for now.';
+  static const videoSoon = 'Video switches on soon. The steps in words for now.';
+  static const moments = ['Morning', 'Afternoon', 'Evening'];
+
+  static final plan = <HomeExercise>[
+    (ex: 0, sets: 3, reps: 10, when: {'Morning', 'Evening'}),
+    (ex: 1, sets: 2, reps: 15, when: {'Morning', 'Evening'}),
+    (ex: 3, sets: 2, reps: 8, when: {'Evening'}),
+  ];
+
+  /// His ticks, oldest first: the last seven days, morning and evening. Today's evening is still to come.
+  static const days = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Today'];
+  static const ticks = <Set<String>>[
+    {'Morning', 'Evening'},
+    {'Morning'},
+    {'Morning', 'Evening'},
+    {},
+    {'Evening'},
+    {'Morning', 'Evening'},
+    {'Morning'},
+  ];
+  static const ticksNote = 'His ticks, as he marked them. No streaks here, and nothing said about days without one.';
+  static const words = <(String, String)>[
+    ('Today, 7:40', '“Knee felt stiff on the stairs.”'),
+    ('Sat 5 Dec, 8:10 pm', '“Did the evening set after a walk.”'),
+  ];
+  static const wordsNote = 'His words, as he wrote them. Nothing here reads them for meaning.';
+
+  static const add = 'Add from the library';
+  static const setIt = 'Set sets, reps and when';
+  static const send = 'Send the plan to him';
+  static const sentBefore = 'Sent 20 Nov.';
+  static const sent = 'Sent 10:14.';
+  static const seesIt = 'He sees it in his app, with each exercise’s steps and his ticks.';
+  static const changed = 'Changed since you sent it. Send it again so he sees this plan.';
+  static const empty = 'No exercises yet. Add them from the library; the sets, reps and when are yours.';
+
+  static String amount(HomeExercise e) {
+    if (e.sets == null || e.reps == null || e.when.isEmpty) return setIt;
+    final when = [
+      for (final m in moments)
+        if (e.when.contains(m)) m.toLowerCase(),
+    ];
+    final joined = when.length == 1 ? when.first : '${when.sublist(0, when.length - 1).join(', ')} and ${when.last}';
+    return '${e.sets} sets of ${e.reps} · $joined';
+  }
+
+  static bool ready(List<HomeExercise> p) =>
+      p.isNotEmpty && p.every((e) => e.sets != null && e.reps != null && e.when.isNotEmpty);
+}
+
+/// S40. A home exercise plan from the library, his ticks as beads, no streaks.
+class ProPhysio extends StatefulWidget {
+  const ProPhysio({super.key, this.fresh = false});
+
+  final bool fresh;
+
+  @override
+  State<ProPhysio> createState() => _ProPhysioState();
+}
+
+class _ProPhysioState extends State<ProPhysio> {
+  late final List<HomeExercise> _plan = widget.fresh ? [] : [...PhysioWords.plan];
+  late bool _sent = !widget.fresh;
+  bool _sentNow = false;
+  bool _changed = false;
+
+  void _edit(void Function() f) => setState(() {
+    f();
+    if (_sent) {
+      _sent = false;
+      _sentNow = false;
+      _changed = true;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return DetailScaffold(
+      title: PhysioWords.title,
+      onBack: () => back(context),
+      hero: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Txt.sub(PhysioWords.who, bold: true),
+          Txt.label(PhysioWords.from, muted: true),
+          Txt.label(widget.fresh ? PhysioWords.awayNew : PhysioWords.away, muted: true),
+        ],
+      ),
+      sections: [
+        if (!widget.fresh) ...[
+          Section('His week', child: _week(context)),
+          Section(
+            'His words',
+            child: PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, w) in PhysioWords.words.indexed) ...[
+                    if (i > 0)
+                      Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: c.hairline),
+                    Txt.caption(w.$1),
+                    Txt.sub(w.$2),
+                  ],
+                  const SizedBox(height: 8),
+                  Txt.caption(PhysioWords.wordsNote),
+                ],
+              ),
+            ),
+          ),
+        ],
+        Section('The plan', child: _planCard(context)),
+      ],
+    );
+  }
+
+  Widget _week(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final rows = [
+      for (final m in PhysioWords.moments)
+        if (PhysioWords.plan.any((e) => e.when.contains(m))) m,
+    ];
+    Widget bead(bool done, bool later) => Container(
+      width: 16,
+      height: 16,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done ? c.ink : null,
+        border: Border.all(color: done ? c.ink : (later ? c.hairline : c.hairlineStrong), width: 1.4),
+      ),
+    );
+    final said = [
+      for (final (i, d) in PhysioWords.days.indexed)
+        '$d: ${[for (final m in rows) '${m.toLowerCase()} ${PhysioWords.ticks[i].contains(m) ? 'ticked' : (i == 6 && m == 'Evening' ? 'later today' : 'not ticked')}'].join(', ')}',
+    ].join('. ');
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: 'His ticks this week. $said.',
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      if (!large) const SizedBox(width: 80),
+                      for (final (i, d) in PhysioWords.days.indexed)
+                        Expanded(
+                          child: Center(child: Txt.caption(i == 6 ? 'T' : d.substring(0, 1), bold: i == 6)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final m in rows) ...[
+                    if (large) Txt.label(m),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          if (!large) SizedBox(width: 80, child: Txt.label(m)),
+                          for (final (i, t) in PhysioWords.ticks.indexed)
+                            Expanded(child: Center(child: bead(t.contains(m), i == 6 && m == 'Evening'))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Txt.caption(PhysioWords.ticksNote),
+        ],
+      ),
+    );
+  }
+
+  Widget _planCard(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final ready = PhysioWords.ready(_plan);
+    return PorcelainCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(PhysioWords.libraryNote, muted: true),
+          if (_plan.isEmpty) ...[const SizedBox(height: 10), Txt.sub(PhysioWords.empty)],
+          for (final (i, e) in _plan.indexed) ...[
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+            _ExerciseCard(
+              exercise: PhysioWords.library[e.ex],
+              amount: PhysioWords.amount(e),
+              set: PhysioWords.amount(e) != PhysioWords.setIt,
+              onOpen: () => _open(context, i),
+              onRemove: () => _edit(() => _plan.removeAt(i)),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: PhysioWords.add,
+              tone: CapsuleTone.white,
+              icon: RisoGlyph.plus,
+              onPressed: () => _add(context),
+            ),
+          ),
+          Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+          if (_sent) ...[
+            TakenPill(label: _sentNow ? PhysioWords.sent : PhysioWords.sentBefore),
+            const SizedBox(height: 6),
+            Txt.caption(PhysioWords.seesIt),
+          ] else ...[
+            if (_changed) ...[Txt.label(PhysioWords.changed, color: c.warningDeep), const SizedBox(height: 8)],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: PhysioWords.send,
+                onPressed: ready
+                    ? () => setState(() {
+                        _sent = true;
+                        _sentNow = true;
+                        _changed = false;
+                      })
+                    : null,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _add(BuildContext context) => showPorcelainSheet<void>(
+    context,
+    title: PhysioWords.add,
+    builder: (sheet) {
+      final c = Porcelain.of(sheet).colors;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(PhysioWords.libraryNote, muted: true),
+          const SizedBox(height: 10),
+          for (final (i, x) in PhysioWords.library.indexed)
+            if (!_plan.any((e) => e.ex == i))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Pressable(
+                  onTap: () {
+                    _edit(() => _plan.add((ex: i, sets: null, reps: null, when: <String>{})));
+                    Navigator.of(sheet).pop();
+                  },
+                  semanticLabel: x.name,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+                      border: Border.all(color: c.hairlineStrong),
+                    ),
+                    child: Txt.sub(x.name),
+                  ),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+
+  Future<void> _open(BuildContext context, int i) => showPorcelainSheet<void>(
+    context,
+    title: PhysioWords.library[_plan[i].ex].name,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, setSheet) {
+        final p = Porcelain.of(sheet);
+        final c = p.colors;
+        final e = _plan[i];
+        void put(HomeExercise next) {
+          _edit(() => _plan[i] = next);
+          setSheet(() {});
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Txt.sub(PhysioWords.library[e.ex].steps),
+            const SizedBox(height: 4),
+            Txt.caption(PhysioWords.videoSoon),
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 12), color: c.hairline),
+            for (final (name, values, value, setTo) in [
+              (
+                'Sets',
+                [for (var v = 1; v <= 5; v++) v],
+                e.sets,
+                (int v) => (ex: e.ex, sets: v, reps: e.reps, when: e.when),
+              ),
+              (
+                'Reps',
+                [for (var v = 5; v <= 30; v++) v],
+                e.reps,
+                (int v) => (ex: e.ex, sets: e.sets, reps: v, when: e.when),
+              ),
+            ]) ...[
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  Txt.sub(name, bold: true),
+                  _ListStep(
+                    name: name,
+                    values: values,
+                    value: value,
+                    text: (v) => '$v',
+                    empty: 'Set it',
+                    emptyColor: c.warningDeep,
+                    start: name == 'Sets' ? 2 : 10,
+                    onChanged: (v) => put(setTo(v)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+            Txt.sub('When', bold: true),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in PhysioWords.moments)
+                  PzChip(
+                    m,
+                    on: e.when.contains(m),
+                    palette: p.palette,
+                    onTap: () => put((
+                      ex: e.ex,
+                      sets: e.sets,
+                      reps: e.reps,
+                      when: e.when.contains(m) ? ({...e.when}..remove(m)) : {...e.when, m},
+                    )),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            CapsuleButton(label: 'Done', expand: true, onPressed: () => Navigator.of(sheet).pop()),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// One exercise as a video card: the tile (its video switches on soon), the name and her amount.
+class _ExerciseCard extends StatelessWidget {
+  const _ExerciseCard({
+    required this.exercise,
+    required this.amount,
+    required this.set,
+    required this.onOpen,
+    required this.onRemove,
+  });
+
+  final LibraryExercise exercise;
+  final String amount;
+  final bool set;
+  final VoidCallback onOpen;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final tile = ExcludeSemantics(
+      child: Container(
+        width: large ? double.infinity : 96,
+        height: 64,
+        decoration: BoxDecoration(color: c.lilac, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+        alignment: Alignment.center,
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: c.card),
+          alignment: Alignment.center,
+          child: CustomPaint(size: const Size(12, 12), painter: _PlayPainter(c.ink)),
+        ),
+      ),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Txt.sub(exercise.name, bold: true),
+        Txt.label(amount, color: set ? null : c.warningDeep),
+      ],
+    );
+    return Pressable(
+      onTap: onOpen,
+      semanticLabel: '${exercise.name}, $amount. Open',
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: large
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [tile, const SizedBox(height: 8), words],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      tile,
+                      const SizedBox(width: 12),
+                      Expanded(child: words),
+                    ],
+                  ),
+          ),
+          Pressable(
+            onTap: onRemove,
+            semanticLabel: 'Remove ${exercise.name}',
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: RisoIcon(RisoGlyph.close, size: 18, color: c.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayPainter extends CustomPainter {
+  _PlayPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * .2, 0)
+      ..lineTo(size.width, size.height / 2)
+      ..lineTo(size.width * .2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_PlayPainter old) => old.color != color;
 }
