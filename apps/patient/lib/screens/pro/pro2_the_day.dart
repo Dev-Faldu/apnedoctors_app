@@ -50,6 +50,9 @@ final List<ScreenEntry> proDayScreens = [
   _e('PPAGE', 'A patient’s page: shared for today', (c) => const ProPatientPage()),
   _e('PPAGE-standing', 'A patient’s page: a standing grant', (c) => const ProPatientPage(share: PageShare.standing)),
   _e('PPAGE-ended', 'A patient’s page: sharing stopped', (c) => const ProPatientPage(share: PageShare.ended)),
+  _e('PBRIEF', 'Patient brief', (c) => const ProBrief()),
+  _e('PBRIEF-first', 'Patient brief: a first visit', (c) => const ProBrief(who: BriefWho.first)),
+  _e('PBRIEF-unshared', 'Patient brief: card not shared', (c) => const ProBrief(who: BriefWho.unshared)),
 ];
 
 // ------------------------------------------------------------------------------------------------------- the sample day
@@ -1959,6 +1962,258 @@ class _ProPatientPageState extends State<ProPatientPage> {
         ],
       ),
       sections: [...kamla ? _kamla() : _priya(), Txt.label(PageWords.notShared, muted: true)],
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------- PBRIEF
+
+/// Whose brief: a follow-up (Priya), a first visit (Ananya), or someone who hasn't shared their card today (Rakesh).
+enum BriefWho { follow, first, unshared }
+
+/// One line of the brief and where it came from (a screen to open it).
+typedef BriefLine = ({String text, String source, String opens});
+
+abstract final class PbriefWords {
+  static const read = 'Read in 20 seconds';
+  static String allergy(String a) => 'Allergy: $a · from their card, shared for today';
+  static const noCard = 'Card not shared today. No allergy shown is not “no allergies”: ask them.';
+  static const lines = 'Since their last visit';
+  static const firstLines = 'What they told you';
+  static const asked = 'Before the visit, they answered';
+  static const askedLine = 'Questions from your approved list. Their answers, as they gave them.';
+  static const doses = 'Two weeks of doses';
+  static const nothingBefore = 'First visit: nothing before today with you.';
+  static const rule =
+      'Written only from their words, the records shared today and their doses. Each line says where it’s from. It '
+      'never names a condition.';
+  static const callIn = 'Call in';
+  static const page = 'Their page';
+  static const notHere = 'Not here yet';
+}
+
+class _BriefData {
+  const _BriefData({
+    required this.name,
+    required this.age,
+    required this.meta,
+    required this.allergy,
+    required this.lines,
+    required this.answers,
+    required this.doses,
+    required this.here,
+  });
+
+  final String name;
+  final int age;
+  final String meta;
+  final String? allergy;
+  final List<BriefLine> lines;
+  final List<(String, String)> answers;
+  final List<(String, List<int>)>? doses;
+  final bool here;
+}
+
+const _briefs = {
+  BriefWho.follow: _BriefData(
+    name: 'Priya Sharma',
+    age: 22,
+    meta: 'Token 14 · 10:40 · follow-up from 18 Nov · checked in 10:31',
+    allergy: 'Penicillin',
+    lines: [
+      (
+        text: 'Came in because: “Still tired most afternoons, and dizzy when I stand up fast.”',
+        source: 'Her words',
+        opens: 'PPAGE',
+      ),
+      (
+        text: 'Blood test, 8 Dec: 2 values outside the lab’s range, both marked L by the lab.',
+        source: 'Sterling Lab',
+        opens: 'PPAGE',
+      ),
+      (text: 'Doses taken 13 of 14 days; one morning not marked.', source: 'Her doses', opens: 'PPAGE'),
+      (text: 'The morning after 18 Nov, she said Better.', source: 'Her check-in', opens: 'PPAGE'),
+      (
+        text: 'Your plan, 18 Nov: ORS for 3 days, a blood test, see again in 3 weeks.',
+        source: 'Your pad',
+        opens: 'P25',
+      ),
+    ],
+    answers: [
+      ('Since when?', 'About 3 weeks'),
+      ('When is it worse?', 'Afternoons'),
+      ('Any new medicine since your last visit?', 'Yes, from Dr Rao on 25 Nov. Shared.'),
+    ],
+    doses: [
+      ('Morning', [1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1]),
+      ('Night', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    ],
+    here: true,
+  ),
+  BriefWho.first: _BriefData(
+    name: 'Ananya Iyer',
+    age: 34,
+    meta: 'Token 15 · 10:50 · first visit · checked in 10:38',
+    allergy: 'Sulfa',
+    lines: [
+      (
+        text: 'Came in because: “A rash on both arms for 5 days. It itches more at night.”',
+        source: 'Her words',
+        opens: 'PPAGE',
+      ),
+      (text: 'Her card, shared for today: one allergy, nothing else.', source: 'Her card', opens: 'PPAGE'),
+    ],
+    answers: [
+      ('Since when?', '5 days'),
+      ('Taken anything for it?', 'A cream from the chemist. She has the tube with her.'),
+    ],
+    doses: null,
+    here: true,
+  ),
+  BriefWho.unshared: _BriefData(
+    name: 'Rakesh Patel',
+    age: 58,
+    meta: 'Token 17 · 11:10 · follow-up from 2 Dec · not checked in yet',
+    allergy: null,
+    lines: [
+      (
+        text: 'A report in: urine routine, 1 value outside the lab’s range, marked H by the lab.',
+        source: 'Shalby Lab',
+        opens: 'PPAGE',
+      ),
+      (
+        text: 'A new medicine from another doctor, 5 Dec, shared with you.',
+        source: 'Dr Shah’s prescription',
+        opens: 'PPAGE',
+      ),
+      (text: 'Your plan, 2 Dec: a urine test, see again in a week.', source: 'Your pad', opens: 'P25'),
+    ],
+    answers: [],
+    doses: null,
+    here: false,
+  ),
+};
+
+/// PBRIEF. The brief, read in 20 seconds before each patient: every line with where it came from.
+class ProBrief extends StatelessWidget {
+  const ProBrief({super.key, this.who = BriefWho.follow});
+
+  final BriefWho who;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final b = _briefs[who]!;
+    final warn = RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep);
+    final source = RolePalette(fill: c.stack1, deep: c.ink, print: c.ink);
+    final allergy = b.allergy;
+    final doses = b.doses;
+    return SheetScreen(
+      title: '${b.name}, ${b.age}',
+      behind: const ProToday(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Txt.label(b.meta, muted: true),
+          const SizedBox(height: 12),
+          // the allergy band only from a shared card; not shared is never "none"
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: allergy == null ? c.stack1 : warn.fill,
+              borderRadius: BorderRadius.circular(PorcelainRadius.chip),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RisoIcon(RisoGlyph.allergy, size: 20, color: allergy == null ? c.ink : warn.deep),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Txt.label(
+                    allergy == null ? PbriefWords.noCard : PbriefWords.allergy(allergy),
+                    color: allergy == null ? c.ink : warn.deep,
+                    bold: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          // the heading and the reading time share a line only while both fit (never "Sin / ce" at 200%)
+          Wrap(
+            spacing: 12,
+            runSpacing: 2,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              Txt.sub(who == BriefWho.first ? PbriefWords.firstLines : PbriefWords.lines, bold: true),
+              Txt.label(PbriefWords.read, muted: true),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final l in b.lines)
+            Pressable(
+              onTap: () => to(context, l.opens),
+              semanticLabel: '${l.text} From ${l.source}',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.text, style: PorcelainText.body.copyWith(color: c.ink)),
+                    const SizedBox(height: 6),
+                    KindPill(label: l.source, palette: source),
+                  ],
+                ),
+              ),
+            ),
+          if (who == BriefWho.first) ...[const SizedBox(height: 4), Txt.label(PbriefWords.nothingBefore, muted: true)],
+          if (b.answers.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Txt.sub(PbriefWords.asked, bold: true),
+            const SizedBox(height: 2),
+            Txt.label(PbriefWords.askedLine, muted: true),
+            const SizedBox(height: 8),
+            PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var k = 0; k < b.answers.length; k++) ...[
+                    if (k > 0)
+                      Container(height: 1, color: c.hairline, margin: const EdgeInsets.symmetric(vertical: 12)),
+                    Txt.label(b.answers[k].$1, muted: true),
+                    const SizedBox(height: 2),
+                    Txt.sub(b.answers[k].$2),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (doses != null) ...[
+            const SizedBox(height: 18),
+            Txt.sub(PbriefWords.doses, bold: true),
+            const SizedBox(height: 10),
+            DoseGrid(doses),
+          ],
+          const SizedBox(height: 16),
+          Txt.caption(PbriefWords.rule),
+          const SizedBox(height: 16),
+          if (b.here)
+            CapsuleButton(
+              label: PbriefWords.callIn,
+              large: true,
+              expand: true,
+              onPressed: () => to(context, 'P5-called'),
+            )
+          else
+            Center(child: Txt.label(PbriefWords.notHere, muted: true)),
+          const SizedBox(height: 4),
+          Center(
+            child: TextLink(label: PbriefWords.page, onPressed: () => to(context, 'PPAGE')),
+          ),
+        ],
+      ),
     );
   }
 }

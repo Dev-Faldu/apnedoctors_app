@@ -507,6 +507,26 @@ two weeks of doses).
 **Change:** **20 seconds before each patient**, with history, pre-visit answers and the dose record (SUM in deep layer
 4).
 
+**Built (Porcelain, atlas PBRIEF, PBRIEF-first, PBRIEF-unshared):** a sheet over Today, "Priya Sharma, 22", the token,
+time, what kind of visit and when they checked in. The allergy band first, only from their card shared for today
+("Allergy: Penicillin · from their card, shared for today"); not shared: "Card not shared today. No allergy shown is not
+"no allergies": ask them." Since their last visit, read in 20 seconds: each line in plain words with its source as a
+capsule (Her words, Sterling Lab, Her doses, Her check-in, Your pad), tapped to open where it came from. Before the
+visit, they answered: questions from her approved list, their answers as they gave them. Two weeks of doses as beads.
+"Written only from their words, the records shared today and their doses. Each line says where it's from. It never names
+a condition." Call in (ink); not checked in yet: "Not here yet". Their page. A first visit (Ananya): what they told you,
+their card, "First visit: nothing before today with you."
+
+**Edge cases (as built):**
+- PBRIEF-01: every line comes from their words, a record shared today, their doses or her own pad, names its source and
+  opens it; never a condition named, never a suggestion.
+- PBRIEF-02: an allergy shows only from a card shared for today; not shared is said as not shared, never as none.
+- PBRIEF-03: a first visit has nothing before today with her, said so; the pre-visit answers are theirs, to questions
+  from a doctor-approved bank.
+
+**Waits:** the brief written on the server from the visit's events (the engine), the pre-visit question bank (doctors
+write and approve it), the 20-second timing from the live queue.
+
 ---
 
 ## ROOM. Consult room (NEW)

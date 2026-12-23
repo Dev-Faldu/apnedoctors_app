@@ -10,17 +10,30 @@
 // words (PLIST-02); only her own patients, a first day said so (PLIST-03).
 // PPAGE: only what they share, the share in a band with Who looked (PPAGE-01); a report as printed, her note signed
 // and sent as written (PPAGE-02); stopped sharing keeps only her own visits (PPAGE-03).
+// PBRIEF: every line with its source, opening it, never a condition (PBRIEF-01); an allergy only from a shared card,
+// not shared said as not shared (PBRIEF-02); a first visit has nothing before, answers are theirs (PBRIEF-03).
 // SCHED: likely to miss is a word with its why, never a number (SCHED-01); a free slot is offered to the waitlist or
 // kept for walk-ins, never double-booked (SCHED-02); hours by day never move anyone booked (SCHED-03).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:apnedoctors/screens/kit.dart' show PzChip;
+import 'package:apnedoctors/screens/kit.dart' show PorcelainSheet, PzChip;
 import 'package:apnedoctors/screens/pro/pro2_the_day.dart';
 
 import '../support/fonts.dart';
 import '../support/harness.dart';
 import '../support/pro_harness.dart';
+
+/// Only what's on the sheet, not the page drawn behind it.
+Finder _onSheet(String text) => find.descendant(of: find.byType(PorcelainSheet), matching: find.text(text));
+
+Future<void> _tapSheet(WidgetTester tester, String text) async {
+  final f = _onSheet(text);
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
 
 Future<void> _tap(WidgetTester tester, String text) async {
   final f = find.text(text);
@@ -363,5 +376,48 @@ void main() {
     expect(find.text('146/90'), findsOneWidget);
     await _tap(tester, PageWords.askBook);
     expect(find.text(PageWords.asked), findsOneWidget);
+  });
+
+  testWidgets('PBRIEF-01: every line carries its source and opens it; Call in calls them in', (tester) async {
+    setPhone(tester, const Size(390, 1600));
+    await tester.pumpWidget(proPage(const ProBrief()));
+    await tester.pumpAndSettle();
+    for (final src in ['Her words', 'Sterling Lab', 'Her doses', 'Her check-in', 'Your pad']) {
+      expect(find.text(src), findsOneWidget, reason: src);
+    }
+    expect(find.text(PbriefWords.rule), findsOneWidget);
+    await _tap(tester, 'Your pad');
+    expect(find.text('opened P25'), findsOneWidget);
+  });
+
+  testWidgets('PBRIEF-01: Call in moves the day on', (tester) async {
+    setPhone(tester, const Size(390, 1600));
+    await tester.pumpWidget(proPage(const ProBrief()));
+    await tester.pumpAndSettle();
+    await _tapSheet(tester, PbriefWords.callIn);
+    expect(find.text('opened P5-called'), findsOneWidget);
+  });
+
+  testWidgets('PBRIEF-02: an allergy only from a shared card; not shared is never “no allergies”', (tester) async {
+    setPhone(tester, const Size(390, 1600));
+    await tester.pumpWidget(proPage(const ProBrief()));
+    await tester.pumpAndSettle();
+    expect(find.text(PbriefWords.allergy('Penicillin')), findsOneWidget);
+    await tester.pumpWidget(proPage(const ProBrief(who: BriefWho.unshared)));
+    await tester.pumpAndSettle();
+    expect(find.text(PbriefWords.noCard), findsOneWidget);
+    expect(_onSheet(PbriefWords.callIn), findsNothing, reason: 'not checked in yet');
+    expect(find.text(PbriefWords.notHere), findsOneWidget);
+  });
+
+  testWidgets('PBRIEF-03: a first visit has nothing before today; the answers are theirs', (tester) async {
+    setPhone(tester, const Size(390, 1600));
+    await tester.pumpWidget(proPage(const ProBrief(who: BriefWho.first)));
+    await tester.pumpAndSettle();
+    expect(find.text(PbriefWords.nothingBefore), findsOneWidget);
+    expect(find.text(PbriefWords.firstLines), findsOneWidget);
+    expect(find.text(PbriefWords.askedLine), findsOneWidget);
+    expect(find.text('5 days'), findsOneWidget);
+    expect(find.text(PbriefWords.doses), findsNothing);
   });
 }
