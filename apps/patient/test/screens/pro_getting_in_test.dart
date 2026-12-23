@@ -12,10 +12,13 @@
 // P3c, three papers: each read and checked as it comes in; Continue waits for all three; another name asks for the
 // paper that shows the change (P3c-01); another number on the certificate is never taken quietly (P3c-02); an Aadhaar
 // is masked on the phone (P3c-03); a file too big is refused with what to do (P3c-04).
+// P3d, a quick selfie: asked first, and a video check with a person instead (P3d-01); too dark is said with what to do
+// (P3d-02); deleted once we decide, said on the ask and the camera (P3d-03); a doubtful match goes to a person (P3d-04).
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/core/porcelain/widgets.dart';
+import 'package:apnedoctors/screens/kit.dart' show SelfieState;
 import 'package:apnedoctors/screens/pro/pro1_getting_in.dart';
 import 'package:apnedoctors/screens/pro/pro_kit.dart';
 
@@ -283,5 +286,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(PaperWords.tooBig), findsOneWidget);
     expect(tester.widget<CapsuleButton>(goOn()).onPressed, isNull);
+  });
+
+  testWidgets('P3d-01: the selfie is asked first; a video check with a person instead is always there', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProSelfieAsk()));
+    await tester.pumpAndSettle();
+    expect(find.text(SelfieWords.kept), findsOneWidget, reason: 'P3d-03: said before the camera opens');
+    await _tap(tester, SelfieWords.open);
+    expect(find.text('opened P3d-camera'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProSelfieAsk()));
+    await tester.pumpAndSettle();
+    await _tap(tester, SelfieWords.person);
+    expect(find.text('opened P3d-person'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProVideoCheck()));
+    await tester.pumpAndSettle();
+    Finder book() => find.byWidgetPredicate((w) => w is CapsuleButton && w.label.startsWith(VideoCheckWords.book));
+    expect(tester.widget<CapsuleButton>(book()).onPressed, isNull);
+    await _tap(tester, VideoCheckWords.times[2]);
+    expect(tester.widget<CapsuleButton>(book()).label, '${VideoCheckWords.book}: ${VideoCheckWords.times[2]}');
+    await tester.tap(book());
+    await tester.pumpAndSettle();
+    expect(find.text('opened P4'), findsOneWidget);
+  });
+
+  testWidgets('P3d: hold still while the ring draws, then live and matched; Continue to review', (tester) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProSelfie()));
+    await tester.pumpAndSettle();
+    expect(find.text(SelfieWords.note), findsOneWidget, reason: 'P3d-03: kept in view on the camera');
+    expect(find.text(SelfieWords.go), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Take the selfie'));
+    await tester.pump();
+    expect(find.text(SelfieWords.hold), findsOneWidget);
+    expect(find.text(SelfieWords.person), findsNothing, reason: 'nothing else to tap while it’s held');
+    await tester.pump(ProSelfie.hold);
+    await tester.pumpAndSettle();
+    expect(find.text(SelfieWords.done), findsOneWidget);
+    await _tap(tester, SelfieWords.go);
+    expect(find.text('opened P4'), findsOneWidget);
+  });
+
+  testWidgets('P3d-02 and P3d-04: too dark asks again; a doubtful match goes to a person, never refused', (
+    tester,
+  ) async {
+    setPhone(tester, const Size(390, 844));
+    await tester.pumpWidget(proPage(const ProSelfie(stage: SelfieState.again)));
+    await tester.pumpAndSettle();
+    expect(find.text(SelfieWords.dark), findsOneWidget);
+    expect(find.bySemanticsLabel('Take the selfie'), findsOneWidget);
+
+    await tester.pumpWidget(proPage(const ProSelfie(stage: SelfieState.unsure)));
+    await tester.pumpAndSettle();
+    expect(find.text(SelfieWords.unsure), findsOneWidget);
+    await _tap(tester, SelfieWords.go);
+    expect(find.text('opened P4'), findsOneWidget);
   });
 }

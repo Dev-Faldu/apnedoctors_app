@@ -173,6 +173,22 @@ card. Continue waits for all three; "A person looks at all three too, before Pro
 
 **Needs:** a liveness and face-match provider (paid per check).
 
+**Built (Porcelain, atlas P3d, P3d-camera, P3d-hold, P3d-done, P3d-dark, P3d-unsure, P3d-person):** asked first, step 4
+of 4: "A quick selfie", the a waiting inside a dashed indigo oval, and three plain lines (a short capture checks it's
+you, live; it's matched with your ID's photo; deleted once we decide, only the result kept); Open the camera, or A video
+check with a person. The camera (`SelfieCameraScaffold`, the Camera pattern for a selfie): the front camera dimmed round
+an oval, "Deleted once we decide" kept in view at the top; the shutter, then "Hold still…" while a mint ring draws once
+round the oval at paint time, then the oval mint with a check, "It's you, live, and you match your ID", Continue. The
+video check: someone from ApneDoctors on a short call (about 3 minutes), nothing recorded, four times to pick, Book this
+time names the time, or Take the selfie instead.
+
+**Edge cases (as built):**
+- P3d-01: the camera opens only after the ask; a video check with a person is always one tap away, never a dead end.
+- P3d-02: too dark (or no face, two faces) is said with what to do, and the shutter waits again.
+- P3d-03: "Deleted once we decide" is said before the camera opens and kept in view on it.
+- P3d-04: a face that doesn't look enough like the ID's photo is never refused by a machine: a person checks, and she
+  continues to review.
+
 ---
 
 ## P4. Under review

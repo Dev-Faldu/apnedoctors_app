@@ -54,6 +54,13 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('P3c-name', 'Three papers: another name on the degree', (c) => const ProPapers(stage: Papers.name)),
   _e('P3c-number', 'Three papers: another number on the certificate', (c) => const ProPapers(stage: Papers.number)),
   _e('P3c-big', 'Three papers: a file too big', (c) => const ProPapers(stage: Papers.big)),
+  _e('P3d', 'A quick selfie', (c) => const ProSelfieAsk()),
+  _e('P3d-camera', 'A quick selfie: the camera', (c) => const ProSelfie()),
+  _e('P3d-hold', 'A quick selfie: hold still', (c) => const ProSelfie(stage: SelfieState.holding)),
+  _e('P3d-done', 'A quick selfie: live and matched', (c) => const ProSelfie(stage: SelfieState.done)),
+  _e('P3d-dark', 'A quick selfie: too dark', (c) => const ProSelfie(stage: SelfieState.again)),
+  _e('P3d-unsure', 'A quick selfie: a person checks the match', (c) => const ProSelfie(stage: SelfieState.unsure)),
+  _e('P3d-person', 'A video check with a person', (c) => const ProVideoCheck()),
 ];
 
 // ------------------------------------------------------------------------------------------------------- P1 words
@@ -1828,4 +1835,293 @@ class _DashedSheet extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedSheet old) => old.colour != colour;
+}
+
+// ----------------------------------------------------------------------------------------------------- P3d the selfie
+
+abstract final class SelfieWords {
+  static const question = 'A quick selfie';
+  static const line = 'So we know it’s really you, and that you match the photo on your ID.';
+  static const live = 'A short capture checks it’s you, live.';
+  static const match = 'It’s matched with the photo on your ID.';
+  static const kept = 'Deleted once we decide. Only the result is kept.';
+  static const open = 'Open the camera';
+  static const person = 'A video check with a person';
+  static const note = 'Deleted once we decide';
+  static const fit = 'Fit your face in the oval, in good light';
+  static const hold = 'Hold still…';
+  static const done = 'It’s you, live, and you match your ID';
+  static const dark = 'Too dark to see you. Move into the light and try again.';
+  static const unsure = 'It doesn’t look enough like your ID’s photo. A person checks it.';
+  static const go = 'Continue';
+  static const again = 'Try again';
+}
+
+/// P3d. The selfie, asked first: what it's for, what happens to the photo, and a way without a face check.
+class ProSelfieAsk extends StatelessWidget {
+  const ProSelfieAsk({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    Widget why(RisoGlyph g, String text) => Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProIconCircle(g),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(text, style: PorcelainText.body.copyWith(color: c.ink)),
+            ),
+          ),
+        ],
+      ),
+    );
+    return FlowStepScaffold(
+      question: SelfieWords.question,
+      line: SelfieWords.line,
+      onBack: () => back(context),
+      step: 3,
+      total: 4,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(child: _OvalA()),
+          const SizedBox(height: 10),
+          why(RisoGlyph.camera, SelfieWords.live),
+          why(RisoGlyph.idcard, SelfieWords.match),
+          why(RisoGlyph.lock, SelfieWords.kept),
+        ],
+      ),
+      action: dock2(
+        SelfieWords.open,
+        () => to(context, 'P3d-camera'),
+        SelfieWords.person,
+        () => to(context, 'P3d-person'),
+      ),
+    );
+  }
+}
+
+/// The a, waiting inside the oval a face will fill: a dashed indigo oval drawn round it once.
+class _OvalA extends StatelessWidget {
+  const _OvalA();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final motion = porcelainMotion(context);
+    final oval = CustomPaint(painter: _DashedOval(p.palette.deep.withValues(alpha: .5)), size: const Size(112, 144));
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 132,
+        height: 156,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 104,
+              height: 136,
+              decoration: BoxDecoration(
+                color: p.palette.fill,
+                borderRadius: const BorderRadius.all(Radius.elliptical(52, 68)),
+              ),
+            ),
+            if (motion)
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 900),
+                curve: PorcelainCurves.easeOutSoft,
+                builder: (context, t, child) => Opacity(
+                  opacity: t,
+                  child: Transform.scale(scale: .9 + .1 * t, child: child),
+                ),
+                child: oval,
+              )
+            else
+              oval,
+            ACircle(size: 64, child: LivingA(size: 34, eyes: c.brandEyes)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedOval extends CustomPainter {
+  _DashedOval(this.colour);
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (final m in (Path()..addOval(Offset.zero & size)).computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 12) {
+        canvas.drawPath(m.extractPath(d, math.min(d + 6, m.length)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedOval old) => old.colour != colour;
+}
+
+/// P3d. The front camera: fit, hold still while the ring draws, then live and matched (or a person checks).
+class ProSelfie extends StatefulWidget {
+  const ProSelfie({super.key, this.stage = SelfieState.ready});
+
+  final SelfieState stage;
+
+  /// How long she holds still for the capture.
+  static const hold = Duration(milliseconds: 2000);
+
+  @override
+  State<ProSelfie> createState() => _ProSelfieState();
+}
+
+class _ProSelfieState extends State<ProSelfie> {
+  late SelfieState _state = widget.stage;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _take() {
+    setState(() => _state = SelfieState.holding);
+    _timer?.cancel();
+    _timer = Timer(ProSelfie.hold, () {
+      if (mounted) setState(() => _state = SelfieState.done);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _state;
+    final hint = switch (state) {
+      SelfieState.ready => SelfieWords.fit,
+      SelfieState.holding => SelfieWords.hold,
+      SelfieState.done => SelfieWords.done,
+      SelfieState.again => SelfieWords.dark,
+      SelfieState.unsure => SelfieWords.unsure,
+    };
+    final finished = state == SelfieState.done || state == SelfieState.unsure;
+    return SelfieCameraScaffold(
+      state: state,
+      hint: hint,
+      note: SelfieWords.note,
+      hold: ProSelfie.hold,
+      onShutter: state == SelfieState.ready || state == SelfieState.again ? _take : null,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (finished)
+            CapsuleButton(
+              label: SelfieWords.go,
+              large: true,
+              expand: true,
+              tone: CapsuleTone.white,
+              onPressed: () => to(context, 'P4'),
+            )
+          else if (state != SelfieState.holding)
+            CapsuleButton(
+              label: SelfieWords.person,
+              tone: CapsuleTone.white,
+              expand: true,
+              onPressed: () => to(context, 'P3d-person'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+abstract final class VideoCheckWords {
+  static const question = 'A video check with a person';
+  static const line =
+      'Someone from ApneDoctors joins a short video call, about 3 minutes, and looks at you and your ID. Nothing is '
+      'recorded; only the result is kept.';
+  static const pick = 'Pick a time';
+  static const times = ['Today, 4:30 pm', 'Today, 6:00 pm', 'Tomorrow, 10:00 am', 'Tomorrow, 12:30 pm'];
+  static const bring = 'Keep the ID you sent nearby.';
+  static const book = 'Book this time';
+  static const selfie = 'Take the selfie instead';
+}
+
+/// P3d. A video check with a person, for anyone who'd rather not have a face check.
+class ProVideoCheck extends StatefulWidget {
+  const ProVideoCheck({super.key});
+
+  @override
+  State<ProVideoCheck> createState() => _ProVideoCheckState();
+}
+
+class _ProVideoCheckState extends State<ProVideoCheck> {
+  String? _time;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final t = _time;
+    return FlowStepScaffold(
+      question: VideoCheckWords.question,
+      line: VideoCheckWords.line,
+      onBack: () => back(context),
+      step: 3,
+      total: 4,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(VideoCheckWords.pick, style: PorcelainText.row.copyWith(color: c.ink)),
+          const SizedBox(height: 10),
+          for (final time in VideoCheckWords.times) ...[
+            ChoiceCapsule(label: time, selected: t == time, onTap: () => setState(() => _time = time)),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ProIconCircle(RisoGlyph.idcard),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(VideoCheckWords.bring, style: PorcelainText.body.copyWith(color: c.ink)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CapsuleButton(
+            label: t == null ? VideoCheckWords.book : '${VideoCheckWords.book}: $t',
+            expand: true,
+            large: true,
+            onPressed: t == null ? null : () => to(context, 'P4'),
+          ),
+          const SizedBox(height: 6),
+          Center(
+            child: TextLink(label: VideoCheckWords.selfie, onPressed: () => to(context, 'P3d-camera')),
+          ),
+        ],
+      ),
+    );
+  }
 }

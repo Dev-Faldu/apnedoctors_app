@@ -1386,6 +1386,255 @@ class CameraScaffold extends StatelessWidget {
 
 enum CameraSubject { strip, paper, qr, face, bill }
 
+/// Where a selfie stands: the oval waits, fills round while it's held, turns mint when it's done, asks again.
+enum SelfieState { ready, holding, done, again, unsure }
+
+/// The Camera pattern for a selfie: the front camera full bleed, an oval to fit your face in, the hint above the shutter.
+/// While it's held a mint ring draws once round the oval at paint time; done, the oval is mint with a check.
+class SelfieCameraScaffold extends StatefulWidget {
+  const SelfieCameraScaffold({
+    super.key,
+    required this.state,
+    required this.hint,
+    this.note,
+    this.onShutter,
+    this.bottom,
+    this.hold = const Duration(milliseconds: 2000),
+  });
+
+  final SelfieState state;
+  final String hint;
+
+  /// A promise kept in view at the top ("Deleted once we decide").
+  final String? note;
+  final VoidCallback? onShutter;
+  final Widget? bottom;
+  final Duration hold;
+
+  @override
+  State<SelfieCameraScaffold> createState() => _SelfieCameraScaffoldState();
+}
+
+class _SelfieCameraScaffoldState extends State<SelfieCameraScaffold> with SingleTickerProviderStateMixin {
+  late final AnimationController _ring = AnimationController(vsync: this, duration: widget.hold);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(SelfieCameraScaffold old) {
+    super.didUpdateWidget(old);
+    if (old.state != widget.state) _sync();
+  }
+
+  void _sync() {
+    if (widget.state != SelfieState.holding) {
+      _ring.value = widget.state == SelfieState.done ? 1 : 0;
+    } else if (porcelainMotion(context)) {
+      _ring.forward(from: 0);
+    } else {
+      _ring.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ring.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final mq = MediaQuery.of(context);
+    const scene = Color(0xFF2A2A2E);
+    final state = widget.state;
+    final shutter = widget.onShutter;
+    return ColoredBox(
+      color: scene,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _SelfiePainter(state, _ring, mint: c.mint, warn: c.warning),
+              ),
+            ),
+          ),
+          Positioned(
+            top: math.max(mq.padding.top, 16) + 4,
+            left: PorcelainSpace.s5,
+            right: PorcelainSpace.s5,
+            child: Row(
+              children: [
+                BackCircle(onPressed: () => back(context), label: 'Close', glyph: RisoGlyph.close),
+                const SizedBox(width: 12),
+                if (widget.note case final n?)
+                  Flexible(
+                    child: Align(alignment: Alignment.centerRight, child: _GlassPill(n)),
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: PorcelainSpace.s5,
+            right: PorcelainSpace.s5,
+            top: math.max(mq.padding.top, 16) + 4 + 48 + 12,
+            bottom: mq.padding.bottom + 24,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: SingleChildScrollView(
+                reverse: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(liveRegion: true, child: _GlassPill(widget.hint)),
+                    const SizedBox(height: 14),
+                    if (shutter != null) ...[
+                      Semantics(
+                        button: true,
+                        label: 'Take the selfie',
+                        child: Pressable(
+                          onTap: shutter,
+                          child: Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: const Color(0xFFFFFFFF), width: 4),
+                            ),
+                            padding: const EdgeInsets.all(5),
+                            child: Container(
+                              decoration: const BoxDecoration(color: Color(0xFFFFFFFF), shape: BoxShape.circle),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    ?widget.bottom,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelfiePainter extends CustomPainter {
+  _SelfiePainter(this.state, this.ring, {required this.mint, required this.warn}) : super(repaint: ring);
+  final SelfieState state;
+  final Animation<double> ring;
+  final Color mint;
+  final Color warn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final oval = Rect.fromCenter(
+      center: Offset(w / 2, h * .37),
+      width: math.min(w * .62, h * .4),
+      height: math.min(w * .62, h * .4) * 1.3,
+    );
+    // what the camera sees: a face and shoulders, sketched
+    final thing = Paint()..color = const Color(0xFF55555C);
+    canvas.drawOval(oval.deflate(oval.width * .14), thing);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w / 2, oval.bottom + oval.height * .32),
+        width: oval.width * 1.5,
+        height: oval.height * .7,
+      ),
+      thing,
+    );
+    // the dim round the oval, so the face is what you look at
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), Path()..addOval(oval)),
+      Paint()..color = const Color(0x99000000),
+    );
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final path = Path()..addOval(oval);
+    void dashed(Color colour) {
+      line
+        ..color = colour
+        ..strokeWidth = 3;
+      for (final m in path.computeMetrics()) {
+        for (var d = 0.0; d < m.length; d += 16) {
+          canvas.drawPath(m.extractPath(d, math.min(d + 9, m.length)), line);
+        }
+      }
+    }
+
+    switch (state) {
+      case SelfieState.ready:
+        dashed(const Color(0xFFFFFFFF));
+      case SelfieState.again:
+        dashed(warn);
+      case SelfieState.unsure:
+        canvas.drawOval(
+          oval,
+          line
+            ..color = const Color(0xFFFFFFFF)
+            ..strokeWidth = 3,
+        );
+      case SelfieState.holding || SelfieState.done:
+        canvas.drawOval(
+          oval,
+          line
+            ..color = const Color(0x55FFFFFF)
+            ..strokeWidth = 3,
+        );
+        final t = state == SelfieState.done ? 1.0 : ring.value;
+        if (t > 0) {
+          final m =
+              (Path()
+                    ..addArc(oval, -math.pi / 2, math.pi)
+                    ..addArc(oval, math.pi / 2, math.pi))
+                  .computeMetrics()
+                  .toList();
+          final total = m.fold<double>(0, (a, b) => a + b.length);
+          var left = total * t;
+          line
+            ..color = mint
+            ..strokeWidth = 5;
+          for (final part in m) {
+            if (left <= 0) break;
+            canvas.drawPath(part.extractPath(0, math.min(left, part.length)), line);
+            left -= part.length;
+          }
+        }
+        if (state == SelfieState.done) {
+          final at = Offset(oval.center.dx, oval.bottom);
+          canvas.drawCircle(at, 17, Paint()..color = mint);
+          final tick = Path()
+            ..moveTo(at.dx - 7, at.dy)
+            ..lineTo(at.dx - 2, at.dy + 5)
+            ..lineTo(at.dx + 7, at.dy - 5);
+          canvas.drawPath(
+            tick,
+            line
+              ..color = scene
+              ..strokeWidth = 2.6,
+          );
+        }
+    }
+  }
+
+  static const scene = Color(0xFF2A2A2E);
+
+  @override
+  bool shouldRepaint(_SelfiePainter old) => old.state != state || old.mint != mint || old.warn != warn;
+}
+
 class _GlassPill extends StatelessWidget {
   const _GlassPill(this.text);
   final String text;
