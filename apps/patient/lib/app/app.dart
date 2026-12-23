@@ -247,13 +247,26 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: Routes.partners, pageBuilder: partnersPage),
   GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
   GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
-  GoRoute(path: Routes.application, pageBuilder: applicationPage),
+  // a doctor's application is Pro's Porcelain screens on the live server (P3 → P4); pharmacies, labs and hospitals keep
+  // the partners' application until theirs are drawn
+  GoRoute(
+    path: Routes.application,
+    redirect: (context, state) => _proLive(context) ? '/s/P4' : null,
+    pageBuilder: applicationPage,
+  ),
   GoRoute(path: Routes.practice, pageBuilder: practicePage),
   GoRoute(path: Routes.review, pageBuilder: reviewPage),
   GoRoute(path: Routes.reviewApplication, pageBuilder: reviewApplicationPage),
   GoRoute(path: Routes.reviewPhoto, pageBuilder: reviewPhotoPage),
   ...careRoutes,
 ];
+
+/// In the real app, a doctor's Pro is the Porcelain screens on the live services (founder, 2026-12-23).
+bool _proLive(BuildContext context) {
+  if (atlasOn) return false;
+  final c = ProviderScope.containerOf(context, listen: false);
+  return c.read(porcelainHomeProvider) && c.read(launchStoreProvider).proKind == ProKind.doctor.server;
+}
 
 bool _restoreChecked = false;
 
@@ -1235,7 +1248,7 @@ final careRoutes = [
     pageBuilder: carePage,
   ),
   GoRoute(path: Routes.visit, pageBuilder: visitPage),
-  GoRoute(path: Routes.myDay, pageBuilder: myDayPage),
+  GoRoute(path: Routes.myDay, redirect: (context, state) => _proLive(context) ? '/s/P5' : null, pageBuilder: myDayPage),
   GoRoute(path: Routes.brief, pageBuilder: briefPage),
   GoRoute(path: Routes.pad, pageBuilder: padPage),
   GoRoute(path: Routes.padHome, pageBuilder: padHomePage),

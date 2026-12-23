@@ -30,7 +30,10 @@ import '../features/notify/notify.dart';
 import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
-import '../features/pro/pro.dart' show docPickerProvider;
+import '../features/pad/rx.dart' show padServiceProvider;
+import '../features/pro/doctor.dart' show doctorServiceProvider;
+import '../features/pro/practice.dart' show practiceServiceProvider;
+import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
 import '../features/her/her.dart' show herServiceProvider;
 import '../features/her/her_deep.dart' show herDeepServiceProvider;
@@ -55,7 +58,25 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 
 /// Where the plan's IDs live in the real app while their Porcelain screen isn't on the account yet: the working screen
 /// that does the same job for real. Anything not here and not drawn live opens "switches on soon", never a sample.
-const liveRealRoutes = {'YOU': Routes.you, 'R11': Routes.you, 'ID': Routes.cardView, 'HIS': Routes.spaceHome};
+const liveRealRoutes = {
+  'YOU': Routes.you,
+  'R11': Routes.you,
+  'ID': Routes.cardView,
+  'HIS': Routes.spaceHome,
+  // a doctor's practice, fee and hours, on the live practice service until Porcelain's SCHED-hours replaces it
+  'S2': Routes.practice,
+  'SCHED': Routes.practice,
+  'SCHED-hours': Routes.practice,
+  // the prescription pad's home, templates and every prescription signed
+  'PADHOME': Routes.padHome,
+  // pharmacies, labs and hospitals apply through the partners' application
+  'PT1': Routes.partnersJoin,
+};
+
+/// Pro, drawn and on the live services (founder, 2026-12-23): a doctor's application (P3 the registration, S1 the
+/// specialty, P3c the papers, P3d the selfie and sending it, P4 and P4b where it stands) and their day (P5, from
+/// `my_day`). Each token's brief and pad open the live pad (`PBRIEF`, `P12`); the rest of Pro says it switches on soon.
+const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5'];
 
 /// Booking a token, drawn and on the live booking service (F3 → F8). The map (F1) waits for a map service, so it opens
 /// the same places as a list.
@@ -116,6 +137,7 @@ const liveDrawn = {
   ...liveRecords,
   ...liveFam,
   ...liveHer,
+  ...livePro,
 };
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -208,6 +230,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _doseUndo.clear();
       _book.startOver();
     }
+    // signed out (the choice of Pro goes with it): nothing of a doctor's day stays
+    if (_store.proKind == null) _pro.clear();
     if (_store.onboardingStep != 'done') {
       _book.following = null;
       _meds
@@ -394,6 +418,18 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       await ref.read(reminderSyncProvider).sync();
     },
     onChanged: () => unawaited(_readAgent(force: true)),
+  );
+
+  // ---- Pro ------------------------------------------------------------------------------------------------------
+
+  late final LivePro _pro = LivePro(
+    apply: () => ref.read(proServiceProvider),
+    doctor: () => ref.read(doctorServiceProvider),
+    practice: () => ref.read(practiceServiceProvider),
+    day: () => ref.read(bookServiceProvider),
+    pad: () => ref.read(padServiceProvider),
+    picker: () => ref.read(docPickerProvider),
+    keepKind: _store.setProKind,
   );
 
   LiveMe _me() {
@@ -759,6 +795,18 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         // the camera's reading waits for its private endpoint: typed, in your doctor's words
         context.push('/s/MD6-words');
         return true;
+      case 'PBRIEF' || 'MBRIEF' when _pro.visitId != null:
+        // the brief and the pad on the live pad service, for the token open on Pro's day
+        context.push(Routes.brief, extra: _pro.visitId);
+        return true;
+      case 'P12' || 'ROOM' || 'SCRIBE-P' || 'SIGN' when _pro.visitId != null:
+        context.push(Routes.pad, extra: _pro.visitId);
+        return true;
+      case 'P1-back':
+        // back to their own health: the patient path, where it stands (setup, or Today); the application stays
+        unawaited(_store.setProKind(null));
+        context.go(Routes.opening);
+        return true;
       case 'V6' || 'V13' || 'MOVE':
         // the visit followed, else the token just taken; with neither, Care shows them all
         _book.following ??= _book.booked;
@@ -860,6 +908,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     records: _records,
     fam: _fam,
     her: _her,
+    pro: _pro,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

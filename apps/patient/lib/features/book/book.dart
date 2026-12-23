@@ -644,6 +644,7 @@ class DayVisit {
     this.runningLate = false,
     this.followUp = false,
     this.inRoomAt,
+    this.calledAt,
     this.shared = false,
     this.plan,
   });
@@ -659,6 +660,9 @@ class DayVisit {
   final bool runningLate;
   final bool followUp;
   final DateTime? inRoomAt;
+
+  /// When the doctor called them in (their phone showed it was their turn).
+  final DateTime? calledAt;
 
   /// Their card shared for today (SH-01).
   final bool shared;
@@ -679,6 +683,7 @@ class DayVisit {
     runningLate: runningLate,
     followUp: followUp,
     inRoomAt: s == VisitStatus.inRoom ? (inRoomAt ?? DateTime.now()) : inRoomAt,
+    calledAt: s == VisitStatus.called ? (calledAt ?? DateTime.now()) : calledAt,
     shared: shared,
     plan: plan,
   );
@@ -742,6 +747,7 @@ MyDay myDayFrom(Object? raw) {
             runningLate: r['running_late'] == true,
             followUp: r['follow_up'] == true,
             inRoomAt: _time(r['in_room_at']),
+            calledAt: _time(r['called_at']),
             shared: r['shared'] == true,
             plan: _text(r['plan']),
           ),

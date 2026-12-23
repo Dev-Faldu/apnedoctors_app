@@ -22,20 +22,26 @@
 // frees their later token) or Open for walk-ins; never a double booking (SCHED-02). Her hours by day; changing them
 // never moves anyone already booked (SCHED-03).
 
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
+
+import '../../features/book/book.dart' show BookCopy, DayVisit, VisitStatus, istDay, nextFor;
 
 import '../atlas.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
+
+part 'pro2_the_day_live.dart';
 
 const _part = 'The day';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => proEntry(_part, id, name, b);
 
 final List<ScreenEntry> proDayScreens = [
-  _e('P5', 'Today', (c) => const ProToday()),
+  _e('P5', 'Today', (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProToday() : const ProToday()),
   _e('P5-called', 'Today: called in', (c) => const ProToday(stage: ProTurn.called)),
   _e('P5-room', 'Today: in the room', (c) => const ProToday(stage: ProTurn.room)),
   _e('P5-paused', 'Today: new bookings paused', (c) => const ProToday(paused: true)),
@@ -154,7 +160,8 @@ abstract final class ProTodayWords {
   static const room = 'In the room';
   static const later = 'Later';
   static String when(ProPatient p) => '${p.time}, token ${p.token}';
-  static String count(int i) => '$i of ${ProDaySample.total}';
+  static String count(int i) => countOf(i, ProDaySample.total);
+  static String countOf(int i, int total) => '$i of $total';
   static const briefReady = 'Brief ready.';
   static const openBrief = 'Open brief';
   static const callIn = 'Call in';
@@ -456,10 +463,13 @@ class _ProTodayState extends State<ProToday> {
 
 /// The board's chrome pill: the live dot, the clinic's state small and its name.
 class _ClinicPill extends StatelessWidget {
-  const _ClinicPill({required this.state, required this.live});
+  const _ClinicPill({required this.state, required this.live, this.name = ProSample.clinic});
 
   final String state;
   final bool live;
+
+  /// The clinic's name: the sample doctor's in the atlas; their place in the real app.
+  final String name;
 
   @override
   Widget build(BuildContext context) {
@@ -488,7 +498,7 @@ class _ClinicPill extends StatelessWidget {
               children: [
                 Text(state, style: PorcelainText.caption.copyWith(color: c.muted, height: 1.15)),
                 Text(
-                  ProSample.clinic,
+                  name,
                   style: PorcelainText.sub.copyWith(color: c.ink, fontWeight: FontWeight.w600, height: 1.15),
                 ),
               ],
@@ -530,7 +540,9 @@ class _Bell extends StatelessWidget {
 
 /// Her initials on Pro's indigo, as the board draws the profile button.
 class _Initials extends StatelessWidget {
-  const _Initials();
+  const _Initials({this.initials = ProSample.initials});
+
+  final String initials;
 
   @override
   Widget build(BuildContext context) {
@@ -543,7 +555,7 @@ class _Initials extends StatelessWidget {
           child: Center(
             child: MediaQuery.withNoTextScaling(
               child: Text(
-                ProSample.initials,
+                initials,
                 style: PorcelainText.sub.copyWith(color: pro.deep, fontWeight: FontWeight.w600),
               ),
             ),
@@ -565,7 +577,27 @@ class _PatientCard extends StatelessWidget {
     required this.onHere,
     required this.onMissed,
     required this.onSeen,
+    this.total = ProDaySample.total,
+    this.calledLine,
+    this.roomLine,
+    this.briefTitle = ProTodayWords.briefReady,
+    this.onBrief,
+    this.onWrite,
   });
+
+  /// Tokens in the day, for "3 of 14".
+  final int total;
+
+  /// The real app's lines: when they were called and since when they're in the room; null for the board's.
+  final String? calledLine;
+  final String? roomLine;
+
+  /// What heads the note: "Brief ready." on the board; the real app says what it holds.
+  final String briefTitle;
+
+  /// Open this token's brief, and its pad; null opens the drawn ones.
+  final VoidCallback? onBrief;
+  final VoidCallback? onWrite;
 
   final ProPatient patient;
   final int index;
@@ -599,15 +631,15 @@ class _PatientCard extends StatelessWidget {
     };
     final note = switch (turn) {
       ProTurn.called => Text.rich(
-        TextSpan(text: ProTodayWords.calledLine(first)),
+        TextSpan(text: calledLine ?? ProTodayWords.calledLine(first)),
         style: PorcelainText.label.copyWith(color: c.ink),
       ),
       _ => Text.rich(
         TextSpan(
           children: [
-            const TextSpan(
-              text: '${ProTodayWords.briefReady} ',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            TextSpan(
+              text: '$briefTitle ',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             TextSpan(text: q.brief),
           ],
@@ -617,7 +649,7 @@ class _PatientCard extends StatelessWidget {
     };
     final actions = switch (turn) {
       ProTurn.waiting => two(
-        CapsuleButton(label: ProTodayWords.openBrief, expand: true, onPressed: () => to(context, 'PBRIEF')),
+        CapsuleButton(label: ProTodayWords.openBrief, expand: true, onPressed: onBrief ?? () => to(context, 'PBRIEF')),
         q.checkedIn == null
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -635,7 +667,7 @@ class _PatientCard extends StatelessWidget {
         CapsuleButton(label: ProTodayWords.didntCome, tone: CapsuleTone.white, expand: big, onPressed: onMissed),
       ),
       ProTurn.room => two(
-        CapsuleButton(label: ProTodayWords.write, expand: true, onPressed: () => to(context, 'P12')),
+        CapsuleButton(label: ProTodayWords.write, expand: true, onPressed: onWrite ?? () => to(context, 'P12')),
         CapsuleButton(label: ProTodayWords.seen, tone: CapsuleTone.white, expand: big, onPressed: onSeen),
       ),
     };
@@ -659,13 +691,13 @@ class _PatientCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(ProTodayWords.count(index), style: PorcelainText.caption.copyWith(color: c.muted)),
+              child: Text(ProTodayWords.countOf(index, total), style: PorcelainText.caption.copyWith(color: c.muted)),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        FitText('${q.name}, ${q.age}', style: PorcelainText.title.copyWith(color: c.ink)),
-        Txt.sub(turn == ProTurn.room ? ProTodayWords.roomLine : q.visit, muted: true),
+        FitText(q.age > 0 ? '${q.name}, ${q.age}' : q.name, style: PorcelainText.title.copyWith(color: c.ink)),
+        Txt.sub(turn == ProTurn.room ? (roomLine ?? ProTodayWords.roomLine) : q.visit, muted: true),
         const SizedBox(height: 14),
         Semantics(
           liveRegion: front,
@@ -774,8 +806,16 @@ class _DoneCard extends StatelessWidget {
 /// The day as beads on a thread, one per token: seen mint, didn't come hollow, in the room ink, waiting in Pro's
 /// indigo, to come faint. A screen reader hears the counts.
 class _DayBeads extends StatelessWidget {
-  const _DayBeads({required this.seen, required this.missed, required this.inRoom, required this.waiting});
+  const _DayBeads({
+    required this.seen,
+    required this.missed,
+    required this.inRoom,
+    required this.waiting,
+    this.total = ProDaySample.total,
+  });
 
+  /// One bead per token of the day.
+  final int total;
   final int seen;
   final int missed;
   final bool inRoom;
@@ -786,7 +826,7 @@ class _DayBeads extends StatelessWidget {
     final p = Porcelain.of(context);
     final c = p.colors;
     final beads = <Widget>[];
-    for (var i = 0; i < ProDaySample.total; i++) {
+    for (var i = 0; i < total; i++) {
       final done = i < seen + missed;
       final isMissed = done && i >= seen;
       final room = !done && inRoom && i == seen + missed;
@@ -809,14 +849,22 @@ class _DayBeads extends StatelessWidget {
         ),
       );
     }
+    final row = Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        Positioned(left: 7, right: 7, child: Container(height: 1.5, color: c.hairlineStrong)),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: beads),
+      ],
+    );
+    // a long day's beads shrink to one line rather than run off the card
     return ExcludeSemantics(
-      child: Stack(
-        alignment: Alignment.centerLeft,
-        children: [
-          Positioned(left: 7, right: 7, child: Container(height: 1.5, color: c.hairlineStrong)),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: beads),
-        ],
-      ),
+      child: total <= 18
+          ? row
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SizedBox(width: total * 20.0, child: row),
+            ),
     );
   }
 }

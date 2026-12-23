@@ -10,14 +10,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../features/launch/launch_state.dart' show ProStatus;
+import '../../features/pro/pro.dart'
+    show ProApplication, ProCopy, ProDoc, ProKind, ProSaveRefused, ProSaved, ProSubmitRefused, ProSubmitted, proFields;
 import '../../shared/widgets/living_a.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
 
+part 'pro1_getting_in_live.dart';
+
 const _part = 'Getting in';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => proEntry(_part, id, name, b);
+
+/// The live screen in the real app (a LiveWorld carrying Pro), else the drawn one with the sample doctor.
+Widget _live(BuildContext c, Widget live, Widget drawn) => LiveWorld.maybeOf(c)?.pro != null ? live : drawn;
 
 final List<ScreenEntry> proGettingInScreens = [
   _e('P1', 'The switch into Pro', (c) => const ProSwitch()),
@@ -30,7 +38,7 @@ final List<ScreenEntry> proGettingInScreens = [
     'Who are you? An Ayurveda doctor',
     (c) => const ProWho(chosen: Profession.ayush, system: AyushSystem.ayurveda),
   ),
-  _e('P3', 'Your registration', (c) => const ProRegistration()),
+  _e('P3', 'Your registration', (c) => _live(c, const LiveProRegistration(), const ProRegistration())),
   _e('P3-typed', 'Your registration: typed in', (c) => const ProRegistration(stage: Reg.typed)),
   _e(
     'P3-wrong',
@@ -47,29 +55,29 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('P3-taken', 'Your registration: verified on another account', (c) => const ProRegistration(stage: Reg.taken)),
   _e('P3b', 'Found in the register', (c) => const ProFound()),
   _e('P3b-differs', 'Found in the register: another name', (c) => const ProFound(differs: true)),
-  _e('P3c', 'Three papers', (c) => const ProPapers()),
+  _e('P3c', 'Three papers', (c) => _live(c, const LiveProPapers(), const ProPapers())),
   _e('P3c-reading', 'Three papers: reading the certificate', (c) => const ProPapers(stage: Papers.reading)),
   _e('P3c-two', 'Three papers: two read', (c) => const ProPapers(stage: Papers.two)),
   _e('P3c-done', 'Three papers: all three read and matched', (c) => const ProPapers(stage: Papers.done)),
   _e('P3c-name', 'Three papers: another name on the degree', (c) => const ProPapers(stage: Papers.name)),
   _e('P3c-number', 'Three papers: another number on the certificate', (c) => const ProPapers(stage: Papers.number)),
   _e('P3c-big', 'Three papers: a file too big', (c) => const ProPapers(stage: Papers.big)),
-  _e('P3d', 'A quick selfie', (c) => const ProSelfieAsk()),
+  _e('P3d', 'A quick selfie', (c) => _live(c, const LiveProSelfie(), const ProSelfieAsk())),
   _e('P3d-camera', 'A quick selfie: the camera', (c) => const ProSelfie()),
   _e('P3d-hold', 'A quick selfie: hold still', (c) => const ProSelfie(stage: SelfieState.holding)),
   _e('P3d-done', 'A quick selfie: live and matched', (c) => const ProSelfie(stage: SelfieState.done)),
   _e('P3d-dark', 'A quick selfie: too dark', (c) => const ProSelfie(stage: SelfieState.again)),
   _e('P3d-unsure', 'A quick selfie: a person checks the match', (c) => const ProSelfie(stage: SelfieState.unsure)),
   _e('P3d-person', 'A video check with a person', (c) => const ProVideoCheck()),
-  _e('P4', 'Under review', (c) => const ProReview()),
+  _e('P4', 'Under review', (c) => _live(c, const LiveProReview(), const ProReview())),
   _e('P4-flag', 'Under review: a pre-check found something', (c) => const ProReview(stage: Review.flag)),
   _e('P4-video', 'Under review: a video check booked', (c) => const ProReview(stage: Review.video)),
   _e('P4-late', 'Under review: taking longer than usual', (c) => const ProReview(stage: Review.late)),
   _e('P4-yes', 'Approved', (c) => const ProReview(stage: Review.yes)),
-  _e('P4b', 'One thing to fix', (c) => const ProFix()),
+  _e('P4b', 'One thing to fix', (c) => _live(c, const LiveProReview(), const ProFix())),
   _e('P4b-read', 'One thing to fix: taken again and read', (c) => const ProFix(stage: Fix.read)),
   _e('P4b-still', 'One thing to fix: still cut off', (c) => const ProFix(stage: Fix.still)),
-  _e('S1', 'We read it from your registration', (c) => const ProSpecialty()),
+  _e('S1', 'We read it from your registration', (c) => _live(c, const LiveProSpecialty(), const ProSpecialty())),
   _e(
     'S1-ortho',
     'We read it from your registration: an orthopaedic surgeon',
@@ -95,7 +103,8 @@ abstract final class SwitchWords {
   static const inPro = 'You’re in Pro';
   static const inProLine = 'Your patients, your day, your pad.';
   static const toYou = 'Back to your own health';
-  static final inYou = 'You’re back, ${ProSample.first}';
+  static final inYou = back(ProSample.first);
+  static String back(String first) => first.isEmpty ? 'You’re back' : 'You’re back, $first';
   static const inYouLine = 'Your day, your medicines, your people.';
   static const apartTitle = 'Two sides, kept apart';
   static const apart = 'Your own health never shows in Pro. Your patients never show in your own app.';
@@ -222,7 +231,9 @@ class _ProSwitchState extends State<ProSwitch> with SingleTickerProviderStateMix
                       final done = _t.value >= _words.begin;
                       final title = toPro
                           ? (done ? SwitchWords.inPro : SwitchWords.toPro)
-                          : (done ? SwitchWords.inYou : SwitchWords.toYou);
+                          : (done
+                                ? SwitchWords.back(LiveWorld.maybeOf(context)?.me.first ?? ProSample.first)
+                                : SwitchWords.toYou);
                       return Semantics(
                         header: true,
                         liveRegion: true,
@@ -906,6 +917,8 @@ class _Certificate extends StatefulWidget {
     required this.looking,
     required this.refused,
     this.also,
+    this.name = ProSample.name,
+    this.lookingWords,
   });
 
   final String? where;
@@ -915,6 +928,12 @@ class _Certificate extends StatefulWidget {
   final String? also;
   final bool looking;
   final bool refused;
+
+  /// The name on it: the sample doctor's in the atlas; in the real app, as they typed it.
+  final String name;
+
+  /// What the line under it says while it's busy; null for the register's own "Looking in the … register".
+  final String? lookingWords;
 
   @override
   State<_Certificate> createState() => _CertificateState();
@@ -1013,7 +1032,12 @@ class _CertificateState extends State<_Certificate> with SingleTickerProviderSta
                             ),
                           ),
                   ),
-                  line(RegWords.nameLabel, Text(ProSample.name, style: PorcelainText.row.copyWith(color: c.ink))),
+                  line(
+                    RegWords.nameLabel,
+                    widget.name.trim().isEmpty
+                        ? dashes(130)
+                        : Text(widget.name.trim(), style: PorcelainText.row.copyWith(color: c.ink)),
+                  ),
                   if (widget.also case final a?)
                     line(RegWords.alsoLabel, Text(a, style: PorcelainText.row.copyWith(color: c.ink))),
                 ],
@@ -1058,7 +1082,10 @@ class _CertificateState extends State<_Certificate> with SingleTickerProviderSta
                 const LiveDot(),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(RegWords.looking(w), style: PorcelainText.body.copyWith(color: c.muted)),
+                  child: Text(
+                    widget.lookingWords ?? RegWords.looking(w),
+                    style: PorcelainText.body.copyWith(color: c.muted),
+                  ),
                 ),
               ],
             ),

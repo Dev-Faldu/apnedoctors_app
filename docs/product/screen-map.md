@@ -339,3 +339,11 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] CDS1 Ask the evidence (verified doctors only) · AIPLAN The assistant's plan (Pro)
 - [ ] LM1 Lab machines · LM2 A result held (Partners) · IM1 Imaging node · BR1 The bridge (ApneOS)
 - [ ] NETMOD The network's reports · CDSREV The doctors' AI review (trust console)
+
+### Pro on the live services (2026-12-23)
+- [x] P3 your registration, S1 your specialty, P3c two papers, P3d the selfie and Send, P4/P4b where it stands: live
+  (`pro1_getting_in_live.dart`)
+- [x] P5 your day from `my_day`: live (`pro2_the_day_live.dart`); PBRIEF and P12 open the live brief and pad (older
+  look); S2/SCHED open the live practice and hours (older look)
+- [ ] The rest of Pro on the live services (#121): the pad and brief in Porcelain, PLIST, INBOX, studio, money,
+  assistant, account

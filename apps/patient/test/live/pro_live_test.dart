@@ -16,7 +16,10 @@ import 'package:apnedoctors/core/config/env.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart' show ProStatus;
+import 'package:apnedoctors/features/book/book.dart' show SupabaseBookService, istDay;
+import 'package:apnedoctors/features/pro/doctor.dart' show SupabaseDoctorService;
 import 'package:apnedoctors/features/pro/pro.dart';
+import 'package:apnedoctors/screens/pro/pro1_getting_in.dart' show RegWords, specialtyTable;
 import 'package:apnedoctors/shared/indian_phone.dart';
 
 const live = bool.fromEnvironment('LIVE');
@@ -73,6 +76,54 @@ void main() {
     expect(r, isA<ProSubmitRefused>());
     expect([(r as ProSubmitRefused).word, r.what], ['document_missing', 'certificate']);
     expect((await pro.mine(ProKind.doctor))!.status, ProStatus.draft);
+    await client.auth.signOut();
+  }, skip: !live || testCode3.isEmpty);
+
+  test('J-80 live: what Pro\'s Porcelain screens send, the live server keeps; the day waits for approval', () async {
+    final phone = parseIndianPhone('+91 90000 00003') as PhoneOk;
+    final sent = await SupabasePhoneCodeSender(client).send(phone);
+    expect(sent is CodeSent || sent is SendWait, isTrue, reason: '$sent');
+    expect(await SupabaseCodeVerifier(client).verify(phone, testCode3), isA<Verified>());
+    final pro = SupabaseProService(client);
+
+    // P3, as LiveProRegistration builds it: a state council, then the national register
+    final p3 = await pro.save(ProKind.doctor, {
+      'full_name': 'Asha Rao',
+      'council': RegWords.stateCouncil('Gujarat'),
+      'registration_number': 'G-28411',
+      'registration_year': '2014',
+    });
+    expect(p3, isA<ProSaved>());
+    final id = (p3 as ProSaved).id;
+    expect(await pro.save(ProKind.doctor, {'council': RegWords.nmc}), isA<ProSaved>());
+
+    // S1, from the fixed table of qualifications
+    expect(
+      await pro.save(ProKind.doctor, {'speciality': specialtyTable['MD (General Medicine)']!.name}),
+      isA<ProSaved>(),
+    );
+
+    // P4 reads it back as it was left
+    final back = (await pro.mine(ProKind.doctor))!;
+    expect(back.id, id);
+    expect(back.status, ProStatus.draft);
+    expect(back.details['council'], RegWords.nmc);
+    expect(back.details['speciality'], 'General medicine');
+    expect(back.detailsDone, isTrue);
+
+    // P3d's Send before the papers: the server names the first one missing
+    final r = await pro.submit(id);
+    expect([(r as ProSubmitRefused).word, r.what], ['document_missing', 'certificate']);
+
+    // P5: not approved, so no doctor and no day
+    expect(await SupabaseDoctorService(client).me(), isNull);
+    Object? dayError;
+    try {
+      await SupabaseBookService(client).day(istDay(DateTime.now()));
+    } catch (e) {
+      dayError = e;
+    }
+    expect(dayError, isNotNull, reason: 'my_day refuses anyone who isn\'t a verified doctor');
     await client.auth.signOut();
   }, skip: !live || testCode3.isEmpty);
 }

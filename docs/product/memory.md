@@ -17,6 +17,32 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
+## PRO ON THE LIVE SERVICES (2026-12-23, newest; the run's first step after the founder's answers)
+- **A doctor's Pro in the real app is now Porcelain on the live server** (`pro1_getting_in_live.dart`,
+  `pro2_the_day_live.dart`, `LivePro` in `live.dart`): the old application and doctor's day routes land there
+  (`Routes.application` → P4, `Routes.myDay` → P5) when this phone chose doctor; pharmacies, labs and hospitals keep the
+  partners' application until theirs are drawn.
+- **Applying:** P3 the registration (which register, number, year, the name from the account; saved as typed to
+  `save_pro_application`; "A person at ApneDoctors checks it in the council's register", never "we look it up": no
+  register lookup exists yet), S1 the specialty from the fixed table of qualifications (or typed; a person checks it
+  against the degree), P3c two papers (certificate and a photo ID, a photo or a file, to the private `pro-docs`), P3d a
+  front-camera selfie, then Send (`submit_pro_application`; what's missing named in words). P4 where it stands: not
+  sent yet, with a person, one thing to fix (the reviewer's words; opens only that step), approved (Open my day; my
+  practice and hours) or not; read each time, kept when the server can't be reached. Use as a patient forgets Pro on
+  this phone (the application stays).
+- **The day (P5) from `my_day`:** the tokens patients book, in the order the doctor meets them (in the room, called,
+  checked in, then by token), their own words in the card, Call in, here, Seen and Didn't come (only once their time has
+  come; Undo for didn't come), "Called at 10:41" from the server; prescriptions started and not signed under Needs you;
+  every token today; the desk code; pause new bookings till the end of today; Here for patients (`set_doctor_presence`
+  every minute while on, away when the app leaves). Read every 15 s. Nothing made up: no drafted replies, reports or
+  arrivals until they exist. Not approved yet, no practice yet, nobody booked and all seen each say so. Brief and pad
+  open the live pad (older look) for that token until #121 redraws them; practice and hours open the live practice
+  screen (older look).
+- **Checked:** journeys J-80–J-86 (`test/journeys/pro_journey_test.dart`); live on test number 3
+  (`test/live/pro_live_test.dart`, J-80 live: exactly what the screens send is kept, Send before papers refused naming
+  the certificate, `my_doctor` null and `my_day` refused until approved); the test account deleted (0 applications, 0
+  files). Rendered at 2x and looked at; fixed: P4's buttons sat inset from the cards, a section repeated the title.
+
 ## THE WHOLE APP AT ONCE: THE NETWORK, THE MACHINES, THE DOCTORS' AI (founder, 2026-12-23, newest; wins over below)
 - The founder, after seeing Pro: "i saw what you build in every personal screens is just i guess 1%", "i have doubt
   that everythign is not coneect dtafbase backend with the frontend", "All the pro once can form grps or dm … transfer

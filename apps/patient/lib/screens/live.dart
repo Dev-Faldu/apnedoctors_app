@@ -7,14 +7,16 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
-import '../features/book/book.dart' show BookService, Department, Here, LocationSource, Person, TokenTime, Visit;
+import '../features/book/book.dart' show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit;
 import '../features/card/card.dart' show EmergencyCard;
 import '../features/fam/fam.dart' show FamMember, FamService, FamView;
 import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
-import '../features/pad/rx.dart' show PlanService;
-import '../features/pro/pro.dart' show DocPicker;
+import '../features/pad/rx.dart' show PadService, PlanService;
+import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
+import '../features/pro/practice.dart' show PracticeService;
+import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/you/you.dart' show YouService;
@@ -542,6 +544,73 @@ class LiveHer {
   }
 }
 
+/// Pro on the live services (founder, 2026-12-23: "i have doubt that everythign is not coneect dtafbase backend with the
+/// frontend"): the doctor's application, who they are once approved, their practice, their day and the pad. What was
+/// read last is kept, so each screen opens at once and reads again quietly (cache-first, like the patient side).
+class LivePro {
+  LivePro({
+    required this._apply,
+    required this._doctor,
+    required this._practice,
+    required this._day,
+    required this._pad,
+    required this._picker,
+    this.keepKind,
+    this.onChanged,
+  });
+
+  // Each service is read the first time a Pro screen uses it, never while the patient app builds.
+  final ProService Function() _apply;
+  final DoctorService Function() _doctor;
+  final PracticeService Function() _practice;
+  final BookService Function() _day;
+  final PadService Function() _pad;
+  final DocPicker Function() _picker;
+
+  /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
+  late final ProService apply = _apply();
+
+  /// Who they are once approved (`my_doctor`) and "I'm here" (`set_doctor_presence`).
+  late final DoctorService doctor = _doctor();
+
+  /// Fee, clinic and hours (`my_practice`, `save_my_practice`, `save_my_hours`).
+  late final PracticeService practice = _practice();
+
+  /// Their day (`my_day`, `mark_visit`, `set_bookings_paused`).
+  late final BookService day = _day();
+
+  /// The brief and the pad (`visit_brief`, `pad_*`).
+  late final PadService pad = _pad();
+
+  /// Files and photos for the papers and the selfie.
+  late final DocPicker picker = _picker();
+
+  /// Keeps "this phone is a doctor's" (the launch store), so the app reopens in Pro; null clears it.
+  final Future<void> Function(String? kind)? keepKind;
+
+  /// Something changed that other screens show (a token moved, a prescription signed).
+  final VoidCallback? onChanged;
+
+  /// The application as last read.
+  ProApplication? app;
+
+  /// The approved doctor as last read; null before approval.
+  MyDoctor? me;
+
+  /// Today as last read.
+  MyDay? today;
+
+  /// The token open in the brief, the room and the pad.
+  String? visitId;
+
+  void clear() {
+    app = null;
+    me = null;
+    today = null;
+    visitId = null;
+  }
+}
+
 /// Where a teen's ask for a parent's okay stands (G11), as the server keeps it.
 enum LiveParentState { none, waiting, okayed, notThisTime, ranOut, notNeeded }
 
@@ -569,6 +638,7 @@ class LiveWorld extends InheritedWidget {
     this.records,
     this.fam,
     this.her,
+    this.pro,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -611,6 +681,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Her space on the live service (H2 →); null in the atlas, which keeps the sample rhythm.
   final LiveHer? her;
+
+  /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
+  final LivePro? pro;
 
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;
