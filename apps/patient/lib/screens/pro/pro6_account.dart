@@ -21,6 +21,8 @@ const _part = 'Account and money';
 ScreenEntry _e(String id, String name, WidgetBuilder b) => proEntry(_part, id, name, b);
 
 abstract final class AccountWords {
+  static const machines = 'Your machines';
+  static const machinesLine = 'Results straight from the machine, as printed';
   static const verified = 'Verified';
   static const patientsSee = 'What patients see';
   static String fee(int r) => r == 0 ? 'Free visits' : '₹$r a visit, paid at your desk';
@@ -439,6 +441,12 @@ class _ProProfileScreenState extends State<ProProfileScreen> with _ReadsPractice
                 title: AccountWords.tools,
                 leading: const ProIconCircle(RisoGlyph.degree),
                 onTap: () => to(context, 'S3'),
+              ),
+              ListRow(
+                title: AccountWords.machines,
+                subtitle: AccountWords.machinesLine,
+                leading: const ProIconCircle(RisoGlyph.mobile),
+                onTap: () => to(context, 'MC1'),
               ),
             ],
           ),

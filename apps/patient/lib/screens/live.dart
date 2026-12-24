@@ -21,6 +21,7 @@ import '../features/pad/rx.dart'
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
 import '../features/pro/insights.dart' show InsightsService, PracticeWeek;
 import '../features/pro/assistant.dart' show ProAssistantService;
+import '../features/pro/machines.dart' show Bridge, MachinesService;
 import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
@@ -611,6 +612,7 @@ class LivePro {
     required this._insights,
     required this._assistant,
     required this._patients,
+    required this._machines,
     this.keepKind,
     this.onChanged,
   });
@@ -625,6 +627,7 @@ class LivePro {
   final InsightsService Function() _insights;
   final ProAssistantService Function() _assistant;
   final PatientsService Function() _patients;
+  final MachinesService Function() _machines;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -650,6 +653,11 @@ class LivePro {
   /// Her patients (`my_patients`), and the list as last read (PLIST, cache-first).
   late final PatientsService patients = _patients();
   List<MyPatient>? patientsRead;
+
+  /// Her boxes and the machines each has heard (`my_bridges`), as last read (MC1, cache-first), and the machine open.
+  late final MachinesService machines = _machines();
+  List<Bridge>? bridgesRead;
+  String? machineOpen;
 
   /// The practice as last read (PROSET, L13); the weeks as last read (P10a).
   MyPractice? practiceRead;

@@ -35,6 +35,7 @@ import '../features/network/network.dart' show networkServiceProvider;
 import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
+import '../features/pro/machines.dart' show machinesServiceProvider;
 import '../features/pro/patients.dart' show patientsServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
 import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
@@ -95,6 +96,7 @@ const liveAssistant = ['PAI1', 'PAILOG', 'CDS1', 'AIPLAN'];
 /// Studio (deep 13): P6 says the questions switch on soon and lets the doctor try the check on P7, a practice answer
 /// that goes nowhere. Shorts and live (P8a–P9c) open "switches on soon".
 const liveStudio = ['P6', 'P7'];
+const liveMachines = ['MC1', 'MC2', 'MC3'];
 
 const livePad = ['P12', 'P13', 'P15', 'P16b', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25'];
 
@@ -178,6 +180,7 @@ const liveDrawn = {
   ...liveAccount,
   ...liveAssistant,
   ...liveStudio,
+  ...liveMachines,
   ...liveNet,
 };
 
@@ -480,6 +483,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     insights: () => ref.read(insightsServiceProvider),
     assistant: () => ref.read(proAssistantServiceProvider),
     patients: () => ref.read(patientsServiceProvider),
+    machines: () => ref.read(machinesServiceProvider),
     keepKind: _store.setProKind,
   );
 
