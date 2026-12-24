@@ -331,12 +331,30 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   push to the crew waits for Firebase, paying is with the crew. Checked: both sizes, 100% and 200%, day and night;
   smooth; the monkey; AMF-01–AMF-10; journeys J-147–J-151; live on test number 3, the account deleted (0 left, 0
   requests).
+- **Blood banks, end to end** (`20261224210000_blood_bank`, deployed; BB-01–BB-10; two live checks: the public reads no
+  bag and lists no centre). A centre keeps **its own bags as printed** (bag number, group, component, volume, the dates
+  on the label, read as printed and never guessed), counted on BB1 as a shelf by group for one component at a time,
+  free and in date, with how many run out within 7 days; a bag that has run out is never added and never counted (it
+  is listed apart to be taken off with its reason). A **verified doctor** asks one centre for a patient she has seen or
+  has in the room today (XM-new, from P5's Doctors and partners): the group as she knows it or not known, the
+  component, 1–4 units, the day (today to two weeks), urgent or not, her own words, and that **their written consent to
+  transfusion is taken** (refused until ticked); the name and age come from her visit, nothing else goes. The centre's
+  staff record each step: the counter marks the sample in, the owner or a technician cross-match (their name kept),
+  **pick the bags themselves** (only free bags of what was asked, in date; fewer than asked is short, in their words),
+  issue, or decline in their words (bags back on the shelf). **ApneDoctors never decides which blood suits whom.** The
+  doctor follows it on XM1 and XM-one and cancels before it's issued. A request not issued goes with the patient's
+  account; an issued one stays with the centre (its record). The screens (`lib/screens/partners/partners9_bloodbank.dart`):
+  PTODAY for a centre (urgent requests first, bags run out), BB1-req requests, BB1-one one request, BB1 the shelf;
+  the doctor's (`pro/pro11_blood.dart`): XM1, XM-new, XM-one. **Said honestly:** e-RaktKosh sync waits (no public
+  API we can use; a person updates it), hospitals ask through ApneOS later (doctors now), push to the centre waits for
+  Firebase. Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; BBF-01–BBF-09; journeys
+  J-152–J-155; live on test number 3, the account deleted (0 left, 0 requests, 0 bags).
 - **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
   value, the state's online Form F filing (a person files it and types the reference), a radiology archive of our own
   (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, a map and road times for ambulances and the ER told ahead
-  (ApneOS), every other kind's own work, the
+  (ApneOS), e-RaktKosh sync for blood banks, every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands

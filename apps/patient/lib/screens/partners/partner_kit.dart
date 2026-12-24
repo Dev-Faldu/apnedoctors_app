@@ -100,7 +100,7 @@ List<BarTab> partnerTabs(ProKind k) => [
     ProKind.lab => 'Samples',
     ProKind.imaging => 'Bookings',
     ProKind.homecare => 'Visits',
-    ProKind.ambulance => 'Requests',
+    ProKind.ambulance || ProKind.bloodbank => 'Requests',
     _ => 'Orders',
   }),
   BarTab(RisoGlyph.records, switch (k) {
@@ -119,7 +119,7 @@ List<String> partnerTabIds(ProKind k) => switch (k) {
   ProKind.imaging => ['PTODAY', 'I1', 'I3', 'PPAY'],
   ProKind.homecare => ['PTODAY', 'HC1', 'HC2', 'PPAY'],
   ProKind.ambulance => ['PTODAY', 'A1', 'A2', 'PPAY'],
-  ProKind.bloodbank => ['PTODAY', 'BB1', 'BB1', 'PPAY'],
+  ProKind.bloodbank => ['PTODAY', 'BB1-req', 'BB1', 'PPAY'],
   ProKind.equipment => ['PTODAY', 'E1', 'E1', 'PPAY'],
   ProKind.optician => ['PTODAY', 'O1', 'O1', 'PPAY'],
   _ => ['PTODAY', 'PTODAY', 'PTODAY', 'PPAY'],

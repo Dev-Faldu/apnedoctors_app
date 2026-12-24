@@ -20,6 +20,8 @@ import '../features/partners/orders.dart'
     show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
 import '../features/partners/ambulance.dart';
 import '../features/partners/ambulance_memory.dart';
+import '../features/partners/bloodbank.dart';
+import '../features/partners/bloodbank_memory.dart';
 import '../features/partners/homecare.dart';
 import '../features/partners/homecare_memory.dart';
 import '../features/partners/imaging.dart';
@@ -632,6 +634,7 @@ class LivePro {
     this.imaging,
     this.homecare,
     this.ambulance,
+    this.bloodbank,
     this.where,
     this.keepKind,
     this.onChanged,
@@ -670,6 +673,16 @@ class LivePro {
   /// Where the phone is, for a crew on duty.
   final LocationSource Function()? where;
 
+  /// A blood centre's bags and requests, and the doctor's own cross-match requests (`blood_*`); in memory outside the
+  /// real app.
+  final BloodBankService Function()? bloodbank;
+
+  /// The doctor's side of blood banks: her cross-match requests and the centres, each read kept.
+  late final BloodBankService doctorBlood = bloodbank?.call() ?? MemoryBloodBankService.sample();
+  List<XmRequest>? xmKept;
+  List<BloodCentre>? centresKept;
+  String? xmOpen;
+
   /// The doctor's side of imaging: signed scan reports waiting for her note, each read kept.
   late final ImagingService doctorImaging = imaging?.call() ?? MemoryImagingService.sample(doctorMe: true);
   List<ScanReport>? scanReportsKept;
@@ -692,6 +705,7 @@ class LivePro {
     imaging: imaging?.call(),
     homecare: homecare?.call(),
     ambulance: ambulance?.call(),
+    bloodbank: bloodbank?.call(),
     where: where?.call(),
   );
   LivePartners? _partnersMade;
@@ -1025,8 +1039,10 @@ class LivePartners {
     ImagingService? imaging,
     HomeCareService? homecare,
     AmbulanceService? ambulance,
+    BloodBankService? bloodbank,
     LocationSource? where,
   }) : where = where ?? const FixedHere(Here(23.04, 72.55)),
+       bloodbank = bloodbank ?? MemoryBloodBankService(),
        orders = orders ?? MemoryOrdersService(),
        labs = labs ?? MemoryLabService(),
        imaging = imaging ?? MemoryImagingService(),
@@ -1042,6 +1058,7 @@ class LivePartners {
     MemoryImagingService? imaging,
     MemoryHomeCareService? homecare,
     MemoryAmbulanceService? ambulance,
+    MemoryBloodBankService? bloodbank,
   }) => LivePartners(
     MemoryPartnersService.sample(),
     org: org,
@@ -1050,6 +1067,7 @@ class LivePartners {
     imaging: imaging ?? MemoryImagingService.sample(),
     homecare: homecare ?? MemoryHomeCareService.sample(),
     ambulance: ambulance ?? MemoryAmbulanceService.sample(),
+    bloodbank: bloodbank ?? MemoryBloodBankService.sample(),
   );
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
@@ -1093,6 +1111,14 @@ class LivePartners {
   final ambSetups = <String, AmbSetup>{};
   final ambJobs = <String, AmbJob>{};
   String? ambOpen;
+
+  /// A blood centre's bags and cross-match requests (BB1, `blood_stock` …).
+  final BloodBankService bloodbank;
+
+  /// The centre's reads, each kept until the next lands; the request open.
+  final bbStocks = <String, BloodStock>{};
+  final bbBoards = <String, XmBoard>{};
+  String? bbOpen;
 
   /// The lab's reads, each kept until the next lands; the order open (L3, L4, L6).
   final labOrders = <String, LabOrgOrders>{};
@@ -1157,6 +1183,9 @@ class LivePartners {
     ambSetups.clear();
     ambJobs.clear();
     ambOpen = null;
+    bbStocks.clear();
+    bbBoards.clear();
+    bbOpen = null;
   }
 }
 

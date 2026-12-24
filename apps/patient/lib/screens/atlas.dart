@@ -18,7 +18,9 @@ import 'partners/partners5_lab_results.dart';
 import 'partners/partners6_imaging.dart';
 import 'partners/partners7_homecare.dart';
 import 'partners/partners8_ambulance.dart';
+import 'partners/partners9_bloodbank.dart';
 import 'pro/pro10_lab_inbox.dart';
+import 'pro/pro11_blood.dart';
 import 'patient/p2_medicines_order.dart';
 import 'patient/p2_visit_care.dart';
 import 'patient/p3_medicines.dart';
@@ -96,7 +98,9 @@ final List<ScreenEntry> allScreens = [
   ...imagingScreens,
   ...homeCareScreens,
   ...ambulanceScreens,
+  ...bloodbankScreens,
   ...proLabInboxScreens,
+  ...proBloodScreens,
 ];
 
 ScreenEntry? screenById(String id) {

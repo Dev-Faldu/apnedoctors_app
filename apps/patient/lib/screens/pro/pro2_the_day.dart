@@ -36,6 +36,7 @@ import '../../features/pro/patients.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import 'pro10_lab_inbox.dart' show LiveProInbox, ProLabWords;
+import 'pro11_blood.dart' show XmWords;
 import 'pro_kit.dart';
 
 part 'pro2_the_day_live.dart';

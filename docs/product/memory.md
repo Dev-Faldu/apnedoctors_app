@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,35 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## AMBULANCES FROM SOS, BOTH SIDES, LIVE (2026-12-24, newest; the run's fifteenth step)
+## BLOOD BANKS, THE CENTRE AND THE DOCTOR, LIVE (2026-12-24, newest; the run's sixteenth step)
+- **`20261224210000_blood_bank`** (deployed; 450 database tests; BB-01–BB-10; every live check passes, two new: the public
+  reads no bag and lists no centre). **ApneDoctors never decides which blood suits whom:** the centre's own cross-match
+  does, and its staff pick the bags.
+- **The centre (`partners9_bloodbank.dart`):** PTODAY leads with urgent requests and bags run out; **BB1** the shelf by
+  group for one component at a time (free and in date, how many run out within 7 days), every bag soonest first, **Add a
+  bag as printed** (bag number, group, component, volume, the dates read as printed and never guessed, `readBagDate`; one
+  run out is refused), take one off with its reason (owner or technician; the counter reads); **BB1-req** requests, open
+  first (urgent, then the day); **BB1-one** one request: the counter marks the sample in, the owner or a technician
+  cross-match (their name kept), reserve the bags they pick (only free bags of what was asked, in date; fewer than asked
+  is short in their words), issue, or decline in their words (bags back). The bar's tabs say Requests and Stock.
+- **The doctor (`pro/pro11_blood.dart`, from P5's Doctors and partners):** **XM-new** for someone seen or in the room
+  today: the group as she knows it or not known, the component, 1–4 units, the day, urgent (108 as well), her words, and
+  **their written consent to transfusion is taken** (refused until ticked); the name and age come from her visit,
+  nothing else goes; sent once, then "See it as it moves". **XM1** her requests; **XM-one** each step, the bags held,
+  the centre's words, cancel before it's issued (a white capsule, not the page's main button).
+- **What goes with an account:** a request not issued goes with the patient's account (bags back on the shelf); an
+  issued one stays with the centre as its record; the centre goes with its owner.
+- **Found and fixed while building:** the shelf's "1 run out soon" wrapped inside a tile and made rows uneven (now "1
+  soon", every tile one height); the centre's "Cross-matched" and "Issued" buttons read like states (now "Mark it …");
+  the doctor's Cancel was the page's main ink button.
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); BBF-01–BBF-09;
+  journeys J-152–J-155 (`test/journeys/bloodbank_journey_test.dart`); live on test number 3 (signed out nothing opens;
+  a new account lists no centre, asks for nothing, reads no centre's shelf or requests), the account deleted (0 left,
+  0 requests, 0 bags).
+- **Said honestly:** 0 blood centres are approved live; waiting: e-RaktKosh sync (a person updates it), hospitals asking
+  through ApneOS (doctors ask now), push to the centre (Firebase), paying in the app.
+
+## AMBULANCES FROM SOS, BOTH SIDES, LIVE (2026-12-24; the run's fifteenth step)
 - **`20261224200000_ambulance`** (deployed; 439 database tests; AM-01–AM-10; every live check passes, two new: the public
   reads no request and can't ask for one). **Never instead of 112 or 108**: they stay first and one tap away on every
   patient state. No consent step before asking (a medical emergency, DPDP Act s.7(d)).

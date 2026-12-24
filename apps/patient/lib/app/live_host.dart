@@ -38,6 +38,7 @@ import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
 import '../features/partners/ambulance.dart' show ambulanceServiceProvider;
+import '../features/partners/bloodbank.dart' show bloodBankServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
@@ -196,6 +197,7 @@ const liveDrawn = {
   ...liveImaging,
   ...liveHomeCare,
   ...liveAmbulance,
+  ...liveBlood,
   ...liveNet,
 };
 
@@ -214,6 +216,10 @@ const liveHomeCare = ['HCARE', 'HCARE-mine', 'HC1', 'HC-visit', 'HC2', 'HC2-one'
 
 /// An ambulance from SOS (AMB, AMB-mine) and the service's side (A1, A2, A2-one, A-setup).
 const liveAmbulance = ['AMB', 'AMB-mine', 'A1', 'A2', 'A2-one', 'A-setup'];
+
+/// Blood banks: the centre's shelf and cross-match requests (BB1, BB1-req, BB1-one) and the doctor's (XM1, XM-new,
+/// XM-one), on `20261224210000_blood_bank`.
+const liveBlood = ['BB1', 'BB1-req', 'BB1-one', 'XM1', 'XM-new', 'XM-one'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -560,6 +566,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     imaging: () => ref.read(imagingServiceProvider),
     homecare: () => ref.read(homeCareServiceProvider),
     ambulance: () => ref.read(ambulanceServiceProvider),
+    bloodbank: () => ref.read(bloodBankServiceProvider),
     where: () => ref.read(locationSourceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;

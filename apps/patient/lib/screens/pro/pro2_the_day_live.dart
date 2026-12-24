@@ -627,6 +627,12 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
                   onTap: () => to(context, 'NET6'),
                 ),
                 ListRow(
+                  title: XmWords.row,
+                  subtitle: XmWords.rowLine,
+                  leading: const ProIconCircle(RisoGlyph.drop),
+                  onTap: () => to(context, 'XM1'),
+                ),
+                ListRow(
                   title: NetWords.refer,
                   subtitle: NetWords.referWhoLine,
                   leading: const ProIconCircle(RisoGlyph.patients),

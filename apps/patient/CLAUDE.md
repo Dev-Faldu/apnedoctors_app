@@ -133,7 +133,11 @@ lib/
                        `AmbulanceService` (`features/partners/ambulance.dart`, `ambulance_memory.dart`:
                        `MemoryAmbulanceService` with the server's rules) through `LivePartners.ambulance` and its
                        `where`; the patient's side is `patient/p3_ambulance_live.dart` (SOS's ambulance row → AMB →
-                       AMB-mine through `LiveWorld.ambulance`, `LiveAmbulance`; 112 and 108 first on every state)
+                       AMB-mine through `LiveWorld.ambulance`, `LiveAmbulance`; 112 and 108 first on every state); `partners9_bloodbank.dart`
+                       (BB1 the shelf by group, BB1-req requests, BB1-one one request and its steps) on
+                       `BloodBankService` (`features/partners/bloodbank.dart`, `bloodbank_memory.dart`:
+                       `MemoryBloodBankService` with the server's rules) through `LivePartners.bloodbank`; the doctor's
+                       side is `pro/pro11_blood.dart` (XM1, XM-new, XM-one through `LivePro.doctorBlood`)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

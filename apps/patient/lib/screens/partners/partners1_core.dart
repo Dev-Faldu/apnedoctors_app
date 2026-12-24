@@ -26,6 +26,7 @@ import 'partners3_stock.dart' show StockWords;
 import 'partners4_lab.dart' show LabSide;
 import '../../features/partners/lab.dart' show LabStatus, slotLabel;
 import '../../features/partners/ambulance_memory.dart' show MemoryAmbulanceService;
+import '../../features/partners/bloodbank_memory.dart' show MemoryBloodBankService;
 import '../../features/partners/homecare.dart' show CareStatus;
 import '../../features/partners/homecare_memory.dart' show MemoryHomeCareService;
 import '../../features/partners/imaging.dart' show ScanStatus;
@@ -34,6 +35,7 @@ import '../../features/book/book.dart' show istDay;
 import 'partners6_imaging.dart' show ScanWords;
 import 'partners7_homecare.dart' show CareWords;
 import 'partners8_ambulance.dart' show AmbWords;
+import 'partners9_bloodbank.dart' show BloodWords;
 
 const _part = 'Joining and the homes';
 
@@ -1029,6 +1031,12 @@ class _PartnerTodayState extends State<PartnerToday> {
         ProKind.imaging => mem.approve(k, 'Clearview Imaging', city: 'Ahmedabad', id: 'o-scan'),
         ProKind.homecare => mem.approve(k, 'CareNest Home Nursing', city: 'Ahmedabad', id: 'o-care'),
         ProKind.ambulance => mem.approve(k, MemoryAmbulanceService.service, city: 'Ahmedabad', id: 'o-amb'),
+        ProKind.bloodbank => mem.approve(
+          k,
+          MemoryBloodBankService.name,
+          city: 'Ahmedabad',
+          id: MemoryBloodBankService.org,
+        ),
         _ => mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad'),
       };
       _ps = LivePartners(
@@ -1037,6 +1045,7 @@ class _PartnerTodayState extends State<PartnerToday> {
         imaging: k == ProKind.imaging ? MemoryImagingService.sample() : null,
         homecare: k == ProKind.homecare ? MemoryHomeCareService.sample() : null,
         ambulance: k == ProKind.ambulance ? MemoryAmbulanceService.sample() : null,
+        bloodbank: k == ProKind.bloodbank ? MemoryBloodBankService.sample() : null,
       );
     } else {
       _ps = LivePartners.sample(org: widget.org);
@@ -1094,6 +1103,13 @@ class _PartnerTodayState extends State<PartnerToday> {
       if (h.value?.org.kind == ProKind.ambulance) {
         final b = await ps.ambulance.board(org);
         if (b.value case final got?) ps.ambBoards[org] = got;
+      }
+      // a blood centre's requests and shelf (BB1)
+      if (h.value?.org.kind == ProKind.bloodbank) {
+        final b = await ps.bloodbank.board(org);
+        if (b.value case final got?) ps.bbBoards[org] = got;
+        final st = await ps.bloodbank.stock(org);
+        if (st.value case final got?) ps.bbStocks[org] = got;
       }
       // a pharmacy's orders (Q3): what waits for this person's part
       if (h.value?.org.kind == ProKind.pharmacy) {
@@ -1376,6 +1392,33 @@ class _PartnerTodayState extends State<PartnerToday> {
           ),
       ]);
     }
+    final blood = ps.org == null ? null : ps.bbBoards[ps.org];
+    final shelf = ps.org == null ? null : ps.bbStocks[ps.org];
+    if (home != null && kind == ProKind.bloodbank && blood != null) {
+      cards.insertAll(0, [
+        for (final q in blood.open.take(2))
+          _card(
+            q.urgent ? BloodWords.urgent : BloodWords.state(q.status),
+            q.urgent ? warn : p.palette,
+            BloodWords.title(q),
+            BloodWords.line(q, clock.now()),
+            BloodWords.pill,
+            () {
+              ps.bbOpen = q.id;
+              to(context, 'BB1-one');
+            },
+          ),
+        if (shelf != null && shelf.expired > 0)
+          _card(
+            BloodWords.stockPill,
+            warn,
+            BloodWords.expired(shelf.expired),
+            BloodWords.shelf(shelf),
+            BloodWords.stock,
+            () => to(context, 'BB1'),
+          ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
       ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
@@ -1398,6 +1441,11 @@ class _PartnerTodayState extends State<PartnerToday> {
         'HC1',
       ),
       ProKind.ambulance => (AmbWords.board, amb == null ? AmbWords.nothingLine : AmbWords.counts(amb), 'A1'),
+      ProKind.bloodbank => (
+        BloodWords.requests,
+        blood == null ? BloodWords.nothingLine : BloodWords.counts(blood),
+        'BB1-req',
+      ),
       _ => (PartnerWords.workSoon, PartnerWords.workLine, partnerTabIds(kind)[1]),
     };
     final needing = licences.length;
