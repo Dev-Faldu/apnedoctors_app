@@ -378,7 +378,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Bubble(text, who: AssistantWords.title),
+          Bubble(text),
           if (stale)
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 4),
@@ -481,6 +481,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
           onTap: () => to(context, 'PAI3'),
         ),
         ListRow(
+          title: AssistantWords.did,
+          leading: const ProIconCircle(RisoGlyph.check),
+          onTap: () => to(context, 'PAILOG'),
+        ),
+        ListRow(
           title: AssistantWords.plan,
           leading: const ProIconCircle(RisoGlyph.studio),
           onTap: () => to(context, 'AIPLAN'),
@@ -529,8 +534,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                TextLink(label: AssistantWords.did, onPressed: () => to(context, 'PAILOG')),
               ],
             ),
           ),
@@ -655,9 +658,10 @@ class _LogScreenState extends State<LogScreen> {
     final today = istDay(clock.now());
     final h = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
     final time = '$h:${ist.minute.toString().padLeft(2, '0')} ${ist.hour < 12 ? 'am' : 'pm'}';
-    final day = DateTime(ist.year, ist.month, ist.day);
-    if (day == today) return 'Today, $time';
-    if (day == today.subtract(const Duration(days: 1))) return 'Yesterday, $time';
+    // compare the calendar day only (istDay is a UTC date; `ist` is a shifted instant)
+    bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    if (same(ist, today)) return 'Today, $time';
+    if (same(ist, today.subtract(const Duration(days: 1)))) return 'Yesterday, $time';
     return '${ist.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][ist.month - 1]}, $time';
   }
 
