@@ -34,6 +34,18 @@ void to(BuildContext context, String id) {
 /// Back to where you came from.
 void back(BuildContext context) => Navigator.maybeOf(context)?.maybePop();
 
+/// Back to the screen [id] if it's under this one (the pad back to the day), else opens it.
+void backTo(BuildContext context, String id) {
+  final nav = Navigator.maybeOf(context);
+  if (nav == null) return;
+  var found = false;
+  nav.popUntil((r) {
+    if (r.settings.name == '/s/$id') found = true;
+    return found || r.isFirst;
+  });
+  if (!found) to(context, id);
+}
+
 /// Returns a tap that opens [id].
 VoidCallback toId(BuildContext context, String id) =>
     () => to(context, id);

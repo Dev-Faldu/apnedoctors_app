@@ -667,8 +667,11 @@ class LivePro {
 
 /// The pad as this phone holds it: the token open, the prescription as last read (cache-first), the line being
 /// written, and what the doctor writes often. Every line and dose in it is the doctor's own.
-class LivePad {
+class LivePad extends ChangeNotifier {
   LivePad({required this._service, required this.today, this.onChanged});
+
+  /// Something on the pad changed on another screen (a line saved, the rest saved, a template used).
+  void changed() => notifyListeners();
 
   final PadService Function() _service;
 

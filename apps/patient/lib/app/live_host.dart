@@ -79,6 +79,10 @@ const liveRealRoutes = {
 /// `my_day`). Each token's brief and pad open the live pad (`PBRIEF`, `P12`); the rest of Pro says it switches on soon.
 const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5'];
 
+/// The pad (P12–P25) on the live pad service. P14 (the patient's QR) and P16a (dictation) wait for the camera's
+/// handshake and a private transcriber, so they say "switches on soon".
+const livePad = ['P12', 'P13', 'P15', 'P16b', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25'];
+
 /// The network and referrals (deep 20): Pro's NET screens and the patient's REFYES and REF, on the live network.
 const liveNet = [
   'NET1',
@@ -155,6 +159,7 @@ const liveDrawn = {
   ...liveFam,
   ...liveHer,
   ...livePro,
+  ...livePad,
   ...liveNet,
 };
 
@@ -821,11 +826,15 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         context.push('/s/MD6-words');
         return true;
       case 'PBRIEF' || 'MBRIEF' when _pro.visitId != null:
-        // the brief and the pad on the live pad service, for the token open on Pro's day
-        context.push(Routes.brief, extra: _pro.visitId);
+        // the brief on the live pad service, for the token open on Pro's day (P15, Porcelain)
+        context.push('/s/P15');
         return true;
-      case 'P12' || 'ROOM' || 'SCRIBE-P' || 'SIGN' when _pro.visitId != null:
-        context.push(Routes.pad, extra: _pro.visitId);
+      case 'ROOM' || 'SCRIBE-P' || 'ROOM-pad' when _pro.visitId != null:
+        // the room's pad is the pad itself until the scribe has its private endpoint
+        context.push('/s/P12');
+        return true;
+      case 'SIGN' when _pro.visitId != null:
+        context.push('/s/P21');
         return true;
       // a doctor's Inbox opens their messages with doctors and partners until patients' messages are built
       case 'INBOX' when _store.proKind != null:

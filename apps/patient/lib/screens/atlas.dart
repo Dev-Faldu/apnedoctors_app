@@ -23,6 +23,7 @@ import 'pro/pro2_the_day.dart';
 import 'pro/pro3_specialty.dart';
 import 'pro/pro3_specialty2.dart';
 import 'pro/pro4_network.dart';
+import 'pro/pro5_pad.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -57,6 +58,7 @@ final List<ScreenEntry> allScreens = [
   ...proDayScreens,
   ...proSpecialtyScreens,
   ...proSpecialtyScreens2,
+  ...proPadScreens,
   ...proNetworkScreens,
   ...referralScreens,
 ];
@@ -81,6 +83,7 @@ List<RouteBase> atlasRoutes() => [
       final entry = screenById(id);
       return CustomTransitionPage(
         key: state.pageKey,
+        name: '/s/$id',
         transitionDuration: PorcelainTimes.glide,
         reverseTransitionDuration: PorcelainTimes.quick,
         transitionsBuilder: (context, a, _, child) => FadeTransition(opacity: a, child: child),
