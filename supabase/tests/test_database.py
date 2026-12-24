@@ -147,7 +147,7 @@ class Security(Db):
         'net_threads_mine', 'okay_today', 'open_application', 'order_accept', 'order_answer_swap', 'order_decline',
         'order_hand_over', 'order_new_code', 'order_offer_swap', 'order_pharmacies', 'order_ready', 'order_send_out',
         'org_cancel_invite', 'org_h1_register', 'org_home', 'org_invite', 'org_join', 'org_leave', 'org_licences',
-        'org_order', 'org_orders', 'org_remove', 'org_set_delivers', 'org_set_role', 'org_team', 'pad_check_item',
+        'org_money', 'org_order', 'org_orders', 'org_remove', 'org_set_delivers', 'org_set_role', 'org_stock', 'org_team', 'pad_check_item',
         'pad_keep_allergy', 'pad_no_swap', 'pad_open', 'pad_remove_item', 'pad_repeat_last', 'pad_save_item',
         'pad_save_rest', 'pad_sign', 'place_by_code', 'place_page', 'pro_log', 'pro_referrals', 'quit_again',
         'quit_set', 'record_consent', 'refer', 'referral_accept', 'referral_answer', 'referral_booked',
@@ -157,7 +157,8 @@ class Security(Db):
         'save_notification_choices', 'save_org_licence', 'save_person', 'save_pro_application', 'save_record',
         'save_template', 'save_vaccine', 'send_order', 'set_automation', 'set_basics', 'set_bookings_paused',
         'set_doctor_presence', 'set_machine_code', 'set_med_stock', 'set_mode', 'set_my_clinic_location',
-        'set_my_space', 'share_for_visit', 'space_clear', 'space_log_day', 'stop_own_medicine',
+        'set_my_space', 'share_for_visit', 'space_clear', 'space_log_day', 'stock_approve', 'stock_move',
+        'stock_remove', 'stock_save', 'stop_own_medicine',
         'submit_pro_application', 'undo_dose', 'use_template', 'visit_brief', 'visit_heard', 'visit_live', 'visit_plan',
         'who_looked', 'withdraw_consent'])
 

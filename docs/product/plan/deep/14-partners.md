@@ -240,9 +240,33 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   (`test/features/orders_test.dart`); journeys J-124–J-127 (a patient's whole order, the pharmacist's day, the rider at
   the door, both phone sizes); live on test number 3 (signed out nothing opens; a new account finds no pharmacy, has no
   orders, can't send before agreeing to care, reads no shop), the test account deleted (0 left, 0 orders).
-- **Not yet:** paying in the app (Razorpay), a scannable QR, the rider's live map, push to the pharmacy, a drug
-  database's check of a swap, NPPA's ceiling prices, stock (Q6) and everything after it, samples and every other kind's
-  own work, the register lookups (a person checks each licence).
+- **Stock, expiry, reorders and money** (`20261224160000_pharmacy_stock`, deployed; 396 database tests; PS-01–PS-09;
+  every live check passes, two new: the public reads no shop's stock or money). A batch is kept **as printed** (name,
+  batch, expiry month, packs, MRP, distributor, Schedule H1) by the owner or pharmacist; an expired one is refused; the
+  counter records a sale and nothing else; a rider has no part in stock. Every change is a move with its reason
+  (received, sold, handed over in an order, returned, damaged, counted again). **An order handed over takes its packs
+  off the same batch by itself.** **The guess is only from the shop's own sales** of the last 28 days, once a medicine
+  has been in stock a week and 3 packs have gone, after the packs already promised to orders: "Likely to run out in
+  about 4 days", always said as a guess; no season and no other shop's data. The owner's own reorder line works without
+  a guess. **The expiry radar** counts to the last day a pack can go out (an order won't take a pack in its expiry
+  month): past it, within 30 days, within 90; first to expire is sold first, and Q5's packing names that batch (filled
+  in only with a tap). **Reorder and return lists are drafts** grouped by distributor, two weeks of the shop's own sales
+  filled in and changed by the owner; **only the owner approves**, then the owner's own phone sends it (WhatsApp, a
+  text, anything the share sheet offers): ApneDoctors sends nothing to a distributor. **Money (Q7, owner only)** is what
+  patients paid for orders handed over, by India's week, from Monday; no fee, payout, GST or TDS line until payments in
+  the app switch on.
+- **The screens** (`lib/screens/partners/partners3_stock.dart`, `lib/features/partners/stock.dart`): Q6 (running low
+  first, then everything; one medicine Q6-med with its batches, sell first, can't go out, Sold at the counter and More),
+  EXPIRY, PAI4 (pharmacies; other kinds say forecasts switch on soon), Q7; Q1's float stack shows the first medicine
+  running low. Checked: both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); SF-01–SF-07
+  (`test/features/stock_test.dart`); journeys J-128–J-131 (a reorder approved and sent from the owner's phone, a sale, a
+  delivery and a return, an order handed over coming off the shelf, money, both phone sizes); live on test number 3
+  (signed out nothing opens; a new account reads and changes no shop's stock, lists or money), the test account deleted
+  (0 left, 0 stock, 0 lists).
+- **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
+  map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
+  camera into stock, a distributor's own app, the season in the guess, samples and every other kind's own work, the
+  register lookups (a person checks each licence).
 
 ## Where this part stands
 

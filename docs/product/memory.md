@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,25 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## PHARMACY ORDERS, BOTH SIDES, LIVE (2026-12-24, newest; the run's tenth step)
+## A PHARMACY'S STOCK, EXPIRY, REORDERS AND MONEY, LIVE (2026-12-24, newest; the run's eleventh step)
+- **`20261224160000_pharmacy_stock`** (deployed; 396 database tests; PS-01–PS-09; every live check passes, two new): a
+  batch kept **as printed** (name, batch, expiry month, packs, MRP, distributor, H1) by the owner or pharmacist, an
+  expired one refused; the counter records a sale only; a rider has no part in stock. Every change is a move with its
+  reason; **an order handed over takes its packs off the same batch by itself** (`order_hand_over` now does).
+- **The guess is only the shop's own sales** (28 days, once in stock a week and 3 packs gone, after packs promised to
+  orders), always said as a guess, "about 4 days"; no season, no other shop. **The radar** counts to a pack's last day
+  out (the month before its expiry month, as orders refuse that month): past, 30 days, 90; Q5's packing names the batch
+  to hand out first, filled in only with a tap. **Reorder and return lists are drafts** by distributor; **only the owner
+  approves**, then the owner's own phone sends it; ApneDoctors sends nothing to a distributor. **Q7 money** (owner
+  only): what patients paid for orders handed over, by India's week; no fee or payout line until payments switch on.
+- **The app:** Q6, Q6-med, EXPIRY, PAI4, Q7 (`partners3_stock.dart`, `features/partners/stock.dart`); Q1's float stack
+  shows the first medicine running low. **Checked:** both sizes, 100% and 200%, day and night; smooth; the monkey;
+  SF-01–SF-07; journeys J-128–J-131; live on test number 3 (signed out nothing opens; a new account reads and changes no
+  shop's stock, lists or money), the account deleted (0 left, 0 stock, 0 lists).
+- **Said honestly:** 0 pharmacies are approved live; waiting: payments (so PPAY's payouts, fees and statements), reading
+  a strip or invoice by camera into stock, the season in the guess.
+
+## PHARMACY ORDERS, BOTH SIDES, LIVE (2026-12-24; the run's tenth step)
 - **`20261224140000_pharmacy_orders`** and **`20261224150000_order_total_at_the_door`** (deployed; 387 database tests;
   PO-01–PO-14; every live check passes, two new): a patient sends their doctor's signed prescription to **the one
   pharmacy they pick** (by name, never by who pays), pickup or delivery, once per prescription (a teen needs their

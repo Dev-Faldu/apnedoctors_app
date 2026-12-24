@@ -18,7 +18,9 @@ import '../kit.dart';
 import '../pro/pro_kit.dart' show ProNote;
 import '../../features/partners/orders.dart' show OrderStatus, OrgOrderRow;
 import 'partner_kit.dart';
+import '../../features/partners/stock.dart' show medicinesOf;
 import 'partners2_pharmacy.dart' show PharmacyWords;
+import 'partners3_stock.dart' show StockWords;
 
 const _part = 'Joining and the homes';
 
@@ -1041,6 +1043,11 @@ class _PartnerTodayState extends State<PartnerToday> {
       if (h.value?.org.kind == ProKind.pharmacy) {
         final o = await ps.orders.orgOrders(org);
         if (o.value case final got?) ps.orgOrders[org] = got;
+        // its shelf (Q6), for everyone but a rider: what's running low
+        if (h.value?.role != TeamRole.delivery) {
+          final st = await ps.orders.orgStock(org);
+          if (st.value case final got?) ps.stockViews[org] = got;
+        }
       }
     }
     if (!mounted) return;
@@ -1165,6 +1172,19 @@ class _PartnerTodayState extends State<PartnerToday> {
               to(context, o.status == OrderStatus.sent ? 'Q4' : 'Q5');
             },
           ),
+        if (ps.org == null ? null : ps.stockViews[ps.org] case final shelf?)
+          for (final m in medicinesOf(shelf).where((m) => m.low).take(1))
+            _card(
+              StockWords.runningLow,
+              RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep),
+              m.name,
+              StockWords.lowLine(m),
+              role == TeamRole.owner ? StockWords.draftReorder : StockWords.openIt,
+              () {
+                ps.stockOpen = m.key;
+                to(context, role == TeamRole.owner ? 'PAI4' : 'Q6-med');
+              },
+            ),
       ]);
     }
     final quiet = cards.isEmpty;

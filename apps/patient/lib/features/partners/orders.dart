@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
 import '../pad/rx.dart' show RxItem, rxItemFrom;
+import '../book/book.dart' show ist;
 import 'partners.dart' show MAnswer, TeamRole;
+import 'stock.dart';
 
 export 'partners.dart' show MAnswer;
 
@@ -604,6 +606,14 @@ abstract class OrdersService {
   Future<MAnswer<({bool handed, int triesLeft})>> handOver(String order, String code);
   Future<MAnswer<bool>> setDelivers(String org, bool on);
   Future<MAnswer<List<H1Entry>>> h1(String org);
+
+  // ---- stock, lists and money (Q6, EXPIRY, PAI4, Q7)
+  Future<MAnswer<StockView>> orgStock(String org);
+  Future<MAnswer<StockBatch>> stockSave(String org, StockEdit e);
+  Future<MAnswer<StockBatch>> stockMove(String stock, int packs, StockReason reason);
+  Future<MAnswer<bool>> stockRemove(String stock);
+  Future<MAnswer<StockList>> stockApprove(String org, String kind, String? distributor, List<StockLine> lines);
+  Future<MAnswer<MoneyView>> orgMoney(String org);
 }
 
 class SupabaseOrdersService implements OrdersService {
@@ -717,6 +727,48 @@ class SupabaseOrdersService implements OrdersService {
   @override
   Future<MAnswer<List<H1Entry>>> h1(String org) =>
       _call('org_h1_register', {'p_org': org}, (raw) => raw is List ? [for (final h in raw) ?H1Entry.from(h)] : null);
+
+  @override
+  Future<MAnswer<StockView>> orgStock(String org) => _call('org_stock', {'p_org': org}, (r) {
+    return r is Map ? StockView.from(Map<String, dynamic>.from(r)) : null;
+  });
+
+  @override
+  Future<MAnswer<StockBatch>> stockSave(String org, StockEdit e) => _call('stock_save', {
+    'p_org': org,
+    'p_id': e.id,
+    'p_name': e.name,
+    'p_batch': e.batch,
+    'p_expiry': '${e.expiry.year}-${e.expiry.month.toString().padLeft(2, '0')}-01',
+    'p_packs': e.packs,
+    'p_mrp_paise': e.mrpPaise,
+    'p_distributor': e.distributor,
+    'p_reorder_at': e.reorderAt,
+    'p_h1': e.h1,
+  }, (r) => r is Map ? StockBatch.from(Map<String, dynamic>.from(r)) : null);
+
+  @override
+  Future<MAnswer<StockBatch>> stockMove(String stock, int packs, StockReason reason) => _call('stock_move', {
+    'p_stock': stock,
+    'p_packs': packs,
+    'p_reason': reason.wire,
+  }, (r) => r is Map ? StockBatch.from(Map<String, dynamic>.from(r)) : null);
+
+  @override
+  Future<MAnswer<bool>> stockRemove(String stock) => _call('stock_remove', {'p_stock': stock}, (_) => true);
+
+  @override
+  Future<MAnswer<StockList>> stockApprove(String org, String kind, String? distributor, List<StockLine> lines) =>
+      _call('stock_approve', {
+        'p_org': org,
+        'p_kind': kind,
+        'p_distributor': distributor,
+        'p_lines': [for (final l in lines) l.json],
+      }, (r) => r is Map ? StockList.from(Map<String, dynamic>.from(r)) : null);
+
+  @override
+  Future<MAnswer<MoneyView>> orgMoney(String org) =>
+      _call('org_money', {'p_org': org}, (r) => r is Map ? MoneyView.from(Map<String, dynamic>.from(r)) : null);
 }
 
 final ordersServiceProvider = Provider<OrdersService>((ref) => SupabaseOrdersService(ref.watch(supabaseProvider)));
@@ -751,6 +803,22 @@ class _Order {
   int tries = 0;
   String? rider;
   DateTime? handedAt;
+}
+
+class _Stock {
+  _Stock(this.id, this.org, this.name, this.batch, this.expiry, this.packs, this.since);
+  final String id;
+  final String org;
+  String name;
+  String batch;
+  DateTime expiry;
+  int packs;
+  int? mrp;
+  String? distributor;
+  int? reorderAt;
+  bool h1 = false;
+  final DateTime since;
+  final moves = <({int delta, StockReason reason, DateTime at})>[];
 }
 
 /// The orders as the server keeps them, in memory, with the server's own rules and refusal words: for the atlas, the
@@ -854,6 +922,14 @@ class MemoryOrdersService implements OrdersService {
       ..sentAt = now.subtract(const Duration(hours: 5))
       ..status = OrderStatus.handedOver
       ..handedAt = now.subtract(const Duration(hours: 4));
+    done.lines[0] = done.lines[0].copy(
+      have: true,
+      packs: 2,
+      mrpPaise: 2100,
+      pricePaise: 2000,
+      batch: 'OR771',
+      expiry: DateTime(2028, 1),
+    );
     s.register.add(
       H1Entry(
         at: now.subtract(const Duration(days: 1)),
@@ -865,7 +941,66 @@ class MemoryOrdersService implements OrdersService {
         batch: 'B23K9',
       ),
     );
+    s._sampleShelf();
     return s;
+  }
+
+  /// Shree Medical's shelf: Azithral running low (about 4 days at its own pace), ORS plenty, a Dolo batch within 90
+  /// days, Cetirizine within 30, a Calpol batch past its last day; a reorder approved 3 days ago; and what patients paid
+  /// in the weeks before (for Q7).
+  void _sampleShelf() {
+    final now = clock.now();
+    final today = _today;
+    DateTime month(int n) => DateTime(today.year, today.month + n);
+    _Stock put(
+      String id,
+      String name,
+      String batch,
+      DateTime expiry,
+      int packs,
+      int mrp,
+      String? dist, {
+      int sold = 0,
+    }) {
+      final st = _Stock(id, 'o-shree', name, batch, expiry, packs, today.subtract(const Duration(days: 40)))
+        ..mrp = mrp
+        ..distributor = dist;
+      // the sales of the last 4 weeks, spread over them, newest first; received before them all
+      for (var k = 0; k < sold; k++) {
+        st.moves.add((
+          delta: -1,
+          reason: k.isEven ? StockReason.sold : StockReason.order,
+          at: now.subtract(Duration(hours: 1 + (k * 27 * 24) ~/ (sold < 2 ? 1 : sold - 1))),
+        ));
+      }
+      st.moves.add((delta: packs + sold, reason: StockReason.received, at: now.subtract(const Duration(days: 40))));
+      stock[id] = st;
+      return st;
+    }
+
+    put('st-azi', 'Azithral 500 tablet', 'B23K9', DateTime(2027, 6), 6, 11900, 'Shah Pharma', sold: 28).h1 = true;
+    put('st-ors', 'ORS sachet', 'OR771', DateTime(2028, 1), 40, 2100, 'Shah Pharma', sold: 56);
+    put('st-dolo', 'Dolo 650 tablet', 'D650A', month(3), 12, 3200, 'Medplus Distributors', sold: 10);
+    put('st-cet', 'Cetirizine 10 mg tablet', 'CZ10', month(1), 8, 4500, 'Medplus Distributors', sold: 4);
+    put('st-cal', 'Calpol 650 tablet', 'CP12', month(0), 3, 3000, 'Medplus Distributors');
+    lists.add(
+      StockList(
+        id: 'li-1',
+        kind: 'reorder',
+        distributor: 'Shah Pharma',
+        lines: const [StockLine('ORS sachet', 30)],
+        approvedAt: now.subtract(const Duration(days: 3)),
+      ),
+    );
+    for (var w = 1; w < 8; w++) {
+      for (var k = 0; k < 3 + (w * 5) % 7; k++) {
+        paid.add((
+          at: now.subtract(Duration(days: 7 * w, hours: k * 5)),
+          how: k.isEven ? 'pickup' : 'delivery',
+          paise: 18000 + ((w * 37 + k * 53) % 40) * 1000,
+        ));
+      }
+    }
   }
 
   TeamRole role;
@@ -879,6 +1014,16 @@ class MemoryOrdersService implements OrdersService {
   final orders = <String, _Order>{};
   final register = <H1Entry>[];
   final calls = <String>[];
+
+  /// The shelf, the lists the owner approved, and what patients paid before these orders (for Q7).
+  final stock = <String, _Stock>{};
+  final lists = <StockList>[];
+  final paid = <({DateTime at, String how, int paise})>[];
+
+  DateTime get _today {
+    final i = ist(clock.now());
+    return DateTime(i.year, i.month, i.day);
+  }
 
   /// The orders this phone's patient sent (the sample's others are other people's).
   final mineIds = <String>{};
@@ -1354,6 +1499,18 @@ class MemoryOrdersService implements OrdersService {
         ),
       );
     }
+    // the packs come off the batch of the same name and batch, never below none (PS-04)
+    for (final l in o.lines.where((l) => l.have == true && l.packs != null && l.batch != null)) {
+      final st = stock.values
+          .where((x) => x.org == o.org && stockKey(x.name) == stockKey(l.given) && x.batch == l.batch!.toUpperCase())
+          .firstOrNull;
+      if (st == null) continue;
+      final take = st.packs < l.packs! ? st.packs : l.packs!;
+      if (take > 0) {
+        st.packs -= take;
+        st.moves.insert(0, (delta: -take, reason: StockReason.order, at: clock.now()));
+      }
+    }
     return const MAnswer.ok((handed: true, triesLeft: 5));
   });
 
@@ -1371,6 +1528,199 @@ class MemoryOrdersService implements OrdersService {
     if (!shops.containsKey(org)) return const MAnswer.no('not_in_org');
     if (!_checks) return const MAnswer.no('not_your_part');
     return MAnswer.ok(List.of(register));
+  });
+
+  // ---- stock, lists and money: the server's own rules (PS-01 … PS-09)
+
+  String? _stockPart(String org) {
+    if (!shops.containsKey(org)) return 'not_in_org';
+    if (role == TeamRole.delivery) return 'not_your_part';
+    return null;
+  }
+
+  StockBatch _batch(_Stock st) {
+    final from = clock.now().subtract(const Duration(days: StockRules.window));
+    return StockBatch(
+      id: st.id,
+      name: st.name,
+      batch: st.batch,
+      expiry: st.expiry,
+      packs: st.packs,
+      mrpPaise: st.mrp,
+      distributor: st.distributor,
+      reorderAt: st.reorderAt,
+      h1: st.h1,
+      since: st.since,
+      sold28: st.moves
+          .where((m) => (m.reason == StockReason.sold || m.reason == StockReason.order) && m.at.isAfter(from))
+          .fold(0, (n, m) => n - m.delta),
+      moves: [for (final m in st.moves.take(20)) StockMove(delta: m.delta, reason: m.reason, at: m.at)],
+    );
+  }
+
+  @override
+  Future<MAnswer<StockView>> orgStock(String org) => _step('org_stock', () {
+    if (_stockPart(org) case final no?) return MAnswer.no(no);
+    final rows = [...stock.values.where((x) => x.org == org)]
+      ..sort((a, b) {
+        final n = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        return n != 0 ? n : a.expiry.compareTo(b.expiry);
+      });
+    final waiting = <String, int>{};
+    for (final o in orders.values.where(
+      (o) =>
+          o.org == org &&
+          (o.status == OrderStatus.accepted || o.status == OrderStatus.ready || o.status == OrderStatus.out),
+    )) {
+      for (final l in o.lines.where((l) => l.have == true && l.packs != null)) {
+        waiting.update(stockKey(l.given), (n) => n + l.packs!, ifAbsent: () => l.packs!);
+      }
+    }
+    return MAnswer.ok(
+      StockView(
+        today: _today,
+        role: role,
+        rows: [for (final st in rows) _batch(st)],
+        waiting: waiting,
+        lists: [...lists]..sort((a, b) => b.approvedAt.compareTo(a.approvedAt)),
+      ),
+    );
+  });
+
+  @override
+  Future<MAnswer<StockBatch>> stockSave(String org, StockEdit e) => _step('stock_save', () {
+    if (_stockPart(org) case final no?) return MAnswer.no(no);
+    if (role == TeamRole.counter) return const MAnswer.no('not_your_part');
+    final name = e.name.trim();
+    final batch = e.batch.trim().toUpperCase();
+    final expiry = DateTime(e.expiry.year, e.expiry.month);
+    if (name.length < 2 || name.length > 80) return const MAnswer.no('name_needed');
+    if (!RegExp(r'^[A-Z0-9/ .-]{2,30}$').hasMatch(batch)) return const MAnswer.no('batch_needed');
+    if (e.packs < 0 || e.packs > 100000) return const MAnswer.no('packs_needed');
+    if (e.mrpPaise != null && (e.mrpPaise! < 1 || e.mrpPaise! > 10000000)) return const MAnswer.no('mrp_wrong');
+    if (e.reorderAt != null && (e.reorderAt! < 0 || e.reorderAt! > 100000)) return const MAnswer.no('reorder_wrong');
+    final dist = (e.distributor ?? '').trim().isEmpty ? null : e.distributor!.trim();
+    bool same(_Stock x) => x.org == org && stockKey(x.name) == stockKey(name) && x.batch == batch && x.id != e.id;
+    if (stock.values.any(same)) return const MAnswer.no('stock_exists');
+    _Stock st;
+    if (e.id == null) {
+      final t = _today;
+      if (!expiry.isAfter(DateTime(t.year, t.month))) return const MAnswer.no('expired');
+      st = _Stock('st-${++_n}', org, name, batch, expiry, e.packs, t);
+      if (e.packs > 0) st.moves.add((delta: e.packs, reason: StockReason.received, at: clock.now()));
+      stock[st.id] = st;
+    } else {
+      final got = stock[e.id];
+      if (got == null || got.org != org) return const MAnswer.no('not_found');
+      st = got;
+      final old = st.packs;
+      if (e.packs != old) st.moves.insert(0, (delta: e.packs - old, reason: StockReason.counted, at: clock.now()));
+      st
+        ..name = name
+        ..batch = batch
+        ..expiry = expiry
+        ..packs = e.packs;
+    }
+    st
+      ..mrp = e.mrpPaise
+      ..distributor = dist
+      ..reorderAt = e.reorderAt
+      ..h1 = e.h1;
+    return MAnswer.ok(_batch(st));
+  });
+
+  @override
+  Future<MAnswer<StockBatch>> stockMove(String id, int packs, StockReason reason) => _step('stock_move', () {
+    final st = stock[id];
+    if (st == null) return const MAnswer.no('not_found');
+    if (_stockPart(st.org) case final no?) return MAnswer.no(no);
+    if (reason == StockReason.order || reason == StockReason.counted) return const MAnswer.no('reason_wrong');
+    if (role == TeamRole.counter && reason != StockReason.sold) return const MAnswer.no('not_your_part');
+    if (packs < 1 || packs > 10000) return const MAnswer.no('packs_needed');
+    final d = reason == StockReason.received ? packs : -packs;
+    if (st.packs + d < 0) return const MAnswer.no('not_enough');
+    st.packs += d;
+    st.moves.insert(0, (delta: d, reason: reason, at: clock.now()));
+    return MAnswer.ok(_batch(st));
+  });
+
+  @override
+  Future<MAnswer<bool>> stockRemove(String id) => _step('stock_remove', () {
+    final st = stock[id];
+    if (st == null) return const MAnswer.no('not_found');
+    if (_stockPart(st.org) case final no?) return MAnswer.no(no);
+    if (role == TeamRole.counter) return const MAnswer.no('not_your_part');
+    stock.remove(id);
+    return const MAnswer.ok(true);
+  });
+
+  @override
+  Future<MAnswer<StockList>> stockApprove(String org, String kind, String? distributor, List<StockLine> lines) =>
+      _step('stock_approve', () {
+        if (_stockPart(org) case final no?) return MAnswer.no(no);
+        if (role != TeamRole.owner) return const MAnswer.no('owner_only');
+        if (kind != 'reorder' && kind != 'return') return const MAnswer.no('kind_wrong');
+        if (lines.isEmpty || lines.length > 50) return const MAnswer.no('lines_needed');
+        final kept = <StockLine>[];
+        for (final l in lines) {
+          final b = l.batch?.trim().toUpperCase();
+          if (l.name.trim().length < 2 ||
+              l.name.trim().length > 80 ||
+              l.packs < 1 ||
+              l.packs > 100000 ||
+              (kind == 'return' && (b == null || !RegExp(r'^[A-Z0-9/ .-]{2,30}$').hasMatch(b)))) {
+            return const MAnswer.no('lines_needed');
+          }
+          kept.add(StockLine(l.name.trim(), l.packs, batch: kind == 'return' ? b : null));
+        }
+        final d = (distributor ?? '').trim();
+        final x = StockList(
+          id: 'li-${++_n}',
+          kind: kind,
+          distributor: d.isEmpty ? null : d,
+          lines: kept,
+          approvedAt: clock.now(),
+        );
+        lists.add(x);
+        return MAnswer.ok(x);
+      });
+
+  @override
+  Future<MAnswer<MoneyView>> orgMoney(String org) => _step('org_money', () {
+    if (!shops.containsKey(org)) return const MAnswer.no('not_in_org');
+    if (role != TeamRole.owner) return const MAnswer.no('owner_only');
+    final today = _today;
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    DateTime day(DateTime t) {
+      final i = ist(t);
+      return DateTime(i.year, i.month, i.day);
+    }
+
+    final all = [
+      ...paid,
+      for (final o in orders.values.where((o) => o.org == org && o.status == OrderStatus.handedOver))
+        (at: o.handedAt ?? clock.now(), how: o.how, paise: _total(o)),
+    ];
+    return MAnswer.ok(
+      MoneyView(
+        today: today,
+        weeks: [
+          for (var w = 0; w < 8; w++)
+            () {
+              final from = DateTime(monday.year, monday.month, monday.day - 7 * w);
+              final to = DateTime(from.year, from.month, from.day + 7);
+              final inWeek = all.where((x) => !day(x.at).isBefore(from) && day(x.at).isBefore(to)).toList();
+              return MoneyWeek(
+                from: from,
+                orders: inWeek.length,
+                pickup: inWeek.where((x) => x.how == 'pickup').length,
+                delivery: inWeek.where((x) => x.how == 'delivery').length,
+                paidPaise: inWeek.fold(0, (n, x) => n + x.paise),
+              );
+            }(),
+        ],
+      ),
+    );
   });
 }
 

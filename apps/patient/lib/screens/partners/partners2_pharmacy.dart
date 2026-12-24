@@ -17,6 +17,7 @@ import 'package:flutter/widgets.dart';
 import '../../features/book/book.dart' show BookCopy;
 import '../../features/partners/orders.dart';
 import '../../features/partners/partners.dart' show TeamRole;
+import '../../features/partners/stock.dart' show StockBatch, medicinesOf, stockKey;
 import '../../features/pro/pro.dart' show ProKind;
 import '../atlas.dart';
 import '../kit.dart';
@@ -41,6 +42,10 @@ final List<ScreenEntry> pharmacyOrderScreens = [
 
 abstract final class PharmacyWords {
   static const orders = 'Orders';
+  static String firstOut(String batch, DateTime expiry, int packs) =>
+      'First to expire on your shelf: batch $batch, exp ${expiry.month.toString().padLeft(2, '0')}/${expiry.year}, '
+      '${packs == 1 ? '1 pack' : '$packs packs'}. Check it matches the pack in your hand.';
+  static const useIt = 'Use this batch';
   static String ordersLine(int waiting) => switch (waiting) {
     0 => 'Nothing waiting for you',
     1 => '1 waiting for you',
@@ -696,7 +701,7 @@ class _PharmacyOrderCheckState extends State<PharmacyOrderCheck> with _OrderRead
           ],
         ),
         if (ch.have) ...[
-          _Count(
+          PackCount(
             label: PharmacyWords.packs,
             value: ch.packs,
             onLess: ch.packs <= 1 ? null : () => setState(() => ch.packs--),
@@ -834,8 +839,9 @@ class _PharmacyOrderCheckState extends State<PharmacyOrderCheck> with _OrderRead
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count({required this.label, required this.value, this.onLess, this.onMore});
+/// A count of packs with − and + (a screen reader hears "More packs", "Fewer packs").
+class PackCount extends StatelessWidget {
+  const PackCount({super.key, required this.label, required this.value, this.onLess, this.onMore});
   final String label;
   final int value;
   final VoidCallback? onLess;
@@ -1124,6 +1130,19 @@ class _PharmacyOrderPackState extends State<PharmacyOrderPack> with _OrderRead {
       }
     }
     await _readAll();
+    // the shop's shelf (Q6), to say which batch to hand out first; nothing changes until they type what's packed
+    final org = ps!.org;
+    if (org == null || !mounted) return;
+    final st = await ps!.orders.orgStock(org);
+    if (!mounted) return;
+    if (st.value case final got?) setState(() => ps!.stockViews[org] = got);
+  }
+
+  /// The batch of [name] on this shop's shelf to go out first, if it keeps one.
+  StockBatch? _firstOut(String name) {
+    final v = ps?.org == null ? null : ps!.stockViews[ps!.org];
+    if (v == null) return null;
+    return medicinesOf(v).where((m) => m.key == stockKey(name)).firstOrNull?.firstOut(v.today);
   }
 
   /// The order (everyone but a rider), and the shop's row for it (a rider's whole view: address, items, the code).
@@ -1339,6 +1358,23 @@ class _PharmacyOrderPackState extends State<PharmacyOrderPack> with _OrderRead {
                 Txt.row(l.given),
                 if (l.givenPrice case final pr?) Txt.sub(PharmacyWords.each(l.packs ?? 1, pr), muted: true),
                 if (checks) ...[
+                  if (_firstOut(l.given) case final b?)
+                    Stacked([
+                      Txt.caption(PharmacyWords.firstOut(b.batch, b.expiry, b.packs)),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: CapsuleButton(
+                          label: PharmacyWords.useIt,
+                          tone: CapsuleTone.white,
+                          onPressed: () => setState(() {
+                            _batch.putIfAbsent(l.id, TextEditingController.new).text = b.batch;
+                            _expiry.putIfAbsent(l.id, TextEditingController.new).text =
+                                '${b.expiry.month.toString().padLeft(2, '0')}/${b.expiry.year}';
+                            _h1[l.id] = b.h1;
+                          }),
+                        ),
+                      ),
+                    ], gap: 8),
                   Semantics(
                     label: PharmacyWords.batch,
                     child: PzInput(

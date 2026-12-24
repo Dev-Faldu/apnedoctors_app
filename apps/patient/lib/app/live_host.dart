@@ -192,7 +192,7 @@ const liveDrawn = {
 };
 
 /// Medicines from a pharmacy (V15, M4, PICKUP) and the pharmacy's side (Q3–Q5), on `20261224140000_pharmacy_orders`.
-const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register'];
+const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register', 'Q6', 'Q6-med', 'EXPIRY', 'PAI4', 'Q7'];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};

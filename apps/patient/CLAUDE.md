@@ -105,7 +105,11 @@ lib/
                        (`features/partners/orders.dart`: `org_orders` … `org_h1_register`, `MemoryOrdersService` with
                        the server's rules) through `LivePartners.orders`; the patient's side is
                        `patient/p2_medicines_order.dart` (V15 send to one pharmacy and the order as it moves, M4 the
-                       swap, PICKUP the code) on the same service through `LiveWorld.orders` (`LiveOrders`)
+                       swap, PICKUP the code) on the same service through `LiveWorld.orders` (`LiveOrders`);
+                       `partners3_stock.dart` (Q6 stock and Q6-med one medicine, EXPIRY the radar and returns, PAI4
+                       reorder drafts, Q7 money) on the same `OrdersService` (`org_stock` … `org_money`), the rules in
+                       `features/partners/stock.dart` (the guess from the shop's own sales, the radar, the drafts and
+                       the list's words), kept per shop in `LivePartners.stockViews` and `money`
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

@@ -18,6 +18,7 @@ import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
 import '../features/partners/orders.dart'
     show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
+import '../features/partners/stock.dart' show MoneyView, StockView;
 import '../features/partners/partners.dart' show Licence, MemoryPartnersService, Org, OrgHome, PartnersService, Team;
 import '../features/pad/rx.dart'
     show DoctorWords, PadService, PlanService, Prescription, RxHistoryRow, RxItem, RxTemplate;
@@ -781,6 +782,11 @@ class LivePartners {
   final orgOrders = <String, OrgOrders>{};
   final orderPages = <String, OrgOrder>{};
 
+  /// The shop's stock and money as last read (Q6, EXPIRY, PAI4, Q7), and the medicine open on Q6-med (its key).
+  final stockViews = <String, StockView>{};
+  final money = <String, MoneyView>{};
+  String? stockOpen;
+
   /// The business open; null until one is picked (the first of [orgs]).
   String? org;
 
@@ -800,6 +806,9 @@ class LivePartners {
     order = null;
     orgOrders.clear();
     orderPages.clear();
+    stockViews.clear();
+    money.clear();
+    stockOpen = null;
   }
 }
 

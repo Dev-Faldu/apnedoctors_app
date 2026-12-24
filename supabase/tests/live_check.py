@@ -106,6 +106,10 @@ check('the public cannot read pharmacy orders', status in (401, 403, 404), f'{st
 status, body = public('POST', '/rest/v1/rpc/order_hand_over', {'p_order': '00000000-0000-0000-0000-000000000000',
                                                               'p_code': 'ABCDEF'})
 check('the public cannot hand over an order', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/pharmacy_stock?select=*')
+check('the public cannot read a pharmacy’s stock', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/org_money', {'p_org': '00000000-0000-0000-0000-000000000000'})
+check('the public cannot read a pharmacy’s money', status in (401, 403, 404), f'{status} {body}')
 for table in ('net_messages', 'referrals'):
     status, body = public('GET', f'/rest/v1/{table}?select=*')
     check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')

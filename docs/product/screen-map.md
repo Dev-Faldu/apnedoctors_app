@@ -279,8 +279,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **Q3 Orders**: Incoming prescription orders *(live on `org_orders`: what needs you, packing, ready, on its way, earlier; a rider sees only theirs, with the amount to collect)*
 - [x] **Q4 Order detail**: Verify the Rx, offer a same-salt substitute *(live: the prescription as signed, priced per pack never above the MRP, ready by, can't fill with a reason, another brand asked once and never against No substitute)*
 - [x] **Q5 Packing and rider handover**: Pack, hand over, logged *(live: batch and expiry as printed, Schedule H1 marked, the patient's code typed at the counter or the door, five wrong tries lock it; Q5-register the H1 register)*
-- [ ] **Q6 Stock**: On hand, add stock
-- [ ] **Q7 Payouts**: Money owed and paid
+- [x] **Q6 Stock**: On hand, add stock *(live on `org_stock`, `stock_save`, `stock_move`: batches as printed, running low from the shop's own sales, every move with its reason, an order handed over comes off the shelf; EXPIRY the radar and returns, PAI4 reorder drafts the owner approves and sends from their phone)*
+- [x] **Q7 Payouts**: Money owed and paid *(live on `org_money`, owner only: what patients paid for orders handed over, by week; fees and payouts switch on with payments)*
 
 ## Plans, prices and how we sell them (13 screens)
 - [ ] **L1 Plans**: Free, Plus and Family, monthly or yearly toggle, "Try 7 days free"
