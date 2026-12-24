@@ -33,7 +33,7 @@ import 'package:apnedoctors/features/reminders/reminders.dart';
 import 'package:apnedoctors/features/meds/meds.dart' show medsServiceProvider;
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/pad/plan_screens.dart' show textSharerProvider;
-import 'package:apnedoctors/features/pad/rx.dart' show padServiceProvider, planServiceProvider;
+import 'package:apnedoctors/features/pad/rx.dart' show PadService, padServiceProvider, planServiceProvider;
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/practice.dart';
@@ -120,7 +120,7 @@ Future<AppFlow> pumpFlow(
   FakeBookService? book,
   DateTime? bookClock,
   FakeLocation? location,
-  FakePadService? pad,
+  PadService? pad,
   FakePlanService? plan,
   FakeMedsService? meds,
   MemoryNetworkService? network,

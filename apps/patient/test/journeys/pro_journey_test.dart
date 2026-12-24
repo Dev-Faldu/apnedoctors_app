@@ -277,7 +277,7 @@ void main() {
     }
     await _tap(tester, row);
     await play(tester, 2);
-    expect(where(f), Routes.brief);
+    expect(where(f), '/s/P15');
   });
 
   _journey('J-84 not approved yet: the day says so and points to where it stands', (tester) async {
