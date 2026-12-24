@@ -122,7 +122,8 @@ class Security(Db):
         rows = self.q("""select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                          where n.nspname in ('public', 'private')
                            and has_function_privilege('anon', p.oid, 'execute') order by 1""")
-        self.assertEqual([r[0] for r in rows], ['app_requirements', 'doctors_online'])
+        self.assertEqual([r[0] for r in rows], [
+        'app_requirements', 'doctors_online'])
 
     def test_ec_sec_02_signed_in_people_run_only_the_checked_functions(self):
         rows = self.q("""select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -131,36 +132,39 @@ class Security(Db):
         self.assertEqual([r[0] for r in rows], [
         'add_own_medicine', 'add_reading', 'advance_visit', 'agree_to_care', 'am_i_reviewer', 'answer_checkin',
         'answer_parent_request', 'app_requirements', 'attach_pro_document', 'book_visit', 'cancel_order',
-        'cancel_visit', 'care_departments', 'check_in', 'confirm_machine', 'decide_application', 'delete_reading',
-        'delete_record', 'delete_vaccine', 'doctor_page', 'doctor_tokens', 'doctors_online', 'fam_invite', 'fam_join',
-        'fam_leave', 'fam_member', 'fam_preview', 'fam_set_shares', 'find_places', 'finish_onboarding_step', 'forget',
-        'her_after_mood', 'her_clear_all', 'her_log_body', 'her_log_change', 'her_log_day', 'her_lost_pregnancy',
-        'her_period_ended', 'her_period_started', 'her_period_undo', 'her_set_life', 'keep_my_account', 'log_ai_action',
-        'log_dose', 'machine_results', 'make_bridge_code', 'mark_first_home_seen', 'med_note', 'meds_seen',
-        'mind_check_in', 'mind_forget', 'moments_seen', 'move_visit', 'my_bridges', 'my_checkin_answers', 'my_checkins',
-        'my_companion', 'my_day', 'my_doctor', 'my_emergency_card', 'my_fam', 'my_gender_check', 'my_her_more',
-        'my_her_space', 'my_launch_state', 'my_medicines', 'my_mind', 'my_notification_choices', 'my_orders', 'my_orgs',
-        'my_parent_requests', 'my_parent_status', 'my_patients', 'my_people', 'my_plans', 'my_practice',
-        'my_practice_weeks', 'my_prescriptions', 'my_pro_log', 'my_records', 'my_referrals', 'my_space',
-        'my_space_home', 'my_templates', 'my_visits', 'my_words', 'net_group_add', 'net_group_leave', 'net_group_make',
-        'net_group_members', 'net_group_remove', 'net_hide', 'net_open_pair', 'net_people', 'net_read', 'net_send',
-        'net_threads_mine', 'okay_today', 'open_application', 'order_accept', 'order_answer_swap', 'order_decline',
-        'order_hand_over', 'order_new_code', 'order_offer_swap', 'order_pharmacies', 'order_ready', 'order_send_out',
-        'org_cancel_invite', 'org_h1_register', 'org_home', 'org_invite', 'org_join', 'org_leave', 'org_licences',
-        'org_money', 'org_order', 'org_orders', 'org_remove', 'org_set_delivers', 'org_set_role', 'org_stock', 'org_team', 'pad_check_item',
-        'pad_keep_allergy', 'pad_no_swap', 'pad_open', 'pad_remove_item', 'pad_repeat_last', 'pad_save_item',
-        'pad_save_rest', 'pad_sign', 'place_by_code', 'place_page', 'pro_log', 'pro_referrals', 'quit_again',
-        'quit_set', 'record_consent', 'refer', 'referral_accept', 'referral_answer', 'referral_booked',
-        'referral_decline', 'referral_letter', 'referral_withdraw', 'release_result', 'remember', 'remove_bridge',
-        'remove_person', 'request_account_deletion', 'request_parent_consent', 'review_queue', 'reviewer_may_read',
-        'running_late', 'save_ai_settings', 'save_emergency_card', 'save_med_day', 'save_my_hours', 'save_my_practice',
-        'save_notification_choices', 'save_org_licence', 'save_person', 'save_pro_application', 'save_record',
-        'save_template', 'save_vaccine', 'send_order', 'set_automation', 'set_basics', 'set_bookings_paused',
-        'set_doctor_presence', 'set_machine_code', 'set_med_stock', 'set_mode', 'set_my_clinic_location',
-        'set_my_space', 'share_for_visit', 'space_clear', 'space_log_day', 'stock_approve', 'stock_move',
-        'stock_remove', 'stock_save', 'stop_own_medicine',
-        'submit_pro_application', 'undo_dose', 'use_template', 'visit_brief', 'visit_heard', 'visit_live', 'visit_plan',
-        'who_looked', 'withdraw_consent'])
+        'cancel_visit', 'care_departments', 'check_in', 'confirm_machine', 'critical_seen', 'decide_application',
+        'delete_reading', 'delete_record', 'delete_vaccine', 'doctor_page', 'doctor_tokens', 'doctors_online',
+        'fam_invite', 'fam_join', 'fam_leave', 'fam_member', 'fam_preview', 'fam_set_shares', 'find_places',
+        'finish_onboarding_step', 'forget', 'her_after_mood', 'her_clear_all', 'her_log_body', 'her_log_change',
+        'her_log_day', 'her_lost_pregnancy', 'her_period_ended', 'her_period_started', 'her_period_undo',
+        'her_set_life', 'keep_my_account', 'lab_accept', 'lab_assign', 'lab_cancel', 'lab_catalogue', 'lab_collect',
+        'lab_decline', 'lab_new_code', 'lab_note', 'lab_on_way', 'lab_pull', 'lab_qc_add', 'lab_receive', 'lab_release',
+        'lab_result_save', 'lab_send', 'lab_sign', 'lab_test_save', 'lab_tests_of', 'log_ai_action', 'log_dose',
+        'machine_results', 'make_bridge_code', 'mark_first_home_seen', 'med_note', 'meds_seen', 'mind_check_in',
+        'mind_forget', 'moments_seen', 'move_visit', 'my_bridges', 'my_checkin_answers', 'my_checkins', 'my_companion',
+        'my_criticals', 'my_day', 'my_doctor', 'my_emergency_card', 'my_fam', 'my_gender_check', 'my_her_more',
+        'my_her_space', 'my_lab_orders', 'my_lab_reports', 'my_launch_state', 'my_medicines', 'my_mind',
+        'my_notification_choices', 'my_orders', 'my_orgs', 'my_parent_requests', 'my_parent_status', 'my_patients',
+        'my_people', 'my_plans', 'my_practice', 'my_practice_weeks', 'my_prescriptions', 'my_pro_log', 'my_records',
+        'my_referrals', 'my_space', 'my_space_home', 'my_templates', 'my_visits', 'my_words', 'net_group_add',
+        'net_group_leave', 'net_group_make', 'net_group_members', 'net_group_remove', 'net_hide', 'net_open_pair',
+        'net_people', 'net_read', 'net_send', 'net_threads_mine', 'okay_today', 'open_application', 'order_accept',
+        'order_answer_swap', 'order_decline', 'order_hand_over', 'order_labs', 'order_new_code', 'order_offer_swap',
+        'order_pharmacies', 'order_ready', 'order_send_out', 'org_cancel_invite', 'org_criticals', 'org_h1_register',
+        'org_home', 'org_invite', 'org_join', 'org_lab_order', 'org_lab_orders', 'org_lab_qc', 'org_leave',
+        'org_licences', 'org_money', 'org_order', 'org_orders', 'org_remove', 'org_set_delivers', 'org_set_role',
+        'org_stock', 'org_team', 'pad_check_item', 'pad_keep_allergy', 'pad_no_swap', 'pad_open', 'pad_remove_item',
+        'pad_repeat_last', 'pad_save_item', 'pad_save_rest', 'pad_sign', 'place_by_code', 'place_page', 'pro_log',
+        'pro_referrals', 'quit_again', 'quit_set', 'record_consent', 'refer', 'referral_accept', 'referral_answer',
+        'referral_booked', 'referral_decline', 'referral_letter', 'referral_withdraw', 'release_result', 'remember',
+        'remove_bridge', 'remove_person', 'request_account_deletion', 'request_parent_consent', 'review_queue',
+        'reviewer_may_read', 'running_late', 'save_ai_settings', 'save_emergency_card', 'save_med_day', 'save_my_hours',
+        'save_my_practice', 'save_notification_choices', 'save_org_licence', 'save_person', 'save_pro_application',
+        'save_record', 'save_template', 'save_vaccine', 'send_order', 'set_automation', 'set_basics',
+        'set_bookings_paused', 'set_doctor_presence', 'set_machine_code', 'set_med_stock', 'set_mode',
+        'set_my_clinic_location', 'set_my_space', 'share_for_visit', 'space_clear', 'space_log_day', 'stock_approve',
+        'stock_move', 'stock_remove', 'stock_save', 'stop_own_medicine', 'submit_pro_application', 'undo_dose',
+        'use_template', 'visit_brief', 'visit_heard', 'visit_live', 'visit_plan', 'who_looked', 'withdraw_consent'])
 
     def test_ec_sec_03_the_private_schema_is_closed(self):
         for role in ('anon', 'authenticated'):
