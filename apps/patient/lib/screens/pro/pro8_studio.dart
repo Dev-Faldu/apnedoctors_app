@@ -82,6 +82,7 @@ abstract final class StudioWords {
 
   // P8c
   static const lookTitle = 'One line to look at';
+  static const lookAt = 'Look at it';
   static const change = 'Change it';
   static const keep = 'Keep it, with a reason';
   static const reasonHint = 'Why it stays';
@@ -487,61 +488,73 @@ class _RecordScreenState extends State<RecordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return CameraScaffold(
+    final mq = MediaQuery.of(context);
+    // at large text only the line she's on, so the band never reaches the shutter
+    final big = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final from = big ? _line : math.max(0, _line - 1);
+    final end = math.min(_script.length, _line + (big ? 1 : 2));
+    final band = Semantics(
+      label: 'The script',
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFFFF).withValues(alpha: .8),
+          borderRadius: BorderRadius.circular(PorcelainRadius.card),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = from; i < end; i++)
+              Pressable(
+                onTap: () => setState(() => _line = i),
+                semanticLabel: _script[i],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    _script[i],
+                    style: (i == _line ? PorcelainText.row : PorcelainText.body).copyWith(
+                      color: i == _line ? PorcelainColors.day.ink : PorcelainColors.day.muted,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    final actions = Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        CapsuleButton(label: StudioWords.retake, tone: CapsuleTone.white, onPressed: () => setState(() => _line = 0)),
+        CapsuleButton(label: StudioWords.trim, tone: CapsuleTone.white, onPressed: () {}),
+        CapsuleButton(label: StudioWords.captions, tone: CapsuleTone.white, onPressed: () => to(context, 'P8b')),
+      ],
+    );
+    final camera = CameraScaffold(
       hint: StudioWords.recordHint,
       subject: CameraSubject.face,
       counter: '0:${(_line * 9).toString().padLeft(2, '0')}',
-      bottom: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            label: 'The script',
-            container: true,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFFFF).withValues(alpha: .8),
-                borderRadius: BorderRadius.circular(PorcelainRadius.card),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = math.max(0, _line - 1); i < math.min(_script.length, _line + 2); i++)
-                    Pressable(
-                      onTap: () => setState(() => _line = i),
-                      semanticLabel: _script[i],
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
-                          _script[i],
-                          style: (i == _line ? PorcelainText.row : PorcelainText.body).copyWith(
-                            color: i == _line ? PorcelainColors.day.ink : PorcelainColors.day.muted,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              CapsuleButton(
-                label: StudioWords.retake,
-                tone: CapsuleTone.white,
-                onPressed: () => setState(() => _line = 0),
-              ),
-              CapsuleButton(label: StudioWords.trim, tone: CapsuleTone.white, onPressed: () {}),
-              CapsuleButton(label: StudioWords.captions, tone: CapsuleTone.white, onPressed: () => to(context, 'P8b')),
-            ],
-          ),
-          const SizedBox(height: 14),
-        ],
+      bottom: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        // at large text the script scrolls with the rest, above the buttons, so nothing covers them
+        child: big ? Column(children: [band, const SizedBox(height: 12), actions]) : actions,
       ),
+    );
+    if (big) return camera;
+    return Stack(
+      children: [
+        Positioned.fill(child: camera),
+        // the script sits near the lens, so her eyes stay on the camera while she reads
+        Positioned(
+          top: math.max(mq.padding.top, 16) + 4 + 48 + 12,
+          left: PorcelainSpace.s5,
+          right: PorcelainSpace.s5,
+          child: band,
+        ),
+      ],
     );
   }
 }
@@ -599,17 +612,11 @@ class _CaptionsScreenState extends State<CaptionsScreen> {
                   body: StudioWords.clearLine,
                   glyph: RisoGlyph.check,
                 )
-              : Pressable(
-                  onTap: () => to(context, 'P8c'),
-                  semanticLabel: '${StudioWords.oneLine}: ${_lines[one.index]}',
-                  child: ExcludeSemantics(
-                    child: ProNote(
-                      title: StudioWords.oneLine,
-                      body: '“${_lines[one.index]}” ${one.flag.rule.line}',
-                      glyph: RisoGlyph.records,
-                      warning: true,
-                    ),
-                  ),
+              : ProNote(
+                  title: StudioWords.oneLine,
+                  body: '“${_lines[one.index]}” ${one.flag.rule.line}',
+                  glyph: RisoGlyph.records,
+                  warning: true,
                 ),
         ),
         if (one == null)
@@ -623,7 +630,7 @@ class _CaptionsScreenState extends State<CaptionsScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: CapsuleButton(
-              label: StudioWords.lookTitle,
+              label: StudioWords.lookAt,
               tone: CapsuleTone.white,
               onPressed: () => to(context, 'P8c'),
             ),
