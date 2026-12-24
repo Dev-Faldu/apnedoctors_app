@@ -466,22 +466,13 @@ class _MachineScreenState extends State<MachineScreen> {
   }
 
   Future<void> _code(Machine m, MachineCode code) async {
-    final loinc = TextEditingController(text: code.loinc ?? '');
-    final hold = TextEditingController(text: code.holdPct?.toString() ?? '');
-    final save = await showPorcelainSheet<bool>(
+    final got = await showPorcelainSheet<({String loinc, String hold})>(
       context,
       title: MachineWords.codeTitle(code.code),
-      builder: (context) => Stacked([
-        const Txt.sub(MachineWords.codesLine, muted: true),
-        PzInput(hint: MachineWords.loinc, controller: loinc),
-        PzInput(hint: MachineWords.hold, controller: hold, keyboardType: TextInputType.number),
-        CapsuleButton(label: MachineWords.save, expand: true, onPressed: () => Navigator.of(context).pop(true)),
-      ], gap: 12),
+      builder: (context) => _CodeSheet(code: code),
     );
-    final l = loinc.text.trim(), h = hold.text.trim();
-    loinc.dispose();
-    hold.dispose();
-    if (save != true || !mounted) return;
+    if (got == null || !mounted) return;
+    final l = got.loinc.trim(), h = got.hold.trim();
     if (l.isNotEmpty && !looksLikeLoinc(l)) return setState(() => _said = MachineWords.word('loinc_format'));
     final pct = h.isEmpty ? null : int.tryParse(h);
     if (h.isNotEmpty && (pct == null || pct < 1 || pct > 1000)) {
@@ -629,6 +620,39 @@ class _MachineScreenState extends State<MachineScreen> {
       ],
     );
   }
+}
+
+/// LM1 for one code: its LOINC and the person's own hold line. The sheet owns its fields, so they live as long as it.
+class _CodeSheet extends StatefulWidget {
+  const _CodeSheet({required this.code});
+  final MachineCode code;
+
+  @override
+  State<_CodeSheet> createState() => _CodeSheetState();
+}
+
+class _CodeSheetState extends State<_CodeSheet> {
+  late final _loinc = TextEditingController(text: widget.code.loinc ?? '');
+  late final _hold = TextEditingController(text: widget.code.holdPct?.toString() ?? '');
+
+  @override
+  void dispose() {
+    _loinc.dispose();
+    _hold.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stacked([
+    const Txt.sub(MachineWords.codesLine, muted: true),
+    PzInput(hint: MachineWords.loinc, controller: _loinc),
+    PzInput(hint: MachineWords.hold, controller: _hold, keyboardType: TextInputType.number),
+    CapsuleButton(
+      label: MachineWords.save,
+      expand: true,
+      onPressed: () => Navigator.of(context).pop((loinc: _loinc.text, hold: _hold.text)),
+    ),
+  ], gap: 12);
 }
 
 // ------------------------------------------------------------------------------------------------------------------ MC3
