@@ -37,6 +37,7 @@ import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
+import '../features/partners/lab.dart' show labServiceProvider;
 import '../features/partners/orders.dart' show ordersServiceProvider;
 import '../features/partners/partners.dart' show partnersServiceProvider;
 import '../features/pro/patients.dart' show patientsServiceProvider;
@@ -188,11 +189,15 @@ const liveDrawn = {
   ...liveMachines,
   ...livePartners,
   ...liveOrders,
+  ...liveLabs,
   ...liveNet,
 };
 
 /// Medicines from a pharmacy (V15, M4, PICKUP) and the pharmacy's side (Q3–Q5), on `20261224140000_pharmacy_orders`.
 const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register', 'Q6', 'Q6-med', 'EXPIRY', 'PAI4', 'Q7'];
+
+/// Tests from a lab (M6 … R17) and the lab's side (L1–L6, COLROUTE, QFLAG, CHAIN), on `20261224170000_lab_orders`.
+const liveLabs = ['M6', 'M6-slot', 'M7', 'DOOR', 'DOOR-no', 'JOURNEY', 'JOURNEY-redo', 'REPORT', 'R16', 'R17'];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
@@ -299,6 +304,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _fam.clear();
       _her.clear();
       _orders.clear();
+      _labs.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -464,6 +470,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
 
   late final LiveOrders _orders = LiveOrders(() => ref.read(ordersServiceProvider));
 
+  // ---- tests from a lab ---------------------------------------------------------------------------------------------
+
+  late final LiveLabs _labs = LiveLabs(() => ref.read(labServiceProvider));
+
   // ---- her space ----------------------------------------------------------------------------------------------------
 
   late final LiveHer _her = LiveHer(
@@ -501,6 +511,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     machines: () => ref.read(machinesServiceProvider),
     partners: () => ref.read(partnersServiceProvider),
     orders: () => ref.read(ordersServiceProvider),
+    labs: () => ref.read(labServiceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
@@ -1000,6 +1011,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     fam: _fam,
     her: _her,
     orders: _orders,
+    labs: _labs,
     pro: _pro,
     net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,

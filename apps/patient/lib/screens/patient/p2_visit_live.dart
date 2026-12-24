@@ -955,7 +955,30 @@ class _LivePlanState extends State<LivePlan> {
               ListCard(
                 children: [for (final t in rx.tests) kindRow(t, glyph: RisoGlyph.tube, kind: PorcelainKind.report)],
               ),
-              const Txt.caption(RxCopy.testsLater),
+              // M6: send them to one lab, picked by the patient
+              if (LiveWorld.maybeOf(context)?.labs case final labs?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(
+                    label: 'Book these tests',
+                    tone: CapsuleTone.white,
+                    icon: RisoGlyph.tube,
+                    onPressed: () {
+                      labs
+                        ..sending = (
+                          id: rx.id,
+                          doctor: doctor,
+                          forName: v.visitorName,
+                          forSelf: v.forSelf,
+                          tests: List.of(rx.tests),
+                        )
+                        ..open = null;
+                      to(context, 'M6');
+                    },
+                  ),
+                )
+              else
+                const Txt.caption(RxCopy.testsLater),
             ], gap: 8),
           ),
         if (rx.advice.isNotEmpty)

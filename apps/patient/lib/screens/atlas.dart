@@ -17,6 +17,7 @@ import 'patient/p2_medicines_order.dart';
 import 'patient/p2_visit_care.dart';
 import 'patient/p3_medicines.dart';
 import 'patient/p3_records.dart';
+import 'patient/p3_lab_live.dart';
 import 'patient/p3_fam.dart';
 import 'patient/p3_her.dart';
 import 'patient/p4_insurance.dart';
@@ -57,6 +58,7 @@ final List<ScreenEntry> allScreens = [
   ...findBookScreens,
   ...visitCareScreens,
   ...medicinesScreens,
+  ...labPatientScreens,
   ...recordsScreens,
   ...famScreens,
   ...herScreens,

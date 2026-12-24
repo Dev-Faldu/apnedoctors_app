@@ -18,6 +18,9 @@ import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
 import '../features/partners/orders.dart'
     show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
+import '../features/partners/lab.dart'
+    show LabCritical, LabOrderMine, LabOrgOrder, LabOrgOrders, LabReport, LabService, LabStatus, LabTest, QcTest;
+import '../features/partners/lab_memory.dart' show MemoryLabService;
 import '../features/partners/stock.dart' show MoneyView, StockView;
 import '../features/partners/partners.dart' show Licence, MemoryPartnersService, Org, OrgHome, PartnersService, Team;
 import '../features/pad/rx.dart'
@@ -619,6 +622,7 @@ class LivePro {
     required this._machines,
     required this._partners,
     this.orders,
+    this.labs,
     this.keepKind,
     this.onChanged,
   });
@@ -639,11 +643,21 @@ class LivePro {
   /// A pharmacy's orders (`org_orders` … `org_h1_register`); none outside the real app.
   final OrdersService Function()? orders;
 
+  /// A lab's orders (`org_lab_orders` … `org_criticals`) and the doctor's critical values and reports (`my_criticals`,
+  /// `my_lab_reports`); in memory outside the real app.
+  final LabService Function()? labs;
+
+  /// The doctor's side of the lab: critical values first, then reports to note (L5, R17), each read kept.
+  late final LabService doctorLabs = labs?.call() ?? MemoryLabService();
+  List<LabCritical>? criticalsKept;
+  List<LabReport>? reportsKept;
+  String? reportOpen;
+
   /// What this phone applies as (P3c, P3d, P4 read it): a doctor, or the partner chosen on PT1.
   ProKind kind = ProKind.doctor;
 
   /// The partner's businesses, team and licences (PT1–PT3, Q1, Q2, L1), cache-first.
-  LivePartners get partners => _partnersMade ??= LivePartners(_partners(), orders: orders?.call());
+  LivePartners get partners => _partnersMade ??= LivePartners(_partners(), orders: orders?.call(), labs: labs?.call());
   LivePartners? _partnersMade;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
@@ -711,6 +725,9 @@ class LivePro {
     today = null;
     kind = ProKind.doctor;
     pad.clear();
+    criticalsKept = null;
+    reportsKept = null;
+    reportOpen = null;
     // only what was made: clearing never reaches a service a phone never used (signing out of a patient's account)
     _partnersMade?.clear();
   }
@@ -761,21 +778,104 @@ class LiveOrders {
   }
 }
 
+/// Tests from a lab as this phone holds them (M6 … R17): the prescription's tests being sent, the order open, and the
+/// last read of the patient's lab orders (cache-first).
+class LiveLabs {
+  LiveLabs(this._service);
+
+  /// Kamla's prescription from Dr Asha Rao (CBC, Sugar fasting, Vitamin D) and, when [status] is given, her order at
+  /// Pathcare Labs in that state, in memory with the server's own rules.
+  factory LiveLabs.sample({
+    LabStatus? status,
+    bool home = true,
+    bool self = false,
+    bool noted = false,
+    bool day = false,
+    bool critical = false,
+    bool seen = true,
+    bool onWay = false,
+  }) {
+    final s = MemoryLabService.sample();
+    final l = LiveLabs(() => s)
+      ..sending = (
+        id: 'rx-kamla',
+        doctor: 'Asha Rao',
+        forName: 'Kamla Sharma',
+        forSelf: true,
+        tests: const ['CBC', 'Sugar fasting', 'Vitamin D'],
+      );
+    if (status != null) {
+      l.open = s.patientOrder(
+        status,
+        home: home,
+        self: self,
+        noted: noted,
+        day: day,
+        critical: critical,
+        seen: seen,
+        onWay: onWay,
+      );
+    }
+    return l;
+  }
+
+  final LabService Function() _service;
+  LabService get service => _service();
+
+  /// The signed prescription M6 sends: its id, its doctor, whose it is and the tests as the doctor wrote them.
+  ({String id, String doctor, String forName, bool forSelf, List<String> tests})? sending;
+
+  /// The order a screen shows.
+  String? open;
+
+  /// The last read of `my_lab_orders`.
+  List<LabOrderMine>? kept;
+
+  LabOrderMine? get openOrder => kept?.where((o) => o.id == open).firstOrNull;
+
+  /// The live order for the prescription being sent, if there is one.
+  LabOrderMine? get liveForSending => kept?.where((o) => o.prescriptionId == sending?.id && o.status.live).firstOrNull;
+
+  void clear() {
+    sending = null;
+    open = null;
+    kept = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
-  LivePartners(this.service, {this.org, OrdersService? orders}) : orders = orders ?? MemoryOrdersService();
+  LivePartners(this.service, {this.org, OrdersService? orders, LabService? labs})
+    : orders = orders ?? MemoryOrdersService(),
+      labs = labs ?? MemoryLabService();
 
   /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab),
   /// with Shree Medical's orders in every state.
-  factory LivePartners.sample({String org = 'o-shree', MemoryOrdersService? orders}) =>
-      LivePartners(MemoryPartnersService.sample(), org: org, orders: orders ?? MemoryOrdersService.sample());
+  factory LivePartners.sample({String org = 'o-shree', MemoryOrdersService? orders, MemoryLabService? labs}) =>
+      LivePartners(
+        MemoryPartnersService.sample(),
+        org: org,
+        orders: orders ?? MemoryOrdersService.sample(),
+        labs: labs ?? MemoryLabService.sample(),
+      );
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
   final PartnersService service;
 
   /// A pharmacy's orders (Q3–Q5): `org_orders`, `org_order`, `order_accept` … `org_h1_register`.
   final OrdersService orders;
+
+  /// A lab's orders, tubes, results, quality control and critical values (L1–L6, COLROUTE, QFLAG, CHAIN).
+  final LabService labs;
+
+  /// The lab's reads, each kept until the next lands; the order open (L3, L4, L6).
+  final labOrders = <String, LabOrgOrders>{};
+  final labPages = <String, LabOrgOrder>{};
+  final labTests = <String, List<LabTest>>{};
+  final labQc = <String, List<QcTest>>{};
+  final labCriticals = <String, List<LabCritical>>{};
+  String? labOrder;
 
   /// The order open (Q4, Q5), and each read kept until the next lands.
   String? order;
@@ -809,6 +909,12 @@ class LivePartners {
     stockViews.clear();
     money.clear();
     stockOpen = null;
+    labOrders.clear();
+    labPages.clear();
+    labTests.clear();
+    labQc.clear();
+    labCriticals.clear();
+    labOrder = null;
   }
 }
 
@@ -905,6 +1011,7 @@ class LiveWorld extends InheritedWidget {
     this.fam,
     this.her,
     this.orders,
+    this.labs,
     this.pro,
     this.net,
     this.hello,
@@ -952,6 +1059,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Medicines from a pharmacy on the live service (V15, M4, PICKUP); null in the atlas, which keeps a sample order.
   final LiveOrders? orders;
+
+  /// Tests from a lab on the live service (M6 … R17); null in the atlas, which keeps a sample order.
+  final LiveLabs? labs;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;
