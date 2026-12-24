@@ -298,6 +298,16 @@ mixin _ReadsPractice<T extends StatefulWidget> on State<T> {
 
 // ---------------------------------------------------------------------------------------------------------- PROSET
 
+Widget _header(BuildContext context, String? speciality, String regLine) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    if (speciality != null) Txt.row(speciality),
+    if (regLine.isNotEmpty) Txt.sub(regLine, muted: true),
+    const SizedBox(height: 8),
+    KindPill(label: AccountWords.verified, palette: Porcelain.of(context).palette),
+  ],
+);
+
 /// PROSET: who you are as patients see you (your council details read only), and every part of your Pro.
 class ProProfileScreen extends StatefulWidget {
   const ProProfileScreen({super.key, this.sample});
@@ -337,27 +347,26 @@ class _ProProfileScreenState extends State<ProProfileScreen> with _ReadsPractice
       title: 'Dr $name',
       sections: [
         PorcelainCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Initial(name, kind: PorcelainKind.visit, size: 52),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
+          // at large text the words go under the initial, so they never squeeze to a word a line
+          child: MediaQuery.textScalerOf(context).scale(16) > 22
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (speciality != null) Txt.row(speciality),
-                    if (regLine.isNotEmpty) Txt.sub(regLine, muted: true),
-                    const SizedBox(height: 8),
-                    KindPill(label: AccountWords.verified, palette: Porcelain.of(context).palette),
+                    Initial(name, kind: PorcelainKind.visit, size: 52),
+                    const SizedBox(height: 12),
+                    _header(context, speciality, regLine),
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Initial(name, kind: PorcelainKind.visit, size: 52),
+                    const SizedBox(width: 14),
+                    Expanded(child: _header(context, speciality, regLine)),
                   ],
                 ),
-              ),
-            ],
-          ),
         ),
-        const SizedBox(height: 20),
-        if (stale) ...[const OfflinePill(label: AccountWords.cantRead), const SizedBox(height: 12)],
+        if (stale) ...[const OfflinePill(label: AccountWords.cantRead)],
         Section(
           AccountWords.patientsSee,
           child: !read && p == null
@@ -387,7 +396,6 @@ class _ProProfileScreenState extends State<ProProfileScreen> with _ReadsPractice
                   ),
                 ),
         ),
-        const SizedBox(height: 20),
         Section(
           AccountWords.yourPro,
           child: ListCard(
@@ -435,11 +443,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> with _ReadsPractice
             ],
           ),
         ),
-        const SizedBox(height: 20),
         const SoonCard(title: AccountWords.letterhead, line: AccountWords.letterheadLine),
-        const SizedBox(height: 12),
         const SoonCard(title: AccountWords.pharmacy, line: AccountWords.pharmacyLine),
-        const SizedBox(height: 20),
         Align(
           alignment: Alignment.centerLeft,
           child: TextLink(label: 'Use ApneDoctors as a patient', onPressed: () => to(context, 'P1-back')),
@@ -607,7 +612,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         else if (none)
           ProNote(title: AccountWords.noneYet, body: AccountWords.noneYetLine, glyph: RisoGlyph.patients)
         else ...[
-          if (_stale) ...[const OfflinePill(label: AccountWords.cantRead), const SizedBox(height: 12)],
+          if (_stale) ...[const OfflinePill(label: AccountWords.cantRead)],
           Section(
             AccountWords.thisWeek,
             child: PorcelainCard(
@@ -625,7 +630,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ], gap: 18),
             ),
           ),
-          const SizedBox(height: 20),
           Section(
             AccountWords.byWeek,
             child: ListCard(
@@ -640,9 +644,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 16),
         const Txt.label(AccountWords.countsOnly, muted: true),
-        const SizedBox(height: 16),
         ListCard(
           children: [
             ListRow(
@@ -669,7 +671,6 @@ class FoundYouScreen extends StatelessWidget {
     title: AccountWords.foundTitle,
     sections: const [
       SoonCard(title: AccountWords.foundSoon, line: AccountWords.foundSoonLine),
-      SizedBox(height: 16),
       ProNote(title: AccountWords.neverForSale, body: AccountWords.neverForSaleLine, glyph: RisoGlyph.search),
     ],
   );
@@ -717,7 +718,7 @@ class _DeskCodeScreenState extends State<DeskCodeScreen> with _ReadsPractice {
       onBack: () => back(context),
       title: AccountWords.linkTitle,
       sections: [
-        if (stale) ...[const OfflinePill(label: AccountWords.cantRead), const SizedBox(height: 12)],
+        if (stale) ...[const OfflinePill(label: AccountWords.cantRead)],
         if (!read && p == null)
           _skeleton(AccountWords.linkTitle)
         else if (p == null || code == null)
@@ -747,14 +748,12 @@ class _DeskCodeScreenState extends State<DeskCodeScreen> with _ReadsPractice {
               const Txt.sub(AccountWords.deskLine, muted: true),
             ], gap: 10),
           ),
-          const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
             child: CapsuleButton(label: AccountWords.shareCode, onPressed: () => unawaited(_share(p))),
           ),
-          if (_said case final s?) ...[const SizedBox(height: 12), Txt.sub(s, color: c.warningDeep)],
+          if (_said case final s?) ...[Txt.sub(s, color: c.warningDeep)],
         ],
-        const SizedBox(height: 20),
         const SoonCard(title: AccountWords.linkSoon, line: AccountWords.linkSoonLine),
       ],
     );
@@ -787,13 +786,11 @@ class _ProPlanScreenState extends State<ProPlanScreen> {
           alignment: Alignment.centerLeft,
           child: KindPill(label: AccountWords.onFree, palette: PorcelainKind.later.palette(p.colors)),
         ),
-        const SizedBox(height: 16),
         SegmentedCapsule<String>(
           options: const [('month', AccountWords.monthly), ('year', AccountWords.yearly)],
           selected: _every,
           onChanged: (v) => setState(() => _every = v),
         ),
-        const SizedBox(height: 16),
         PorcelainCard(
           hero: true,
           child: Stacked([
@@ -813,10 +810,8 @@ class _ProPlanScreenState extends State<ProPlanScreen> {
               ),
           ], gap: 10),
         ),
-        const SizedBox(height: 12),
         const Txt.label(AccountWords.freeNote, muted: true),
         if (_asked) ...[
-          const SizedBox(height: 16),
           Semantics(
             liveRegion: true,
             child: const SoonCard(title: AccountWords.paySoon, line: ''),
@@ -856,7 +851,6 @@ class MoneyScreen extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: KindPill(label: AccountWords.sample, palette: PorcelainKind.later.palette(p.colors)),
               ),
-              const SizedBox(height: 12),
               PorcelainCard(
                 hero: true,
                 child: Wrap(
@@ -865,9 +859,7 @@ class MoneyScreen extends StatelessWidget {
                   children: [_Big(_rupees(38400), AccountWords.paid), _Big(_rupees(6200), AccountWords.onTheWay)],
                 ),
               ),
-              const SizedBox(height: 8),
               Txt.sub(AccountWords.nextPayout(next), muted: true),
-              const SizedBox(height: 20),
               ListCard(
                 children: [
                   ListRow(
@@ -919,9 +911,7 @@ class MonthScreen extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: KindPill(label: AccountWords.sample, palette: PorcelainKind.later.palette(Porcelain.of(context).colors)),
       ),
-      const SizedBox(height: 12),
       _amounts(const [(AccountWords.fees, 89000), (AccountWords.refunds, -1000), (AccountWords.ourFee, -4400)]),
-      const SizedBox(height: 8),
       const Txt.sub('178 consults', muted: true),
     ],
   );
@@ -940,7 +930,6 @@ class PayoutScreen extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: KindPill(label: AccountWords.sample, palette: PorcelainKind.later.palette(Porcelain.of(context).colors)),
       ),
-      const SizedBox(height: 12),
       _amounts(const [
         ('${AccountWords.consults}: 14', 7000),
         (AccountWords.ourFee, -350),
@@ -948,7 +937,6 @@ class PayoutScreen extends StatelessWidget {
         (AccountWords.tds, -7),
         (AccountWords.net, 6580),
       ]),
-      const SizedBox(height: 12),
       const Txt.label(AccountWords.accountant, muted: true),
     ],
   );
@@ -967,7 +955,6 @@ class BankTaxScreen extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: KindPill(label: AccountWords.sample, palette: PorcelainKind.later.palette(Porcelain.of(context).colors)),
       ),
-      const SizedBox(height: 12),
       PorcelainCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -978,7 +965,6 @@ class BankTaxScreen extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 16),
       const SoonCard(title: AccountWords.form16a, line: 'One each quarter, to download.'),
     ],
   );
@@ -1007,28 +993,20 @@ class _ProNotifyScreenState extends State<ProNotifyScreen> {
     title: AccountWords.notifyTitle,
     sections: [
       const SoonCard(title: AccountWords.pushSoon, line: AccountWords.pushSoonLine),
-      const SizedBox(height: 16),
-      PorcelainCard(
-        child: Stacked([
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const ProIconCircle(RisoGlyph.bell),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Txt.row(AccountWords.redFlags), Txt.sub(AccountWords.redFlagsLine, muted: true)],
-                ),
-              ),
-            ],
+      ListCard(
+        children: [
+          ListRow(
+            title: AccountWords.redFlags,
+            subtitle: AccountWords.redFlagsLine,
+            leading: const ProIconCircle(RisoGlyph.bell),
+            chevron: false,
           ),
           _toggle('brief', AccountWords.brief, subtitle: AccountWords.briefLine),
           _toggle('messages', AccountWords.messages),
           _toggle('reports', AccountWords.reports),
           _toggle('payouts', AccountWords.payoutsNote),
           _toggle('quiet', AccountWords.quiet),
-        ], gap: 12),
+        ],
       ),
     ],
   );
