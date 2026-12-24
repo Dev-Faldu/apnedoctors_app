@@ -4,17 +4,20 @@
 // a service: the app (lib/app) answers each LiveSave with the real one.
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
-import '../features/book/book.dart' show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit;
+import '../features/book/book.dart'
+    show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit, VisitStatus, istDay;
 import '../features/card/card.dart' show EmergencyCard;
 import '../features/fam/fam.dart' show FamMember, FamService, FamView;
 import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
-import '../features/pad/rx.dart' show PadService, PlanService;
+import '../features/pad/rx.dart'
+    show DoctorWords, PadService, PlanService, Prescription, RxHistoryRow, RxItem, RxTemplate;
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
 import '../features/pro/practice.dart' show PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
@@ -626,9 +629,6 @@ class LivePro {
   /// Their day (`my_day`, `mark_visit`, `set_bookings_paused`).
   late final BookService day = _day();
 
-  /// The brief and the pad (`visit_brief`, `pad_*`).
-  late final PadService pad = _pad();
-
   /// Files and photos for the papers and the selfie.
   late final DocPicker picker = _picker();
 
@@ -647,14 +647,83 @@ class LivePro {
   /// Today as last read.
   MyDay? today;
 
+  /// The brief and the pad as this phone holds them (P12–P25).
+  late final LivePad pad = LivePad(service: _pad, today: () => day.day(istDay(clock.now())), onChanged: onChanged);
+
+  /// Marks a token seen (P23's "Seen, back to Today"). Null when done; otherwise the refusal's word.
+  Future<String?> seen(String visitId) => day.advance(visitId, VisitStatus.done);
+
   /// The token open in the brief, the room and the pad.
-  String? visitId;
+  String? get visitId => pad.visitId;
+  set visitId(String? id) => pad.visitId = id;
 
   void clear() {
     app = null;
     me = null;
     today = null;
+    pad.clear();
+  }
+}
+
+/// The pad as this phone holds it: the token open, the prescription as last read (cache-first), the line being
+/// written, and what the doctor writes often. Every line and dose in it is the doctor's own.
+class LivePad {
+  LivePad({required this._service, required this.today, this.onChanged});
+
+  final PadService Function() _service;
+
+  /// `visit_brief`, `pad_*`, templates, `my_prescriptions`, `my_words`.
+  late final PadService service = _service();
+
+  /// Today's tokens, for the pad's home and finding a patient.
+  final Future<MyDay> Function() today;
+
+  /// A prescription was signed (Today and Care read again).
+  final VoidCallback? onChanged;
+
+  /// The token whose pad is open.
+  String? visitId;
+
+  /// Its prescription as last read; kept when the next read can't reach the server.
+  Prescription? rx;
+
+  /// The line being changed (P18 for an existing line), null for a new one.
+  RxItem? editing;
+
+  /// A name chosen before the dose (a chip on P17, or dictated), so P18 opens on it.
+  String? name;
+
+  /// A medicine the doctor kept despite the stated allergy (P19), for this line only.
+  String? keptAllergy;
+
+  /// A signed prescription opened from history or find a patient (P21 read-only), not the one being written.
+  String? signedVisit;
+
+  DoctorWords? words;
+  List<RxTemplate>? templates;
+  List<RxHistoryRow>? history;
+  MyDay? day;
+
+  /// Opens [id]'s pad: a different token forgets the last one's prescription and the line in progress.
+  void open(String id) {
+    if (visitId != id) rx = null;
+    visitId = id;
+    editing = null;
+    name = null;
+    keptAllergy = null;
+  }
+
+  void clear() {
     visitId = null;
+    rx = null;
+    editing = null;
+    name = null;
+    keptAllergy = null;
+    signedVisit = null;
+    words = null;
+    templates = null;
+    history = null;
+    day = null;
   }
 }
 

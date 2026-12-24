@@ -235,7 +235,7 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
   }
 
   void _open(DayVisit v, String id) {
-    _pro?.visitId = v.id;
+    _pro?.pad.open(v.id);
     to(context, id);
   }
 
