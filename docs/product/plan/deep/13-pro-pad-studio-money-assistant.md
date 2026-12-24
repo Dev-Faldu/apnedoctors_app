@@ -130,6 +130,13 @@ offered as a template. She names it; every line stays unchecked when used, as no
 
 **Now:** not built. Studio is where verified doctors make Discover's content (deep layer 10).
 
+**In Porcelain (2026-12-24):** `lib/screens/pro/pro8_studio.dart`, drawn with sample questions and captions. The checks
+are code and tested (`features/pro/studio.dart`, ST-01–ST-06): a patient's details, promotion, a dose for a person and
+a promise of a cure, each marked with its words; one flagged line for P8c; personal live questions hidden; questions
+grouped by the asker's own topic (by meaning waits for the private AI). In the real app P6 says questions switch on
+with Ask a doctor anonymously (H7) and Discover, P7 is a practice answer that goes nowhere, and shorts and live wait for
+video hosting. Journeys J-109–J-110.
+
 ## P6. Questions waiting
 
 **You see:** anonymous questions from patients (H7, Discover), **grouped by topic** (by meaning), with counts, oldest

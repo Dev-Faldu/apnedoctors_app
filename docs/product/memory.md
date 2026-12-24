@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,25 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## THE DOCTOR'S ASSISTANT, ON THE PHONE (2026-12-24, newest; the run's fifth step)
+## STUDIO IN PORCELAIN (2026-12-24, newest; the run's sixth step)
+- **P6, P7, P8a, P8b, P8c, P9a, P9b, P9c** (`lib/screens/pro/pro8_studio.dart`, the checks in `features/pro/studio.dart`).
+  P5's Studio tab opens P6. In the real app P6 says questions switch on with Ask a doctor anonymously (and shorts and
+  live with video hosting), never a sample question; P7 is a practice answer that goes nowhere; P8a–P9c open "switches
+  on soon".
+- **The checks are code and tested** (ST-01–ST-06), rules on the phone, no model: an answer is checked as she writes for
+  a patient's details (the network's NET-03 check), promotion of herself, a clinic, a brand or an offer (NMC's ethics
+  rules), a dose for a person, and a promise of a cure; each marked with the words that set it off, Post waits until
+  nothing is marked. P8c names exactly one flagged line of the captions: change it, or keep it with a reason (for the
+  trust team). A live question about the asker's own body is hidden and its asker sent Book a visit; a crisis question
+  is flagged first with its asker already sent 14416 and 112. Questions come grouped by the topic each asker picked
+  (grouping by meaning waits for the private AI), the biggest group first, oldest first inside.
+- **Atlas:** sample questions, the script on a white band near the lens (in the scrolling area at large text), the
+  captions marked "Sample captions", the count-in once (static with reduced motion), live with grouped questions.
+- **Checked:** both sizes, 100% and 200%, day and night; smooth; the monkey; journeys J-109–J-110
+  (`test/journeys/studio_journey_test.dart`). Found and fixed: P9c's top row overflowed at 200%, the script band covered
+  the shutter's buttons at 200% on a small phone, two ways into P8c on P8b.
+
+## THE DOCTOR'S ASSISTANT, ON THE PHONE (2026-12-24; the run's fifth step)
 - **PAI1, PAILOG, CDS1, AIPLAN live; PAI2 and PAI3 drawn** (`lib/screens/pro/pro7_assistant.dart`, rules in
   `features/pro/assistant.dart` and `features/pro/cds.dart`). P5's orb opens PAI1.
 - **No model sees a patient.** PAI1 answers about her own day and weeks by fixed rules on the phone (who's next in the

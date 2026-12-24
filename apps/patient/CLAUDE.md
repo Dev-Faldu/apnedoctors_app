@@ -88,7 +88,9 @@ lib/
                        `LivePro`), money and PRONOTE say soon in the real app; `pro/pro7_assistant.dart`: the
                        doctor's assistant (PAI1 by fixed rules on the phone over her day and weeks, `features/pro/
                        assistant.dart`; PAILOG over `my_pro_log`; CDS1's rules in `features/pro/cds.dart`, no answers
-                       yet; PAI2, PAI3 drawn; AIPLAN)
+                       yet; PAI2, PAI3 drawn; AIPLAN); `pro/pro8_studio.dart`: Studio (P6 questions by the asker's
+                       topic, P7 the answer checked as she writes by `features/pro/studio.dart`, P8a–P8c a short and
+                       its one line, P9a–P9c live); in the real app P6 says soon and P7 is practice
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

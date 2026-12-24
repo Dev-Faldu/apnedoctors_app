@@ -355,4 +355,6 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] The assistant on the phone (`pro7_assistant.dart`, 2026-12-24): PAI1 (answers from her day and weeks, pauses
   bookings with her yes), PAILOG live (`my_pro_log`), CDS1's rules (answers nothing yet), AIPLAN; PAI2 and PAI3 drawn,
   soon in the real app
-- [ ] The rest of Pro on the live services (#121): PLIST, INBOX, studio
+- [~] Studio (`pro8_studio.dart`, 2026-12-24): P6–P9c drawn; the answer checks real (ST-01–ST-06); in the real app P6
+  says questions switch on soon and P7 is practice; shorts and live wait for video hosting
+- [ ] The rest of Pro on the live services (#121): PLIST, INBOX
