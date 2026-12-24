@@ -97,6 +97,10 @@ check('the public cannot read what machines sent', status in (401, 403, 404), f'
 status, body = public('POST', '/rest/v1/rpc/bridge_ingest', {'p_bridge': '00000000-0000-0000-0000-000000000000',
                                                             'p_items': []})
 check('the public cannot send as a bridge', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/org_members?select=*')
+check('the public cannot read a partner’s team', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/org_join', {'p_code': 'ABCDEFGH'})
+check('the public cannot join a partner’s team', status in (401, 403, 404), f'{status} {body}')
 for table in ('net_messages', 'referrals'):
     status, body = public('GET', f'/rest/v1/{table}?select=*')
     check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')
