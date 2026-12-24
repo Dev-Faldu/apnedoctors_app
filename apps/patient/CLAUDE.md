@@ -72,7 +72,8 @@ lib/
                        `her`, `LiveHer`); kept private in her account, never "never leaves your phone";
                        `pro/pro1_getting_in_live.dart` (a part of the drawn file): a doctor's application in Porcelain
                        (P3, S1, P3c, P3d, P4/P4b) on the live `ProService`; `pro/pro2_the_day_live.dart`: P5 the day
-                       from `my_day` (`BookService`), the doctor's presence (`DoctorService`); both when a LiveWorld
+                       from `my_day` (`BookService`), the doctor's presence (`DoctorService`), and PLIST her patients from `my_patients`
+                       (`LiveProPatients`, `features/pro/patients.dart`); both when a LiveWorld
                        carries `pro` (`LivePro`); the real app's `Routes.application` and `Routes.myDay` land there for
                        a doctor; `pro/pro4_network.dart`: the network (NET1, NET2 and one conversation, NET3, NET5,
                        NET6) and `patient/p2_referral.dart`: REFYES and REF, on the live `NetworkService` when a LiveWorld

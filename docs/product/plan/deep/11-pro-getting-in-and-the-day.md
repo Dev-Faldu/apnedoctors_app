@@ -448,6 +448,12 @@ and saving hours to the live practice (PR9's functions).
 
 Then everyone else, with search.
 
+**Live (2026-12-24):** `my_patients` (`20261224110000_my_patients`, PT-01–PT-05) sends her own patients from her own
+visits: seen, last seen, today's token, the next visit, a Worse from the last 14 days and a review she set that has
+come due with nothing booked since; never a phone number or an account id. The real PLIST (`LiveProPatients`) shows a
+Worse, then reviews due, then everyone, with search by name or today's token, cache-first. Reports and unanswered
+messages join when those exist; a patient's own page (PPAGE) switches on soon. Journeys J-111–J-114.
+
 **Built (Porcelain, atlas PLIST, PLIST-none, PLIST-first):** Pro's Patients tab, a Home page like Care (the search
 capsule, her initials, "Patients", "4 need you. 312 in all.", Pro's bar on Patients). Needs you first, one list card in
 the plan's order, each row with who, what and where it came from, and its pill: Meera Joshi, Worse ("said Worse in this

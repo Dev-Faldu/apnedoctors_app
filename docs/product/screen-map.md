@@ -357,4 +357,6 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
   soon in the real app
 - [~] Studio (`pro8_studio.dart`, 2026-12-24): P6–P9c drawn; the answer checks real (ST-01–ST-06); in the real app P6
   says questions switch on soon and P7 is practice; shorts and live wait for video hosting
-- [ ] The rest of Pro on the live services (#121): PLIST, INBOX
+- [x] PLIST on the live server (`my_patients`, 2026-12-24): a Worse and reviews due first, then everyone, search by name
+  or today's token; reports, messages and PPAGE wait
+- [ ] The rest of Pro on the live services (#121): INBOX (patients' messages), PPAGE
