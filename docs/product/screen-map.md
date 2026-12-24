@@ -352,4 +352,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] The account in Porcelain (`pro6_account.dart`, 2026-12-24): PROSET your profile (council details from the
   application, read only; what patients see from the practice), P10a live, P10b, L13 live, PROPLAN, P11a (says
   payments switch on soon); P11b–P11d and PRONOTE drawn, soon in the real app (Razorpay, push)
-- [ ] The rest of Pro on the live services (#121): PLIST, INBOX, studio, assistant
+- [x] The assistant on the phone (`pro7_assistant.dart`, 2026-12-24): PAI1 (answers from her day and weeks, pauses
+  bookings with her yes), PAILOG live (`my_pro_log`), CDS1's rules (answers nothing yet), AIPLAN; PAI2 and PAI3 drawn,
+  soon in the real app
+- [ ] The rest of Pro on the live services (#121): PLIST, INBOX, studio

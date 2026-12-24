@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,30 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## THE DOCTOR'S ACCOUNT IN PORCELAIN (2026-12-24, newest; the run's fourth step)
+## THE DOCTOR'S ASSISTANT, ON THE PHONE (2026-12-24, newest; the run's fifth step)
+- **PAI1, PAILOG, CDS1, AIPLAN live; PAI2 and PAI3 drawn** (`lib/screens/pro/pro7_assistant.dart`, rules in
+  `features/pro/assistant.dart` and `features/pro/cds.dart`). P5's orb opens PAI1.
+- **No model sees a patient.** PAI1 answers about her own day and weeks by fixed rules on the phone (who's next in the
+  order she meets them, how many are here, seen today, this week's follow-ups, didn't come, the middle wait), read
+  fresh each time, the last read said so when the server can't be reached. **One thing it does, with her yes:** pause
+  new bookings till 11:45 tonight (P5's own switch), Not now leaves it, then Take bookings again, asked first too. Crisis
+  words get 14416 and 112 first. Anything else: "switches on with ApneDoctors' private AI"; nothing is kept for it.
+- **PAILOG** on the server: `20261224100000_pro_assistant_log` (deployed; 309 database tests; PL-01–PL-04): `pro_log`
+  for a verified doctor, **fixed codes only, never her words** (they can hold a patient's name), `my_pro_log` newest
+  first, append-only, erased with the account.
+- **CDS1's rules are code and tested** (CDS-02 an answer shows only when every line has its source and section; CDS-03
+  a dose in a line is marked and nothing copies into a prescription; CDS-04 crisis words first). **Nothing answers**:
+  it needs the private AI, a licensed reference with sections, a lawyer and the doctors' panel; a typed question
+  isn't sent anywhere. PAI2 drafts (never for a red flag) and PAI3 automations that ask first are drawn with sample
+  messages and rules; the real app says they switch on soon. AIPLAN: Free answers, pauses and keeps its log; Pro adds
+  the whole shared history, the scribe and drafts when those switch on; fair use.
+- **Checked:** both sizes, 100% and 200%, day and night; smooth; the monkey; `test/features/pro_assistant_test.dart`
+  (PA-01–PA-07, CDS-02–CDS-04); journeys J-104–J-108 (`test/journeys/assistant_journey_test.dart`); live on test
+  number 3 (`test/live/assistant_live_test.dart`: signed out closed, a new account `not_a_verified_doctor`), the test
+  account deleted (0 left, 0 log rows). Found and fixed: the header squeezed to "Y…" at 200% (What it did moved into
+  the list), every answer repeated "Your assistant", the log said "24 Dec" for today.
+
+## THE DOCTOR'S ACCOUNT IN PORCELAIN (2026-12-24; the run's fourth step)
 - **PROSET, P10a, P10b, L13, PROPLAN, P11a–P11d, PRONOTE** (`lib/screens/pro/pro6_account.dart`). P5's initials open
   PROSET. In the real app PROSET, P10a, P10b, L13, PROPLAN and P11a run on the live services (`liveAccount` in
   `live_host.dart`); P11b–P11d and PRONOTE open "switches on soon".

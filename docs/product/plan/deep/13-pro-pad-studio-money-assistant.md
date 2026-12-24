@@ -238,6 +238,14 @@ sale**, and this says so.
 
 # Assistant
 
+**On the phone (2026-12-24):** `lib/screens/pro/pro7_assistant.dart`. PAI1 answers about the doctor's own day and
+weeks by fixed rules on the phone (`features/pro/assistant.dart`; no model sees a patient), and pauses or takes new
+bookings again only with her yes; crisis words get 14416 and 112 first; anything else waits for ApneDoctors' private
+AI. PAILOG reads `my_pro_log` (`20261224100000_pro_assistant_log`: fixed codes only, never her words, append-only).
+PAI2 and PAI3 are drawn and switch on with patients' messages and the doctor's automations. CDS1 (deep 20 section 4)
+shows its rules, which are code and tested (`features/pro/cds.dart`, CDS-02–CDS-04), and answers nothing yet.
+Journeys J-104–J-108.
+
 ## PAI1. Your assistant
 
 **You see:** the doctor's assistant through the glass orb in Pro:

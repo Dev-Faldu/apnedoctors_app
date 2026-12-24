@@ -85,7 +85,10 @@ lib/
                        `pro/pro6_account.dart`: the doctor's account (PROSET the profile, P10a insights from `my_practice_weeks` through
                        `InsightsService` in `features/pro/insights.dart`, P10b, L13 the desk code, PROPLAN, P11a–P11d
                        money, PRONOTE); live when a LiveWorld carries `pro` (`practiceRead` and `weeks` kept on
-                       `LivePro`), money and PRONOTE say soon in the real app
+                       `LivePro`), money and PRONOTE say soon in the real app; `pro/pro7_assistant.dart`: the
+                       doctor's assistant (PAI1 by fixed rules on the phone over her day and weeks, `features/pro/
+                       assistant.dart`; PAILOG over `my_pro_log`; CDS1's rules in `features/pro/cds.dart`, no answers
+                       yet; PAI2, PAI3 drawn; AIPLAN)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
