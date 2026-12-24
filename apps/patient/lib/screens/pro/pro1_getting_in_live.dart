@@ -80,12 +80,19 @@ abstract final class LiveProWords {
   static const noTitle = 'Not approved';
   static const checkAgain = 'Check again';
   static String yesName(String name) => 'Approved, $name';
+
+  // a partner's application (PT2 → P3c → P3d → P4)
+  static const partnerDraftLine = 'Finish your licences, your papers and the selfie, then send it.';
+  static const partnerWaitLine = 'A person at ApneDoctors checks your licences, papers and selfie, then decides.';
+  static const partnerYesLine = 'Your business is verified. Add your team and the dates your licences run out.';
+  static const partnerYesGo = 'Open my business';
+  static const partnerYesTeam = 'My team';
 }
 
 /// The doctor's application on the live server, kept on [LivePro] and read again quietly.
 Future<ProApplication?> _readApp(LivePro pro) async {
   try {
-    pro.app = await pro.apply.mine(ProKind.doctor) ?? pro.app;
+    pro.app = await pro.apply.mine(pro.kind) ?? pro.app;
   } catch (_) {
     // the last read stays
   }
@@ -811,7 +818,7 @@ class _LiveProReviewState extends State<LiveProReview> {
     setState(() => _reading = true);
     var failed = false;
     try {
-      pro.app = await pro.apply.mine(ProKind.doctor);
+      pro.app = await pro.apply.mine(pro.kind);
     } catch (_) {
       failed = true;
     }
@@ -828,6 +835,9 @@ class _LiveProReviewState extends State<LiveProReview> {
     final c = p.colors;
     final app = _pro?.app;
     final me = LiveWorld.maybeOf(context)?.me;
+    final kind = _pro?.kind ?? ProKind.doctor;
+    final partner = kind.partner;
+    final start = partner ? 'PT2' : 'P3';
     if (app == null) {
       return DetailScaffold(
         title: LiveProWords.title,
@@ -836,22 +846,28 @@ class _LiveProReviewState extends State<LiveProReview> {
             ? const Skeleton(child: SkeletonBlock(height: 120))
             : ProNote(
                 title: _failed ? LiveProWords.readFail : LiveProWords.draftTitle,
-                body: _failed ? ProCopy.couldNotLoad : LiveProWords.draftLine,
+                body: _failed
+                    ? ProCopy.couldNotLoad
+                    : (partner ? LiveProWords.partnerDraftLine : LiveProWords.draftLine),
                 glyph: RisoGlyph.records,
                 footer: CapsuleButton(
                   label: _failed ? LiveProWords.tryAgain : LiveProWords.finish,
-                  onPressed: _failed ? _read : () => to(context, 'P3'),
+                  onPressed: _failed ? _read : () => to(context, start),
                 ),
               ),
         sections: const [],
       );
     }
-    final name = app.details['full_name'] ?? me?.name ?? '';
+    final name = app.details[proTitleKey(kind)] ?? me?.name ?? '';
     final (title, line) = switch (app.status) {
-      ProStatus.draft => (LiveProWords.draftTitle, LiveProWords.draftLine),
-      ProStatus.submitted || ProStatus.checking => (LiveProWords.waitTitle, LiveProWords.waitLine),
+      ProStatus.draft => (LiveProWords.draftTitle, partner ? LiveProWords.partnerDraftLine : LiveProWords.draftLine),
+      ProStatus.submitted ||
+      ProStatus.checking => (LiveProWords.waitTitle, partner ? LiveProWords.partnerWaitLine : LiveProWords.waitLine),
       ProStatus.needsChanges => (LiveProWords.fixTitle, app.reason ?? ProCopy.needsChanges),
-      ProStatus.approved => (name.isEmpty ? LiveProWords.yesTitle : LiveProWords.yesName(name), LiveProWords.yesLine),
+      ProStatus.approved => (
+        name.isEmpty ? LiveProWords.yesTitle : LiveProWords.yesName(name),
+        partner ? LiveProWords.partnerYesLine : LiveProWords.yesLine,
+      ),
       ProStatus.rejected => (LiveProWords.noTitle, app.reason ?? ProCopy.rejected),
     };
     final step = switch (app.status) {
@@ -906,9 +922,9 @@ class _LiveProReviewState extends State<LiveProReview> {
               children: [
                 for (final f in app.fixFields)
                   ListRow(
-                    title: _fixLabel(f),
+                    title: _fixLabel(f, kind),
                     leading: const ProIconCircle(RisoGlyph.records),
-                    onTap: () => to(context, _fixStep(f)),
+                    onTap: () => to(context, _fixStep(f, partner: partner)),
                   ),
               ],
             ),
@@ -922,23 +938,31 @@ class _LiveProReviewState extends State<LiveProReview> {
                 ProStatus.draft => CapsuleButton(
                   label: LiveProWords.finish,
                   expand: true,
-                  onPressed: () => to(context, 'P3'),
+                  onPressed: () => to(context, start),
                 ),
                 ProStatus.needsChanges => CapsuleButton(
                   label: LiveProWords.fixGo,
                   expand: true,
-                  onPressed: () => to(context, app.fixFields.isEmpty ? 'P3' : _fixStep(app.fixFields.first)),
+                  onPressed: () =>
+                      to(context, app.fixFields.isEmpty ? start : _fixStep(app.fixFields.first, partner: partner)),
                 ),
                 ProStatus.approved => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CapsuleButton(label: LiveProWords.yesGo, expand: true, onPressed: () => to(context, 'P5')),
+                    CapsuleButton(
+                      label: partner ? LiveProWords.partnerYesGo : LiveProWords.yesGo,
+                      expand: true,
+                      onPressed: () {
+                        if (partner) _pro?.partners.clear();
+                        to(context, partner ? partnerHome(kind) : 'P5');
+                      },
+                    ),
                     const SizedBox(height: 10),
                     CapsuleButton(
-                      label: LiveProWords.yesPractice,
+                      label: partner ? LiveProWords.partnerYesTeam : LiveProWords.yesPractice,
                       tone: CapsuleTone.white,
                       expand: true,
-                      onPressed: () => to(context, 'S2'),
+                      onPressed: () => to(context, partner ? 'PT3' : 'S2'),
                     ),
                   ],
                 ),
@@ -966,19 +990,19 @@ class _LiveProReviewState extends State<LiveProReview> {
   }
 
   /// A field or a paper the reviewer opened, in words.
-  static String _fixLabel(String key) {
+  static String _fixLabel(String key, ProKind kind) {
     if (ProDoc.from(key) case final d?) return d.label;
-    for (final f in proFields[ProKind.doctor]!) {
+    for (final f in proFields[kind]!) {
       if (f.key == key) return f.label;
     }
     return key;
   }
 
   /// Where that field or paper is changed.
-  static String _fixStep(String key) => switch (key) {
+  static String _fixStep(String key, {bool partner = false}) => switch (key) {
     'certificate' || 'government_id' => 'P3c',
     'selfie' => 'P3d',
-    'speciality' => 'S1',
-    _ => 'P3',
+    'speciality' when !partner => 'S1',
+    _ => partner ? 'PT2' : 'P3',
   };
 }

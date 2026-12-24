@@ -269,10 +269,13 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **P23 Sent**: Done, with what happens next
 - [x] **P24 Templates**: The doctor's own reusable advice
 - [x] **P25 History**: Past prescriptions *(opened or not)*
-- [ ] **B1 Add a business**: Switcher: work profiles plus add a business
+- [x] **PT1 What do you run?**: Eight kinds, each in its own pair; a hospital applies and its home is ApneOS (soon); I have a team code; I'm a doctor *(Porcelain, live, 2026-12-24)*
+- [x] **PT2 Let's verify you**: The kind's licences as typed, checked with the server's own patterns, a person approves; then P3c, P3d and P4 as for doctors *(live)*
+- [x] **PT3 Your team**: Invite by phone with one role (the code works only from that number, sent by the owner on WhatsApp or as a text), change a role, take someone off, cancel an invite, leave; what each role sees; join with a code *(live on `org_team` … `org_join`)*
+- [x] **B1 Switch between your businesses**: Every business you're in, its kind and your role *(live on `my_orgs`)*
 - [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneOS on the web
-- [x] **Q1 Partner welcome**: Pharmacy joins
-- [x] **Q2 Store details and documents**: Licences, GST, pharmacist registration
+- [x] **Q1 Partner welcome**: The pharmacy's Today from board PartnerPharmacy: only what's real (a lapsed licence, one running out, someone invited); orders say they switch on soon *(live on `org_home`; L1 the lab's, PTODAY every other kind's)*
+- [x] **Q2 Store details and documents**: Licences with their expiry, amber 90, 30 and 7 days before, a required one lapsed pauses new orders; the owner changes number and date *(live on `org_licences`, `save_org_licence`)*
 - [ ] **Q3 Orders**: Incoming prescription orders
 - [ ] **Q4 Order detail**: Verify the Rx, offer a same-salt substitute
 - [ ] **Q5 Packing and rider handover**: Pack, hand over, logged

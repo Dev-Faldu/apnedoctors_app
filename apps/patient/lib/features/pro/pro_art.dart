@@ -69,7 +69,8 @@ class KindMark extends StatelessWidget {
     ProKind.doctor => AdGlyph.stethoscope,
     ProKind.pharmacy => AdGlyph.pill,
     ProKind.lab => AdGlyph.flask,
-    ProKind.hospital => AdGlyph.hospital,
+    ProKind.hospital || ProKind.imaging || ProKind.homecare || ProKind.ambulance => AdGlyph.hospital,
+    ProKind.bloodbank || ProKind.equipment || ProKind.optician => AdGlyph.pill,
   };
 
   @override
@@ -95,12 +96,7 @@ class DocMark extends StatelessWidget {
 
 /// What lands on the practice card: its kind's title field and the lines under it, each joined with " · ".
 abstract final class CardLayout {
-  static String titleKey(ProKind k) => switch (k) {
-    ProKind.doctor => 'full_name',
-    ProKind.pharmacy => 'store_name',
-    ProKind.lab => 'lab_name',
-    ProKind.hospital => 'name',
-  };
+  static String titleKey(ProKind k) => proTitleKey(k);
 
   /// The card's lines, from what's been typed so far (three at most); empty lines are left out.
   static List<String> lines(ProKind k, Map<String, String> d) {
@@ -123,6 +119,11 @@ abstract final class CardLayout {
         pre('Reg. ', 'registration_number'),
         pre('HFR ', 'hfr_id'),
         pre('Ask for ', 'contact_person'),
+      ],
+      // every other kind: its licences, as typed
+      _ => [
+        for (final f in proFields[k] ?? const <ProField>[])
+          if (f.key != proTitleKey(k)) v(f.key),
       ],
     };
     return [
@@ -463,6 +464,7 @@ class _Face extends StatelessWidget {
     ProKind.pharmacy => 'Your pharmacy',
     ProKind.lab => 'Your lab',
     ProKind.hospital => 'Your hospital',
+    _ => k.label,
   };
 }
 

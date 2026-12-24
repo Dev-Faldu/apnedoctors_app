@@ -94,7 +94,12 @@ lib/
                        its one line, P9a–P9c live); in the real app P6 says soon and P7 is practice;
                        `pro/pro9_machines.dart`: machines (MC1 your machines, MC2 one machine with its held results and
                        codes, MC3 connect a machine) on `MachinesService` (`features/pro/machines.dart`), live when a
-                       LiveWorld carries `pro` (`bridgesRead`, `machineOpen` on `LivePro`), a sample box otherwise
+                       LiveWorld carries `pro` (`bridgesRead`, `machineOpen` on `LivePro`), a sample box otherwise;
+                       `partners/`: the Partners app (deep 14): `partner_kit.dart` (each kind's pair, mark, bar and
+                       home, every word), `partners1_core.dart` (PT1 what you run, PT2 your licences, PT3 the team and
+                       its code, PT3-join, Q1/L1/PTODAY the homes, Q2 licences, B1 your businesses) on
+                       `PartnersService` (`features/partners/partners.dart`, `my_orgs` … `save_org_licence`), live
+                       through `LivePro.partners` (`LivePartners`, cache-first), a sample pharmacy and lab otherwise
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

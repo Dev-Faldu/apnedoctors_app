@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,32 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## THE MACHINES: THE BRIDGE, ITS SERVER, THE DOCTOR'S MACHINES (2026-12-24, newest; the run's eighth step)
+## PARTNERS: JOINING, THE TEAM, THE HOMES, LICENCES (2026-12-24, newest; the run's ninth step)
+- **`20261224130000_partners`** (deployed; 350 database tests; PN-01–PN-10; every live check passes, two new): every
+  approved partner is an organisation made by the approval itself, its owner the first member. **The team by phone:**
+  the owner invites a number with one role; an 8-character code (no 0/O/1/I) works only from that number, for 7 days,
+  sent by the owner on WhatsApp or as a text (we send nothing). Roles by kind (pharmacy: owner, pharmacist, counter,
+  delivery; lab: owner, pathologist, technician, collector, counter; and the rest); **each role sees only its own
+  part**, checked on the server (a delivery rider never sees a prescription, a collector never sees results; licences
+  only for the owner, pharmacist or pathologist). **Licences** come from the application, with their dates; amber 90,
+  30 and 7 days before; a required one lapsed pauses new orders until the owner changes it. The application now takes
+  all eight kinds (imaging, home care, ambulance, blood bank, equipment, optician) and the hospital.
+- **The app** (`lib/screens/partners/`): PT1 what you run (eight capsules in their own pairs; a hospital applies and
+  its home is ApneOS, soon; I have a team code; I'm a doctor), PT2 the kind's licences as typed, then P3c, P3d and P4
+  shared with Pro (they read the kind applying), PT3 the team with the invite sheet and the code moment, joining with a
+  code, Q1 the pharmacy's Today from board PartnerPharmacy, L1 the lab's, PTODAY every other kind's, Q2 licences, B1
+  your businesses. **Only what's real on the homes:** a lapsed licence, one running out, someone invited not joined;
+  orders and samples say they switch on soon, never "12 orders today". The real app's partner routes land there
+  (`Routes.partnersJoin` → PT1, `Routes.application` → P4 for every kind); a signed-out partner gives their number
+  first.
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); PN-11–PN-17;
+  journeys J-119–J-123; live on test number 3, the account deleted (0 left, 0 businesses). Found and fixed: a second
+  tap after leaving a team crashed (the monkey); the paused band's words sat under the island; the joiner was told
+  "They're already in the team"; the date squeezed beside the kind at 200%.
+- **Said honestly:** no partner is approved live yet, so no business exists; the register lookups (state drug
+  controllers, NABL, AERB, e-RaktKosh) wait, a person checks each licence; orders, samples, stock and money are next.
+
+## THE MACHINES: THE BRIDGE, ITS SERVER, THE DOCTOR'S MACHINES (2026-12-24; the run's eighth step)
 - **The bridge** (`bridge/`, Python; README there): ASTM (LIS1-A, LIS2-A2), HL7 v2 over MLLP and a DICOM C-STORE
   receiver, each tested against a simulator of the machine (MC-01–MC-13); results kept exactly as printed; images stay
   on the box; the box's own Ed25519 key signs every request; an outbox keeps each item until the server says it kept

@@ -12,10 +12,21 @@ import 'package:flutter/widgets.dart';
 
 import '../../features/launch/launch_state.dart' show ProStatus;
 import '../../features/pro/pro.dart'
-    show ProApplication, ProCopy, ProDoc, ProKind, ProSaveRefused, ProSaved, ProSubmitRefused, ProSubmitted, proFields;
+    show
+        ProApplication,
+        ProCopy,
+        ProDoc,
+        ProKind,
+        ProSaveRefused,
+        ProSaved,
+        ProSubmitRefused,
+        ProSubmitted,
+        proFields,
+        proTitleKey;
 import '../../shared/widgets/living_a.dart';
 import '../atlas.dart';
 import '../kit.dart';
+import '../partners/partner_kit.dart' show partnerHome;
 import 'pro_kit.dart';
 
 part 'pro1_getting_in_live.dart';

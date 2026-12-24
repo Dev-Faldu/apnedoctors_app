@@ -16,6 +16,7 @@ import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
+import '../features/partners/partners.dart' show Licence, MemoryPartnersService, Org, OrgHome, PartnersService, Team;
 import '../features/pad/rx.dart'
     show DoctorWords, PadService, PlanService, Prescription, RxHistoryRow, RxItem, RxTemplate;
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
@@ -24,7 +25,7 @@ import '../features/pro/assistant.dart' show ProAssistantService;
 import '../features/pro/machines.dart' show Bridge, MachinesService;
 import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
-import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
+import '../features/pro/pro.dart' show DocPicker, ProApplication, ProKind, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/you/you.dart' show YouService;
@@ -613,6 +614,7 @@ class LivePro {
     required this._assistant,
     required this._patients,
     required this._machines,
+    required this._partners,
     this.keepKind,
     this.onChanged,
   });
@@ -628,6 +630,13 @@ class LivePro {
   final ProAssistantService Function() _assistant;
   final PatientsService Function() _patients;
   final MachinesService Function() _machines;
+  final PartnersService Function() _partners;
+
+  /// What this phone applies as (P3c, P3d, P4 read it): a doctor, or the partner chosen on PT1.
+  ProKind kind = ProKind.doctor;
+
+  /// The partner's businesses, team and licences (PT1–PT3, Q1, Q2, L1), cache-first.
+  late final LivePartners partners = LivePartners(_partners());
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -692,7 +701,39 @@ class LivePro {
     app = null;
     me = null;
     today = null;
+    kind = ProKind.doctor;
     pad.clear();
+    partners.clear();
+  }
+}
+
+/// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
+/// (cache-first: a read that can't reach the server keeps the last).
+class LivePartners {
+  LivePartners(this.service, {this.org});
+
+  /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab).
+  factory LivePartners.sample({String org = 'o-shree'}) => LivePartners(MemoryPartnersService.sample(), org: org);
+
+  /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
+  final PartnersService service;
+
+  /// The business open; null until one is picked (the first of [orgs]).
+  String? org;
+
+  List<Org>? orgs;
+  final homes = <String, OrgHome>{};
+  final teams = <String, Team>{};
+  final licences = <String, ({bool paused, List<Licence> licences})>{};
+
+  OrgHome? get home => org == null ? null : homes[org];
+
+  void clear() {
+    org = null;
+    orgs = null;
+    homes.clear();
+    teams.clear();
+    licences.clear();
   }
 }
 

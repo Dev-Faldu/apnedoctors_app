@@ -90,9 +90,11 @@ void main() {
 
   group('rules', () {
     test('PR-04 the app checks every field with the server\'s own rule, character for character', () {
-      final sql = File('../../supabase/migrations/20261124210100_pro_applications.sql').readAsStringSync();
+      // the newest list the server keeps: every kind of partner (20261224130000_partners, PN-10)
+      final all = File('../../supabase/migrations/20261224130000_partners.sql').readAsStringSync();
+      final sql = all.substring(all.indexOf('function private.pro_fields'), all.indexOf('function public.save_pro'));
       final rows = RegExp(r"\('(\w+)',\s+'(\w+)',\s+(true|false),\s+'([^']+)'\)").allMatches(sql).toList();
-      expect(rows, hasLength(18), reason: 'every field the server knows');
+      expect(rows, hasLength(32), reason: 'every field the server knows');
       for (final r in rows) {
         final kind = ProKind.from(r[1])!;
         final f = proFields[kind]!.singleWhere((x) => x.key == r[2], orElse: () => fail('${r[2]} missing'));

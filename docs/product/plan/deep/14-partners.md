@@ -207,6 +207,23 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
 
 ---
 
+## Built (2026-12-24)
+
+- **The server, `20261224130000_partners`** (deployed; 350 database tests, PN-01–PN-10; two live checks): every
+  approved partner becomes an organisation (made by the approval itself) with its owner as the first member; the team
+  by phone (a one-time 8-character code bound to the number invited, 7 days, at most 20 waiting); one role each, from
+  the kind's own list; licences seeded from the application, with their dates; a required one lapsed pauses new orders.
+  The application takes all eight kinds and the hospital.
+- **The app** (`lib/screens/partners/`, `lib/features/partners/partners.dart`): PT1, PT2 (then P3c, P3d and P4, shared
+  with Pro, which now read the kind applying), PT3 with the invite and the code moment, joining with a code, Q1 (the
+  pharmacy's Today), L1 (the lab's), PTODAY (every other kind's), Q2 and B1, live in the real app (`livePartners` in
+  `live_host.dart`); a sample pharmacy and lab in memory in the atlas. Checked: every screen at both sizes, 100% and
+  200%, day and night; smooth; the monkey (3 × 40); PN-11–PN-17 (`test/features/partners_test.dart`); journeys
+  J-119–J-123; live on test number 3 (signed out nothing opens; a new account is in no business; a made-up code joins
+  nothing), the test account deleted.
+- **Not yet:** orders, samples, stock, money and every kind's own work (Q3 onward), the register lookups (a person
+  checks each licence), push.
+
 ## Where this part stands
 
 All 36 screens are **new**, except the application and review (built for pharmacies, labs and hospitals).

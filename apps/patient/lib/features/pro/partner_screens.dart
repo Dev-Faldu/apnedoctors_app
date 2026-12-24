@@ -59,7 +59,7 @@ class _Kinds extends StatelessWidget {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final (i, k) in ProKind.values.indexed)
+          for (final (i, k) in ProKind.legacy.indexed)
             AnimatedBuilder(
               animation: time,
               builder: (context, child) => Transform.translate(
@@ -115,7 +115,7 @@ class _PartnerJoinScreenState extends State<PartnerJoinScreen> {
       top: [
         const ProHeadline(ProCopy.who),
         const SizedBox(height: 20),
-        for (final k in ProKind.values) ...[
+        for (final k in ProKind.legacy) ...[
           KindTile(
             kind: k,
             on: _kind == k,

@@ -20,7 +20,19 @@ enum ProKind {
   doctor('doctor', 'Doctor', 'Your registration, checked once.', AdColors.haldi),
   pharmacy('pharmacy', 'Pharmacy', 'Your drug licences and your pharmacist.', AdColors.proPharmacy),
   lab('lab', 'Lab', 'Your lab’s licence or registration.', AdColors.proLab),
-  hospital('hospital', 'Hospital or clinic', 'Your registration and someone to talk to.', AdColors.proHospital);
+  hospital('hospital', 'Hospital or clinic', 'Your registration and someone to talk to.', AdColors.proHospital),
+  imaging('imaging', 'Imaging centre', 'Your PCPNDT registration and AERB licence.', AdColors.proHospital),
+  homecare('homecare', 'Home care', 'Your establishment registration.', AdColors.proLab),
+  ambulance('ambulance', 'Ambulance', 'Your vehicle’s registration.', AdColors.proHospital),
+  bloodbank('bloodbank', 'Blood bank', 'Your blood centre licence.', AdColors.proPharmacy),
+  equipment('equipment', 'Equipment rentals', 'Your shop’s registration.', AdColors.proLab),
+  optician('optician', 'Optician', 'Your shop’s registration and optometrist.', AdColors.proPharmacy);
+
+  /// The four the older partners' screens offered (PR1); every kind applies in Porcelain (PT1).
+  static const legacy = [doctor, pharmacy, lab, hospital];
+
+  /// A partner, not a doctor: its home is the Partners app (deep 14).
+  bool get partner => this != doctor;
 
   const ProKind(this.server, this.label, this.asks, this.accent);
   final String server;
@@ -39,6 +51,17 @@ enum ProKind {
     return null;
   }
 }
+
+/// The field that names each kind (as the server's `private.pro_title`).
+String proTitleKey(ProKind k) => switch (k) {
+  ProKind.doctor => 'full_name',
+  ProKind.lab => 'lab_name',
+  ProKind.hospital => 'name',
+  ProKind.imaging || ProKind.bloodbank => 'centre_name',
+  ProKind.homecare => 'agency_name',
+  ProKind.ambulance => 'service_name',
+  ProKind.pharmacy || ProKind.equipment || ProKind.optician => 'store_name',
+};
 
 /// One thing a partner tells us. [pattern] is the server's own (`private.pro_fields`), checked on the trimmed value.
 @immutable
@@ -122,6 +145,37 @@ const proFields = <ProKind, List<ProField>>{
     ProField('lab_name', 'Lab name', r'^.{2,120}$', 'The name on your licence.'),
     ProField('licence', 'Licence or registration', _code40, _codeRule),
     ProField('nabl_number', 'NABL number (optional)', _code40, _codeRule, required: false),
+  ],
+  ProKind.imaging: [
+    ProField('centre_name', 'Centre name', r'^.{2,120}$', 'The name on your registration.'),
+    ProField('pcpndt_registration', 'PCPNDT registration (for ultrasound)', _code40, _codeRule, required: false),
+    ProField('aerb_licence', 'AERB licence (for X-ray and CT)', _code40, _codeRule, required: false),
+  ],
+  ProKind.homecare: [
+    ProField('agency_name', 'Agency name', r'^.{2,120}$', 'The name on your registration.'),
+    ProField('establishment_registration', 'Clinical establishment registration', _code40, _codeRule),
+  ],
+  ProKind.ambulance: [
+    ProField('service_name', 'Service name', r'^.{2,120}$', 'The name your ambulance runs under.'),
+    ProField(
+      'vehicle_registration',
+      'Vehicle registration',
+      r'^[A-Z]{2}[ -]?[0-9]{1,2}[ -]?[A-Z]{0,3}[ -]?[0-9]{1,4}$',
+      'As on the number plate, like GJ 01 AB 1234.',
+    ),
+  ],
+  ProKind.bloodbank: [
+    ProField('centre_name', 'Blood centre name', r'^.{2,120}$', 'The name on your licence.'),
+    ProField('blood_centre_licence', 'Blood centre licence', _code40, _codeRule),
+  ],
+  ProKind.equipment: [
+    ProField('store_name', 'Store name', r'^.{2,120}$', 'The name on your registration.'),
+    ProField('shop_registration', 'Shop registration', _code40, _codeRule),
+  ],
+  ProKind.optician: [
+    ProField('store_name', 'Store name', r'^.{2,120}$', 'The name on your registration.'),
+    ProField('shop_registration', 'Shop registration', _code40, _codeRule),
+    ProField('optometrist_registration', 'Optometrist’s registration (optional)', _code40, _codeRule, required: false),
   ],
   ProKind.hospital: [
     ProField('name', 'Name', r'^.{2,120}$', 'The name on your registration.'),
@@ -307,6 +361,12 @@ abstract final class ProCopy {
     ProKind.pharmacy => 'your\npharmacy.',
     ProKind.lab => 'your\nlab.',
     ProKind.hospital => 'your hospital\nor clinic.',
+    ProKind.imaging => 'your imaging\ncentre.',
+    ProKind.homecare => 'your home\ncare.',
+    ProKind.ambulance => 'your\nambulance.',
+    ProKind.bloodbank => 'your blood\nbank.',
+    ProKind.equipment => 'your\nrentals.',
+    ProKind.optician => 'your\nshop.',
   };
   static const detailsLede = 'Exactly as on your papers. It lands on your card as you type.';
   static const next = 'Continue';

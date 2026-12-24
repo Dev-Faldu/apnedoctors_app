@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../agent/agent.dart' show Loop, LoopKind;
+import '../core/backend/backend.dart' show signedInProvider;
 import '../features/about_you/basics.dart';
 import '../features/account/account.dart';
 import '../features/book/book.dart' show Visit, bookServiceProvider, locationSourceProvider;
@@ -36,9 +37,10 @@ import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
+import '../features/partners/partners.dart' show partnersServiceProvider;
 import '../features/pro/patients.dart' show patientsServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
-import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
+import '../features/pro/pro.dart' show ProKind, docPickerProvider, proServiceProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
 import '../features/her/her.dart' show herServiceProvider;
 import '../features/her/her_deep.dart' show herDeepServiceProvider;
@@ -74,8 +76,6 @@ const liveRealRoutes = {
   'SCHED-hours': Routes.practice,
   // the prescription pad's home, templates and every prescription signed
   'PADHOME': Routes.padHome,
-  // pharmacies, labs and hospitals apply through the partners' application
-  'PT1': Routes.partnersJoin,
 };
 
 /// Pro, drawn and on the live services (founder, 2026-12-23): a doctor's application (P3 the registration, S1 the
@@ -97,6 +97,10 @@ const liveAssistant = ['PAI1', 'PAILOG', 'CDS1', 'AIPLAN'];
 /// that goes nowhere. Shorts and live (P8a–P9c) open "switches on soon".
 const liveStudio = ['P6', 'P7'];
 const liveMachines = ['MC1', 'MC2', 'MC3'];
+
+/// The Partners app's core (deep 14) on `20261224130000_partners`: what you run, your licences (then P3c, P3d and P4,
+/// shared with Pro), the team and joining it, the homes, licences with their dates, and your businesses.
+const livePartners = ['PT1', 'PT2', 'PT3', 'PT3-join', 'Q1', 'L1', 'PTODAY', 'Q2', 'B1'];
 
 const livePad = ['P12', 'P13', 'P15', 'P16b', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25'];
 
@@ -181,6 +185,7 @@ const liveDrawn = {
   ...liveAssistant,
   ...liveStudio,
   ...liveMachines,
+  ...livePartners,
   ...liveNet,
 };
 
@@ -484,8 +489,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     assistant: () => ref.read(proAssistantServiceProvider),
     patients: () => ref.read(patientsServiceProvider),
     machines: () => ref.read(machinesServiceProvider),
+    partners: () => ref.read(partnersServiceProvider),
     keepKind: _store.setProKind,
-  );
+  )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
   LiveMe _me() {
     Map<Object?, Object?> j = const {};
@@ -864,6 +870,17 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       // a doctor's Inbox opens their messages with doctors and partners until patients' messages are built
       case 'INBOX' when _store.proKind != null:
         context.push('/s/NET2');
+        return true;
+      // a partner signed out on PT1: their number first (the partners' door may make an account), then where the
+      // application stands
+      case 'PT2' when !ref.read(signedInProvider):
+        context.push(Routes.partnersSignIn);
+        return true;
+      // a doctor on PT1: Pro's application, after their number when signed out
+      case 'P2':
+        _pro.kind = ProKind.doctor;
+        unawaited(_store.setProKind(ProKind.doctor.server));
+        context.push(ref.read(signedInProvider) ? '/s/P3' : Routes.partnersSignIn);
         return true;
       case 'P1-back':
         // back to their own health: the patient path, where it stands (setup, or Today); the application stays

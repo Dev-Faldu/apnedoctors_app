@@ -245,13 +245,17 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: Routes.cardView, pageBuilder: cardViewPage),
   GoRoute(path: Routes.you, pageBuilder: youPage),
   GoRoute(path: Routes.partners, pageBuilder: partnersPage),
-  GoRoute(path: Routes.partnersJoin, pageBuilder: partnersJoinPage),
+  GoRoute(
+    path: Routes.partnersJoin,
+    redirect: (context, state) => _partnersLive(context) ? '/s/PT1' : null,
+    pageBuilder: partnersJoinPage,
+  ),
   GoRoute(path: Routes.partnersSignIn, pageBuilder: partnersSignInPage),
   // a doctor's application is Pro's Porcelain screens on the live server (P3 → P4); pharmacies, labs and hospitals keep
   // the partners' application until theirs are drawn
   GoRoute(
     path: Routes.application,
-    redirect: (context, state) => _proLive(context) ? '/s/P4' : null,
+    redirect: (context, state) => _proLive(context) || _partnersLive(context) ? '/s/P4' : null,
     pageBuilder: applicationPage,
   ),
   GoRoute(path: Routes.practice, pageBuilder: practicePage),
@@ -266,6 +270,12 @@ bool _proLive(BuildContext context) {
   if (atlasOn) return false;
   final c = ProviderScope.containerOf(context, listen: false);
   return c.read(porcelainHomeProvider) && c.read(launchStoreProvider).proKind == ProKind.doctor.server;
+}
+
+/// The real app's partners (pharmacies, labs and every other kind) apply and work in Porcelain's Partners screens.
+bool _partnersLive(BuildContext context) {
+  if (atlasOn) return false;
+  return ProviderScope.containerOf(context, listen: false).read(porcelainHomeProvider);
 }
 
 bool _restoreChecked = false;

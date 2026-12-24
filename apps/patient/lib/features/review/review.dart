@@ -107,12 +107,7 @@ class OpenedApplication {
   final List<Asked> history;
 
   String get title {
-    final key = switch (kind) {
-      ProKind.doctor => 'full_name',
-      ProKind.pharmacy => 'store_name',
-      ProKind.lab => 'lab_name',
-      ProKind.hospital => 'name',
-    };
+    final key = proTitleKey(kind);
     final t = details[key]?.trim();
     return t == null || t.isEmpty ? kind.label : t;
   }
