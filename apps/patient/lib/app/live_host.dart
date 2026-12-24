@@ -91,6 +91,10 @@ const liveAccount = ['PROSET', 'P10a', 'P10b', 'L13', 'PROPLAN', 'P11a'];
 /// stay soon until patients' messages and automations exist).
 const liveAssistant = ['PAI1', 'PAILOG', 'CDS1', 'AIPLAN'];
 
+/// Studio (deep 13): P6 says the questions switch on soon and lets the doctor try the check on P7, a practice answer
+/// that goes nowhere. Shorts and live (P8a–P9c) open "switches on soon".
+const liveStudio = ['P6', 'P7'];
+
 const livePad = ['P12', 'P13', 'P15', 'P16b', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25'];
 
 /// The network and referrals (deep 20): Pro's NET screens and the patient's REFYES and REF, on the live network.
@@ -172,6 +176,7 @@ const liveDrawn = {
   ...livePad,
   ...liveAccount,
   ...liveAssistant,
+  ...liveStudio,
   ...liveNet,
 };
 
