@@ -76,7 +76,12 @@ lib/
                        carries `pro` (`LivePro`); the real app's `Routes.application` and `Routes.myDay` land there for
                        a doctor; `pro/pro4_network.dart`: the network (NET1, NET2 and one conversation, NET3, NET5,
                        NET6) and `patient/p2_referral.dart`: REFYES and REF, on the live `NetworkService` when a LiveWorld
-                       carries `net` (`LiveNet`), a sample network in memory otherwise
+                       carries `net` (`LiveNet`), a sample network in memory otherwise; `pro/pro5_pad.dart`: the
+                       prescription pad (P12 and its home, P13 find, P14 scan, P15 brief, P16a dictate, P16b copied
+                       lines, P17–P19 a medicine, its dose and the allergy word, P20 tests and advice, P21 the paper,
+                       P22 sealed, P23 where it went, P24 templates, P25 every prescription) on the live `PadService`
+                       when a LiveWorld carries `pro` (`LivePad`: the token open, the prescription, the line being
+                       edited; it notifies open screens when a line or the rest is saved), `MemoryPadService` otherwise
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

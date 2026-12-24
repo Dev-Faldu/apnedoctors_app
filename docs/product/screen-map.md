@@ -256,8 +256,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **P10 Insights**: Views, followers, questions answered
 - [ ] **P11 Earnings**: Consults and payouts
 - [x] **P12 Pad home**: The prescription pad *(in your room now, your templates, signed today)*
-- [ ] **P13 Find patient**: By phone or name
-- [ ] **P14 Scan patient QR**: Open a patient who shared with you
+- [~] **P13 Find patient**: By phone or name *(by name or today's token, among today's list and those signed for before; no phone search yet)*
+- [~] **P14 Scan patient QR**: Open a patient who shared with you *(drawn; switches on soon: ABDM consent requests)*
 - [x] **P15 Patient summary**: The brief in the patient's own words, and the history they shared *(allergies and conditions shared for today, the last visit with you and the day after)*
 - [~] **P16 New prescription**: Repeat the last one, dictate in Gujarati, Hindi or English, or type *(repeat last, templates, type; dictation waits for a transcriber)*
 - [~] **P17 Add medicine**: Search the formulary *(the doctor's own often-written names; no formulary yet, so nothing is looked up)*
@@ -345,7 +345,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 ### Pro on the live services (2026-12-23)
 - [x] P3 your registration, S1 your specialty, P3c two papers, P3d the selfie and Send, P4/P4b where it stands: live
   (`pro1_getting_in_live.dart`)
-- [x] P5 your day from `my_day`: live (`pro2_the_day_live.dart`); PBRIEF and P12 open the live brief and pad (older
-  look); S2/SCHED open the live practice and hours (older look)
-- [ ] The rest of Pro on the live services (#121): the pad and brief in Porcelain, PLIST, INBOX, studio, money,
-  assistant, account
+- [x] P5 your day from `my_day`: live (`pro2_the_day_live.dart`); PBRIEF and P12 open the brief and pad in Porcelain;
+  S2/SCHED open the live practice and hours (older look)
+- [x] The pad P12–P25 in Porcelain on the live pad service (`pro5_pad.dart`, `LivePad`; 2026-12-24); P14 and P16a say
+  they switch on soon
+- [ ] The rest of Pro on the live services (#121): PLIST, INBOX, studio, money, assistant, account

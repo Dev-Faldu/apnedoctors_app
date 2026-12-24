@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-23 (the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23 (the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,35 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## THE NETWORK ON THE LIVE SERVICES (2026-12-23, newest; the run's second step)
+## THE PAD IN PORCELAIN, ON THE LIVE SERVICE (2026-12-24, newest; the run's third step)
+- **P12–P25 in Porcelain** (`lib/screens/pro/pro5_pad.dart`, `LivePad` in `live.dart`), on the live `PadService` in the
+  real app and on `MemoryPadService` (`features/pad/pad_memory.dart`: the deployed migrations' rules and refusal words in
+  memory, PD-01–PD-06, 35 tests) in the atlas. The day's Write prescription, Read the brief, the room and the drafts open
+  them (`livePad` in `live_host.dart`); `PADHOME` still opens the older pad home.
+- **What each does:** P12 the token open (their words, the allergy as shared today, never "none" when nothing was
+  shared), its lines in the patient's words, Add, Repeat last, a template, the rest, Check it once only when something is
+  written and every copied line is checked (P16b: "Copied: check it", I've checked it); with nobody open, the pad's home.
+  P17 the name (the doctor's own often-written ones; no formulary), P19 the stated allergy's word in it (Choose another,
+  or Keep it, noted on the paper), P18 amount, times or when needed with its limits, food, how long and "how Priya will
+  read it" live; nothing filled in. P20 tests, advice, see again, come back sooner, a note, only from the doctor's own
+  words or typed (a line typed and not added still counts). P21 the paper (italic Rx), Sign and send; a signed one opens
+  read-only. P22 the seal once. P23 to their phone now, a pharmacy and their record soon; Seen marks the token seen. P24
+  templates copy lines unchecked into the open pad. P25 every prescription by day, opened or not. P13 by name or today's
+  token among today's list and those signed for before (no phone search). P15 the brief from what they shared and what
+  the doctor wrote; Write only once they're called in. P14 and P16a are drawn and say they switch on soon (ABDM consent
+  requests; a private transcriber).
+- **Checked:** every pad screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 seeds × 40 steps);
+  journeys J-94–J-98 (`test/journeys/pad_journey_test.dart`: write for Meera in her words with the Penicillin line asking
+  first, sign and send, Seen; repeat last checked once; a template counted; a token not called in can't be written for;
+  offline then Try again; three phone sizes); live on test number 3 (`test/live/pad_live_test.dart`: signed out closed,
+  a new account `not_a_verified_doctor` on every pad function), the test account deleted (0 left, 0 prescriptions).
+  Found and fixed: the paper's header overflowed a 360-wide phone at 200%; no back circle on the pad's pages; two ink
+  buttons on P12 once a line existed (Add is ink only while the prescription is empty).
+- **Said honestly:** the first build of these screens was lost when the cloud container was replaced before it was
+  pushed; it was rebuilt from the recovered words and tests, pushed after each screen. 0 verified doctors are live, so
+  nobody can write a prescription on the live project yet.
+
+## THE NETWORK ON THE LIVE SERVICES (2026-12-23; the run's second step)
 - **The founder's point 7, live:** verified doctors and partners find each other, message, make groups and refer a
   patient; patients are never in it and never reach each other. On the server since `20261223090000_network` and
   `20261223100000_network_members`; `20261223110000_network_doctor_id` today (all deployed, 301 database tests, 30 live

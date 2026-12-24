@@ -8,6 +8,14 @@ sends.
 
 # Prescription pad
 
+**In Porcelain on the live pad (2026-12-24):** P12–P25 are `lib/screens/pro/pro5_pad.dart`, read and saved through the
+live `PadService` in the real app (`LivePad` in `live.dart`) and through `MemoryPadService` (the server's own rules and
+refusal words, `pad_memory.dart`) in the atlas. The day's Write prescription, the room and the brief open them; the
+older-look pad screens stay only behind `PADHOME`. P13 finds by name or today's token among today's list and those
+signed for before (no phone search: the server has no patient lookup by number). P14 (ABDM consent requests) and P16a
+(a private transcriber) are drawn and say they switch on soon. Journeys J-94–J-98; live, an account that isn't a
+verified doctor is refused on every pad function (`test/live/pad_live_test.dart`).
+
 ## P12. The pad
 
 **Now:** built:
