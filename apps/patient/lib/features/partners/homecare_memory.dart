@@ -328,7 +328,7 @@ class MemoryHomeCareService implements HomeCareService {
         'We don\'t reach Gandhinagar yet.';
   }
 
-  /// The patient's visit in [status] with Meena, for the atlas (HOME-mine and its states).
+  /// The patient's visit in [status] with Meena, for the atlas (HCARE-mine and its states).
   void patientVisit(CareStatus status) {
     final v = _Visit(
       id: 'mine-1',

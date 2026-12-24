@@ -22,29 +22,29 @@ const _part = 'Care at home';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
-/// HOME and HOME-mine, in the atlas with Priya's visit in each state.
+/// HCARE and HCARE-mine, in the atlas with Priya's visit in each state.
 final List<ScreenEntry> homeCarePatientScreens = [
-  _e('HOME', 'Ask for care at home', (c) => LiveAskCare(sample: LiveHomeCare.sample())),
-  _e('HOME-when', 'Care at home: when and where', (c) => LiveAskCare(sample: LiveHomeCare.sample(), when: true)),
+  _e('HCARE', 'Ask for care at home', (c) => LiveAskCare(sample: LiveHomeCare.sample())),
+  _e('HCARE-when', 'Care at home: when and where', (c) => LiveAskCare(sample: LiveHomeCare.sample(), when: true)),
   _e(
-    'HOME-mine',
+    'HCARE-mine',
     'Your visit, asked for',
     (c) => LiveCareVisitPage(sample: LiveHomeCare.sample(status: CareStatus.requested)),
   ),
-  _e('HOME-code', 'Your visit, confirmed: the code', (c) {
+  _e('HCARE-code', 'Your visit, confirmed: the code', (c) {
     return LiveCareVisitPage(sample: LiveHomeCare.sample(status: CareStatus.confirmed));
   }),
   _e(
-    'HOME-way',
+    'HCARE-way',
     'Your nurse is on the way',
     (c) => LiveCareVisitPage(sample: LiveHomeCare.sample(status: CareStatus.onWay)),
   ),
   _e(
-    'HOME-done',
+    'HCARE-done',
     'Your visit, with her note',
     (c) => LiveCareVisitPage(sample: LiveHomeCare.sample(status: CareStatus.done)),
   ),
-  _e('HOME-declined', 'Your visit, declined', (c) {
+  _e('HCARE-declined', 'Your visit, declined', (c) {
     return LiveCareVisitPage(sample: LiveHomeCare.sample(status: CareStatus.declined));
   }),
 ];
@@ -192,15 +192,15 @@ mixin _Reads<T extends StatefulWidget> on State<T> {
   }
 }
 
-// ---------------------------------------------------------------------------------------------------------------- HOME
+// ---------------------------------------------------------------------------------------------------------------- HCARE
 
-/// HOME: pick one agency, then what you need, a day and a window, your address, a woman nurse if you want one, your
-/// words, and your doctor's lines only if you turn them on; ask, and the visit opens as it moves (HOME-mine).
+/// HCARE: pick one agency, then what you need, a day and a window, your address, a woman nurse if you want one, your
+/// words, and your doctor's lines only if you turn them on; ask, and the visit opens as it moves (HCARE-mine).
 class LiveAskCare extends StatefulWidget {
   const LiveAskCare({super.key, this.sample, this.when = false});
   final LiveHomeCare? sample;
 
-  /// Open on the second step with the first agency picked (the atlas's HOME-when).
+  /// Open on the second step with the first agency picked (the atlas's HCARE-when).
   final bool when;
 
   @override
@@ -310,7 +310,7 @@ class _LiveAskCareState extends State<LiveAskCare> with _Reads {
       await read();
       if (!mounted) return;
       setState(() => _busy = false);
-      to(context, 'HOME-mine');
+      to(context, 'HCARE-mine');
       return;
     }
     setState(() {
@@ -356,7 +356,7 @@ class _LiveAskCareState extends State<LiveAskCare> with _Reads {
                       below: StatePill(CareCopy.state(v.status), tone: v.status.live ? Tone.now : Tone.info),
                       onTap: () {
                         o.open = v.id;
-                        to(context, 'HOME-mine');
+                        to(context, 'HCARE-mine');
                       },
                     ),
                 ],
@@ -476,9 +476,9 @@ class _LiveAskCareState extends State<LiveAskCare> with _Reads {
   }
 }
 
-// ----------------------------------------------------------------------------------------------------------- HOME-mine
+// ----------------------------------------------------------------------------------------------------------- HCARE-mine
 
-/// HOME-mine: one visit as it moves: asked (a person picks who goes), confirmed (her first name and the code to show at
+/// HCARE-mine: one visit as it moves: asked (a person picks who goes), confirmed (her first name and the code to show at
 /// the door), on the way, there, done (her signed note exactly as written); declined with the agency's reason; cancel
 /// before she leaves.
 class LiveCareVisitPage extends StatefulWidget {
@@ -589,7 +589,7 @@ class _LiveCareVisitPageState extends State<LiveCareVisitPage> with _Reads {
             child: CapsuleButton(
               label: CareCopy.askAgain,
               tone: CapsuleTone.white,
-              onPressed: () => to(context, 'HOME'),
+              onPressed: () => to(context, 'HCARE'),
             ),
           ),
         if (v.status == CareStatus.requested) const Txt.sub(CareCopy.asked, muted: true),

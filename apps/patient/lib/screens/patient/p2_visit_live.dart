@@ -999,7 +999,7 @@ class _LivePlanState extends State<LivePlan> {
           ),
         if (rx.advice.isNotEmpty)
           Section('Advice', child: PorcelainCard(child: Stacked([for (final a in rx.advice) Txt.sub(a)], gap: 8))),
-        // HOME: care at home from an agency the patient picks; the doctor's advice goes only if they turn it on
+        // HCARE: care at home from an agency the patient picks; the doctor's advice goes only if they turn it on
         if (LiveWorld.maybeOf(context)?.homeCare case final home?)
           Align(
             alignment: Alignment.centerLeft,
@@ -1011,7 +1011,7 @@ class _LivePlanState extends State<LivePlan> {
                 home
                   ..sending = (id: rx.id, doctor: doctor, forName: v.visitorName, advice: List.of(rx.advice))
                   ..open = null;
-                to(context, 'HOME');
+                to(context, 'HCARE');
               },
             ),
           ),
@@ -1468,7 +1468,7 @@ class LiveCare extends StatelessWidget {
               LiveWorld.maybeOf(context)?.homeCare
                 ?..sending = null
                 ..open = null;
-              to(context, 'HOME');
+              to(context, 'HCARE');
             },
           ),
         ],

@@ -307,9 +307,9 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   HC1 the day by window, seven days, each nurse's count; HC-visit one visit (Give it to …, anyone else who could go,
   Decline with a reason; the nurse's I'm on my way, I'm here, didn't happen once the window has begun); HC2 notes and
   HC2-one the note; HC-setup services and nurses (the owner). The patient's side (`patient/p3_homecare_live.dart`):
-  V13's Care at home and Care's row → HOME → HOME-mine (asked, confirmed with the code, on the way, there, done with the
+  V13's Care at home and Care's row → HCARE → HCARE-mine (asked, confirmed with the code, on the way, there, done with the
   note; declined with the agency's reason; cancel before she leaves). **Said honestly:** HC2's spoken note waits for the
-  private AI (typed for now); the plan has no patient screen for asking, so HOME is ours, built from HC1's rules.
+  private AI (typed for now); the plan has no patient screen for asking, so HCARE is ours, built from HC1's rules.
   Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; HCF-01–HCF-08; journeys J-142–J-146; live on
   test number 3, the account deleted (0 left, 0 visits, 0 notes).
 - **Ambulances, end to end** (`20261224200000_ambulance`, deployed; AM-01–AM-10; two live checks: the public reads no

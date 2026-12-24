@@ -1,6 +1,6 @@
 // Journeys J-142 … J-146: care at home in the real app, on its real routes, against one memory agency that keeps the
 // deployed migration's rules (`20261224190000_home_care`, HC-01–HC-10). The patient asks the one agency she picks for a
-// nurse at home, her doctor's advice going only because she turned it on (V13 → HOME → HOME-mine); the coordinator places
+// nurse at home, her doctor's advice going only because she turned it on (V13 → HCARE → HCARE-mine); the coordinator places
 // the visit with the nurse the rules propose, and declines another with a reason (PTODAY → HC-visit → HC1); a nurse is
 // let in by the patient's code and writes and signs her note (HC-visit → HC2-one); a locked code is made new from Care;
 // and the agency's screens fit a small phone at 200%.
@@ -172,7 +172,7 @@ void main() {
     final f = await _patient(tester, homecare);
     await _tap(tester, find.text('Care at home'));
     await play(tester, 2);
-    expect(where(f), '/s/HOME');
+    expect(where(f), '/s/HCARE');
     await _see(tester, find.text(CareCopy.byName));
     await _tap(tester, find.text('CareNest Home Nursing'));
     await _tap(tester, find.text(CareCopy.next), last: true);
@@ -187,7 +187,7 @@ void main() {
     await _tap(tester, find.text(CareCopy.doctor('Asha Rao')));
     await _tap(tester, find.text(CareCopy.ask('CareNest Home Nursing')), last: true);
     await play(tester, 2);
-    expect(where(f), '/s/HOME-mine');
+    expect(where(f), '/s/HCARE-mine');
     final v = homecare.visits.values.where((x) => x.mine).single;
     expect(v.service.name, 'Wound dressing');
     expect(v.wantsWoman, isTrue);
@@ -276,10 +276,10 @@ void main() {
     await play(tester, 2);
     await _tap(tester, find.text('Care at home'), last: true);
     await play(tester, 2);
-    expect(where(f), '/s/HOME');
+    expect(where(f), '/s/HCARE');
     await _tap(tester, find.text('Nursing visit'), last: true);
     await play(tester, 2);
-    expect(where(f), '/s/HOME-mine');
+    expect(where(f), '/s/HCARE-mine');
     await _see(tester, find.text(CareCopy.locked));
     await _tap(tester, find.text(CareCopy.newCode), last: true);
     await play(tester, 2);

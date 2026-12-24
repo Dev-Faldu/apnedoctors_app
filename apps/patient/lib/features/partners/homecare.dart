@@ -472,7 +472,7 @@ class MyCareVisit {
   final VisitNote? note;
 }
 
-/// What the patient asks for (HOME).
+/// What the patient asks for (HCARE).
 class CareAsk {
   const CareAsk({
     required this.service,

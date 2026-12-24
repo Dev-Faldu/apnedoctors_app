@@ -920,7 +920,7 @@ class LiveScans {
   }
 }
 
-/// Home care as this phone holds it (HOME, HOME-mine): the prescription it may carry, the visit open, the last read.
+/// Home care as this phone holds it (HCARE, HCARE-mine): the prescription it may carry, the visit open, the last read.
 class LiveHomeCare {
   LiveHomeCare(this._service);
 
@@ -1311,7 +1311,7 @@ class LiveWorld extends InheritedWidget {
   /// Scans on the live service (SCAN, SCAN-mine); null in the atlas, which keeps a sample scan.
   final LiveScans? scans;
 
-  /// Home care: asking an agency for a visit, and the visit as it moves (HOME, HOME-mine).
+  /// Home care: asking an agency for a visit, and the visit as it moves (HCARE, HCARE-mine).
   final LiveHomeCare? homeCare;
 
   /// An ambulance from SOS, never instead of 112 or 108 (AMB, AMB-mine).

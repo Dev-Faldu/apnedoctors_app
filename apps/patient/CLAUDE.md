@@ -127,8 +127,8 @@ lib/
                        `partners7_homecare.dart` (HC1 the day and who goes, HC-visit one visit, HC2 and HC2-one the
                        visit note, HC-setup services and nurses) on `HomeCareService` (`features/partners/homecare.dart`,
                        `homecare_memory.dart`: `MemoryHomeCareService` with the server's rules) through
-                       `LivePartners.homecare`; the patient's side is `patient/p3_homecare_live.dart` (HOME →
-                       HOME-mine through `LiveWorld.homeCare`, `LiveHomeCare`); `partners8_ambulance.dart` (A1 requests
+                       `LivePartners.homecare`; the patient's side is `patient/p3_homecare_live.dart` (HCARE →
+                       HCARE-mine through `LiveWorld.homeCare`, `LiveHomeCare`); `partners8_ambulance.dart` (A1 requests
                        near you and on duty, A2 jobs, A2-one one job and its steps, A-setup vehicles) on
                        `AmbulanceService` (`features/partners/ambulance.dart`, `ambulance_memory.dart`:
                        `MemoryAmbulanceService` with the server's rules) through `LivePartners.ambulance` and its

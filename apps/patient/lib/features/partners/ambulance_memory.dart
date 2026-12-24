@@ -170,7 +170,7 @@ class MemoryAmbulanceService implements AmbulanceService {
           ..closedAt = clock.now().subtract(const Duration(hours: 2, minutes: 20));
   }
 
-  /// The patient's own request in [status], with Jeevan's basic ambulance and Ramesh (HOME-amb … in the atlas).
+  /// The patient's own request in [status], with Jeevan's basic ambulance and Ramesh (AMB-mine … in the atlas).
   void patientRequest(AmbStatus status, {bool card = true}) {
     final r = _Request(
       id: 'mine-1',

@@ -35,6 +35,8 @@ the whole app; ApneMind is coming soon)
   sent, with them → to a hospital (named) → handed over, or not taken anywhere (asked first); **A-setup** vehicles as
   registered (the owner). The bar's tabs say Requests and Jobs.
 - **Found and fixed while building:** the duty card repeated "On duty" as its title; "as of today, 12:05 am" (now the time).
+  **And CI found one of ours:** care at home's ask was listed as `HOME`, which fam's "Home again" already is, so in the
+  real app fam's HOME would have opened the home care ask; it's `HCARE` … `HCARE-declined` now.
 - **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); AMF-01–AMF-10;
   journeys J-147–J-151 (`test/journeys/ambulance_journey_test.dart`); live on test number 3 (signed out nothing opens;
   a new account's request finds none near and makes nothing, it has no request, and it reads or changes no service's
@@ -47,7 +49,7 @@ the whole app; ApneMind is coming soon)
 - **`20261224190000_home_care`** (deployed; 429 database tests; HC-01–HC-10; every live check passes, two new: the public
   reads no visit note and finds no agency). A home care agency keeps **its own services in its own words** (other names,
   minutes, price) and **each nurse's services and nursing council registration as printed**. Each nurse is a team member with the nurse role (from Partners).
-- **The patient (V13's Care at home, Care's row → HOME → HOME-mine, `p3_homecare_live.dart`):** pick one agency (by
+- **The patient (V13's Care at home, Care's row → HCARE → HCARE-mine, `p3_homecare_live.dart`):** pick one agency (by
   name, never by who pays), a service, a day and a two-hour window, the address and PIN code typed, a woman nurse if
   wanted, their own words; **the doctor's advice goes only if they turn it on**. Then the visit as it moves: asked
   (a person picks who goes), confirmed with **the nurse's first name and a six-letter code to show at the door**
@@ -70,7 +72,7 @@ the whole app; ApneMind is coming soon)
   new account finds no agency, has no visits, asks for nothing before care consent, reads no agency's day, visit or
   note), the account deleted (0 left, 0 visits, 0 notes).
 - **Said honestly:** 0 home care agencies are approved live, so nobody can ask for a visit yet; HC2's spoken note waits
-  for the private AI (typed for now); the plan has no patient screen for asking, so HOME is ours, built from HC1's rules;
+  for the private AI (typed for now); the plan has no patient screen for asking, so HCARE is ours, built from HC1's rules;
   waiting: paying in the app, a live map of who's on the way, push when a visit is placed, a register lookup for nursing
   councils (a person checks).
 

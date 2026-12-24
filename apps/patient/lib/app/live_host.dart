@@ -209,8 +209,8 @@ const liveLabs = [
   'INBOX', 'INBOX-report', // the doctor's: critical values first, reports waiting for her note
 ];
 
-/// Care at home (HOME, HOME-mine) and the agency's side (HC1, HC2), on `20261224190000_home_care`.
-const liveHomeCare = ['HOME', 'HOME-mine', 'HC1', 'HC-visit', 'HC2', 'HC2-one', 'HC-setup'];
+/// Care at home (HCARE, HCARE-mine) and the agency's side (HC1, HC2), on `20261224190000_home_care`.
+const liveHomeCare = ['HCARE', 'HCARE-mine', 'HC1', 'HC-visit', 'HC2', 'HC2-one', 'HC-setup'];
 
 /// An ambulance from SOS (AMB, AMB-mine) and the service's side (A1, A2, A2-one, A-setup).
 const liveAmbulance = ['AMB', 'AMB-mine', 'A1', 'A2', 'A2-one', 'A-setup'];
