@@ -64,3 +64,44 @@ async def send_hl7(host: str, port: int, messages=(HL7_ORU,)) -> list[str]:
     writer.close()
     await writer.wait_closed()
     return acks
+
+
+def dicom_study(images: int = 2, accession: str = 'ACC-5501', sop_override: str | None = None):
+    """A small made-up CT study (8 × 8 pixels, no real person) as an imaging machine would send it."""
+    from pydicom.dataset import Dataset, FileMetaDataset
+    from pydicom.uid import CTImageStorage, ExplicitVRLittleEndian, generate_uid
+
+    study, series = generate_uid(), generate_uid()
+    out = []
+    for n in range(images):
+        ds = Dataset()
+        ds.SOPClassUID = CTImageStorage
+        ds.SOPInstanceUID = sop_override if (sop_override and n == 0) else generate_uid()
+        ds.StudyInstanceUID, ds.SeriesInstanceUID = study, series
+        ds.AccessionNumber, ds.Modality, ds.StudyDescription = accession, 'CT', 'CT chest'
+        ds.StudyDate, ds.PatientID, ds.InstanceNumber = '20261224', 'PT-1009', n + 1
+        ds.Rows = ds.Columns = 8
+        ds.BitsAllocated, ds.BitsStored, ds.HighBit, ds.PixelRepresentation = 16, 12, 11, 0
+        ds.SamplesPerPixel, ds.PhotometricInterpretation = 1, 'MONOCHROME2'
+        ds.PixelData = bytes(8 * 8 * 2)
+        meta = FileMetaDataset()
+        meta.MediaStorageSOPClassUID, meta.MediaStorageSOPInstanceUID = ds.SOPClassUID, ds.SOPInstanceUID
+        meta.TransferSyntaxUID = ExplicitVRLittleEndian
+        ds.file_meta = meta
+        out.append(ds)
+    return out
+
+
+def send_dicom(host: str, port: int, datasets, ae_title: str = 'CT_ROOM_2') -> list[int]:
+    """C-STORE each image to the bridge; returns each status."""
+    from pynetdicom import AE
+    from pynetdicom.sop_class import CTImageStorage
+
+    ae = AE(ae_title=ae_title)
+    ae.add_requested_context(CTImageStorage)
+    assoc = ae.associate(host, port, ae_title='APNEBRIDGE')
+    if not assoc.is_established:
+        raise ConnectionError('the bridge did not accept the association')
+    statuses = [int(assoc.send_c_store(ds).Status) for ds in datasets]
+    assoc.release()
+    return statuses

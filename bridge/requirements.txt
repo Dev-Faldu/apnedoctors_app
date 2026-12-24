@@ -1,0 +1,4 @@
+# The bridge's only outside pieces: DICOM (pynetdicom, pydicom; MIT) and the bridge's own key (cryptography; Apache 2).
+pynetdicom>=3.0,<4
+pydicom>=3.0,<4
+cryptography>=42
