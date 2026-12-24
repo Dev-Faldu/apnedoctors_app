@@ -403,6 +403,7 @@ class _MachineScreenState extends State<MachineScreen> {
   MachinePage? _page;
   String? _word;
   String? _said;
+  String? _confirmWord;
   bool _busy = false;
   MachineKind? _kind;
   final _name = TextEditingController();
@@ -454,8 +455,9 @@ class _MachineScreenState extends State<MachineScreen> {
 
   Future<void> _confirm(Machine m) async {
     final k = _kind;
-    if (k == null) return setState(() => _said = MachineWords.word('kind_needed'));
-    if (_name.text.trim().isEmpty) return setState(() => _said = MachineWords.word('name_needed'));
+    if (k == null) return setState(() => _confirmWord = MachineWords.word('kind_needed'));
+    if (_name.text.trim().isEmpty) return setState(() => _confirmWord = MachineWords.word('name_needed'));
+    setState(() => _confirmWord = null);
     await _do(() => _service(context).confirm(m.id, k, _name.text.trim()), MachineWords.confirmed);
   }
 
@@ -548,6 +550,11 @@ class _MachineScreenState extends State<MachineScreen> {
                   ),
                   PzInput(hint: MachineWords.nameAsk, controller: _name),
                   CapsuleButton(label: MachineWords.confirm, expand: true, busy: _busy, onPressed: () => _confirm(m)),
+                  if (_confirmWord != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(_confirmWord!, style: PorcelainText.body.copyWith(color: c.warningDeep)),
+                    ),
                 ], gap: 12),
               ),
             ),
