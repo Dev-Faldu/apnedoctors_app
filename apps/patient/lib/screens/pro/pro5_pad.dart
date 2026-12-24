@@ -389,6 +389,34 @@ final List<ScreenEntry> proPadScreens = [
   _e('P12-none', 'The pad: nobody in your room', (c) => PadScreen(sample: _sample(visit: null))),
   _e('P12-offline', 'The pad: can’t reach it', (c) => PadScreen(sample: _sample(offline: true))),
   _e('P16b', 'Repeat last: check each line', (c) => PadScreen(sample: _sample(copied: true))),
+  _e('P17', 'Add a medicine', (c) => MedicineScreen(sample: _sample())),
+  _e('P18', 'How to take it', (c) => MedicineScreen(sample: _sample(name: 'Cetirizine 10 mg'))),
+  _e(
+    'P18-needed',
+    'How to take it: when needed',
+    (c) => MedicineScreen(
+      sample: _sample(
+        editing: const RxItem(
+          name: 'Paracetamol 500 mg',
+          schedule: 'needed',
+          whenNeeded: 'temperature above 100°F',
+          maxPerDay: 3,
+          gapHours: 6,
+          food: 'after',
+          days: 3,
+          purpose: 'for fever',
+        ),
+      ),
+    ),
+  ),
+  _e(
+    'P19',
+    'Check their allergy',
+    (c) => MedicineScreen(
+      sample: _sample(name: 'Penicillin V 250 mg'),
+      step: MedStep.allergy,
+    ),
+  ),
 ];
 
 /// The real app's pad, or the atlas's sample. Read without a dependency: the pad never rebuilds on the LiveWorld.
@@ -586,8 +614,14 @@ mixin _ReadsRx<T extends StatefulWidget> on State<T> {
 
   Prescription? get rx => pad.rx;
 
-  /// Reads the open token's prescription. Call once from initState.
-  void startRead() => unawaited(readRx());
+  /// Reads the open token's prescription. Call once from initState; [ifMissing] reads only when nothing is held yet.
+  void startRead({bool ifMissing = false}) {
+    if (ifMissing && pad.rx != null) {
+      _readDone = true;
+      return;
+    }
+    unawaited(readRx());
+  }
 
   Future<void> readRx() async {
     final id = pad.visitId;
@@ -932,6 +966,567 @@ class _PadHomeState extends State<_PadHome> {
           ],
         ),
       ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P17–P19
+
+/// Where the medicine screen is: its name (P17), the stated allergy (P19), how to take it (P18).
+enum MedStep { name, allergy, dose }
+
+/// The next amount up or down: quarters below 1, halves to 5, 2.5 to 20, then 5s; ¼ to 50, the server's bounds.
+num _amountStep(num a, {required bool up}) {
+  num step(num x) => x < 1 ? .25 : (x < 5 ? .5 : (x < 20 ? 2.5 : 5));
+  final n = up ? a + step(a) : a - step(a - .001);
+  return n.clamp(.25, 50);
+}
+
+/// A number the doctor sets with Less and More, each its own button for a screen reader.
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.label, required this.value, this.onLess, this.onMore});
+
+  final String label;
+  final String value;
+  final VoidCallback? onLess;
+  final VoidCallback? onMore;
+
+  Widget _round(BuildContext context, {required bool more, VoidCallback? onTap}) {
+    final c = Porcelain.of(context).colors;
+    final ink = onTap == null ? c.faint : c.ink;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: '${more ? 'More' : 'Less'}, $label',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: c.card,
+            shape: BoxShape.circle,
+            border: Border.all(color: c.hairline),
+          ),
+          alignment: Alignment.center,
+          child: more
+              ? RisoIcon(RisoGlyph.plus, size: 20, color: ink, printed: false)
+              : Container(width: 14, height: 2, color: ink),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _round(context, more: false, onTap: onLess),
+      Expanded(
+        child: Semantics(
+          label: label,
+          value: value,
+          child: ExcludeSemantics(child: Txt.title(value, center: true, tabular: true)),
+        ),
+      ),
+      _round(context, more: true, onTap: onMore),
+    ],
+  );
+}
+
+/// "How Priya will read it": the patient's own sentence, made only from the doctor's fields, live as they're set.
+class _ReadsAs extends StatelessWidget {
+  const _ReadsAs({required this.patient, required this.item});
+
+  final String patient;
+  final RxItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = Porcelain.of(context).palette;
+    final purpose = item.purpose?.trim() ?? '';
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: pal.fill, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AMark(size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Stacked([
+                Txt.label(PadWords.howRead(patient), color: pal.deep),
+                Txt(
+                  item.name.trim().isEmpty ? item.howToRead : '${item.name.trim()}. ${item.howToRead}',
+                  color: pal.deep,
+                ),
+                if (purpose.isNotEmpty) Txt.sub(purpose, color: pal.deep),
+              ], gap: 6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// P17 the medicine's name (the doctor's own often-written ones offered, never ours), P19 the stated allergy's word
+/// in it (choose another, or keep it after checking), P18 how to take it with "how Priya will read it" live. Nothing
+/// is filled in for the doctor: no dose, no length, no time they didn't set.
+class MedicineScreen extends StatefulWidget {
+  const MedicineScreen({super.key, this.sample, this.step});
+
+  final LivePad? sample;
+  final MedStep? step;
+
+  @override
+  State<MedicineScreen> createState() => _MedicineScreenState();
+}
+
+class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
+  @override
+  late final LivePad pad = _padOf(context, widget.sample);
+  late MedStep _step;
+  late MedStep _opened;
+  late RxItem _item;
+  late final _name = TextEditingController();
+  late final _onlyIf = TextEditingController();
+  late final _purpose = TextEditingController();
+  late final _missed = TextEditingController();
+  String? _said;
+  bool _busy = false;
+
+  bool get _editing => _item.id != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = pad.editing;
+    _item = e ?? RxItem(name: pad.name ?? '', morning: true);
+    _step = widget.step ?? (e != null || pad.name != null ? MedStep.dose : MedStep.name);
+    _opened = _step;
+    _name.text = _item.name;
+    _onlyIf.text = _item.whenNeeded ?? '';
+    _purpose.text = _item.purpose ?? '';
+    _missed.text = _item.missedNote ?? '';
+    startRead(ifMissing: true);
+    if (pad.words == null) {
+      unawaited(
+        pad.service.words().then((w) {
+          if (mounted) setState(() => pad.words = w);
+        }, onError: (_) {}),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _onlyIf.dispose();
+    _purpose.dispose();
+    _missed.dispose();
+    super.dispose();
+  }
+
+  String? _clash(String name) {
+    final r = rx;
+    final n = name.trim();
+    if (r == null || pad.keptAllergy == n || r.allergyKept.contains(n)) return null;
+    return allergyClash(n, r.patient.allergies);
+  }
+
+  void _next(String name) {
+    final n = name.trim();
+    if (n.length < 2 || n.length > 80) {
+      setState(() => _said = PadWords.field('name'));
+      return;
+    }
+    setState(() {
+      _said = null;
+      _item = _item.copyWith(name: n);
+      _name.text = n;
+      _step = _clash(n) == null ? MedStep.dose : MedStep.allergy;
+    });
+  }
+
+  void _chooseAnother() => setState(() {
+    _step = MedStep.name;
+    _name.clear();
+    _item = _item.copyWith(name: '');
+    _said = null;
+  });
+
+  Future<void> _keep() async {
+    final r = rx;
+    if (r == null || _busy) return;
+    setState(() => _busy = true);
+    final res = await pad.service.keepAllergy(r.id, _item.name);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (res.rx case final got?) {
+        pad
+          ..rx = got
+          ..keptAllergy = _item.name.trim();
+        _step = MedStep.dose;
+        _said = null;
+      } else {
+        _said = PadWords.refused(res.word);
+      }
+    });
+  }
+
+  /// The line as the doctor set it, with their typed words.
+  RxItem get _final => RxItem(
+    id: _item.id,
+    name: _item.name.trim(),
+    amount: _item.amount,
+    unit: _item.unit,
+    schedule: _item.schedule,
+    morning: !_item.needed && _item.morning,
+    afternoon: !_item.needed && _item.afternoon,
+    night: !_item.needed && _item.night,
+    whenNeeded: _item.needed ? _onlyIf.text.trim() : null,
+    maxPerDay: _item.needed ? _item.maxPerDay : null,
+    gapHours: _item.needed ? _item.gapHours : null,
+    food: _item.food,
+    days: _item.days,
+    purpose: _purpose.text.trim().isEmpty ? null : _purpose.text.trim(),
+    missedNote: _missed.text.trim().isEmpty ? null : _missed.text.trim(),
+    checked: _item.checked,
+  );
+
+  void _leave() {
+    final nav = Navigator.maybeOf(context);
+    // pop, not maybePop: the steps' own back would hold the page
+    if (nav != null && nav.canPop()) nav.pop();
+  }
+
+  Future<void> _save() async {
+    final r = rx;
+    if (r == null || _busy) return;
+    final item = _final;
+    if (_clash(item.name) != null) {
+      setState(() => _step = MedStep.allergy);
+      return;
+    }
+    if (MemoryPadService.fieldIssue(item) case final what?) {
+      setState(() => _said = PadWords.field(what));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _said = null;
+    });
+    final res = await pad.service.saveItem(r.id, item);
+    if (!mounted) return;
+    if (res.rx case final got?) {
+      pad
+        ..rx = got
+        ..editing = null
+        ..name = null
+        ..keptAllergy = null
+        ..changed();
+      _leave();
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _said = res.word == 'field_invalid' ? PadWords.field(res.what) : PadWords.refused(res.word);
+    });
+  }
+
+  Future<void> _remove() async {
+    final id = _item.id;
+    if (id == null || _busy) return;
+    setState(() => _busy = true);
+    final res = await pad.service.removeItem(id);
+    if (!mounted) return;
+    if (res.rx case final got?) {
+      pad
+        ..rx = got
+        ..editing = null
+        ..changed();
+      _leave();
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _said = PadWords.refused(res.word);
+    });
+  }
+
+  void _set(RxItem i) => setState(() {
+    _item = i;
+    _said = null;
+  });
+
+  Widget _nameStep(Prescription r) {
+    final often = [for (final m in pad.words?.medicines ?? const <String>[]) m];
+    return Stacked([
+      Txt.sub(PadWords.forWhom(r.patient.name, r.patient.age), muted: true),
+      PzInput(controller: _name, hint: PadWords.nameHint, icon: RisoGlyph.capsule, autofocus: widget.sample == null),
+      Txt.label(PadWords.generic, muted: true),
+      if (_said case final s?) _saidNote(s),
+      if (often.isNotEmpty)
+        Section(PadWords.youOften, child: Wrapped([for (final m in often) _chip(m, on: false, onTap: () => _next(m))])),
+      const SoonCard(title: PadWords.drugsSoon, line: PadWords.drugsSoonLine),
+    ], gap: 14);
+  }
+
+  Widget _allergyStep(Prescription r) {
+    final c = Porcelain.of(context).colors;
+    final allergy = allergyClash(_item.name, r.patient.allergies) ?? '';
+    return Stacked([
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: c.warning, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: c.card.withValues(alpha: .6), shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: RisoIcon(RisoGlyph.allergy, size: 22, color: c.warningDeep, printed: false),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Stacked([
+                Txt(PadWords.allergyWhy(r.patient.name, allergy, _item.name.trim()), color: c.warningDeep, bold: true),
+                Txt.sub(PadWords.allergyHow, color: c.warningDeep),
+              ], gap: 8),
+            ),
+          ],
+        ),
+      ),
+      if (_said case final s?) _saidNote(s),
+      const Txt(PadWords.youDecide),
+    ], gap: 16);
+  }
+
+  Widget _doseStep(Prescription r) {
+    final i = _item;
+    final needed = i.needed;
+    return Stacked([
+      PorcelainCard(
+        child: Row(
+          children: [
+            const ProIconCircle(RisoGlyph.capsule),
+            const SizedBox(width: 14),
+            Expanded(child: Txt.row(i.name)),
+            TextLink(label: PadWords.change, onPressed: () => setState(() => _step = MedStep.name)),
+          ],
+        ),
+      ),
+      Section(
+        PadWords.howMuch,
+        child: Stacked([
+          _Stepper(
+            label: PadWords.howMuch,
+            value: '${amountWord(i.amount)} ${unitWord(i.unit, i.amount)}',
+            onLess: i.amount <= .25 ? null : () => _set(i.copyWith(amount: _amountStep(i.amount, up: false))),
+            onMore: i.amount >= 50 ? null : () => _set(i.copyWith(amount: _amountStep(i.amount, up: true))),
+          ),
+          Wrapped([
+            for (final u in units)
+              _chip(
+                PadWords.unit(u),
+                on: i.unit == u,
+                onTap: () => _set(i.copyWith(unit: u)),
+              ),
+          ]),
+        ], gap: 14),
+      ),
+      Section(
+        PadWords.when,
+        child: Stacked([
+          SegmentedCapsule<String>(
+            options: const [('fixed', PadWords.onSchedule), ('needed', PadWords.whenNeeded)],
+            selected: i.schedule,
+            onChanged: (v) => _set(i.copyWith(schedule: v)),
+          ),
+          if (!needed)
+            Wrapped([
+              _chip(
+                PadWords.morning,
+                on: i.morning,
+                onTap: () => _set(i.copyWith(morning: !i.morning)),
+              ),
+              _chip(
+                PadWords.afternoon,
+                on: i.afternoon,
+                onTap: () => _set(i.copyWith(afternoon: !i.afternoon)),
+              ),
+              _chip(
+                PadWords.night,
+                on: i.night,
+                onTap: () => _set(i.copyWith(night: !i.night)),
+              ),
+            ])
+          else ...[
+            const Txt.label(PadWords.onlyIf, muted: true),
+            PzInput(controller: _onlyIf, hint: PadWords.onlyIfHint, onChanged: (_) => setState(() {})),
+            const Txt.label(PadWords.atMost, muted: true),
+            _Stepper(
+              label: PadWords.atMost,
+              value: i.maxPerDay == null ? PadWords.notSet : '${i.maxPerDay}',
+              onLess: i.maxPerDay == null ? null : () => _set(_withMax(i, i.maxPerDay! <= 1 ? null : i.maxPerDay! - 1)),
+              onMore: (i.maxPerDay ?? 0) >= 12 ? null : () => _set(_withMax(i, (i.maxPerDay ?? 0) + 1)),
+            ),
+            const Txt.label(PadWords.gap, muted: true),
+            _Stepper(
+              label: PadWords.gap,
+              value: i.gapHours == null ? PadWords.notSet : '${i.gapHours}',
+              onLess: i.gapHours == null ? null : () => _set(_withGap(i, i.gapHours! <= 1 ? null : i.gapHours! - 1)),
+              onMore: (i.gapHours ?? 0) >= 24 ? null : () => _set(_withGap(i, (i.gapHours ?? 0) + 1)),
+            ),
+          ],
+        ], gap: 12),
+      ),
+      Section(
+        PadWords.food,
+        child: SegmentedCapsule<String>(
+          options: const [('after', PadWords.after), ('before', PadWords.beforeFood), ('any', PadWords.any)],
+          selected: i.food,
+          onChanged: (v) => _set(i.copyWith(food: v)),
+        ),
+      ),
+      Section(
+        PadWords.howLong,
+        child: Stacked([
+          _Stepper(
+            label: PadWords.howLong,
+            value: i.days == null ? PadWords.untilStop : PadWords.days(i.days!),
+            onLess: i.days == null || i.days! <= 1 ? null : () => _set(i.copyWith(days: i.days! - 1)),
+            onMore: (i.days ?? 0) >= 90 ? null : () => _set(i.copyWith(days: (i.days ?? 0) + 1)),
+          ),
+          Wrapped([_chip(PadWords.untilStop, on: i.days == null, onTap: () => _set(i.copyWith(clearDays: true)))]),
+        ], gap: 12),
+      ),
+      Section(
+        PadWords.purpose,
+        child: PzInput(controller: _purpose, hint: PadWords.purposeHint, onChanged: (_) => setState(() {})),
+      ),
+      Section(
+        PadWords.missed,
+        child: PzInput(controller: _missed, hint: PadWords.missedHint, lines: 2),
+      ),
+      _ReadsAs(patient: r.patient.name, item: _final),
+      if (_said case final s?) _saidNote(s),
+      if (_editing)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: PadWords.removeIt,
+            tone: CapsuleTone.white,
+            onPressed: () => unawaited(_remove()),
+          ),
+        ),
+    ], gap: 4);
+  }
+
+  /// copyWith can't clear a limit; these can.
+  RxItem _withMax(RxItem i, int? max) => RxItem(
+    id: i.id,
+    name: i.name,
+    amount: i.amount,
+    unit: i.unit,
+    schedule: i.schedule,
+    morning: i.morning,
+    afternoon: i.afternoon,
+    night: i.night,
+    whenNeeded: i.whenNeeded,
+    maxPerDay: max,
+    gapHours: i.gapHours,
+    food: i.food,
+    days: i.days,
+    purpose: i.purpose,
+    missedNote: i.missedNote,
+    checked: i.checked,
+  );
+
+  RxItem _withGap(RxItem i, int? gap) => RxItem(
+    id: i.id,
+    name: i.name,
+    amount: i.amount,
+    unit: i.unit,
+    schedule: i.schedule,
+    morning: i.morning,
+    afternoon: i.afternoon,
+    night: i.night,
+    whenNeeded: i.whenNeeded,
+    maxPerDay: i.maxPerDay,
+    gapHours: gap,
+    food: i.food,
+    days: i.days,
+    purpose: i.purpose,
+    missedNote: i.missedNote,
+    checked: i.checked,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final title = switch (_step) {
+      MedStep.name => PadWords.addTitle,
+      MedStep.allergy => PadWords.allergyTitle,
+      MedStep.dose => PadWords.doseTitle,
+    };
+    final r = rx;
+    final action = r == null
+        ? null
+        : switch (_step) {
+            MedStep.name => CapsuleButton(
+              label: PadWords.next,
+              large: true,
+              expand: true,
+              onPressed: () => _next(_name.text),
+            ),
+            MedStep.allergy => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CapsuleButton(label: PadWords.chooseAnother, large: true, expand: true, onPressed: _chooseAnother),
+                const SizedBox(height: 12),
+                CapsuleButton(
+                  label: PadWords.keepIt,
+                  tone: CapsuleTone.white,
+                  large: true,
+                  expand: true,
+                  busy: _busy,
+                  onPressed: () => unawaited(_keep()),
+                ),
+              ],
+            ),
+            MedStep.dose => CapsuleButton(
+              label: _editing ? PadWords.saveIt : PadWords.addIt,
+              large: true,
+              expand: true,
+              busy: _busy,
+              onPressed: () => unawaited(_save()),
+            ),
+          };
+    return PopScope(
+      canPop: _step == _opened,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _step = _opened == MedStep.dose ? MedStep.dose : MedStep.name);
+      },
+      child: DetailScaffold(
+        title: title,
+        sections: [
+          readOr(
+            (r) => switch (_step) {
+              MedStep.name => _nameStep(r),
+              MedStep.allergy => _allergyStep(r),
+              MedStep.dose => _doseStep(r),
+            },
+          ),
+        ],
+        action: action,
+      ),
     );
   }
 }
