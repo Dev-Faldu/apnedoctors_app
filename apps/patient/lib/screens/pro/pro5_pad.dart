@@ -141,6 +141,9 @@ abstract final class PadWords {
   static const waitingLine =
       'Her phone asks what you’ll see, for this visit only. Nothing opens until she says yes. The code lasts 10 minutes.';
   static const typeInstead = 'Find them by name instead';
+  static const scanTitle = 'Scan their QR';
+  static const scanSoon = 'Scanning a patient’s QR switches on soon';
+  static const scanSoonLine = 'It needs ABDM’s consent requests. Until then, find them by name or today’s token.';
 
   // P15
   static const theirWords = 'In their words';
@@ -180,6 +183,9 @@ abstract final class PadWords {
   static const notChecked = 'Not checked';
   static const dictateRule = 'It writes only what you said. Anything you didn’t say stays empty, never guessed.';
   static const checkAndAdd = 'Check it and add';
+  static const dictateSoon = 'Dictation switches on soon';
+  static const dictateSoonLine =
+      'It needs a private transcriber, so nothing you say leaves for a free one. Type it until then.';
 
   // P17
   static const addTitle = 'Add a medicine';
@@ -417,6 +423,28 @@ final List<ScreenEntry> proPadScreens = [
       step: MedStep.allergy,
     ),
   ),
+  _e('P13', 'Find a patient', (c) => FindPatientScreen(sample: _sample(visit: null))),
+  _e('P13-none', 'Find a patient: nobody', (c) => FindPatientScreen(sample: _sample(visit: null), query: 'Zoya')),
+  _e('P14', 'Scan their QR', (c) => const ScanPatientScreen()),
+  _e('P14-wait', 'Scan: waiting for their yes', (c) => const ScanPatientScreen(waiting: true)),
+  _e('P15', 'The brief', (c) => PadBriefScreen(sample: _sample())),
+  _e('P15-first', 'The brief: a first visit', (c) => PadBriefScreen(sample: _sample(visit: PadSample.ananya))),
+  _e(
+    'P15-unshared',
+    'The brief: not called in, nothing shared',
+    (c) => PadBriefScreen(sample: _sample(visit: PadSample.rakesh)),
+  ),
+  _e('P16a', 'Dictate a line', (c) => DictateScreen(sample: _sample())),
+  _e('P16a-heard', 'Dictate: what you said', (c) => DictateScreen(sample: _sample(), heard: true)),
+  _e('P20', 'Tests and advice', (c) => PadRestScreen(sample: _sample(written: true))),
+  _e('P21', 'Check it once', (c) => PadCheckScreen(sample: _sample(written: true))),
+  _e('P21-signed', 'A signed prescription', (c) => PadCheckScreen(sample: _sample(signed: true))),
+  _e('P22', 'Signed and sealed', (c) => PadSealedScreen(sample: _sample(signed: true))),
+  _e('P23', 'Where it went', (c) => PadSentScreen(sample: _sample(signed: true))),
+  _e('P24', 'Templates', (c) => PadTemplatesScreen(sample: _sample(written: true))),
+  _e('P24-none', 'Templates: none yet', (c) => PadTemplatesScreen(sample: _sample(empty: true))),
+  _e('P25', 'Every prescription', (c) => PadHistoryScreen(sample: _sample(visit: null))),
+  _e('P25-none', 'Every prescription: none yet', (c) => PadHistoryScreen(sample: _sample(visit: null, empty: true))),
 ];
 
 /// The real app's pad, or the atlas's sample. Read without a dependency: the pad never rebuilds on the LiveWorld.
@@ -572,10 +600,9 @@ class _LineCard extends StatelessWidget {
 
 /// Tests, advice, when to see them again, come back sooner if, the note: what's written, or what to add.
 class _RestCard extends StatelessWidget {
-  const _RestCard(this.rx, {this.onTap});
+  const _RestCard(this.rx);
 
   final Prescription rx;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -587,7 +614,6 @@ class _RestCard extends StatelessWidget {
       if (rx.note case final n?) (PadWords.note, n),
     ];
     return PorcelainCard(
-      onTap: onTap,
       child: rows.isEmpty
           ? Txt.sub(PadWords.restNone, muted: true)
           : Stacked([
@@ -2200,6 +2226,674 @@ class _PadSentScreenState extends State<PadSentScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P13
+
+/// P13: find a patient, only among people on your list today and people you've signed for before (the server's
+/// rule: nobody else can be found). Today's open the pad; seen before opens what you signed.
+class FindPatientScreen extends StatefulWidget {
+  const FindPatientScreen({super.key, this.sample, this.query = ''});
+
+  final LivePad? sample;
+  final String query;
+
+  @override
+  State<FindPatientScreen> createState() => _FindPatientScreenState();
+}
+
+class _FindPatientScreenState extends State<FindPatientScreen> {
+  late final LivePad pad = _padOf(context, widget.sample);
+  late final _q = TextEditingController(text: widget.query);
+  bool _read = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    await Future.wait<void>([
+      pad.today().then((d) => pad.day = d, onError: (_) {}),
+      pad.service.history().then((h) => pad.history = h, onError: (_) {}),
+    ]);
+    if (mounted) setState(() => _read = true);
+  }
+
+  bool _match(String name, int? token) {
+    final q = _q.text.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final n = int.tryParse(q);
+    if (n != null) return token == n;
+    return name.toLowerCase().split(RegExp(r'\s+')).any((w) => w.startsWith(q)) || name.toLowerCase().startsWith(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = [
+      for (final v in pad.day?.visits ?? const <DayVisit>[])
+        if (v.status.open && _match(v.visitorName, v.token)) v,
+    ];
+    final todayNames = {for (final v in pad.day?.visits ?? const <DayVisit>[]) v.visitorName};
+    // seen before: the newest signed one per person, not anyone on today's list
+    final seen = <String, RxHistoryRow>{};
+    for (final h in pad.history ?? const <RxHistoryRow>[]) {
+      if (todayNames.contains(h.name) || !_match(h.name, null)) continue;
+      final had = seen[h.name];
+      if (had == null || h.signedAt.isAfter(had.signedAt)) seen[h.name] = h;
+    }
+    final nobody = _read && today.isEmpty && seen.isEmpty;
+    return DetailScaffold(
+      title: PadWords.find,
+      sections: [
+        PzInput(
+          controller: _q,
+          hint: PadWords.findHint,
+          icon: RisoGlyph.search,
+          autofocus: widget.sample == null,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        const Txt.label(PadWords.onlyYours, muted: true),
+        const SizedBox(height: 16),
+        if (!_read && pad.day == null)
+          _skeleton(PadWords.find)
+        else if (nobody)
+          ProNote(title: PadWords.nobodyFound, glyph: RisoGlyph.search)
+        else ...[
+          if (today.isNotEmpty)
+            Section(
+              PadWords.today,
+              child: ListCard(
+                children: [
+                  for (final v in today)
+                    ListRow(
+                      title: _who(v.visitorName, v.visitorAge),
+                      subtitle: '${PadWords.token(v.token)} · ${PadWords.status(v.status)}',
+                      live: v.status == VisitStatus.inRoom,
+                      leading: Initial(v.visitorName, kind: PorcelainKind.later, size: 44),
+                      onTap: () {
+                        pad.open(v.id);
+                        to(context, v.status == VisitStatus.inRoom || v.status == VisitStatus.called ? 'P12' : 'P15');
+                      },
+                    ),
+                ],
+              ),
+            ),
+          if (seen.isNotEmpty)
+            Section(
+              PadWords.before,
+              child: ListCard(
+                children: [
+                  for (final h in seen.values)
+                    ListRow(
+                      title: _who(h.name, h.age),
+                      subtitle: PadWords.lastSigned(h.signedAt),
+                      leading: Initial(h.name, kind: PorcelainKind.visit, size: 44),
+                      onTap: () {
+                        pad.signedVisit = h.visitId;
+                        to(context, 'P21');
+                      },
+                    ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: PadWords.scanTitle,
+            icon: RisoGlyph.camera,
+            tone: CapsuleTone.white,
+            onPressed: () => to(context, 'P14'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P14
+
+/// P14: their QR, scanned; nothing opens until they say yes on their own phone, for this visit only. The scan needs
+/// the camera's reading and a consent request (ABDM); in the real app it says it switches on soon.
+class ScanPatientScreen extends StatelessWidget {
+  const ScanPatientScreen({super.key, this.waiting = false});
+
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    if (waiting) {
+      return DetailScaffold(
+        title: PadWords.scanTitle,
+        sections: [
+          PorcelainCard(
+            child: Stacked([
+              Row(
+                children: [
+                  const Initial('Priya Sharma', kind: PorcelainKind.later, size: 44),
+                  const SizedBox(width: 14),
+                  Expanded(child: Txt.row(PadWords.waiting('Priya'))),
+                  const LiveDot(),
+                ],
+              ),
+              const Txt.sub(PadWords.waitingLine, muted: true),
+            ], gap: 12),
+          ),
+          const SizedBox(height: 16),
+          const SoonCard(title: PadWords.scanSoon, line: PadWords.scanSoonLine),
+        ],
+        action: CapsuleButton(
+          label: PadWords.typeInstead,
+          tone: CapsuleTone.white,
+          large: true,
+          expand: true,
+          onPressed: () => back(context),
+        ),
+      );
+    }
+    return CameraScaffold(
+      hint: PadWords.scanHint,
+      subject: CameraSubject.qr,
+      found: PadWords.scanFound,
+      locked: true,
+      bottom: Stacked([
+        const SoonCard(title: PadWords.scanSoon, line: PadWords.scanSoonLine),
+        CapsuleButton(
+          label: PadWords.typeInstead,
+          tone: CapsuleTone.white,
+          large: true,
+          expand: true,
+          onPressed: () => back(context),
+        ),
+      ], gap: 12),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P15
+
+/// P15: the brief before the pad: their words, what they shared today, your last visit and how they were the morning
+/// after, how they took your medicines. Only what they shared and what you wrote; nothing is added or explained.
+class PadBriefScreen extends StatefulWidget {
+  const PadBriefScreen({super.key, this.sample});
+
+  final LivePad? sample;
+
+  @override
+  State<PadBriefScreen> createState() => _PadBriefScreenState();
+}
+
+class _PadBriefScreenState extends State<PadBriefScreen> {
+  late final LivePad pad = _padOf(context, widget.sample);
+  Brief? _brief;
+  bool _read = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final id = pad.visitId;
+    if (id == null) {
+      setState(() => _read = true);
+      return;
+    }
+    try {
+      final b = await pad.service.brief(id);
+      if (mounted) {
+        setState(() {
+          _brief = b;
+          _read = true;
+          _failed = false;
+        });
+      }
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _read = true;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = _brief;
+    final status = VisitStatus.of(b?.status);
+    final canWrite = status == VisitStatus.inRoom || status == VisitStatus.called;
+    final signed = b?.plan == 'signed';
+    return DetailScaffold(
+      title: PadWords.brief,
+      sections: [
+        if (b != null)
+          _BriefBody(b)
+        else if (!_read)
+          _skeleton(PadWords.brief)
+        else if (_failed)
+          Stacked([
+            const OfflinePill(label: PadWords.cantReach),
+            const Txt.sub(PadWords.cantReachLine),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: PadWords.tryAgain,
+                tone: CapsuleTone.white,
+                onPressed: () {
+                  setState(() => _read = false);
+                  unawaited(_load());
+                },
+              ),
+            ),
+          ])
+        else
+          ProNote(title: PadWords.nobody, body: PadWords.nobodyLine, glyph: RisoGlyph.patients),
+      ],
+      action: b == null
+          ? null
+          : signed
+          ? CapsuleButton(
+              label: PadWords.seeSigned,
+              tone: CapsuleTone.white,
+              large: true,
+              expand: true,
+              onPressed: () => to(context, 'P21'),
+            )
+          : canWrite
+          ? CapsuleButton(
+              label: b.plan == 'draft' ? PadWords.keepWriting : PadWords.write,
+              large: true,
+              expand: true,
+              onPressed: () {
+                pad.open(b.visitId);
+                to(context, 'P12');
+              },
+            )
+          : Txt.label(PadWords.writeLater, muted: true, center: true),
+    );
+  }
+}
+
+class _BriefBody extends StatelessWidget {
+  const _BriefBody(this.b);
+
+  final Brief b;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = VisitStatus.of(b.status);
+    final patient = RxPatient(name: b.name, age: b.age, token: b.token, reason: b.reason, allergies: b.allergies);
+    final taking = b.taking;
+    return Stacked([
+      PorcelainCard(
+        child: Row(
+          children: [
+            Initial(b.name, kind: PorcelainKind.later, size: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Txt.row(_who(b.name, b.age)),
+                  Txt.sub(
+                    [PadWords.token(b.token), if (status != null) PadWords.status(status)].join(' · '),
+                    muted: true,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      Section(
+        PadWords.theirWords,
+        child: PorcelainCard(
+          child: Txt(b.reason == null ? PadWords.noWords : '“${b.reason}”', muted: b.reason == null),
+        ),
+      ),
+      _AllergyLine(patient, shared: b.shared),
+      if (b.shared && b.conditions.isNotEmpty) PorcelainCard(child: Txt.sub(PadWords.doctorTold(b.conditions))),
+      Section(
+        PadWords.lastVisit,
+        child: PorcelainCard(
+          child: b.lastDay == null
+              ? const Txt.sub(PadWords.firstVisit, muted: true)
+              : Stacked([
+                  Txt.label(PadWords.day(b.lastDay!), muted: true),
+                  if (b.lastReason case final r?) Txt('“$r”'),
+                  if (b.lastMedicines.isNotEmpty) Txt.sub(b.lastMedicines.join(', ')),
+                  if (b.lastCheckin case final c?) Txt.sub(PadWords.dayAfter(c), muted: true),
+                ], gap: 6),
+        ),
+      ),
+      if (taking != null)
+        Section(
+          PadWords.taking,
+          child: PorcelainCard(
+            child: Stacked([
+              Txt(PadWords.takingLine(taking)),
+              Txt.sub(PadWords.skipped(taking.skippedAt), muted: true),
+              for (final (day, words) in taking.notes) Txt.sub('$day: “$words”', muted: true),
+            ], gap: 6),
+          ),
+        ),
+      const Txt.label(PadWords.briefRule, muted: true),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P16a
+
+/// P16a: dictate one line; it writes only what was said and leaves the rest empty. Needs a private transcriber, so
+/// the real app says it switches on soon; the atlas shows the screen as drawn.
+class DictateScreen extends StatefulWidget {
+  const DictateScreen({super.key, this.sample, this.heard = false});
+
+  final LivePad? sample;
+  final bool heard;
+
+  @override
+  State<DictateScreen> createState() => _DictateScreenState();
+}
+
+class _DictateScreenState extends State<DictateScreen> {
+  late final LivePad pad = _padOf(context, widget.sample);
+  late bool _heard = widget.heard;
+
+  static const _line = RxItem(name: 'Paracetamol 500 mg', morning: true, afternoon: true, night: true, food: 'after');
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = <(String, String?)>[
+      (PadWords.addTitle, _line.name),
+      (PadWords.howMuch, '${amountWord(_line.amount)} ${unitWord(_line.unit, _line.amount)}'),
+      (PadWords.when, '${PadWords.morning}, ${PadWords.afternoon}, ${PadWords.night}'),
+      (PadWords.food, PadWords.after),
+      (PadWords.howLong, null),
+    ];
+    return DetailScaffold(
+      title: PadWords.dictateTitle,
+      sections: [
+        Center(child: ProListening(on: !_heard)),
+        const SizedBox(height: 12),
+        Txt.sub(_heard ? PadWords.heard : PadWords.holdLine, muted: true, center: true),
+        if (_heard) ...[
+          const SizedBox(height: 16),
+          PorcelainCard(child: Txt(PadWords.heardWords)),
+          const SizedBox(height: 12),
+          PorcelainCard(
+            child: Stacked([
+              for (final (k, v) in fields)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Txt.label(k, muted: true)),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 2, child: Txt.sub(v ?? PadWords.notSaid, muted: v == null)),
+                  ],
+                ),
+            ], gap: 10),
+          ),
+        ],
+        const SizedBox(height: 12),
+        const Txt.label(PadWords.dictateRule, muted: true),
+        const SizedBox(height: 16),
+        const SoonCard(title: PadWords.dictateSoon, line: PadWords.dictateSoonLine),
+      ],
+      action: _heard
+          ? CapsuleButton(
+              label: PadWords.checkAndAdd,
+              large: true,
+              expand: true,
+              onPressed: () {
+                pad
+                  ..editing = null
+                  ..name = _line.name;
+                to(context, 'P18');
+              },
+            )
+          : CapsuleButton(
+              label: PadWords.hold,
+              icon: RisoGlyph.mic,
+              large: true,
+              expand: true,
+              onPressed: () => setState(() => _heard = true),
+            ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P24
+
+/// P24: your templates. Using one copies its lines into the open pad, each unchecked until you check it again.
+class PadTemplatesScreen extends StatefulWidget {
+  const PadTemplatesScreen({super.key, this.sample});
+
+  final LivePad? sample;
+
+  @override
+  State<PadTemplatesScreen> createState() => _PadTemplatesScreenState();
+}
+
+class _PadTemplatesScreenState extends State<PadTemplatesScreen> {
+  late final LivePad pad = _padOf(context, widget.sample);
+  bool _read = false;
+  bool _failed = false;
+  String? _busy;
+  String? _said;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final t = await pad.service.templates();
+      if (mounted) {
+        setState(() {
+          pad.templates = t;
+          _read = true;
+          _failed = false;
+        });
+      }
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _read = true;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _use(RxTemplate t) async {
+    final r = pad.rx;
+    if (r == null || r.signed || _busy != null) return;
+    setState(() {
+      _busy = t.id;
+      _said = null;
+    });
+    final res = await pad.service.useTemplate(r.id, t.id);
+    if (!mounted) return;
+    if (res.rx case final got?) {
+      pad
+        ..rx = got
+        ..templates = null
+        ..changed();
+      final nav = Navigator.maybeOf(context);
+      if (nav != null && nav.canPop()) nav.pop();
+      return;
+    }
+    setState(() {
+      _busy = null;
+      _said = PadWords.refused(res.word);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = pad.templates;
+    final canUse = pad.rx != null && !(pad.rx?.signed ?? true);
+    return DetailScaffold(
+      title: PadWords.templatesTitle,
+      sections: [
+        const Txt.sub(PadWords.templatesLede, muted: true),
+        const SizedBox(height: 16),
+        if (!canUse) ...[const Txt.label(PadWords.openFirst, muted: true), const SizedBox(height: 12)],
+        if (_said case final s?) ...[_saidNote(s), const SizedBox(height: 12)],
+        if (list == null && !_read)
+          _skeleton(PadWords.templatesTitle)
+        else if (list == null && _failed)
+          Stacked([
+            const OfflinePill(label: PadWords.cantReach),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: PadWords.tryAgain,
+                tone: CapsuleTone.white,
+                onPressed: () => unawaited(_load()),
+              ),
+            ),
+          ])
+        else if (list == null || list.isEmpty)
+          ProNote(title: PadWords.noTemplates, glyph: RisoGlyph.records)
+        else
+          ListCard(
+            children: [
+              for (final t in list)
+                ListRow(
+                  title: t.name,
+                  subtitle: [
+                    PadWords.counts(t.medicines, t.tests),
+                    PadWords.used(t.used),
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  leading: const ProIconCircle(RisoGlyph.records),
+                  chevron: canUse,
+                  onTap: canUse ? () => unawaited(_use(t)) : null,
+                ),
+            ],
+          ),
+        const SizedBox(height: 16),
+        const SoonCard(title: PadWords.suggestSoon, line: PadWords.suggestSoonLine),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------- P25
+
+/// P25: every prescription you signed, by day, newest first; opened by the patient or not yet.
+class PadHistoryScreen extends StatefulWidget {
+  const PadHistoryScreen({super.key, this.sample});
+
+  final LivePad? sample;
+
+  @override
+  State<PadHistoryScreen> createState() => _PadHistoryScreenState();
+}
+
+class _PadHistoryScreenState extends State<PadHistoryScreen> {
+  late final LivePad pad = _padOf(context, widget.sample);
+  bool _read = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final h = await pad.service.history();
+      if (mounted) {
+        setState(() {
+          pad.history = h;
+          _read = true;
+          _failed = false;
+        });
+      }
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _read = true;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final rows = [...?pad.history]..sort((a, b) => b.signedAt.compareTo(a.signedAt));
+    final days = <DateTime, List<RxHistoryRow>>{};
+    for (final r in rows) {
+      (days[istDay(r.signedAt)] ??= []).add(r);
+    }
+    return DetailScaffold(
+      title: PadWords.historyTitle,
+      sections: [
+        if (pad.history == null && !_read)
+          _skeleton(PadWords.historyTitle)
+        else if (pad.history == null && _failed)
+          Stacked([
+            const OfflinePill(label: PadWords.cantReach),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CapsuleButton(
+                label: PadWords.tryAgain,
+                tone: CapsuleTone.white,
+                onPressed: () => unawaited(_load()),
+              ),
+            ),
+          ])
+        else if (rows.isEmpty)
+          ProNote(title: PadWords.noHistory, glyph: RisoGlyph.records)
+        else
+          for (final MapEntry(key: day, value: list) in days.entries)
+            Section(
+              PadWords.day(day),
+              child: ListCard(
+                children: [
+                  for (final r in list)
+                    ListRow(
+                      title: _who(r.name, r.age),
+                      subtitle: '${BookCopy.time(r.signedAt)} · ${PadWords.rxCounts(r)}',
+                      leading: Initial(r.name, kind: PorcelainKind.visit, size: 44),
+                      below: Align(
+                        alignment: Alignment.centerLeft,
+                        child: KindPill(
+                          label: r.opened ? PadWords.opened : PadWords.notOpened,
+                          palette: (r.opened ? PorcelainKind.report : PorcelainKind.later).palette(p.colors),
+                        ),
+                      ),
+                      onTap: () {
+                        pad.signedVisit = r.visitId;
+                        to(context, 'P21');
+                      },
+                    ),
+                ],
+              ),
+            ),
+      ],
     );
   }
 }
