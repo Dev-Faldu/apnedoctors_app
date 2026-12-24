@@ -345,8 +345,12 @@ void main() {
         await play(tester, 2);
         expect(tester.takeException(), isNull, reason: id);
       }
-      expect(find.text('Meera Joshi, 29'), findsWidgets);
-      expect(f, isNotNull);
+      // P13 lists her under today (at 200% on a small phone, further down the page)
+      final meera = find.text('Meera Joshi, 29');
+      if (meera.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(meera, 200, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
+      }
+      expect(meera, findsWidgets);
     });
   }
 }

@@ -1819,35 +1819,26 @@ class RxSheet extends StatelessWidget {
           _AllergyLine(p),
           rule(),
           if (rx.items.isNotEmpty) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 10,
               children: [
                 Text(
                   'Rx',
                   style: PorcelainText.title.copyWith(color: c.ink, fontStyle: FontStyle.italic),
                   semanticsLabel: 'Medicines',
                 ),
-                const SizedBox(width: 10),
                 const ExcludeSemantics(child: Txt.label(PadWords.medicines, muted: true)),
               ],
             ),
             for (final (n, i) in rx.items.indexed)
-              Row(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 30, child: Txt.row('${n + 1}.')),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt.row(i.name),
-                        Txt(i.howToRead),
-                        if (i.purpose case final pu?) Txt.sub(pu, muted: true),
-                        if (rx.allergyKept.contains(i.name)) Txt.label(PadWords.allergyKeptLine, color: c.warningDeep),
-                      ],
-                    ),
-                  ),
+                  Txt.row('${n + 1}. ${i.name}'),
+                  Txt(i.howToRead),
+                  if (i.purpose case final pu?) Txt.sub(pu, muted: true),
+                  if (rx.allergyKept.contains(i.name)) Txt.label(PadWords.allergyKeptLine, color: c.warningDeep),
                 ],
               ),
             rule(),
