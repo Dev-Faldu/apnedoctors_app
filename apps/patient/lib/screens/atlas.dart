@@ -16,12 +16,14 @@ import 'partners/partners3_stock.dart';
 import 'partners/partners4_lab.dart';
 import 'partners/partners5_lab_results.dart';
 import 'partners/partners6_imaging.dart';
+import 'partners/partners7_homecare.dart';
 import 'pro/pro10_lab_inbox.dart';
 import 'patient/p2_medicines_order.dart';
 import 'patient/p2_visit_care.dart';
 import 'patient/p3_medicines.dart';
 import 'patient/p3_records.dart';
 import 'patient/p3_lab_live.dart';
+import 'patient/p3_homecare_live.dart';
 import 'patient/p3_scan_live.dart';
 import 'patient/p3_fam.dart';
 import 'patient/p3_her.dart';
@@ -65,6 +67,7 @@ final List<ScreenEntry> allScreens = [
   ...medicinesScreens,
   ...labPatientScreens,
   ...scanPatientScreens,
+  ...homeCarePatientScreens,
   ...recordsScreens,
   ...famScreens,
   ...herScreens,
@@ -88,6 +91,7 @@ final List<ScreenEntry> allScreens = [
   ...labWorkScreens,
   ...labResultScreens,
   ...imagingScreens,
+  ...homeCareScreens,
   ...proLabInboxScreens,
 ];
 

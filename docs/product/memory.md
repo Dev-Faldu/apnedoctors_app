@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,38 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## SCANS, ALL THREE SIDES, LIVE (2026-12-24, newest; the run's thirteenth step)
+## CARE AT HOME, ALL SIDES, LIVE (2026-12-24, newest; the run's fourteenth step)
+- **`20261224190000_home_care`** (deployed; 429 database tests; HC-01–HC-10; every live check passes, two new: the public
+  reads no visit note and finds no agency). A home care agency keeps **its own services in its own words** (other names,
+  minutes, price) and **each nurse's services and nursing council registration as printed**. Each nurse is a team member with the nurse role (from Partners).
+- **The patient (V13's Care at home, Care's row → HOME → HOME-mine, `p3_homecare_live.dart`):** pick one agency (by
+  name, never by who pays), a service, a day and a two-hour window, the address and PIN code typed, a woman nurse if
+  wanted, their own words; **the doctor's advice goes only if they turn it on**. Then the visit as it moves: asked
+  (a person picks who goes), confirmed with **the nurse's first name and a six-letter code to show at the door**
+  ("Don't let anyone in who doesn't know it", 112), on the way, there, done with **her note exactly as written** (A
+  doctor can tell you what this means → F3); declined with the agency's reason; cancel before she leaves; a locked code
+  made new by the patient only. Paying at the door ("switches on soon" in the app).
+- **The agency (`partners7_homecare.dart`):** PTODAY leads with visits to place and a note to write; **HC1** the day by
+  window, seven days, each nurse's count; **HC-visit** the rules propose one nurse (her service, a woman when asked,
+  free in that window, nearest from where she starts, fewest visits that day, then by name) and **a person places it**
+  (Give it to …, anyone else who could go, Decline with a reason); a nurse sees only her own visits: I'm on my way,
+  I'm here with the patient's code (five tries), didn't happen once the window has begun; **HC2 / HC2-one** her note:
+  vitals as the numbers she took (no verdicts), the care she gave, her notes; signed once with her registration (none on
+  file: she writes, she can't sign); **HC-setup** services and nurses (the owner). The counter never reads a note or the
+  doctor's lines.
+- **Found and fixed while building:** the patient's Cancel was the page's main ink button above the door code (now a
+  white capsule under it); the notes list had no bar (now a home page with the bar's Notes tab); the bar's third tab said
+  Stock for home care (now Notes).
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); HCF-01–HCF-08;
+  journeys J-142–J-146 (`test/journeys/homecare_journey_test.dart`); live on test number 3 (signed out nothing opens; a
+  new account finds no agency, has no visits, asks for nothing before care consent, reads no agency's day, visit or
+  note), the account deleted (0 left, 0 visits, 0 notes).
+- **Said honestly:** 0 home care agencies are approved live, so nobody can ask for a visit yet; HC2's spoken note waits
+  for the private AI (typed for now); the plan has no patient screen for asking, so HOME is ours, built from HC1's rules;
+  waiting: paying in the app, a live map of who's on the way, push when a visit is placed, a register lookup for nursing
+  councils (a person checks).
+
+## SCANS, ALL THREE SIDES, LIVE (2026-12-24; the run's thirteenth step)
 - **`20261224180000_imaging`** (deployed; 419 database tests; IM-01–IM-10; every live check passes, two new: the public
   reads no scan and no Form F). A scan centre keeps **its own rooms** (ultrasound, X-ray, CT, MRI, with days and hours)
   and **its own studies in its own words** (other names, minutes, price, preparation); a doctor's word matches only

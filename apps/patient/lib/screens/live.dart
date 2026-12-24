@@ -18,6 +18,8 @@ import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
 import '../features/partners/orders.dart'
     show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
+import '../features/partners/homecare.dart';
+import '../features/partners/homecare_memory.dart';
 import '../features/partners/imaging.dart';
 import '../features/partners/imaging_memory.dart';
 import '../features/partners/lab.dart'
@@ -626,6 +628,7 @@ class LivePro {
     this.orders,
     this.labs,
     this.imaging,
+    this.homecare,
     this.keepKind,
     this.onChanged,
   });
@@ -654,6 +657,9 @@ class LivePro {
   /// app.
   final ImagingService Function()? imaging;
 
+  /// A home care agency's visits and notes (`homecare_*`); a sample agency in memory when not given.
+  final HomeCareService Function()? homecare;
+
   /// The doctor's side of imaging: signed scan reports waiting for her note, each read kept.
   late final ImagingService doctorImaging = imaging?.call() ?? MemoryImagingService.sample(doctorMe: true);
   List<ScanReport>? scanReportsKept;
@@ -669,8 +675,13 @@ class LivePro {
   ProKind kind = ProKind.doctor;
 
   /// The partner's businesses, team and licences (PT1–PT3, Q1, Q2, L1), cache-first.
-  LivePartners get partners =>
-      _partnersMade ??= LivePartners(_partners(), orders: orders?.call(), labs: labs?.call(), imaging: imaging?.call());
+  LivePartners get partners => _partnersMade ??= LivePartners(
+    _partners(),
+    orders: orders?.call(),
+    labs: labs?.call(),
+    imaging: imaging?.call(),
+    homecare: homecare?.call(),
+  );
   LivePartners? _partnersMade;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
@@ -897,13 +908,69 @@ class LiveScans {
   }
 }
 
+/// Home care as this phone holds it (HOME, HOME-mine): the prescription it may carry, the visit open, the last read.
+class LiveHomeCare {
+  LiveHomeCare(this._service);
+
+  /// CareNest Home Nursing in memory; with [status], Priya's visit there in that state; with [fromPlan], Dr Asha Rao's
+  /// signed plan for Priya (its advice) goes with the ask if she says so.
+  factory LiveHomeCare.sample({CareStatus? status, bool fromPlan = true}) {
+    final s = MemoryHomeCareService.sample();
+    s.addPrescription('rx-priya-care', 'Asha Rao', 'Priya Sharma', const [
+      'Keep the wound dry',
+      'Change the dressing every second day',
+    ]);
+    final l = LiveHomeCare(() => s);
+    if (fromPlan) {
+      l.sending = (
+        id: 'rx-priya-care',
+        doctor: 'Asha Rao',
+        forName: 'Priya Sharma',
+        advice: const ['Keep the wound dry', 'Change the dressing every second day'],
+      );
+    }
+    if (status != null) {
+      s.patientVisit(status);
+      l.open = 'mine-1';
+    }
+    return l;
+  }
+
+  final HomeCareService Function() _service;
+  HomeCareService get service => _service();
+
+  /// The signed plan an ask can carry (only if the patient says so): its id, doctor, whose and the advice as written.
+  ({String id, String doctor, String forName, List<String> advice})? sending;
+
+  /// The visit a screen shows.
+  String? open;
+
+  /// The last read of `my_homecare`.
+  List<MyCareVisit>? kept;
+
+  MyCareVisit? get openVisit => kept?.where((v) => v.id == open).firstOrNull;
+
+  void clear() {
+    sending = null;
+    open = null;
+    kept = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
-  LivePartners(this.service, {this.org, OrdersService? orders, LabService? labs, ImagingService? imaging})
-    : orders = orders ?? MemoryOrdersService(),
-      labs = labs ?? MemoryLabService(),
-      imaging = imaging ?? MemoryImagingService();
+  LivePartners(
+    this.service, {
+    this.org,
+    OrdersService? orders,
+    LabService? labs,
+    ImagingService? imaging,
+    HomeCareService? homecare,
+  }) : orders = orders ?? MemoryOrdersService(),
+       labs = labs ?? MemoryLabService(),
+       imaging = imaging ?? MemoryImagingService(),
+       homecare = homecare ?? MemoryHomeCareService();
 
   /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab),
   /// with Shree Medical's orders in every state.
@@ -912,12 +979,14 @@ class LivePartners {
     MemoryOrdersService? orders,
     MemoryLabService? labs,
     MemoryImagingService? imaging,
+    MemoryHomeCareService? homecare,
   }) => LivePartners(
     MemoryPartnersService.sample(),
     org: org,
     orders: orders ?? MemoryOrdersService.sample(),
     labs: labs ?? MemoryLabService.sample(),
     imaging: imaging ?? MemoryImagingService.sample(),
+    homecare: homecare ?? MemoryHomeCareService.sample(),
   );
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
@@ -939,6 +1008,16 @@ class LivePartners {
   final scanForms = <String, FormF>{};
   String? scanOpen;
   DateTime? scanDay;
+
+  /// A home care agency's day, its services and nurses, its visits and notes (HC1, HC2, `org_homecare_day` …).
+  final HomeCareService homecare;
+
+  /// The agency's reads, each kept until the next lands; the day shown and the visit open.
+  final careDays = <String, CareDay>{};
+  final careSetups = <String, CareSetup>{};
+  final careVisits = <String, CareVisit>{};
+  String? careOpen;
+  DateTime? careDay;
 
   /// The lab's reads, each kept until the next lands; the order open (L3, L4, L6).
   final labOrders = <String, LabOrgOrders>{};
@@ -994,6 +1073,11 @@ class LivePartners {
     scanForms.clear();
     scanOpen = null;
     scanDay = null;
+    careDays.clear();
+    careSetups.clear();
+    careVisits.clear();
+    careOpen = null;
+    careDay = null;
   }
 }
 
@@ -1092,6 +1176,7 @@ class LiveWorld extends InheritedWidget {
     this.orders,
     this.labs,
     this.scans,
+    this.homeCare,
     this.pro,
     this.net,
     this.hello,
@@ -1145,6 +1230,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Scans on the live service (SCAN, SCAN-mine); null in the atlas, which keeps a sample scan.
   final LiveScans? scans;
+
+  /// Home care: asking an agency for a visit, and the visit as it moves (HOME, HOME-mine).
+  final LiveHomeCare? homeCare;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

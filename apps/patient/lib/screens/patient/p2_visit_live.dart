@@ -999,6 +999,22 @@ class _LivePlanState extends State<LivePlan> {
           ),
         if (rx.advice.isNotEmpty)
           Section('Advice', child: PorcelainCard(child: Stacked([for (final a in rx.advice) Txt.sub(a)], gap: 8))),
+        // HOME: care at home from an agency the patient picks; the doctor's advice goes only if they turn it on
+        if (LiveWorld.maybeOf(context)?.homeCare case final home?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: 'Care at home',
+              tone: CapsuleTone.white,
+              icon: RisoGlyph.heart,
+              onPressed: () {
+                home
+                  ..sending = (id: rx.id, doctor: doctor, forName: v.visitorName, advice: List.of(rx.advice))
+                  ..open = null;
+                to(context, 'HOME');
+              },
+            ),
+          ),
         if (rx.comeBackIf.isNotEmpty)
           Section(
             'Come back straight away if',
@@ -1444,6 +1460,17 @@ class LiveCare extends StatelessWidget {
         children: [
           kindRow('Your medicines', glyph: RisoGlyph.capsule, kind: PorcelainKind.now, onTap: () => to(context, 'MD1')),
           kindRow('Your records', glyph: RisoGlyph.records, kind: PorcelainKind.report, onTap: () => to(context, 'R1')),
+          kindRow(
+            'Care at home',
+            glyph: RisoGlyph.heart,
+            kind: PorcelainKind.fam,
+            onTap: () {
+              LiveWorld.maybeOf(context)?.homeCare
+                ?..sending = null
+                ..open = null;
+              to(context, 'HOME');
+            },
+          ),
         ],
       ),
     ];

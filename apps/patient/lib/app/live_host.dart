@@ -37,6 +37,7 @@ import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
+import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
 import '../features/partners/orders.dart' show ordersServiceProvider;
@@ -192,6 +193,7 @@ const liveDrawn = {
   ...liveOrders,
   ...liveLabs,
   ...liveImaging,
+  ...liveHomeCare,
   ...liveNet,
 };
 
@@ -204,6 +206,9 @@ const liveLabs = [
   'L2', 'L1-order', 'L2-visit', 'COLROUTE', 'L3', 'L4', 'QFLAG', 'L5', 'CHAIN', 'L6', 'L6-one', 'L1-tests', // the lab's
   'INBOX', 'INBOX-report', // the doctor's: critical values first, reports waiting for her note
 ];
+
+/// Care at home (HOME, HOME-mine) and the agency's side (HC1, HC2), on `20261224190000_home_care`.
+const liveHomeCare = ['HOME', 'HOME-mine', 'HC1', 'HC-visit', 'HC2', 'HC2-one', 'HC-setup'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -326,6 +331,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _orders.clear();
       _labs.clear();
       _scans.clear();
+      _homeCare.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -499,6 +505,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
 
   late final LiveScans _scans = LiveScans(() => ref.read(imagingServiceProvider));
 
+  // ---- care at home -------------------------------------------------------------------------------------------------
+
+  late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
+
   // ---- her space ----------------------------------------------------------------------------------------------------
 
   late final LiveHer _her = LiveHer(
@@ -538,6 +548,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     orders: () => ref.read(ordersServiceProvider),
     labs: () => ref.read(labServiceProvider),
     imaging: () => ref.read(imagingServiceProvider),
+    homecare: () => ref.read(homeCareServiceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
@@ -1035,6 +1046,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     orders: _orders,
     labs: _labs,
     scans: _scans,
+    homeCare: _homeCare,
     pro: _pro,
     net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,

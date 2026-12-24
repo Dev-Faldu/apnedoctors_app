@@ -290,6 +290,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **Partners' I1 Every machine, every slot**: Each room's day, the radiologist reporting *(live on `org_imaging_day`: who's here, scans to report and sign, Form F to file; I-booking one scan; I-setup rooms and studies in the centre's own words)*
 - [x] **Partners' I2 PCPNDT Form F**: Filled in ahead, signed by the doctor, filed *(live; no field for the baby's sex, words that would tell it refused; signed before the report)*
 - [x] **Partners' I3 Images and report delivered**: The signed report, the images in the centre's own viewer *(live; to the doctor at once, the patient with her note or 24 hours after signing; patient SCAN → SCAN-mine, doctor INBOX-scan)*
+- [x] **Partners' HC1 Home care: shifts**: Visits by window; the rules propose a nurse (her service, a woman when asked, free then, nearest, fewest visits), the coordinator confirms *(live on `org_homecare_day`, `homecare_assign`: HC-visit one visit, decline with a reason; a nurse sees only her own, I'm on my way, I'm here with the patient's code; HC-setup services and nurses in the agency's own words; patient HOME → HOME-mine)*
+- [x] **Partners' HC2 Home care: the visit note**: Vitals as the numbers she took, the care she gave, her notes; signed with her registration *(live; typed for now, the spoken note waits for the private AI; the counter never reads a note; the patient sees it exactly as written)*
 
 ## Plans, prices and how we sell them (13 screens)
 - [ ] **L1 Plans**: Free, Plus and Family, monthly or yearly toggle, "Try 7 days free"

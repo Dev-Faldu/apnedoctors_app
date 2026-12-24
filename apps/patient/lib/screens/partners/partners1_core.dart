@@ -25,10 +25,13 @@ import 'partners2_pharmacy.dart' show PharmacyWords;
 import 'partners3_stock.dart' show StockWords;
 import 'partners4_lab.dart' show LabSide;
 import '../../features/partners/lab.dart' show LabStatus, slotLabel;
+import '../../features/partners/homecare.dart' show CareStatus;
+import '../../features/partners/homecare_memory.dart' show MemoryHomeCareService;
 import '../../features/partners/imaging.dart' show ScanStatus;
 import '../../features/partners/imaging_memory.dart' show MemoryImagingService;
 import '../../features/book/book.dart' show istDay;
 import 'partners6_imaging.dart' show ScanWords;
+import 'partners7_homecare.dart' show CareWords;
 
 const _part = 'Joining and the homes';
 
@@ -1020,10 +1023,17 @@ class _PartnerTodayState extends State<PartnerToday> {
       _ps = LivePartners(MemoryPartnersService());
     } else if (widget.sampleKind case final k?) {
       final mem = MemoryPartnersService();
-      final o = k == ProKind.imaging
-          ? mem.approve(k, 'Clearview Imaging', city: 'Ahmedabad', id: 'o-scan')
-          : mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad');
-      _ps = LivePartners(mem, org: o.id, imaging: k == ProKind.imaging ? MemoryImagingService.sample() : null);
+      final o = switch (k) {
+        ProKind.imaging => mem.approve(k, 'Clearview Imaging', city: 'Ahmedabad', id: 'o-scan'),
+        ProKind.homecare => mem.approve(k, 'CareNest Home Nursing', city: 'Ahmedabad', id: 'o-care'),
+        _ => mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad'),
+      };
+      _ps = LivePartners(
+        mem,
+        org: o.id,
+        imaging: k == ProKind.imaging ? MemoryImagingService.sample() : null,
+        homecare: k == ProKind.homecare ? MemoryHomeCareService.sample() : null,
+      );
     } else {
       _ps = LivePartners.sample(org: widget.org);
     }
@@ -1069,6 +1079,12 @@ class _PartnerTodayState extends State<PartnerToday> {
         final day = istDay(clock.now());
         final d = await ps.imaging.day(org, day);
         if (d.value case final got?) ps.scanDays['$org/${day.toIso8601String()}'] = got;
+      }
+      // a home care agency's day (HC1): visits to place, a note to write
+      if (h.value?.org.kind == ProKind.homecare) {
+        final day = istDay(clock.now());
+        final d = await ps.homecare.day(org, day);
+        if (d.value case final got?) ps.careDays['$org/${day.toIso8601String()}'] = got;
       }
       // a pharmacy's orders (Q3): what waits for this person's part
       if (h.value?.org.kind == ProKind.pharmacy) {
@@ -1301,6 +1317,37 @@ class _PartnerTodayState extends State<PartnerToday> {
           ),
       ]);
     }
+    final careDay = ps.org == null ? null : ps.careDays['${ps.org}/${istDay(clock.now()).toIso8601String()}'];
+    if (home != null && kind == ProKind.homecare && careDay != null) {
+      void go(String id, String visit) {
+        ps.careOpen = visit;
+        to(context, id);
+      }
+
+      final coordinates = careDay.role == TeamRole.owner || careDay.role == TeamRole.counter;
+      cards.insertAll(0, [
+        if (coordinates)
+          for (final v in careDay.toPlace.take(2))
+            _card(
+              CareWords.pill,
+              p.palette,
+              CareWords.placeCard(v.forName),
+              '${v.name} · ${CareWords.proposalLine(v)}',
+              CareWords.look,
+              () => go('HC-visit', v.id),
+            ),
+        if (careDay.role == TeamRole.nurse)
+          for (final v in careDay.visits.where((v) => v.status == CareStatus.arrived).take(2))
+            _card(
+              CareWords.notes,
+              p.palette,
+              CareWords.noteCard(v.forName),
+              CareWords.noteLine,
+              CareWords.writeNote,
+              () => go('HC2-one', v.id),
+            ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
       ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
@@ -1316,6 +1363,11 @@ class _PartnerTodayState extends State<PartnerToday> {
         ScanWords.day,
         scanDay == null || ScanWords.counts(scanDay).isEmpty ? ScanWords.nothingLine : ScanWords.counts(scanDay),
         'I1',
+      ),
+      ProKind.homecare => (
+        CareWords.day,
+        careDay == null || CareWords.counts(careDay).isEmpty ? CareWords.emptyLine : CareWords.counts(careDay),
+        'HC1',
       ),
       _ => (PartnerWords.workSoon, PartnerWords.workLine, partnerTabIds(kind)[1]),
     };

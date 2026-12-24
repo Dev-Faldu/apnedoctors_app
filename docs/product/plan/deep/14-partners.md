@@ -292,11 +292,31 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   under the release rule (with the doctor's note, or 24 hours after signing) exactly as written. The doctor's INBOX
   gains scan reports and INBOX-scan for her note. Checked: both sizes, 100% and 200%, day and night; smooth; the monkey;
   IMF-01–IMF-07; journeys J-137–J-141; live on test number 3, the account deleted (0 left, 0 bookings, 0 Form F).
+- **Home care, end to end** (`20261224190000_home_care`, deployed; HC-01–HC-10; two live checks: the public reads no
+  visit note and finds no agency). The agency keeps its own services in its own words (other names, minutes, price) and
+  each nurse's services and nursing council registration as printed. The patient asks the one agency they pick (by
+  name, never by who pays) for one of its services, on a day and a two-hour window, at the address and PIN code they
+  type, a woman nurse if they want one, in their own words; what their doctor wrote goes only if they turn it on. The
+  rules propose one nurse (her service, a woman when asked, free in that window, nearest from where she starts, then the
+  fewest visits that day, then by name) and **a person places the visit**; nothing is placed by itself. The patient
+  sees the nurse's first name and a six-letter code to show at the door; the nurse types it (five tries, then the
+  patient makes a new one). Her note: vitals as the numbers she took, the care she gave, her notes; she signs it with
+  her registration (no registration on file: she can write, not sign), then it can't change and the patient sees it
+  exactly as written. The counter never reads a note or the doctor's lines; a nurse sees only her own visits. The
+  screens (`lib/screens/partners/partners7_homecare.dart`): PTODAY for an agency (visits to place, a note to write);
+  HC1 the day by window, seven days, each nurse's count; HC-visit one visit (Give it to …, anyone else who could go,
+  Decline with a reason; the nurse's I'm on my way, I'm here, didn't happen once the window has begun); HC2 notes and
+  HC2-one the note; HC-setup services and nurses (the owner). The patient's side (`patient/p3_homecare_live.dart`):
+  V13's Care at home and Care's row → HOME → HOME-mine (asked, confirmed with the code, on the way, there, done with the
+  note; declined with the agency's reason; cancel before she leaves). **Said honestly:** HC2's spoken note waits for the
+  private AI (typed for now); the plan has no patient screen for asking, so HOME is ours, built from HC1's rules.
+  Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; HCF-01–HCF-08; journeys J-142–J-146; live on
+  test number 3, the account deleted (0 left, 0 visits, 0 notes).
 - **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
   value, the state's online Form F filing (a person files it and types the reference), a radiology archive of our own
-  (the centre's PACS keeps the images), every other kind's own work, the
+  (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands

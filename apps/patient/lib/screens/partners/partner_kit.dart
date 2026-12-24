@@ -104,6 +104,7 @@ List<BarTab> partnerTabs(ProKind k) => [
   }),
   BarTab(RisoGlyph.records, switch (k) {
     ProKind.lab || ProKind.imaging => 'Reports',
+    ProKind.homecare => 'Notes',
     _ => 'Stock',
   }),
   const BarTab(RisoGlyph.rupee, 'Money'),

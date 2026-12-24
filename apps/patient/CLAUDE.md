@@ -123,7 +123,12 @@ lib/
                        `ImagingService` (`features/partners/imaging.dart`, the deployed `imaging` functions;
                        `imaging_memory.dart`: `MemoryImagingService` with the server's rules) through
                        `LivePartners.imaging`; the patient's side is `patient/p3_scan_live.dart` (SCAN → SCAN-mine
-                       through `LiveWorld.scans`, `LiveScans`). No field for a baby's sex anywhere (`tellsSex`)
+                       through `LiveWorld.scans`, `LiveScans`). No field for a baby's sex anywhere (`tellsSex`);
+                       `partners7_homecare.dart` (HC1 the day and who goes, HC-visit one visit, HC2 and HC2-one the
+                       visit note, HC-setup services and nurses) on `HomeCareService` (`features/partners/homecare.dart`,
+                       `homecare_memory.dart`: `MemoryHomeCareService` with the server's rules) through
+                       `LivePartners.homecare`; the patient's side is `patient/p3_homecare_live.dart` (HOME →
+                       HOME-mine through `LiveWorld.homeCare`, `LiveHomeCare`)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
