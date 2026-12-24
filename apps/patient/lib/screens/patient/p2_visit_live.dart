@@ -979,6 +979,22 @@ class _LivePlanState extends State<LivePlan> {
                 )
               else
                 const Txt.caption(RxCopy.testsLater),
+              // SCAN: a scan the doctor wrote, at the one centre picked (only the centre's own words match)
+              if (LiveWorld.maybeOf(context)?.scans case final scans?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(
+                    label: 'Book a scan',
+                    tone: CapsuleTone.white,
+                    icon: RisoGlyph.camera,
+                    onPressed: () {
+                      scans
+                        ..sending = (id: rx.id, doctor: doctor, forName: v.visitorName, written: List.of(rx.tests))
+                        ..open = null;
+                      to(context, 'SCAN');
+                    },
+                  ),
+                ),
             ], gap: 8),
           ),
         if (rx.advice.isNotEmpty)

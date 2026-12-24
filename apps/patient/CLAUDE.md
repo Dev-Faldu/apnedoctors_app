@@ -117,7 +117,13 @@ lib/
                        deployed `lab_orders` functions; `lab_memory.dart`: `MemoryLabService` with the server's rules)
                        through `LivePartners.labs`; the patient's side is `patient/p3_lab_live.dart` (M6 → R17 through
                        `LiveWorld.labs`, `LiveLabs`) and the doctor's `pro/pro10_lab_inbox.dart` (INBOX critical values
-                       and reports, INBOX-report her note, through `LivePro.doctorLabs`)
+                       and reports, INBOX-report her note, through `LivePro.doctorLabs`; scan reports and INBOX-scan
+                       through `LivePro.doctorImaging`); `partners6_imaging.dart` (I1 every machine, every slot,
+                       I-booking one scan, I2 Form F, I3 and I3-one reports, I-setup rooms and studies) on
+                       `ImagingService` (`features/partners/imaging.dart`, the deployed `imaging` functions;
+                       `imaging_memory.dart`: `MemoryImagingService` with the server's rules) through
+                       `LivePartners.imaging`; the patient's side is `patient/p3_scan_live.dart` (SCAN → SCAN-mine
+                       through `LiveWorld.scans`, `LiveScans`). No field for a baby's sex anywhere (`tellsSex`)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

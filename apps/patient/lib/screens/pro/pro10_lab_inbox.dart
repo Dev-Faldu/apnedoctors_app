@@ -9,8 +9,11 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../features/book/book.dart' show BookCopy;
+import '../../features/partners/imaging.dart';
+import '../../features/partners/imaging_memory.dart';
 import '../../features/partners/lab.dart';
 import '../../features/partners/lab_memory.dart';
 import '../atlas.dart';
@@ -24,6 +27,7 @@ MemoryLabService _sampleLabs() => MemoryLabService.sample(doctorMe: true);
 final List<ScreenEntry> proLabInboxScreens = [
   ScreenEntry('INBOX-labs', 'Inbox: a critical value and reports', (c) => const LiveProInbox(), part: _part),
   ScreenEntry('INBOX-report', 'A report in, with your note', (c) => const LiveProReport(), part: _part),
+  ScreenEntry('INBOX-scan', 'A scan report in, with your note', (c) => const LiveProScanReport(), part: _part),
 ];
 
 const _part = 'Pro · The day';
@@ -48,6 +52,23 @@ abstract final class ProLabWords {
     if (r.signedAt != null) BookCopy.when(r.signedAt!, now),
     if (r.note == null) 'Waiting for your note' else 'Your note sent',
   ].join(' · ');
+  static const scans = 'Scan reports';
+  static const scan = 'Scan report';
+  static String scanSub(ScanReport r, DateTime now) => [
+    r.name,
+    r.centre,
+    if (r.signedAt != null) BookCopy.when(r.signedAt!, now),
+    if (r.note == null) 'Waiting for your note' else 'Your note sent',
+  ].join(' · ');
+  static String scanSigned(ScanReport r, DateTime now) => [
+    r.signer == null ? 'Signed' : 'Signed by Dr ${r.signer}',
+    if (r.signedAt != null) BookCopy.when(r.signedAt!, now),
+  ].join(', ');
+  static const asWritten = 'Exactly as the radiologist wrote it.';
+  static const findings = 'Findings';
+  static const impression = 'Impression';
+  static const images = 'Open the images';
+  static const imagesLine = 'In the centre’s own viewer; the images stay with the centre.';
   static const messages = 'Doctors and partners';
   static const messagesLine = 'Messages, groups and referrals';
   static const patients = 'Messages from patients switch on soon.';
@@ -74,6 +95,7 @@ abstract final class ProLabWords {
   static String sent(DateTime at, DateTime now) => 'Sent ${BookCopy.when(at, now)}';
   static String refusal(String? w) => switch (w) {
     'field_invalid:note' => 'Write 2 to 600 letters.',
+    'sex_words' => 'Take out any word about the baby’s sex. The law forbids recording it.',
     'not_signed' => 'The lab hasn’t signed it yet.',
     'not_your_part' => 'Only the doctor who asked for these tests writes the note.',
     'not_a_verified_doctor' => notDoctor,
@@ -84,9 +106,11 @@ abstract final class ProLabWords {
 /// Reads the doctor's lab inbox once it opens and every 20 s; keeps the last good read.
 mixin _InboxRead<T extends StatefulWidget> on State<T> {
   late LabService labs;
+  late ImagingService imaging;
   LivePro? pro;
   List<LabCritical>? crit;
   List<LabReport>? reports;
+  List<ScanReport>? scans;
   bool ready = false;
   bool failed = false;
   String? word;
@@ -96,8 +120,10 @@ mixin _InboxRead<T extends StatefulWidget> on State<T> {
   void start() {
     pro = LiveWorld.maybeOf(context)?.pro;
     labs = pro?.doctorLabs ?? _sampleLabs();
+    imaging = pro?.doctorImaging ?? MemoryImagingService.sample(doctorMe: true);
     crit = pro?.criticalsKept;
     reports = pro?.reportsKept;
+    scans = pro?.scanReportsKept;
     ready = crit != null;
     unawaited(read());
     _tick = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(read()));
@@ -108,6 +134,7 @@ mixin _InboxRead<T extends StatefulWidget> on State<T> {
     _reading = true;
     final c = await labs.myCriticals();
     final r = await labs.myReports();
+    final sc = await imaging.myReports();
     _reading = false;
     if (!mounted) return;
     setState(() {
@@ -122,6 +149,10 @@ mixin _InboxRead<T extends StatefulWidget> on State<T> {
       if (r.value case final got?) {
         reports = got;
         pro?.reportsKept = got;
+      }
+      if (sc.value case final got?) {
+        scans = got;
+        pro?.scanReportsKept = got;
       }
     });
   }
@@ -178,6 +209,11 @@ class _LiveProInboxState extends State<LiveProInbox> with _InboxRead {
     to(context, 'INBOX-report');
   }
 
+  void _openScan(ScanReport r) {
+    if (pro != null) pro!.scanReportOpen = r.id;
+    to(context, 'INBOX-scan');
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
@@ -187,6 +223,8 @@ class _LiveProInboxState extends State<LiveProInbox> with _InboxRead {
     final shut = [...?crit?.where((x) => !x.open)];
     final rs = [...?reports]..sort((a, b) => (a.note == null ? 0 : 1).compareTo(b.note == null ? 0 : 1));
     final waiting = rs.where((r) => r.waitsForNote).toList();
+    final ss = [...?scans]..sort((a, b) => (a.note == null ? 0 : 1).compareTo(b.note == null ? 0 : 1));
+    final scanWaiting = ss.where((r) => r.waitsForNote).toList();
     final sos = RolePalette(fill: c.sosSoft, deep: c.sos, print: c.sos);
     final cards = [
       for (final x in open)
@@ -215,6 +253,19 @@ class _LiveProInboxState extends State<LiveProInbox> with _InboxRead {
             Txt.sub(ProLabWords.reportSub(r, now), muted: true),
             const SizedBox(height: 16),
             CapsuleButton(label: ProLabWords.yourNote, expand: true, onPressed: () => _openReport(r)),
+          ],
+        ),
+      for (final r in scanWaiting.take(2))
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KindPill(label: ProLabWords.scan, palette: PorcelainKind.report.palette(c)),
+            const SizedBox(height: 8),
+            Txt.title(r.forName),
+            Txt.sub(ProLabWords.scanSub(r, now), muted: true),
+            const SizedBox(height: 16),
+            CapsuleButton(label: ProLabWords.yourNote, expand: true, onPressed: () => _openScan(r)),
           ],
         ),
     ];
@@ -286,6 +337,21 @@ class _LiveProInboxState extends State<LiveProInbox> with _InboxRead {
                     subtitle: ProLabWords.reportSub(r, now),
                     leading: const ProIconCircle(RisoGlyph.tube),
                     onTap: () => _openReport(r),
+                  ),
+              ],
+            ),
+          ),
+        if (ss.isNotEmpty)
+          Section(
+            ProLabWords.scans,
+            child: ListCard(
+              children: [
+                for (final r in ss)
+                  ListRow(
+                    title: r.forName,
+                    subtitle: ProLabWords.scanSub(r, now),
+                    leading: const ProIconCircle(RisoGlyph.camera),
+                    onTap: () => _openScan(r),
                   ),
               ],
             ),
@@ -411,6 +477,121 @@ class _LiveProReportState extends State<LiveProReport> with _InboxRead {
                   Txt.sub(r.note!),
                   if (r.notedAt != null) Txt.caption(ProLabWords.sent(r.notedAt!, now)),
                 ], gap: 6)
+              : Stacked([
+                  PzInput(controller: _note, hint: ProLabWords.noteHint, lines: 4),
+                  const Txt.caption(ProLabWords.noteWaits),
+                ], gap: 8),
+        ),
+        if (_said case final s?) Semantics(liveRegion: true, child: Txt.sub(s, color: c.warningDeep)),
+      ],
+    );
+  }
+}
+
+/// One scan report in: the findings and impression exactly as the radiologist wrote them, who signed and when, the
+/// images in the centre's own viewer, and the doctor's note in her own words (sent once; the patient then sees the
+/// report with it).
+class LiveProScanReport extends StatefulWidget {
+  const LiveProScanReport({super.key});
+
+  @override
+  State<LiveProScanReport> createState() => _LiveProScanReportState();
+}
+
+class _LiveProScanReportState extends State<LiveProScanReport> with _InboxRead {
+  bool _started = false;
+  final _note = TextEditingController();
+  bool _busy = false;
+  String? _said;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    start();
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  ScanReport? get _r {
+    final id = pro?.scanReportOpen;
+    final list = scans ?? const <ScanReport>[];
+    return id == null
+        ? (list.where((r) => r.waitsForNote).firstOrNull ?? list.firstOrNull)
+        : list.where((r) => r.id == id).firstOrNull;
+  }
+
+  Future<void> _send(ScanReport r) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _said = null;
+    });
+    final a = await imaging.note(r.id, _note.text.trim());
+    if (!mounted) return;
+    if (a.ok) HapticFeedback.mediumImpact();
+    await read();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _said = a.ok ? null : ProLabWords.refusal(a.word);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final now = clock.now();
+    final r = _r;
+    if (r == null) {
+      return DetailScaffold(
+        title: ProLabWords.scan,
+        onBack: () => back(context),
+        sections: [
+          if (!ready)
+            const Skeleton(child: SkeletonBlock(height: 160))
+          else
+            Txt.sub(failed ? ProLabWords.neverRead : ProLabWords.nothingLine, muted: true),
+        ],
+      );
+    }
+    return DetailScaffold(
+      title: r.forName,
+      onBack: () => back(context),
+      action: r.note == null ? dock(ProLabWords.send, () => _send(r), busy: _busy) : null,
+      hero: Stacked([
+        KindPill(label: r.kind.label, palette: PorcelainKind.report.palette(c)),
+        Txt.title(r.name),
+        Txt.sub('${r.centre} · ${ProLabWords.scanSigned(r, now)}', muted: true),
+      ], gap: 6),
+      sections: [
+        PorcelainCard(
+          child: Stacked([
+            if (r.findings case final f?) ...[const Txt.label(ProLabWords.findings), Txt.sub(f)],
+            if (r.impression case final i?) ...[const Txt.label(ProLabWords.impression), Txt.sub(i)],
+          ], gap: 6),
+        ),
+        const Txt.caption(ProLabWords.asWritten),
+        if (r.viewerUrl case final u?)
+          ListCard(
+            children: [
+              ListRow(
+                title: ProLabWords.images,
+                subtitle: ProLabWords.imagesLine,
+                leading: const ProIconCircle(RisoGlyph.camera),
+                onTap: () => unawaited(launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication)),
+              ),
+            ],
+          ),
+        Section(
+          ProLabWords.yourNote,
+          child: r.note != null
+              ? Txt.sub(r.note!)
               : Stacked([
                   PzInput(controller: _note, hint: ProLabWords.noteHint, lines: 4),
                   const Txt.caption(ProLabWords.noteWaits),

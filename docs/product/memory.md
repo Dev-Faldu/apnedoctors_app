@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,39 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## TESTS FROM A LAB, ALL THREE SIDES, LIVE (2026-12-24, newest; the run's twelfth step)
+## SCANS, ALL THREE SIDES, LIVE (2026-12-24, newest; the run's thirteenth step)
+- **`20261224180000_imaging`** (deployed; 419 database tests; IM-01–IM-10; every live check passes, two new: the public
+  reads no scan and no Form F). A scan centre keeps **its own rooms** (ultrasound, X-ray, CT, MRI, with days and hours)
+  and **its own studies in its own words** (other names, minutes, price, preparation); a doctor's word matches only
+  those, nothing guessed. A new team role, **radiologist** (a verified doctor in the team), the only one who reports and
+  signs; the counter marks arrived, the technician scans; findings never reach the counter or the room.
+- **The patient (V13 → SCAN → SCAN-mine, `p3_scan_live.dart`):** Book a scan; one centre (by how many of the scans it
+  does, then price, never by who pays); a free slot in a room of its kind, two never taking one time; **an ultrasound
+  asks once whether it's during a pregnancy, then for her declaration that she doesn't want to know the baby's sex**
+  (PCPNDT), and Form F is filled in ahead; then the scan as it moves and the report under **the release rule** (with
+  the doctor's note, or 24 hours after signing), exactly as the radiologist wrote it, with the images in the centre's
+  own viewer. Paying at the centre ("switches on soon" in the app).
+- **The centre (`partners6_imaging.dart`):** PTODAY leads with who's here, scans to report or sign, Form F to file; **I1**
+  every machine, every slot (the day room by room, seven days, who's reporting); **I-booking** one scan; **I2 Form F**
+  completed after the scan, **signed before the report**, filed with the state's reference typed as printed; **the
+  baby's sex has no field anywhere, and words that would tell it are refused** on the phone (`tellsSex`) and on the
+  server, in the report, Form F and the doctor's note (an adult X-ray may say "male"); **I3** reports and **I3-one** the
+  signed report; **I-setup** rooms and studies (owner or radiologist). Images stay in the centre's own archive (PACS);
+  ApneDoctors keeps the viewer link and the study's UID, never the images. A signed Form F stays with the centre when
+  the patient's account goes (the law keeps it two years; a lawyer to confirm).
+- **The doctor (`pro10_lab_inbox.dart`):** INBOX gains scan reports; **INBOX-scan** the report as written and her note.
+- **Found and fixed while building:** state pills stretched across a page's hero on every detail screen (now as wide as
+  their words, everywhere; all 1,017 goldens unchanged); "may sign" read as "someone in the team can", now the reader
+  themselves, as the server decides; a technician had no Save on Form F; the slot step opened on a day with no free time.
+- **Checked:** every screen (661) at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40) on the new
+  screens; IMF-01–IMF-07; journeys J-137–J-141 (`test/journeys/imaging_journey_test.dart`); live on test number 3
+  (signed out nothing opens; a new account has no scans, books nothing before care consent, reads no centre's day,
+  booking or Form F, and has no scan reports), the account deleted (0 left, 0 bookings, 0 Form F).
+- **Said honestly:** 0 scan centres are approved live, so nobody can book a scan yet; waiting: paying in the app, the
+  state's online Form F filing (a person files it), push for a report, AERB and PCPNDT register lookups (a person
+  checks), the IM1 node in ApneOS (studies straight from the scanners).
+
+## TESTS FROM A LAB, ALL THREE SIDES, LIVE (2026-12-24; the run's twelfth step)
 - **`20261224170000_lab_orders`** (deployed; 409 database tests; LB-01–LB-12; every live check passes, two new: the
   public reads no lab result or critical value). The lab keeps **its own catalogue in its own words** (price, tube,
   fasting hours, home or not, the machine's code, the director's own delta line, the critical list); a doctor's test

@@ -269,7 +269,10 @@ void main() {
       ..setupDraft = jsonEncode({'blood': 'O+', 'at': 'G9-call'});
     final r = GoRouter(
       redirect: restoreOnLaunch,
-      routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox()), ...atlasRoutes()],
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const SizedBox()),
+        ...atlasRoutes(),
+      ],
     );
     await tester.pumpWidget(
       phone(

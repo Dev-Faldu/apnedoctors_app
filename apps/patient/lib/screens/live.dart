@@ -18,6 +18,8 @@ import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
 import '../features/partners/orders.dart'
     show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
+import '../features/partners/imaging.dart';
+import '../features/partners/imaging_memory.dart';
 import '../features/partners/lab.dart'
     show LabCritical, LabOrderMine, LabOrgOrder, LabOrgOrders, LabReport, LabService, LabStatus, LabTest, QcTest;
 import '../features/partners/lab_memory.dart' show MemoryLabService;
@@ -623,6 +625,7 @@ class LivePro {
     required this._partners,
     this.orders,
     this.labs,
+    this.imaging,
     this.keepKind,
     this.onChanged,
   });
@@ -647,6 +650,15 @@ class LivePro {
   /// `my_lab_reports`); in memory outside the real app.
   final LabService Function()? labs;
 
+  /// A scan centre's day, bookings, Form F and reports, and the doctor's signed scan reports; in memory outside the real
+  /// app.
+  final ImagingService Function()? imaging;
+
+  /// The doctor's side of imaging: signed scan reports waiting for her note, each read kept.
+  late final ImagingService doctorImaging = imaging?.call() ?? MemoryImagingService.sample(doctorMe: true);
+  List<ScanReport>? scanReportsKept;
+  String? scanReportOpen;
+
   /// The doctor's side of the lab: critical values first, then reports to note (L5, R17), each read kept.
   late final LabService doctorLabs = labs?.call() ?? MemoryLabService();
   List<LabCritical>? criticalsKept;
@@ -657,7 +669,8 @@ class LivePro {
   ProKind kind = ProKind.doctor;
 
   /// The partner's businesses, team and licences (PT1–PT3, Q1, Q2, L1), cache-first.
-  LivePartners get partners => _partnersMade ??= LivePartners(_partners(), orders: orders?.call(), labs: labs?.call());
+  LivePartners get partners =>
+      _partnersMade ??= LivePartners(_partners(), orders: orders?.call(), labs: labs?.call(), imaging: imaging?.call());
   LivePartners? _partnersMade;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
@@ -843,22 +856,69 @@ class LiveLabs {
   }
 }
 
+/// Scans as this phone holds them (SCAN → SCAN-mine): the prescription's scans being booked, the scan open, and the
+/// last read of the patient's scans (cache-first).
+class LiveScans {
+  LiveScans(this._service);
+
+  /// Kamla's prescription from Dr Asha Rao (USG abdomen, Chest X-ray) and, when [status] is given, her scan at
+  /// Clearview Imaging in that state, in memory with the server's own rules.
+  factory LiveScans.sample({ScanStatus? status, bool noted = false, bool released = false, bool xray = false}) {
+    final s = MemoryImagingService.sample();
+    final l = LiveScans(() => s)
+      ..sending = (
+        id: 'rx-kamla-scan',
+        doctor: 'Asha Rao',
+        forName: 'Kamla Sharma',
+        written: const ['USG abdomen', 'Chest X-ray'],
+      );
+    if (status != null) l.open = s.patientScan(status, noted: noted, released: released, xray: xray);
+    return l;
+  }
+
+  final ImagingService Function() _service;
+  ImagingService get service => _service();
+
+  /// The signed prescription SCAN books from: its id, its doctor, whose it is and everything the doctor wrote to test.
+  ({String id, String doctor, String forName, List<String> written})? sending;
+
+  /// The scan a screen shows.
+  String? open;
+
+  /// The last read of `my_imaging`.
+  List<ScanMine>? kept;
+
+  ScanMine? get openScan => kept?.where((o) => o.id == open).firstOrNull;
+
+  void clear() {
+    sending = null;
+    open = null;
+    kept = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
-  LivePartners(this.service, {this.org, OrdersService? orders, LabService? labs})
+  LivePartners(this.service, {this.org, OrdersService? orders, LabService? labs, ImagingService? imaging})
     : orders = orders ?? MemoryOrdersService(),
-      labs = labs ?? MemoryLabService();
+      labs = labs ?? MemoryLabService(),
+      imaging = imaging ?? MemoryImagingService();
 
   /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab),
   /// with Shree Medical's orders in every state.
-  factory LivePartners.sample({String org = 'o-shree', MemoryOrdersService? orders, MemoryLabService? labs}) =>
-      LivePartners(
-        MemoryPartnersService.sample(),
-        org: org,
-        orders: orders ?? MemoryOrdersService.sample(),
-        labs: labs ?? MemoryLabService.sample(),
-      );
+  factory LivePartners.sample({
+    String org = 'o-shree',
+    MemoryOrdersService? orders,
+    MemoryLabService? labs,
+    MemoryImagingService? imaging,
+  }) => LivePartners(
+    MemoryPartnersService.sample(),
+    org: org,
+    orders: orders ?? MemoryOrdersService.sample(),
+    labs: labs ?? MemoryLabService.sample(),
+    imaging: imaging ?? MemoryImagingService.sample(),
+  );
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
   final PartnersService service;
@@ -868,6 +928,17 @@ class LivePartners {
 
   /// A lab's orders, tubes, results, quality control and critical values (L1–L6, COLROUTE, QFLAG, CHAIN).
   final LabService labs;
+
+  /// A scan centre's day, its rooms and studies, its bookings and Form F (I1–I3, `org_imaging_day` …).
+  final ImagingService imaging;
+
+  /// The centre's reads, each kept until the next lands; the day shown and the booking open (I1, I2, I3).
+  final scanDays = <String, ScanDay>{};
+  final scanSetups = <String, ScanSetup>{};
+  final scanPages = <String, ScanBooking>{};
+  final scanForms = <String, FormF>{};
+  String? scanOpen;
+  DateTime? scanDay;
 
   /// The lab's reads, each kept until the next lands; the order open (L3, L4, L6).
   final labOrders = <String, LabOrgOrders>{};
@@ -917,6 +988,12 @@ class LivePartners {
     labCriticals.clear();
     labOrder = null;
     labCritical = null;
+    scanDays.clear();
+    scanSetups.clear();
+    scanPages.clear();
+    scanForms.clear();
+    scanOpen = null;
+    scanDay = null;
   }
 }
 
@@ -1014,6 +1091,7 @@ class LiveWorld extends InheritedWidget {
     this.her,
     this.orders,
     this.labs,
+    this.scans,
     this.pro,
     this.net,
     this.hello,
@@ -1064,6 +1142,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Tests from a lab on the live service (M6 … R17); null in the atlas, which keeps a sample order.
   final LiveLabs? labs;
+
+  /// Scans on the live service (SCAN, SCAN-mine); null in the atlas, which keeps a sample scan.
+  final LiveScans? scans;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

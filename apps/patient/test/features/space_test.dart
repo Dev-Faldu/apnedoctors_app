@@ -348,7 +348,10 @@ void main() {
       resetLaunchRestore();
       final r = GoRouter(
         redirect: restoreOnLaunch,
-        routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox()), ...atlasRoutes()],
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const SizedBox()),
+          ...atlasRoutes(),
+        ],
       );
       await tester.pumpWidget(
         phone(

@@ -24,7 +24,8 @@ enum TeamRole {
   technician('Technician', 'Samples, machines and the results to check.'),
   pathologist('Pathologist', 'Results to check, reports to sign, the licences.'),
   nurse('Nurse', 'Visits and their notes.'),
-  driver('Driver', 'Requests and the route.');
+  driver('Driver', 'Requests and the route.'),
+  radiologist('Radiologist', 'Scans to report, Form F and reports to sign. A verified doctor.');
 
   const TeamRole(this.label, this.sees);
   final String label;
@@ -415,7 +416,7 @@ const orgLicenceKinds = <ProKind, List<(String, bool)>>{
 const orgRoles = <ProKind, List<TeamRole>>{
   ProKind.pharmacy: [TeamRole.owner, TeamRole.pharmacist, TeamRole.counter, TeamRole.delivery],
   ProKind.lab: [TeamRole.owner, TeamRole.pathologist, TeamRole.technician, TeamRole.collector, TeamRole.counter],
-  ProKind.imaging: [TeamRole.owner, TeamRole.technician, TeamRole.counter],
+  ProKind.imaging: [TeamRole.owner, TeamRole.radiologist, TeamRole.technician, TeamRole.counter],
   ProKind.homecare: [TeamRole.owner, TeamRole.nurse, TeamRole.counter],
   ProKind.ambulance: [TeamRole.owner, TeamRole.driver, TeamRole.nurse, TeamRole.counter],
   ProKind.bloodbank: [TeamRole.owner, TeamRole.technician, TeamRole.counter],
@@ -722,9 +723,9 @@ class MemoryPartnersService implements PartnersService {
   });
 
   /// A stand-in for an approval: an organisation for [kind] with this person as owner (PN-01).
-  Org approve(ProKind kind, String name, {String? city}) {
+  Org approve(ProKind kind, String name, {String? city, String? id}) {
     _n++;
-    final o = _MemOrg('o-$_n', kind, name, city, 'You')..members.add((me, 'You', TeamRole.owner));
+    final o = _MemOrg(id ?? 'o-$_n', kind, name, city, 'You')..members.add((me, 'You', TeamRole.owner));
     _orgs.add(o);
     return _out(o);
   }

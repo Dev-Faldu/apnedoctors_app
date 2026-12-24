@@ -25,6 +25,10 @@ import 'partners2_pharmacy.dart' show PharmacyWords;
 import 'partners3_stock.dart' show StockWords;
 import 'partners4_lab.dart' show LabSide;
 import '../../features/partners/lab.dart' show LabStatus, slotLabel;
+import '../../features/partners/imaging.dart' show ScanStatus;
+import '../../features/partners/imaging_memory.dart' show MemoryImagingService;
+import '../../features/book/book.dart' show istDay;
+import 'partners6_imaging.dart' show ScanWords;
 
 const _part = 'Joining and the homes';
 
@@ -1016,8 +1020,10 @@ class _PartnerTodayState extends State<PartnerToday> {
       _ps = LivePartners(MemoryPartnersService());
     } else if (widget.sampleKind case final k?) {
       final mem = MemoryPartnersService();
-      final o = mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad');
-      _ps = LivePartners(mem, org: o.id);
+      final o = k == ProKind.imaging
+          ? mem.approve(k, 'Clearview Imaging', city: 'Ahmedabad', id: 'o-scan')
+          : mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad');
+      _ps = LivePartners(mem, org: o.id, imaging: k == ProKind.imaging ? MemoryImagingService.sample() : null);
     } else {
       _ps = LivePartners.sample(org: widget.org);
     }
@@ -1057,6 +1063,12 @@ class _PartnerTodayState extends State<PartnerToday> {
             if (c.value case final list?) ps.labCriticals[org] = list;
           }
         }
+      }
+      // a scan centre's day (I1): someone here, a scan to report, Form F to file
+      if (h.value?.org.kind == ProKind.imaging) {
+        final day = istDay(clock.now());
+        final d = await ps.imaging.day(org, day);
+        if (d.value case final got?) ps.scanDays['$org/${day.toIso8601String()}'] = got;
       }
       // a pharmacy's orders (Q3): what waits for this person's part
       if (h.value?.org.kind == ProKind.pharmacy) {
@@ -1255,6 +1267,40 @@ class _PartnerTodayState extends State<PartnerToday> {
           ),
       ]);
     }
+    final scanDay = ps.org == null ? null : ps.scanDays['${ps.org}/${istDay(clock.now()).toIso8601String()}'];
+    if (home != null && kind == ProKind.imaging && scanDay != null) {
+      final reads = scanDay.role == TeamRole.owner || scanDay.role == TeamRole.radiologist;
+      void go(String id, String scan) {
+        ps.scanOpen = scan;
+        to(context, id);
+      }
+
+      cards.insertAll(0, [
+        for (final b in scanDay.all.where((b) => b.status == ScanStatus.arrived).take(2))
+          _card(ScanWords.pill, p.palette, ScanWords.hereCard(b.forName), ScanWords.hereLine(b), ScanWords.openIt, () {
+            go('I-booking', b.id);
+          }),
+        if (reads)
+          for (final b in scanDay.all.where((b) => b.status == ScanStatus.scanned).take(2))
+            _card(
+              ScanWords.reports,
+              p.palette,
+              ScanWords.reportCard(b.forName),
+              ScanWords.reportLine(b),
+              b.reported ? ScanWords.signIt : ScanWords.writeIt,
+              () => go('I-booking', b.id),
+            ),
+        if (scanDay.formFToFile > 0 && scanDay.role != TeamRole.technician)
+          _card(
+            ScanWords.formFRow,
+            warn,
+            ScanWords.fileCard(scanDay.formFToFile),
+            ScanWords.fileLine,
+            ScanWords.seeReports,
+            () => to(context, 'I3'),
+          ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
       ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
@@ -1266,6 +1312,11 @@ class _PartnerTodayState extends State<PartnerToday> {
         'L2',
       ),
       ProKind.lab => (PartnerWords.samplesSoon, PartnerWords.samplesLine, 'L2'),
+      ProKind.imaging => (
+        ScanWords.day,
+        scanDay == null || ScanWords.counts(scanDay).isEmpty ? ScanWords.nothingLine : ScanWords.counts(scanDay),
+        'I1',
+      ),
       _ => (PartnerWords.workSoon, PartnerWords.workLine, partnerTabIds(kind)[1]),
     };
     final needing = licences.length;

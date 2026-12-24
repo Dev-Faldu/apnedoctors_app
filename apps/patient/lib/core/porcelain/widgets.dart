@@ -517,22 +517,28 @@ class KindPill extends StatelessWidget {
   final RolePalette palette;
   final bool now;
 
+  // A pill is as wide as its words, even in a column that stretches its children (a page's hero): it sits at the start.
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 26),
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(color: palette.fill, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (now) ...[const NowDot(), const SizedBox(width: 7)],
-        Flexible(
-          child: Text(
-            label,
-            style: PorcelainText.caption.copyWith(color: palette.deep, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    widthFactor: 1,
+    heightFactor: 1,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: palette.fill, borderRadius: BorderRadius.circular(PorcelainRadius.chip)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (now) ...[const NowDot(), const SizedBox(width: 7)],
+          Flexible(
+            child: Text(
+              label,
+              style: PorcelainText.caption.copyWith(color: palette.deep, fontWeight: FontWeight.w600),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

@@ -275,10 +275,28 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   doctor's INBOX leads with critical values (no draft) and reports waiting for her note (`pro10_lab_inbox.dart`).
   Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; LF-01–LF-14; journeys J-132–J-136; live on test
   number 3, the account deleted (0 left, 0 lab orders).
+- **Imaging, end to end** (`20261224180000_imaging`, deployed; IM-01–IM-10; two live checks: the public reads no scan
+  and no Form F). The centre's own rooms (ultrasound, X-ray, CT, MRI; days and hours) and studies in its own words
+  (other names, minutes, price, its own preparation); a doctor's word matches only those words. The patient books the
+  scan their doctor wrote at the one centre they pick (by how many it does, then price, never by who pays), in a free
+  slot of a room of its kind, two never taking one time; an ultrasound asks once whether it's during a pregnancy, and
+  then for her declaration that she doesn't want to know the baby's sex (PCPNDT), and Form F is filled in ahead from
+  the booking. The screens (`lib/screens/partners/partners6_imaging.dart`): PTODAY for a scan centre (who's here, a scan
+  to report or sign, Form F to file); I1 every machine, every slot (the day room by room, seven days, the radiologist
+  reporting); I-booking one scan (they're here, scan done, didn't come once its time has come; the report written and
+  signed only by the radiologist, a verified doctor in the team; the counter and the room never read findings); I2
+  Form F (completed after the scan, signed before the report, filed with the state's reference; **no field for the
+  baby's sex anywhere**, and words that would tell it refused on the phone and on the server); I3 reports and I3-one
+  the signed report with the images in the centre's own viewer (ApneDoctors keeps the link, never the images); I-setup
+  rooms and studies. The patient's side (`patient/p3_scan_live.dart`): V13's Book a scan → SCAN → SCAN-mine, the report
+  under the release rule (with the doctor's note, or 24 hours after signing) exactly as written. The doctor's INBOX
+  gains scan reports and INBOX-scan for her note. Checked: both sizes, 100% and 200%, day and night; smooth; the monkey;
+  IMF-01–IMF-07; journeys J-137–J-141; live on test number 3, the account deleted (0 left, 0 bookings, 0 Form F).
 - **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
-  value, imaging and every other kind's own work, the
+  value, the state's online Form F filing (a person files it and types the reference), a radiology archive of our own
+  (the centre's PACS keeps the images), every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands

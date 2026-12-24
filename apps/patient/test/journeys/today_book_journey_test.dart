@@ -53,7 +53,9 @@ Future<AppFlow> _today(
     meds: meds ?? FakeMedsService(),
     book: book ?? FakeBookService(),
     location: location,
-    account: FakeAccountService(answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya'))),
+    account: FakeAccountService(
+      answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya')),
+    ),
   );
   await play(tester, 2);
   expect(where(f), '/s/TODAY');
@@ -94,7 +96,11 @@ void main() {
     expect(find.text('Good morning, Priya'), findsOneWidget);
     expect(find.text('Your morning dose'), findsOneWidget, reason: 'breakfast’s ORS, from Asha Rao’s plan');
     expect(find.textContaining('1 sachet, as Asha Rao wrote'), findsOneWidget);
-    expect(find.textContaining('ORS'), findsNothing, reason: 'Today’s card names the amount and the doctor, not the pack');
+    expect(
+      find.textContaining('ORS'),
+      findsNothing,
+      reason: 'Today’s card names the amount and the doctor, not the pack',
+    );
 
     await _tap(tester, find.text('Mark as taken'));
     expect(meds.doses.single.status, DoseStatus.taken);
@@ -125,7 +131,11 @@ void main() {
     final meds = _SlowMeds(medicines: [docMed(orsItem)]);
     await _today(tester, meds: meds);
     expect(find.text(TodayLiveWords.reading), findsWidgets);
-    expect(find.text('Nothing needs you yet.'), findsNothing, reason: 'never “nothing” before the account has answered');
+    expect(
+      find.text('Nothing needs you yet.'),
+      findsNothing,
+      reason: 'never “nothing” before the account has answered',
+    );
     meds.gate.complete();
     await play(tester, 2);
     expect(find.text('Your morning dose'), findsOneWidget);

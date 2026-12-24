@@ -37,6 +37,7 @@ import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
+import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
 import '../features/partners/orders.dart' show ordersServiceProvider;
 import '../features/partners/partners.dart' show partnersServiceProvider;
@@ -190,6 +191,7 @@ const liveDrawn = {
   ...livePartners,
   ...liveOrders,
   ...liveLabs,
+  ...liveImaging,
   ...liveNet,
 };
 
@@ -201,6 +203,20 @@ const liveLabs = [
   'M6', 'M6-slot', 'M7', 'DOOR', 'DOOR-no', 'JOURNEY', 'JOURNEY-redo', 'REPORT', 'R16', 'R17', // the patient's side
   'L2', 'L1-order', 'L2-visit', 'COLROUTE', 'L3', 'L4', 'QFLAG', 'L5', 'CHAIN', 'L6', 'L6-one', 'L1-tests', // the lab's
   'INBOX', 'INBOX-report', // the doctor's: critical values first, reports waiting for her note
+];
+
+/// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
+const liveImaging = [
+  'SCAN',
+  'SCAN-slot',
+  'SCAN-mine',
+  'I1',
+  'I-booking',
+  'I2',
+  'I3',
+  'I3-one',
+  'I-setup',
+  'INBOX-scan',
 ];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
@@ -309,6 +325,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _her.clear();
       _orders.clear();
       _labs.clear();
+      _scans.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -478,6 +495,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
 
   late final LiveLabs _labs = LiveLabs(() => ref.read(labServiceProvider));
 
+  // ---- scans --------------------------------------------------------------------------------------------------------
+
+  late final LiveScans _scans = LiveScans(() => ref.read(imagingServiceProvider));
+
   // ---- her space ----------------------------------------------------------------------------------------------------
 
   late final LiveHer _her = LiveHer(
@@ -516,6 +537,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     partners: () => ref.read(partnersServiceProvider),
     orders: () => ref.read(ordersServiceProvider),
     labs: () => ref.read(labServiceProvider),
+    imaging: () => ref.read(imagingServiceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
@@ -1012,6 +1034,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     her: _her,
     orders: _orders,
     labs: _labs,
+    scans: _scans,
     pro: _pro,
     net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,

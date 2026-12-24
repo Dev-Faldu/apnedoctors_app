@@ -231,7 +231,10 @@ void main() {
         GoRoute(path: Routes.notify, pageBuilder: notifyPage),
         GoRoute(path: Routes.today, pageBuilder: todayPage),
         // the real app's Today (Porcelain); journeys J-01 and J-09 check it shows this person
-        GoRoute(path: '/s/TODAY', builder: (context, state) => const SizedBox(key: ValueKey('TODAY'))),
+        GoRoute(
+          path: '/s/TODAY',
+          builder: (context, state) => const SizedBox(key: ValueKey('TODAY')),
+        ),
       ],
     );
     await tester.pumpWidget(
