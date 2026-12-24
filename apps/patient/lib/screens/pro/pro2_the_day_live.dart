@@ -160,6 +160,13 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
     } catch (_) {
       failed = true;
     }
+    // a lab's critical value for her patient, and reports waiting for her note (Needs you, first)
+    if (pro.me != null) {
+      final c = await pro.doctorLabs.myCriticals();
+      if (c.value case final got?) pro.criticalsKept = got;
+      final r = await pro.doctorLabs.myReports();
+      if (r.value case final got?) pro.reportsKept = got;
+    }
     _reading = false;
     if (!mounted) return;
     setState(() {
@@ -440,6 +447,28 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
       ],
     };
     final last = _last;
+    final labNeeds = [
+      for (final x in _pro?.criticalsKept ?? const <LabCritical>[])
+        if (x.open)
+          ListRow(
+            title: '${ProLabWords.flag}: ${x.forName}',
+            subtitle: ProLabWords.flagLine(x),
+            leading: const ProIconCircle(RisoGlyph.bell),
+            trailing: StatePill(ProLabWords.flag, tone: Tone.error),
+            onTap: () => to(context, 'INBOX'),
+          ),
+      for (final r in _pro?.reportsKept ?? const <LabReport>[])
+        if (r.waitsForNote)
+          ListRow(
+            title: '${ProLabWords.report}: ${r.forName}',
+            subtitle: ProLabWords.reportSub(r, now),
+            leading: const ProIconCircle(RisoGlyph.tube),
+            onTap: () {
+              _pro?.reportOpen = r.id;
+              to(context, 'INBOX-report');
+            },
+          ),
+    ];
     return PorcelainHomeScaffold(
       topLeft: _ClinicPill(
         state: noPlace ? LiveDayWords.noPlace : (paused ? LiveDayWords.paused : LiveDayWords.taking),
@@ -498,11 +527,12 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
         ],
       ),
       sections: [
-        if (drafts.isNotEmpty)
+        if (drafts.isNotEmpty || labNeeds.isNotEmpty)
           Section(
             ProTodayWords.needsYou,
             child: ListCard(
               children: [
+                ...labNeeds,
                 for (final v in drafts)
                   ListRow(
                     title: LiveDayWords.finish(v.visitorName),

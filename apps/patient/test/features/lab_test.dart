@@ -101,7 +101,7 @@ void main() {
           'how': 'home',
           'day': '2026-12-24',
           'slot': '07-09',
-          'for': 'Ravi Patel',
+          'for': 'Vikram Patel',
           'address': '4 Shanti Kunj',
           'code': 'R4V8PX',
           'tubes': ['EDTA (purple)'],
@@ -350,7 +350,7 @@ void main() {
       expect((await p.sign('lo-anil')).word, 'results_held'); // Anil's haemoglobin waits past the delta line
       await p.release('lr-2');
       expect((await p.sign('lo-anil')).ok, isTrue);
-      expect(p.orders['lo-anil']!.signer, 'Dr Neha Shah');
+      expect(p.orders['lo-anil']!.signer, 'Rakesh Patel');
       // TSH broke 2-2s this morning: an order with TSH can't be signed until a control run passes
       final q = (await p.qc('o-path')).value!;
       expect(q.first.name, 'TSH');
@@ -387,7 +387,7 @@ void main() {
       final s = MemoryLabService.sample(role: TeamRole.collector);
       final list = (await s.orgOrders('o-path')).value!;
       expect(list.role, TeamRole.collector);
-      expect([for (final v in list.orders) v.forName], ['Ravi Patel']); // given to Sunita, who is signed in
+      expect([for (final v in list.orders) v.forName], ['Vikram Patel']); // given to Ravi, who is signed in
       expect(list.orders.single.code, isNotNull);
       expect(list.orders.single.tests, 0);
       expect(list.team, isEmpty);

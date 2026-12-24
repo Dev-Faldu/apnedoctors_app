@@ -160,10 +160,14 @@ void main() {
     expect(find.text('I have two ear patients for Tuesday. Through referrals?'), findsOneWidget);
     expect((await net.read(NetSample.pairWithBela)).value!.messages.last.body, contains('two ear patients'));
 
-    // a doctor's Inbox tab opens these messages
+    // a doctor's Inbox tab opens her inbox (lab values first), whose Doctors and partners row opens these messages
     f.router.go('/s/P5');
     await play(tester, 2);
     await _tap(tester, find.text('Inbox'));
+    await play(tester, 2);
+    expect(where(f), '/s/INBOX');
+    await _tap(tester, find.text('Doctors and partners'));
+    await play(tester, 2);
     expect(where(f), '/s/NET2');
   });
 

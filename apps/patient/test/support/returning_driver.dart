@@ -39,6 +39,8 @@ import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/insights.dart';
 import 'package:apnedoctors/features/pro/assistant.dart';
 import 'package:apnedoctors/features/pro/machines.dart';
+import 'package:apnedoctors/features/partners/lab.dart' show LabService, labServiceProvider;
+import 'package:apnedoctors/features/partners/lab_memory.dart' show MemoryLabService;
 import 'package:apnedoctors/features/partners/orders.dart';
 import 'package:apnedoctors/features/partners/partners.dart';
 import 'package:apnedoctors/features/pro/patients.dart';
@@ -128,6 +130,7 @@ Future<AppFlow> pumpFlow(
   MachinesService? machines,
   PartnersService? partners,
   OrdersService? orders,
+  LabService? labs,
   FakePicker? picker,
   FakeBookService? book,
   DateTime? bookClock,
@@ -223,6 +226,7 @@ Future<AppFlow> pumpFlow(
           machinesServiceProvider.overrideWithValue(machines ?? MemoryMachinesService()),
           partnersServiceProvider.overrideWithValue(partners ?? MemoryPartnersService()),
           ordersServiceProvider.overrideWithValue(orders ?? MemoryOrdersService()),
+          labServiceProvider.overrideWithValue(labs ?? MemoryLabService()),
           reviewClockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 12)),
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           bookServiceProvider.overrideWithValue(book ?? FakeBookService()),

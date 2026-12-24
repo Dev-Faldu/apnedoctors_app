@@ -109,7 +109,15 @@ lib/
                        `partners3_stock.dart` (Q6 stock and Q6-med one medicine, EXPIRY the radar and returns, PAI4
                        reorder drafts, Q7 money) on the same `OrdersService` (`org_stock` … `org_money`), the rules in
                        `features/partners/stock.dart` (the guess from the shop's own sales, the radar, the drafts and
-                       the list's words), kept per shop in `LivePartners.stockViews` and `money`
+                       the list's words), kept per shop in `LivePartners.stockViews` and `money`;
+                       `partners4_lab.dart` (L2 samples, L1-order check an order in the lab's words, L2-visit and
+                       COLROUTE home collection, L3 tubes in) and `partners5_lab_results.dart` (L4 results from the
+                       machines, QFLAG holds and Westgard's rules, L5 a critical value, CHAIN, L6 reports, L6-one the
+                       pathologist signs, L1-tests the catalogue) on `LabService` (`features/partners/lab.dart`, the
+                       deployed `lab_orders` functions; `lab_memory.dart`: `MemoryLabService` with the server's rules)
+                       through `LivePartners.labs`; the patient's side is `patient/p3_lab_live.dart` (M6 → R17 through
+                       `LiveWorld.labs`, `LiveLabs`) and the doctor's `pro/pro10_lab_inbox.dart` (INBOX critical values
+                       and reports, INBOX-report her note, through `LivePro.doctorLabs`)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

@@ -30,10 +30,12 @@ import 'package:flutter/widgets.dart';
 
 import '../../features/network/network.dart' show NetWords;
 import '../../features/book/book.dart' show BookCopy, DayVisit, VisitStatus, istDay, nextFor;
+import '../../features/partners/lab.dart' show LabCritical, LabReport;
 import '../../features/pro/patients.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
+import 'pro10_lab_inbox.dart' show LiveProInbox, ProLabWords;
 import 'pro_kit.dart';
 
 part 'pro2_the_day_live.dart';
@@ -77,7 +79,7 @@ final List<ScreenEntry> proDayScreens = [
   _e('PVIDEO', 'Video consult: confirm who this is', (c) => const ProVideo()),
   _e('PVIDEO-call', 'Video consult: in the call', (c) => const ProVideo(confirmed: true)),
   _e('PVIDEO-pad', 'Video consult: the pad for video', (c) => const ProVideoPad()),
-  _e('INBOX', 'Inbox', (c) => const ProInbox()),
+  _e('INBOX', 'Inbox', (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProInbox() : const ProInbox()),
   _e('INBOX-clear', 'Inbox: nothing waiting', (c) => const ProInbox(clear: true)),
   _e('WATCH', 'Follow-up watchlist', (c) => const ProWatch()),
   _e('WATCH-quiet', 'Follow-up watchlist: nobody worse', (c) => const ProWatch(quiet: true)),

@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,52 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## A PHARMACY'S STOCK, EXPIRY, REORDERS AND MONEY, LIVE (2026-12-24, newest; the run's eleventh step)
+## TESTS FROM A LAB, ALL THREE SIDES, LIVE (2026-12-24, newest; the run's twelfth step)
+- **`20261224170000_lab_orders`** (deployed; 409 database tests; LB-01–LB-12; every live check passes, two new: the
+  public reads no lab result or critical value). The lab keeps **its own catalogue in its own words** (price, tube,
+  fasting hours, home or not, the machine's code, the director's own delta line, the critical list); a doctor's test
+  matches only the lab's own name or its other names, **the rest a person matches by hand** or says plainly they can't
+  do it (no LOINC guessing). M6 lists labs **by how many of the tests each does, then price, never by who pays**.
+- **The patient (M6 → R17, `p3_lab_live.dart`):** V13's tests get Book these tests; one lab, at home or at the lab, the
+  day's windows in India and the time to stop eating from the lab's own hours; what goes (the tests as the doctor wrote
+  them, whose they are, when; never their words, card or notes). Then the order as it moves: M7 who's coming, **DOOR the
+  same one-time code on both phones** (DOOR-no: don't give a sample, a new code, 112), JOURNEY from the lab's own
+  system, REPORT, R16 and R17 under **the release rule** (in range at once; marked with the doctor's note or 24 hours
+  after signing, "Dr … is looking at it" until then), every value as printed with the lab's range and mark.
+- **The lab (Partners, `partners4_lab.dart`, `partners5_lab_results.dart`):** L1 its day (a critical value first, what
+  to check, late visits, tubes at the desk); **L2** by where each order stands, a collector sees only their own visits
+  (the address, the code, the tubes; never a result); **L1-order** check in the lab's words, match by hand, can't do
+  with a reason, day and window, Decline with a reason; **L2-visit** give it to a collector, I'm on my way, collected
+  with each tube's label as printed; **COLROUTE** by collector and window (the map waits); **L3** each tube checked on
+  arrival (volume, the right tube, haemolysed), a rejected one re-collected free; **L4** results pulled from the lab's
+  own machines (barcode and the machine's code, each once) or typed as printed; **QFLAG** a value held past the
+  director's delta line and **Westgard's rules** (1-3s, 2-2s, R-4s, 4-1s, 10x hold; 1-2s warns) on the control runs,
+  released only by a person; **L5** a critical value and **CHAIN** who was told: the ordering doctor first, then every
+  15 minutes nobody has seen it the pathologist, the owner and a call to the patient (pg_cron every minute), every step
+  logged, Seen stops it; **L6** reports, **L6-one / L6-sign** the pathologist signs (or an owner who is a verified
+  doctor); **L1-tests** the catalogue. Each role sees only its part, on the server.
+- **The doctor (Pro, `pro10_lab_inbox.dart`):** P5's Needs you leads with an open critical value and reports waiting for
+  her note; **INBOX** is now her real inbox: critical values first (**a red flag has no draft**: "You decide what
+  happens next", I've seen it), then reports in; **INBOX-report** the values as printed and her note in her own words,
+  which the patient sees with the report. A Doctors and partners row opens Messages (NET2); patients' messages switch on
+  soon.
+- **Found and fixed while building:** fields in the lab's sheets disposed while the sheet was still closing (the
+  monkey, 13 screens; each sheet now owns its fields and returns what was typed); a refusal on the order page drew at
+  the top of a long page, out of sight of the button tapped (now just above it, as R4); "1 home visits today" and the
+  tubes at the desk missing from L2's count; QFLAG's control runs said "· in" (now passed, warned (1-2s) or broke …);
+  the inbox read nothing in the atlas (a null-aware assignment); the sample lab had a patient and a collector both
+  called Ravi.
+- **Checked:** every lab and inbox screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40);
+  LF-01–LF-14; journeys J-132–J-136 (`test/journeys/lab_journey_test.dart`: the patient sends to one lab; the lab
+  checks in its own words, is refused not_home and takes the rest; tubes, the machine's values, signed; a critical value
+  seen by the doctor stops the chain; the lab at 200% on both phones); live on test number 3 (signed out nothing opens;
+  a new account finds no lab, has no orders, can't send before care consent, reads no lab's work and has no critical
+  values or reports), the account deleted (0 left, 0 lab orders, 0 critical values).
+- **Said honestly:** 0 labs are approved live, so nobody can book a test yet; waiting: paying in the app, the collector's
+  live map, push for a critical value (the chain runs, the phone isn't buzzed yet), NABL lookups (a person checks), the
+  lab's own LIS where it has one, imaging, the other partner kinds and every partner's money (PPAY).
+
+## A PHARMACY'S STOCK, EXPIRY, REORDERS AND MONEY, LIVE (2026-12-24; the run's eleventh step)
 - **`20261224160000_pharmacy_stock`** (deployed; 396 database tests; PS-01–PS-09; every live check passes, two new): a
   batch kept **as printed** (name, batch, expiry month, packs, MRP, distributor, H1) by the owner or pharmacist, an
   expired one refused; the counter records a sale only; a rider has no part in stock. Every change is a move with its

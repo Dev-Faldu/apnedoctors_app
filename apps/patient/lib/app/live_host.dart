@@ -197,7 +197,11 @@ const liveDrawn = {
 const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register', 'Q6', 'Q6-med', 'EXPIRY', 'PAI4', 'Q7'];
 
 /// Tests from a lab (M6 … R17) and the lab's side (L1–L6, COLROUTE, QFLAG, CHAIN), on `20261224170000_lab_orders`.
-const liveLabs = ['M6', 'M6-slot', 'M7', 'DOOR', 'DOOR-no', 'JOURNEY', 'JOURNEY-redo', 'REPORT', 'R16', 'R17'];
+const liveLabs = [
+  'M6', 'M6-slot', 'M7', 'DOOR', 'DOOR-no', 'JOURNEY', 'JOURNEY-redo', 'REPORT', 'R16', 'R17', // the patient's side
+  'L2', 'L1-order', 'L2-visit', 'COLROUTE', 'L3', 'L4', 'QFLAG', 'L5', 'CHAIN', 'L6', 'L6-one', 'L1-tests', // the lab's
+  'INBOX', 'INBOX-report', // the doctor's: critical values first, reports waiting for her note
+];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
@@ -888,10 +892,6 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         return true;
       case 'SIGN' when _pro.visitId != null:
         context.push('/s/P21');
-        return true;
-      // a doctor's Inbox opens their messages with doctors and partners until patients' messages are built
-      case 'INBOX' when _store.proKind != null:
-        context.push('/s/NET2');
         return true;
       // a partner signed out on PT1: their number first (the partners' door may make an account), then where the
       // application stands

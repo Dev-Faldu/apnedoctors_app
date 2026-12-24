@@ -9,6 +9,8 @@
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 import 'package:flutter/widgets.dart';
 
 import '../../features/partners/partners.dart';
@@ -21,6 +23,8 @@ import 'partner_kit.dart';
 import '../../features/partners/stock.dart' show medicinesOf;
 import 'partners2_pharmacy.dart' show PharmacyWords;
 import 'partners3_stock.dart' show StockWords;
+import 'partners4_lab.dart' show LabSide;
+import '../../features/partners/lab.dart' show LabStatus, slotLabel;
 
 const _part = 'Joining and the homes';
 
@@ -55,7 +59,7 @@ final List<ScreenEntry> partnerCoreScreens = [
     (c) => const PartnerCodeMoment(name: 'Mona', org: 'Shree Medical', role: TeamRole.counter, code: 'KM7Q2H3P'),
   ),
   _e('PT3-join', 'Type your team code', ProKind.pharmacy, (c) => const PartnerJoin()),
-  _e('Q1', 'Welcome: the pharmacy’s day', ProKind.pharmacy, (c) => const PartnerToday()),
+  _e('Q1', 'Welcome: the pharmacy’s day', ProKind.pharmacy, (c) => const PartnerToday(home: ProKind.pharmacy)),
   _e('Q1-none', 'Welcome: not approved yet', ProKind.pharmacy, (c) => const PartnerToday(empty: true)),
   _e('Q2', 'Licences', ProKind.pharmacy, (c) => const PartnerLicences()),
   _e(
@@ -64,7 +68,7 @@ final List<ScreenEntry> partnerCoreScreens = [
     ProKind.pharmacy,
     (c) => const PartnerLicences(lapse: true),
   ),
-  _e('L1', 'Today: the lab', ProKind.lab, (c) => const PartnerToday(org: 'o-path')),
+  _e('L1', 'Today: the lab', ProKind.lab, (c) => const PartnerToday(org: 'o-path', home: ProKind.lab)),
   _e('PTODAY', 'Today: any partner', ProKind.optician, (c) => const PartnerToday(sampleKind: ProKind.optician)),
   _e('B1', 'Switch between your businesses', ProKind.pharmacy, (c) => const PartnerBusinesses()),
 ];
@@ -977,10 +981,13 @@ class _PartnerJoinState extends State<PartnerJoin> {
 /// floating stack of what needs the person now, from real things only (a lapsed licence first, then one running out,
 /// then someone invited who hasn't joined). Orders and samples arrive with their own screens and say so here.
 class PartnerToday extends StatefulWidget {
-  const PartnerToday({super.key, this.org = 'o-shree', this.empty = false, this.sampleKind});
+  const PartnerToday({super.key, this.org = 'o-shree', this.empty = false, this.sampleKind, this.home});
 
   /// The sample business in the atlas.
   final String org;
+
+  /// The home this is (Q1 the pharmacy's, L1 the lab's): someone who runs both opens that kind's business here.
+  final ProKind? home;
 
   /// The atlas's "not approved yet".
   final bool empty;
@@ -1024,7 +1031,8 @@ class _PartnerTodayState extends State<PartnerToday> {
     if (!mounted) return;
     if (all.value case final list?) {
       ps.orgs = list;
-      if (ps.org == null || !list.any((o) => o.id == ps.org)) ps.org = list.firstOrNull?.id;
+      final mine = widget.home == null ? list : list.where((o) => o.kind == widget.home).toList();
+      if (ps.org == null || !mine.any((o) => o.id == ps.org)) ps.org = (mine.isEmpty ? list : mine).firstOrNull?.id;
     }
     final org = ps.org;
     var failed = !all.ok;
@@ -1038,6 +1046,17 @@ class _PartnerTodayState extends State<PartnerToday> {
       if (h.value?.role == TeamRole.owner) {
         final t = await ps.service.team(org);
         if (t.value case final team?) ps.teams[org] = team;
+      }
+      // a lab's orders (L2) and its critical values open (L5): what waits for this person's part
+      if (h.value?.org.kind == ProKind.lab) {
+        final o = await ps.labs.orgOrders(org);
+        if (o.value case final got?) {
+          ps.labOrders[org] = got;
+          if (got.role != TeamRole.collector) {
+            final c = await ps.labs.criticals(org);
+            if (c.value case final list?) ps.labCriticals[org] = list;
+          }
+        }
       }
       // a pharmacy's orders (Q3): what waits for this person's part
       if (h.value?.org.kind == ProKind.pharmacy) {
@@ -1187,11 +1206,65 @@ class _PartnerTodayState extends State<PartnerToday> {
             ),
       ]);
     }
+    final lab = ps.org == null ? null : ps.labOrders[ps.org];
+    final labNow = clock.now();
+    if (home != null && kind == ProKind.lab && lab != null) {
+      final collector = lab.role == TeamRole.collector;
+      final open = [...?ps.labCriticals[ps.org]?.where((x) => x.open)];
+      final sos = RolePalette(fill: c.sosSoft, deep: c.sos, print: c.sos);
+      void go(String id, String order) {
+        ps.labOrder = order;
+        to(context, id);
+      }
+
+      cards.insertAll(0, [
+        if (!collector)
+          for (final x in open.take(2))
+            _card(LabSide.critical, sos, x.forName, LabSide.criticalLine(x), LabSide.openCritical, () {
+              ps.labCritical = x.id;
+              to(context, 'L5');
+            }),
+        if (!collector)
+          for (final o in lab.toCheck.take(2))
+            _card(
+              LabSide.pill,
+              p.palette,
+              LabSide.newCard(o.forName),
+              LabSide.newLine(o, labNow),
+              LabSide.check,
+              () => go('L1-order', o.id),
+            ),
+        for (final o
+            in lab.homeToday.where((o) => o.late(labNow) || (collector && o.status != LabStatus.collected)).take(2))
+          _card(
+            o.late(labNow) ? LabSide.late : LabSide.pill,
+            o.late(labNow) ? RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep) : p.palette,
+            o.late(labNow) ? LabSide.lateCard(o.forName) : o.forName,
+            o.late(labNow) ? LabSide.lateLine(o) : [slotLabel(o.slot), ?o.address].join(' · '),
+            LabSide.openVisit,
+            () => go('L2-visit', o.id),
+          ),
+        if (!collector && lab.atDesk.isNotEmpty)
+          _card(
+            LabSide.pill,
+            p.palette,
+            LabSide.deskCard(lab.atDesk.length),
+            LabSide.deskLine,
+            LabSide.receive,
+            () => go('L3', lab.atDesk.first.id),
+          ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
       ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
       ProKind.equipment ||
       ProKind.optician => (PartnerWords.ordersSoon, PartnerWords.ordersLine, partnerTabIds(kind)[1]),
+      ProKind.lab when lab != null => (
+        lab.role == TeamRole.collector ? LabSide.yourVisits : LabSide.samples,
+        LabSide.counts(lab).isEmpty ? LabSide.nothingLine : LabSide.counts(lab),
+        'L2',
+      ),
       ProKind.lab => (PartnerWords.samplesSoon, PartnerWords.samplesLine, 'L2'),
       _ => (PartnerWords.workSoon, PartnerWords.workLine, partnerTabIds(kind)[1]),
     };

@@ -876,6 +876,7 @@ class LivePartners {
   final labQc = <String, List<QcTest>>{};
   final labCriticals = <String, List<LabCritical>>{};
   String? labOrder;
+  String? labCritical;
 
   /// The order open (Q4, Q5), and each read kept until the next lands.
   String? order;
@@ -915,6 +916,7 @@ class LivePartners {
     labQc.clear();
     labCriticals.clear();
     labOrder = null;
+    labCritical = null;
   }
 }
 

@@ -279,17 +279,31 @@ certificates), each as the signed document.
 
 ---
 
+## Built: tests from a lab (2026-12-24)
+
+- **The server, `20261224170000_lab_orders`** (deployed; LB-01–LB-12): the lab's own catalogue in its own words; a
+  doctor's test matched only by the lab's own name or its other names, the rest by a person (no code guessing); labs
+  listed by how many of the tests each does, then price, never by who pays; the same one-time code at the door on both
+  phones; tubes as printed; results from the lab's machines or typed as printed; delta holds and Westgard's rules hold
+  for a person; the critical chain; the release rule.
+- **The screens** (`lib/screens/patient/p3_lab_live.dart` on `LabService`, `features/partners/lab.dart`): M6 and M6-slot
+  (one lab, at home or at the lab, India's windows, the time to stop eating from the lab's own hours, what goes), M7,
+  DOOR and DOOR-no, JOURNEY and JOURNEY-redo, REPORT, R16 and R17, every value as printed with the lab's range and
+  mark; V13's tests get Book these tests. Checked by LF-01–LF-14, journeys J-132–J-136 and live on test number 3.
+- **Not yet:** the collector's live location and masked calls (M7), NABL shown from the register (a person checks), a
+  photo of another doctor's prescription (Read), self-booked tests, paying in the app.
+
 ## Where this part stands
 
 | Screen | Now | Work |
 |---|---|---|
-| M6 Book tests | new | catalogue match by code; needs labs |
-| M7 Collector | new | live location, masked calls |
-| DOOR At the door | new | two-way codes |
-| JOURNEY Sample journey | new | from the lab's system |
-| REPORT Release rule | new | three rules, self-booked tests, critical chain |
-| R16 Waiting | new | countdown |
-| R17 Doctor's note | new | |
+| M6 Book tests | built (live) | by the lab's own words; NABL from the register |
+| M7 Collector | built (live) | live location, masked calls |
+| DOOR At the door | built (live) | |
+| JOURNEY Sample journey | built (live) | the lab's own LIS where it has one |
+| REPORT Release rule | built (live) | self-booked tests |
+| R16 Waiting | built (live) | |
+| R17 Doctor's note | built (live) | |
 | R1 Your records | built | filed automatically from everywhere |
 | R2 One visit | partly | the thread |
 | R3 Search | built | life events |

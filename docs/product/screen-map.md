@@ -87,7 +87,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **V10 It's your turn**: Room number and the way there; the doctor has read your answers *(full vermilion with slow rays, the room and the doctor, I’m going in)*
 - [~] **V11 In the consultation**: Live timeline of today's visit, the doctor's name and registration *(in the room: minutes since it began, your words for the doctor, the plan arriving line by line; the registration is on the plan)*
 - [ ] **V12 Video call**: Doctor, live captions, drops to audio on a weak network
-- [ ] **V13 Lab results**: Values with the lab's own ranges, signed, never interpreted
+- [x] **V13 Lab results**: Values with the lab's own ranges, signed, never interpreted *(live 2026-12-24: REPORT, R16 and R17 under the release rule; V13's tests get Book these tests)*
 - [x] **V14 Prescription**: Every line, who signed it and when, as the doctor wrote it *(your plan, at the chemist, Share)*
 - [x] **V15 Pharmacy**: Received, packing, ready, collected; pickup code *(Porcelain, live 2026-12-24: from your plan to the one pharmacy you pick by name, pickup or delivery, each line priced per pack by its pharmacist, pay at the pharmacy; PICKUP the six-character code)*
 - [ ] **V16 Final bill**: One bill for the whole visit, pay in the app, receipt PDF
@@ -103,9 +103,9 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **M3 Order from a pharmacy**: Nearby licensed pharmacies, price, delivery time (see conflict 1)
 - [x] **M4 Substitute?**: Same salt, same strength, other brand: you approve or say no *(live: written beside offered, both as the pharmacist typed them; no keeps what the doctor wrote)*
 - [ ] **M5 Track delivery**: Rx checked, packed, out, delivered
-- [ ] **M6 Book a lab test**: Tests your doctor ordered, home collection or walk-in
-- [ ] **M7 Home collection tracking**: Collector on the way with a code to check at the door
-- [ ] **M8 Report detail**: One report in full, share PDF
+- [x] **M6 Book a lab test**: Tests your doctor ordered, home collection or walk-in *(live: one lab, by how many of the tests it does in its own words, then price, never by who pays; India's windows; the time to stop eating from the lab's own hours)*
+- [~] **M7 Home collection tracking**: Collector on the way with a code to check at the door *(live: who's coming, DOOR the same code on both phones, JOURNEY from the lab's own system; the live map waits)*
+- [~] **M8 Report detail**: One report in full, share PDF *(live: every value as printed with the lab's range and mark, the doctor's note; a PDF waits)*
 - [x] **M9 Health trends**: Your own readings over time (BP, sugar), as recorded, no verdicts *(and pulse)*
 
 ## Records, sharing and consent (11 screens)
@@ -205,7 +205,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **SCRIBE-P Scribe, live**: in Porcelain, inside ROOM: the listening rings with her yes, Pause, drafted lines by who said them muted until kept, a medicine said aloud an unchecked pad line, waiting and a no *(atlas SCRIBE-P, SCRIBE-P-wait, SCRIBE-P-no; SCRIBE-01–SCRIBE-03)*
 - [~] **SIGN Review and sign**: in Porcelain: the note drafted from what she said, every part hers to change (marked), the checked lines, eSign and a certificate switch on soon, the seal stamps once with council and time, sent, audio deleted *(atlas SIGN, SIGN-signed; SIGN-01–SIGN-03)*
 - [~] **PVIDEO Video consult**: in Porcelain, VCALL's look dark at every hour: confirm who this is from the booking first, captions and scribe with their yes, the pad for video with the prohibited list as a grey row *(atlas PVIDEO, PVIDEO-call, PVIDEO-pad; PVIDEO-01–PVIDEO-03)*
-- [~] **INBOX Inbox**: in Porcelain, Pro's Inbox tab: a red flag first with Call and no draft (shown the emergency screen), replies drafted in her voice that never make the clinical call, Edit, Send with Undo, nothing waiting in words *(atlas INBOX, INBOX-clear; INBOX-01–INBOX-03)*
+- [~] **INBOX Inbox**: live 2026-12-24 for lab results: critical values first with no draft and I've seen it, reports waiting for her note (INBOX-report); a row to Messages; patients' messages switch on soon. In Porcelain, Pro's Inbox tab: a red flag first with Call and no draft (shown the emergency screen), replies drafted in her voice that never make the clinical call, Edit, Send with Undo, nothing waiting in words *(atlas INBOX, INBOX-clear; INBOX-01–INBOX-03)*
 - [~] **WATCH Follow-up watchlist**: in Porcelain: worse first with Call, Message and Book earlier, Same, Better, no answer (asked once), her own questions; Call says calls switch on soon *(atlas WATCH, WATCH-quiet; WATCH-01–WATCH-03, CALL-01)*
 - [~] **LETTERS Letters and certificates**: in Porcelain: drafts on her letterhead, a source on every line, every judgement a blank only she fills, signing waits for each, discharge summaries soon *(atlas LETTERS, LETTERS-none; LETTERS-01–LETTERS-03)*
 - [~] **S4 Ortho surgeon: today's OT**: in Porcelain: a case per card in the OT's order, anything missing first in warning with what the agent did and one next step, five beads, every check with what proves it, the WHO checklist ticked in theatre *(atlas S4, S4-who, S4-none; S4-01–S4-03)*
@@ -281,6 +281,12 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **Q5 Packing and rider handover**: Pack, hand over, logged *(live: batch and expiry as printed, Schedule H1 marked, the patient's code typed at the counter or the door, five wrong tries lock it; Q5-register the H1 register)*
 - [x] **Q6 Stock**: On hand, add stock *(live on `org_stock`, `stock_save`, `stock_move`: batches as printed, running low from the shop's own sales, every move with its reason, an order handed over comes off the shelf; EXPIRY the radar and returns, PAI4 reorder drafts the owner approves and sends from their phone)*
 - [x] **Q7 Payouts**: Money owed and paid *(live on `org_money`, owner only: what patients paid for orders handed over, by week; fees and payouts switch on with payments)*
+- [x] **Partners' L1 Lab: Today**: The lab's day: a critical value first, orders to check, late visits, tubes at the desk *(live on `org_lab_orders`, `org_criticals`)*
+- [x] **Partners' L2 Samples and home collection**: By where each order stands; a collector sees only their own visits *(live: L1-order checked in the lab's own words and matched by hand, L2-visit given to a collector and collected with each label as printed, COLROUTE by collector and window; the map waits)*
+- [x] **Partners' L3 Receive tubes**: Each tube checked on arrival; a rejected one re-collected free *(live)*
+- [x] **Partners' L4 Results from the machines**: Pulled by barcode and the machine's code, or typed as printed *(live; QFLAG delta holds and Westgard's rules, released only by a person)*
+- [x] **Partners' L5 A critical value**: The ordering doctor first, then the pathologist, the owner and a call to the patient, every 15 minutes nobody has seen it *(live; CHAIN who was told)*
+- [x] **Partners' L6 The signed report**: The pathologist signs; delivered under the release rule *(live; L1-tests the lab's own catalogue)*
 
 ## Plans, prices and how we sell them (13 screens)
 - [ ] **L1 Plans**: Free, Plus and Family, monthly or yearly toggle, "Try 7 days free"

@@ -157,10 +157,12 @@ class _Qc {
 /// phone the ordering doctor (Dr Asha Rao) for L5 and R17. The patient is always "you".
 class MemoryLabService implements LabService {
   MemoryLabService({TeamRole role = TeamRole.owner, this.me = 'me', this.doctorMe = false, this.offline = false})
+    // ignore: prefer_initializing_formals
     : _role = role;
 
-  /// Pathcare Labs (NABL, home collection) and Sunrise Diagnostics in Ahmedabad; Pathcare's tests, team and orders in
-  /// every state for L1–L6, COLROUTE, QFLAG and CHAIN; Kamla's prescription from Dr Asha Rao (CBC, Sugar fasting,
+  /// Pathcare Labs (NABL, home collection) and Sunrise Diagnostics in Ahmedabad; Pathcare's tests, team (Anita the
+  /// owner, Rakesh the pathologist, Ravi a collector, as in the partners sample) and orders in every state for L1–L6,
+  /// COLROUTE, QFLAG and CHAIN; Kamla's prescription from Dr Asha Rao (CBC, Sugar fasting,
   /// Vitamin D) for M6.
   factory MemoryLabService.sample({
     TeamRole role = TeamRole.owner,
@@ -183,9 +185,9 @@ class MemoryLabService implements LabService {
   final String me;
   static const _memberIds = {
     TeamRole.owner: 'u-anita',
-    TeamRole.pathologist: 'u-neha',
-    TeamRole.technician: 'u-ravi',
-    TeamRole.collector: 'u-sunita',
+    TeamRole.pathologist: 'u-rakesh',
+    TeamRole.technician: 'u-sunita',
+    TeamRole.collector: 'u-ravi',
     TeamRole.counter: 'u-meena',
   };
   String get _self => me == 'me' ? (_memberIds[_role] ?? me) : me;
@@ -296,13 +298,13 @@ class MemoryLabService implements LabService {
     };
     team['o-path'] = [
       (id: 'u-anita', name: 'Anita Joshi', role: TeamRole.owner),
-      (id: 'u-neha', name: 'Dr Neha Shah', role: TeamRole.pathologist),
-      (id: 'u-ravi', name: 'Ravi Kumar', role: TeamRole.technician),
-      (id: 'u-sunita', name: 'Sunita Patel', role: TeamRole.collector),
+      (id: 'u-rakesh', name: 'Rakesh Patel', role: TeamRole.pathologist),
+      (id: 'u-sunita', name: 'Sunita Patel', role: TeamRole.technician),
+      (id: 'u-ravi', name: 'Ravi Mehta', role: TeamRole.collector),
       (id: 'u-kavita', name: 'Kavita Rao', role: TeamRole.collector),
       (id: 'u-meena', name: 'Meena Desai', role: TeamRole.counter),
     ];
-    final sunita = team['o-path']!.firstWhere((m) => m.name == 'Sunita Patel').id;
+    final collector = team['o-path']!.firstWhere((m) => m.name == 'Ravi Mehta').id;
     final now = clock.now();
     final today = _today;
     final cat = tests['o-path']!;
@@ -327,12 +329,12 @@ class MemoryLabService implements LabService {
             _Line('ll-2', 2, written: 'Sugar fasting', test: cat['t-glu']),
             _Line('ll-3', 3, written: 'Thyroid profile'),
           ]);
-    // two home visits today, given to Sunita
+    // two home visits today, given to Ravi
     orders['lo-ravi'] =
         _Order(
             'lo-ravi',
             'o-path',
-            'Ravi Patel',
+            'Vikram Patel',
             'home',
             today,
             '09-11',
@@ -343,7 +345,7 @@ class MemoryLabService implements LabService {
           )
           ..status = LabStatus.accepted
           ..code = 'R4V8PX'
-          ..collector = sunita
+          ..collector = collector
           ..sentAt = now.subtract(const Duration(hours: 20))
           ..acceptedAt = now.subtract(const Duration(hours: 19))
           ..lines.addAll([
@@ -402,7 +404,7 @@ class MemoryLabService implements LabService {
           ..status = LabStatus.signed
           ..sentAt = now.subtract(const Duration(days: 31))
           ..signedAt = now.subtract(const Duration(days: 30))
-          ..signer = 'Dr Neha Shah'
+          ..signer = 'Rakesh Patel'
           ..lines.add(_Line('ll-9', 1, written: 'CBC', test: cat['t-cbc']));
     old.results.add(
       LabResult(
@@ -508,7 +510,7 @@ class MemoryLabService implements LabService {
           ..collectedAt = now.subtract(const Duration(hours: 5))
           ..receivedAt = now.subtract(const Duration(hours: 4))
           ..signedAt = now.subtract(const Duration(hours: 1))
-          ..signer = 'Dr Neha Shah'
+          ..signer = 'Rakesh Patel'
           ..lines.add(_Line('ll-13', 1, written: 'CBC', test: cat['t-cbc']));
     priya.results.add(
       LabResult(
@@ -523,6 +525,34 @@ class MemoryLabService implements LabService {
       ),
     );
     orders[priya.id] = priya;
+    // in testing, every value in and none held: ready for the pathologist to sign
+    final sana = _Order('lo-sana', 'o-path', 'Sana Mirza', 'lab', today, '09-11', rx: 'rx-sana', doctor: 'Asha Rao')
+      ..status = LabStatus.testing
+      ..sentAt = now.subtract(const Duration(days: 1))
+      ..collectedAt = now.subtract(const Duration(hours: 4))
+      ..receivedAt = now.subtract(const Duration(hours: 3))
+      ..lines.add(_Line('ll-14', 1, written: 'FBS', test: cat['t-glu']))
+      ..samples.add(
+        _Sample('ls-6', 'PC-260401', 'Fluoride (grey)', now.subtract(const Duration(hours: 4)))
+          ..receivedAt = now.subtract(const Duration(hours: 3))
+          ..volumeOk = true
+          ..rightTube = true
+          ..haemolysed = false,
+      );
+    sana.results.add(
+      LabResult(
+        id: 'lr-5',
+        lineId: 'll-14',
+        name: 'Glucose, fasting',
+        value: '92',
+        unit: 'mg/dL',
+        range: '70-100',
+        flag: 'N',
+        source: 'machine',
+        at: now.subtract(const Duration(hours: 1)),
+      ),
+    );
+    orders[sana.id] = sana;
 
     // quality control: glucose's runs pass; TSH broke 2-2s this morning
     var i = 0;
@@ -574,7 +604,7 @@ class MemoryLabService implements LabService {
     if (status.index >= LabStatus.accepted.index && status != LabStatus.declined && status != LabStatus.cancelled) {
       o.acceptedAt = now.subtract(const Duration(hours: 2));
       o.code = 'K7Q4MP';
-      o.collector = team['o-path']!.firstWhere((m) => m.name == 'Sunita Patel').id;
+      o.collector = team['o-path']!.firstWhere((m) => m.name == 'Ravi Mehta').id;
       if (onWay) o.onWayAt = now.subtract(const Duration(minutes: 6));
     }
     if (status == LabStatus.declined) {
@@ -645,7 +675,7 @@ class MemoryLabService implements LabService {
     }
     if (status == LabStatus.signed) {
       o.signedAt = day ? now.subtract(const Duration(hours: 25)) : now.subtract(const Duration(hours: 2));
-      o.signer = 'Dr Neha Shah';
+      o.signer = 'Rakesh Patel';
       if (noted) {
         o.note = 'Your sugar is a little high. We’ll talk about it at your next visit; nothing to change before then.';
         o.notedAt = now.subtract(const Duration(minutes: 20));

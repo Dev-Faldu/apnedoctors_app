@@ -263,9 +263,22 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   delivery and a return, an order handed over coming off the shelf, money, both phone sizes); live on test number 3
   (signed out nothing opens; a new account reads and changes no shop's stock, lists or money), the test account deleted
   (0 left, 0 stock, 0 lists).
+- **The lab, end to end** (`20261224170000_lab_orders`, deployed; LB-01–LB-12; two live checks: the public reads no
+  lab result or critical value). The screens (`lib/screens/partners/partners4_lab.dart`,
+  `partners5_lab_results.dart`): L1 the lab's day; L2 samples by where each order stands (a collector sees only their
+  visits: the address, the code, the tubes); L1-order checked in the lab's own words, matched by hand, can't do with a
+  reason, Decline with a reason; L2-visit given to a collector, I'm on my way, collected with each label as printed;
+  COLROUTE by collector and window; L3 tubes checked on arrival, a rejected one re-collected free; L4 results from the
+  machines (barcode and the machine's code) or typed as printed; QFLAG delta holds and Westgard's rules, released only
+  by a person; L5 a critical value and CHAIN who was told (the doctor, then every 15 minutes the pathologist, the owner
+  and a call to the patient, Seen stops it); L6, L6-one and L6-sign the pathologist signs; L1-tests the catalogue. The
+  doctor's INBOX leads with critical values (no draft) and reports waiting for her note (`pro10_lab_inbox.dart`).
+  Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; LF-01–LF-14; journeys J-132–J-136; live on test
+  number 3, the account deleted (0 left, 0 lab orders).
 - **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
-  camera into stock, a distributor's own app, the season in the guess, samples and every other kind's own work, the
+  camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
+  value, imaging and every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands

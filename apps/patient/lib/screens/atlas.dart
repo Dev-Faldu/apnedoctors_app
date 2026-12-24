@@ -13,6 +13,9 @@ import 'patient/p2_find_book.dart';
 import 'patient/p2_referral.dart';
 import 'partners/partners2_pharmacy.dart';
 import 'partners/partners3_stock.dart';
+import 'partners/partners4_lab.dart';
+import 'partners/partners5_lab_results.dart';
+import 'pro/pro10_lab_inbox.dart';
 import 'patient/p2_medicines_order.dart';
 import 'patient/p2_visit_care.dart';
 import 'patient/p3_medicines.dart';
@@ -79,6 +82,9 @@ final List<ScreenEntry> allScreens = [
   ...orderScreens,
   ...pharmacyOrderScreens,
   ...pharmacyStockScreens,
+  ...labWorkScreens,
+  ...labResultScreens,
+  ...proLabInboxScreens,
 ];
 
 ScreenEntry? screenById(String id) {
