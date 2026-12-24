@@ -37,6 +37,7 @@ import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
+import '../features/partners/ambulance.dart' show ambulanceServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
@@ -194,6 +195,7 @@ const liveDrawn = {
   ...liveLabs,
   ...liveImaging,
   ...liveHomeCare,
+  ...liveAmbulance,
   ...liveNet,
 };
 
@@ -209,6 +211,9 @@ const liveLabs = [
 
 /// Care at home (HOME, HOME-mine) and the agency's side (HC1, HC2), on `20261224190000_home_care`.
 const liveHomeCare = ['HOME', 'HOME-mine', 'HC1', 'HC-visit', 'HC2', 'HC2-one', 'HC-setup'];
+
+/// An ambulance from SOS (AMB, AMB-mine) and the service's side (A1, A2, A2-one, A-setup).
+const liveAmbulance = ['AMB', 'AMB-mine', 'A1', 'A2', 'A2-one', 'A-setup'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -332,6 +337,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _labs.clear();
       _scans.clear();
       _homeCare.clear();
+      _ambulance.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -508,6 +514,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   // ---- care at home -------------------------------------------------------------------------------------------------
 
   late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
+  late final LiveAmbulance _ambulance = LiveAmbulance(
+    () => ref.read(ambulanceServiceProvider),
+    where: () => ref.read(locationSourceProvider),
+  );
 
   // ---- her space ----------------------------------------------------------------------------------------------------
 
@@ -549,6 +559,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     labs: () => ref.read(labServiceProvider),
     imaging: () => ref.read(imagingServiceProvider),
     homecare: () => ref.read(homeCareServiceProvider),
+    ambulance: () => ref.read(ambulanceServiceProvider),
+    where: () => ref.read(locationSourceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
@@ -980,6 +992,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
                 close();
                 context.push(Routes.cardView);
               },
+        onAmbulance: () {
+          close();
+          context.push('/s/AMB');
+        },
         onClose: close,
       ),
     );
@@ -1047,6 +1063,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     labs: _labs,
     scans: _scans,
     homeCare: _homeCare,
+    ambulance: _ambulance,
     pro: _pro,
     net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,

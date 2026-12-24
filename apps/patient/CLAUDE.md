@@ -128,7 +128,12 @@ lib/
                        visit note, HC-setup services and nurses) on `HomeCareService` (`features/partners/homecare.dart`,
                        `homecare_memory.dart`: `MemoryHomeCareService` with the server's rules) through
                        `LivePartners.homecare`; the patient's side is `patient/p3_homecare_live.dart` (HOME →
-                       HOME-mine through `LiveWorld.homeCare`, `LiveHomeCare`)
+                       HOME-mine through `LiveWorld.homeCare`, `LiveHomeCare`); `partners8_ambulance.dart` (A1 requests
+                       near you and on duty, A2 jobs, A2-one one job and its steps, A-setup vehicles) on
+                       `AmbulanceService` (`features/partners/ambulance.dart`, `ambulance_memory.dart`:
+                       `MemoryAmbulanceService` with the server's rules) through `LivePartners.ambulance` and its
+                       `where`; the patient's side is `patient/p3_ambulance_live.dart` (SOS's ambulance row → AMB →
+                       AMB-mine through `LiveWorld.ambulance`, `LiveAmbulance`; 112 and 108 first on every state)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

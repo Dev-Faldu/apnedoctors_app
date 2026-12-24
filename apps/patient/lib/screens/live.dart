@@ -18,6 +18,8 @@ import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
 import '../features/partners/orders.dart'
     show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
+import '../features/partners/ambulance.dart';
+import '../features/partners/ambulance_memory.dart';
 import '../features/partners/homecare.dart';
 import '../features/partners/homecare_memory.dart';
 import '../features/partners/imaging.dart';
@@ -629,6 +631,8 @@ class LivePro {
     this.labs,
     this.imaging,
     this.homecare,
+    this.ambulance,
+    this.where,
     this.keepKind,
     this.onChanged,
   });
@@ -660,6 +664,12 @@ class LivePro {
   /// A home care agency's visits and notes (`homecare_*`); a sample agency in memory when not given.
   final HomeCareService Function()? homecare;
 
+  /// An ambulance service's vehicles, requests and jobs (`ambulance_*`); a sample service in memory when not given.
+  final AmbulanceService Function()? ambulance;
+
+  /// Where the phone is, for a crew on duty.
+  final LocationSource Function()? where;
+
   /// The doctor's side of imaging: signed scan reports waiting for her note, each read kept.
   late final ImagingService doctorImaging = imaging?.call() ?? MemoryImagingService.sample(doctorMe: true);
   List<ScanReport>? scanReportsKept;
@@ -681,6 +691,8 @@ class LivePro {
     labs: labs?.call(),
     imaging: imaging?.call(),
     homecare: homecare?.call(),
+    ambulance: ambulance?.call(),
+    where: where?.call(),
   );
   LivePartners? _partnersMade;
 
@@ -957,6 +969,51 @@ class LiveHomeCare {
   }
 }
 
+/// A place that doesn't move: the atlas's sample phone.
+class FixedHere implements LocationSource {
+  const FixedHere(this.at);
+  final Here? at;
+
+  @override
+  Future<Here?> here() async => at;
+}
+
+/// An ambulance from SOS as this phone holds it (AMB, AMB-mine): the last read of the patient's own request.
+class LiveAmbulance {
+  LiveAmbulance(this._service, {LocationSource Function()? where})
+    // ignore: prefer_initializing_formals
+    : _where = where;
+
+  /// Jeevan Ambulance in memory; with [status], Priya's request there in that state.
+  factory LiveAmbulance.sample({AmbStatus? status, bool none = false}) {
+    final s = MemoryAmbulanceService.sample();
+    if (none) {
+      for (final v in s.vehicles.values) {
+        v.onDuty = null;
+      }
+    }
+    if (status != null) s.patientRequest(status);
+    return LiveAmbulance(() => s);
+  }
+
+  final AmbulanceService Function() _service;
+  AmbulanceService get service => _service();
+  final LocationSource Function()? _where;
+
+  /// Where the phone is (the exact spot, as SOS may); Satellite, Ahmedabad in the atlas.
+  LocationSource get where =>
+      _where?.call() ?? const FixedHere(Here(MemoryAmbulanceService.homeLat, MemoryAmbulanceService.homeLng));
+
+  /// The last read of `my_ambulance` (null: never asked); [read] once a read has landed.
+  MyAmb? kept;
+  bool read = false;
+
+  void clear() {
+    kept = null;
+    read = false;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
@@ -967,10 +1024,14 @@ class LivePartners {
     LabService? labs,
     ImagingService? imaging,
     HomeCareService? homecare,
-  }) : orders = orders ?? MemoryOrdersService(),
+    AmbulanceService? ambulance,
+    LocationSource? where,
+  }) : where = where ?? const FixedHere(Here(23.04, 72.55)),
+       orders = orders ?? MemoryOrdersService(),
        labs = labs ?? MemoryLabService(),
        imaging = imaging ?? MemoryImagingService(),
-       homecare = homecare ?? MemoryHomeCareService();
+       homecare = homecare ?? MemoryHomeCareService(),
+       ambulance = ambulance ?? MemoryAmbulanceService();
 
   /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab),
   /// with Shree Medical's orders in every state.
@@ -980,6 +1041,7 @@ class LivePartners {
     MemoryLabService? labs,
     MemoryImagingService? imaging,
     MemoryHomeCareService? homecare,
+    MemoryAmbulanceService? ambulance,
   }) => LivePartners(
     MemoryPartnersService.sample(),
     org: org,
@@ -987,6 +1049,7 @@ class LivePartners {
     labs: labs ?? MemoryLabService.sample(),
     imaging: imaging ?? MemoryImagingService.sample(),
     homecare: homecare ?? MemoryHomeCareService.sample(),
+    ambulance: ambulance ?? MemoryAmbulanceService.sample(),
   );
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
@@ -1018,6 +1081,18 @@ class LivePartners {
   final careVisits = <String, CareVisit>{};
   String? careOpen;
   DateTime? careDay;
+
+  /// An ambulance service's vehicles, the requests near it and its jobs (A1, A2, `ambulance_board` …).
+  final AmbulanceService ambulance;
+
+  /// Where this phone is, for a crew on duty; a fixed place near Satellite, Ahmedabad in the atlas.
+  final LocationSource where;
+
+  /// The service's reads, each kept until the next lands; the job open.
+  final ambBoards = <String, AmbBoard>{};
+  final ambSetups = <String, AmbSetup>{};
+  final ambJobs = <String, AmbJob>{};
+  String? ambOpen;
 
   /// The lab's reads, each kept until the next lands; the order open (L3, L4, L6).
   final labOrders = <String, LabOrgOrders>{};
@@ -1078,6 +1153,10 @@ class LivePartners {
     careVisits.clear();
     careOpen = null;
     careDay = null;
+    ambBoards.clear();
+    ambSetups.clear();
+    ambJobs.clear();
+    ambOpen = null;
   }
 }
 
@@ -1177,6 +1256,7 @@ class LiveWorld extends InheritedWidget {
     this.labs,
     this.scans,
     this.homeCare,
+    this.ambulance,
     this.pro,
     this.net,
     this.hello,
@@ -1233,6 +1313,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Home care: asking an agency for a visit, and the visit as it moves (HOME, HOME-mine).
   final LiveHomeCare? homeCare;
+
+  /// An ambulance from SOS, never instead of 112 or 108 (AMB, AMB-mine).
+  final LiveAmbulance? ambulance;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

@@ -24,6 +24,7 @@ class SosSheet extends ConsumerStatefulWidget {
     required this.onCall,
     required this.onClose,
     this.onCard,
+    this.onAmbulance,
     this.contacts = const [],
     this.firstName,
   });
@@ -31,6 +32,9 @@ class SosSheet extends ConsumerStatefulWidget {
   final double bottomPad;
   final ValueChanged<String> onCall;
   final VoidCallback? onCard;
+
+  /// Also ask a partner ambulance near you (AMB), never instead of 112 or 108; only where ambulances are on.
+  final VoidCallback? onAmbulance;
   final VoidCallback onClose;
   final List<CardContact> contacts;
   final String? firstName;
@@ -129,6 +133,15 @@ class _SosSheetState extends ConsumerState<SosSheet> {
                 child: _Line(number: n, name: name, why: why, onTap: () => widget.onCall(n)),
               ),
             const SizedBox(height: 6),
+            if (widget.onAmbulance case final amb?) ...[
+              _Action(
+                glyph: AdGlyph.hospital,
+                title: CompanionCopy.ambulance,
+                sub: CompanionCopy.ambulanceLine,
+                onTap: amb,
+              ),
+              const SizedBox(height: 10),
+            ],
             _Action(
               glyph: AdGlyph.family,
               title: CompanionCopy.tellPeople,

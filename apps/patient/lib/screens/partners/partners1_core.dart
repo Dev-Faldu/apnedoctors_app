@@ -25,6 +25,7 @@ import 'partners2_pharmacy.dart' show PharmacyWords;
 import 'partners3_stock.dart' show StockWords;
 import 'partners4_lab.dart' show LabSide;
 import '../../features/partners/lab.dart' show LabStatus, slotLabel;
+import '../../features/partners/ambulance_memory.dart' show MemoryAmbulanceService;
 import '../../features/partners/homecare.dart' show CareStatus;
 import '../../features/partners/homecare_memory.dart' show MemoryHomeCareService;
 import '../../features/partners/imaging.dart' show ScanStatus;
@@ -32,6 +33,7 @@ import '../../features/partners/imaging_memory.dart' show MemoryImagingService;
 import '../../features/book/book.dart' show istDay;
 import 'partners6_imaging.dart' show ScanWords;
 import 'partners7_homecare.dart' show CareWords;
+import 'partners8_ambulance.dart' show AmbWords;
 
 const _part = 'Joining and the homes';
 
@@ -1026,6 +1028,7 @@ class _PartnerTodayState extends State<PartnerToday> {
       final o = switch (k) {
         ProKind.imaging => mem.approve(k, 'Clearview Imaging', city: 'Ahmedabad', id: 'o-scan'),
         ProKind.homecare => mem.approve(k, 'CareNest Home Nursing', city: 'Ahmedabad', id: 'o-care'),
+        ProKind.ambulance => mem.approve(k, MemoryAmbulanceService.service, city: 'Ahmedabad', id: 'o-amb'),
         _ => mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad'),
       };
       _ps = LivePartners(
@@ -1033,6 +1036,7 @@ class _PartnerTodayState extends State<PartnerToday> {
         org: o.id,
         imaging: k == ProKind.imaging ? MemoryImagingService.sample() : null,
         homecare: k == ProKind.homecare ? MemoryHomeCareService.sample() : null,
+        ambulance: k == ProKind.ambulance ? MemoryAmbulanceService.sample() : null,
       );
     } else {
       _ps = LivePartners.sample(org: widget.org);
@@ -1085,6 +1089,11 @@ class _PartnerTodayState extends State<PartnerToday> {
         final day = istDay(clock.now());
         final d = await ps.homecare.day(org, day);
         if (d.value case final got?) ps.careDays['$org/${day.toIso8601String()}'] = got;
+      }
+      // an ambulance service's board (A1): requests near it, jobs on the way
+      if (h.value?.org.kind == ProKind.ambulance) {
+        final b = await ps.ambulance.board(org);
+        if (b.value case final got?) ps.ambBoards[org] = got;
       }
       // a pharmacy's orders (Q3): what waits for this person's part
       if (h.value?.org.kind == ProKind.pharmacy) {
@@ -1348,6 +1357,25 @@ class _PartnerTodayState extends State<PartnerToday> {
             ),
       ]);
     }
+    final amb = ps.org == null ? null : ps.ambBoards[ps.org];
+    if (home != null && kind == ProKind.ambulance && amb != null) {
+      cards.insertAll(0, [
+        for (final j in amb.live.take(2))
+          _card(AmbWords.state(j.status), p.palette, j.forName, AmbWords.times(j, clock.now()), AmbWords.jobs, () {
+            ps.ambOpen = j.id;
+            to(context, 'A2-one');
+          }),
+        if (amb.open.isNotEmpty)
+          _card(
+            AmbWords.pill,
+            warn,
+            AmbWords.openTitle(amb.open.first),
+            AmbWords.openLine(amb.open.first, clock.now()),
+            AmbWords.board,
+            () => to(context, 'A1'),
+          ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
       ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
@@ -1369,6 +1397,7 @@ class _PartnerTodayState extends State<PartnerToday> {
         careDay == null || CareWords.counts(careDay).isEmpty ? CareWords.emptyLine : CareWords.counts(careDay),
         'HC1',
       ),
+      ProKind.ambulance => (AmbWords.board, amb == null ? AmbWords.nothingLine : AmbWords.counts(amb), 'A1'),
       _ => (PartnerWords.workSoon, PartnerWords.workLine, partnerTabIds(kind)[1]),
     };
     final needing = licences.length;

@@ -253,6 +253,8 @@ abstract final class CompanionCopy {
   static const holdToCall = 'Hold to call 112';
   static const holdHint = 'Keep holding: it calls when the ring fills.';
   static const tellPeople = 'Tell my people where I am';
+  static const ambulance = 'Also ask an ambulance near you';
+  static const ambulanceLine = 'Ambulance services on ApneDoctors close by. Keep calling 112 or 108 too.';
   static const tellPeopleLine = 'A text with your location to the people on your card. You send it.';
   static const noPeople = 'Add who to call on your card, and this sends to them.';
   static const imSafe = 'I’m safe now';

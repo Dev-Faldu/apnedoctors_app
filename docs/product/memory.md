@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,32 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## CARE AT HOME, ALL SIDES, LIVE (2026-12-24, newest; the run's fourteenth step)
+## AMBULANCES FROM SOS, BOTH SIDES, LIVE (2026-12-24, newest; the run's fifteenth step)
+- **`20261224200000_ambulance`** (deployed; 439 database tests; AM-01–AM-10; every live check passes, two new: the public
+  reads no request and can't ask for one). **Never instead of 112 or 108**: they stay first and one tap away on every
+  patient state. No consent step before asking (a medical emergency, DPDP Act s.7(d)).
+- **The patient (SOS's "Also ask an ambulance near you" → AMB → AMB-mine, `p3_ambulance_live.dart`):** any ambulance or
+  advanced life support, how to find you in your words, **the medical ID only if turned on**; the exact spot is read
+  only when they ask. Nobody on duty within 30 km: nothing is made, "Call 112 or 108". Then the request as it moves:
+  asking (ends after 10 minutes), coming (the service, the vehicle as registered, the crew's first name, **their own
+  estimate**, how far as the crow flies and as of when), with you, to the hospital they name, handed over; cancel before
+  they arrive.
+- **The service (`partners8_ambulance.dart`):** PTODAY leads with a job on the way and a request waiting; **A1** requests
+  within 30 km of a free vehicle on duty, **only how far and what's needed** (advanced only to an advanced vehicle), Take
+  it with your own minutes, on duty with one vehicle and the phone's place (sent every 30 s while open), the vehicles;
+  **A2** jobs; **A2-one** one job, who and where only once taken: call them, directions, their words, the medical ID as
+  sent, with them → to a hospital (named) → handed over, or not taken anywhere (asked first); **A-setup** vehicles as
+  registered (the owner). The bar's tabs say Requests and Jobs.
+- **Found and fixed while building:** the duty card repeated "On duty" as its title; "as of today, 12:05 am" (now the time).
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); AMF-01–AMF-10;
+  journeys J-147–J-151 (`test/journeys/ambulance_journey_test.dart`); live on test number 3 (signed out nothing opens;
+  a new account's request finds none near and makes nothing, it has no request, and it reads or changes no service's
+  vehicles or jobs), the account deleted (0 left, 0 requests, 0 vehicles).
+- **Said honestly:** 0 ambulance services are approved live, so a request finds none near and says call 112 or 108;
+  waiting: a map service (road times, a live map), the hospital's ER told ahead (ApneOS), push to the crew (Firebase),
+  paying in the app.
+
+## CARE AT HOME, ALL SIDES, LIVE (2026-12-24; the run's fourteenth step)
 - **`20261224190000_home_care`** (deployed; 429 database tests; HC-01–HC-10; every live check passes, two new: the public
   reads no visit note and finds no agency). A home care agency keeps **its own services in its own words** (other names,
   minutes, price) and **each nurse's services and nursing council registration as printed**. Each nurse is a team member with the nurse role (from Partners).

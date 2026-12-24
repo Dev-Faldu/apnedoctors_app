@@ -312,11 +312,31 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   private AI (typed for now); the plan has no patient screen for asking, so HOME is ours, built from HC1's rules.
   Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; HCF-01–HCF-08; journeys J-142–J-146; live on
   test number 3, the account deleted (0 left, 0 visits, 0 notes).
+- **Ambulances, end to end** (`20261224200000_ambulance`, deployed; AM-01–AM-10; two live checks: the public reads no
+  request and can't ask for one). **Never instead of 112 or 108**, which stay first and one tap away on every patient
+  state. From SOS's sheet, "Also ask an ambulance near you" opens AMB: any ambulance or advanced life support, how to
+  find you in your words, the medical ID only if turned on; the phone's exact spot is read only when they ask. No
+  consent step first (a medical emergency, DPDP Act s.7(d)). The service keeps its own vehicles as registered (basic,
+  advanced life support, patient transport); a crew goes on duty with one, the phone's place sent every 30 seconds
+  while A1 is open. A request is offered to free vehicles on duty within 30 km (advanced only to an advanced one),
+  showing **only how far and what's needed**; the first to take it gives **their own estimate in minutes** and only then
+  sees the name, number, exact spot, words and medical ID. Then with them, on the way to a hospital they name, handed
+  over, or not taken anywhere (asked first). Nobody takes it in 10 minutes: it ends and says call 112 or 108; nobody on
+  duty near: nothing is made. The patient sees the service, the vehicle, the crew's first name, their estimate and how
+  far as the crow flies with when it was read, and cancels before arrival. The screens
+  (`lib/screens/partners/partners8_ambulance.dart`): PTODAY for a service (a job on the way, a request waiting); A1
+  requests near you, on duty, the vehicles; A2 jobs; A2-one one job (call them, directions, the medical ID as sent,
+  each step); A-setup vehicles (the owner). The patient's side (`patient/p3_ambulance_live.dart`): AMB → AMB-mine.
+  **Said honestly:** distance is as the crow flies (no map service yet), the hospital's ER isn't told ahead (ApneOS),
+  push to the crew waits for Firebase, paying is with the crew. Checked: both sizes, 100% and 200%, day and night;
+  smooth; the monkey; AMF-01–AMF-10; journeys J-147–J-151; live on test number 3, the account deleted (0 left, 0
+  requests).
 - **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
   value, the state's online Form F filing (a person files it and types the reference), a radiology archive of our own
-  (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, every other kind's own work, the
+  (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, a map and road times for ambulances and the ER told ahead
+  (ApneOS), every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands
