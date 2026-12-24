@@ -23,6 +23,9 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => proEntry(_part, id, n
 String drName(String name) =>
     RegExp(r'^dr\.?\s', caseSensitive: false).hasMatch(name.trim()) ? name.trim() : 'Dr ${name.trim()}';
 
+/// The doctor's words with a capital to start, for display only (what they typed is kept as typed).
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
 String _first(String name) => name.trim().split(RegExp(r'\s+')).first;
 
 String _who(String name, int? age) => age == null ? name : '$name, $age';
@@ -570,7 +573,7 @@ class _LineCard extends StatelessWidget {
                   Txt.row(item.name),
                   const SizedBox(height: 4),
                   Txt.sub(item.howToRead, muted: true),
-                  if (purpose != null) Txt.sub(purpose, muted: true),
+                  if (purpose != null) Txt.sub(_cap(purpose), muted: true),
                 ],
               ),
             ),
@@ -798,6 +801,7 @@ class _PadScreenState extends State<PadScreen> with _ReadsRx {
         ? null
         : (!r.hasSomething ? PadWords.firstSomething : (copied > 0 ? PadWords.checkCopied(copied) : null));
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.title,
       topRight: Align(
         alignment: Alignment.centerRight,
@@ -838,7 +842,12 @@ class _PadScreenState extends State<PadScreen> with _ReadsRx {
             ),
             if (!r.signed)
               Wrapped([
-                CapsuleButton(label: PadWords.add, icon: RisoGlyph.plus, onPressed: _add),
+                CapsuleButton(
+                  label: PadWords.add,
+                  icon: RisoGlyph.plus,
+                  tone: r.items.isEmpty ? CapsuleTone.ink : CapsuleTone.white,
+                  onPressed: _add,
+                ),
                 CapsuleButton(
                   label: PadWords.repeat,
                   tone: CapsuleTone.white,
@@ -935,6 +944,7 @@ class _PadHomeState extends State<_PadHome> {
     final signedToday = (pad.history ?? const <RxHistoryRow>[]).where((h) => istDay(h.signedAt) == today).length;
     final templates = pad.templates?.length ?? 0;
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.title,
       sections: [
         if (day == null && !_read)
@@ -1088,7 +1098,7 @@ class _ReadsAs extends StatelessWidget {
                   item.name.trim().isEmpty ? item.howToRead : '${item.name.trim()}. ${item.howToRead}',
                   color: pal.deep,
                 ),
-                if (purpose.isNotEmpty) Txt.sub(purpose, color: pal.deep),
+                if (purpose.isNotEmpty) Txt.sub(_cap(purpose), color: pal.deep),
               ], gap: 6),
             ),
           ],
@@ -1541,6 +1551,7 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
         if (!didPop) setState(() => _step = _opened == MedStep.dose ? MedStep.dose : MedStep.name);
       },
       child: DetailScaffold(
+        onBack: () => unawaited(Navigator.maybePop(context)),
         title: title,
         sections: [
           readOr(
@@ -1711,6 +1722,7 @@ class _PadRestScreenState extends State<PadRestScreen> with _ReadsRx {
   Widget build(BuildContext context) {
     final w = pad.words ?? const DoctorWords();
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.restTitle,
       sections: [
         readOr((r) {
@@ -1837,7 +1849,7 @@ class RxSheet extends StatelessWidget {
                 children: [
                   Txt.row('${n + 1}. ${i.name}'),
                   Txt(i.howToRead),
-                  if (i.purpose case final pu?) Txt.sub(pu, muted: true),
+                  if (i.purpose case final pu?) Txt.sub(_cap(pu), muted: true),
                   if (rx.allergyKept.contains(i.name)) Txt.label(PadWords.allergyKeptLine, color: c.warningDeep),
                 ],
               ),
@@ -1948,6 +1960,7 @@ class _PadCheckScreenState extends State<PadCheckScreen> with _ReadsRx {
     if (_other != null) {
       final s = _signed;
       return DetailScaffold(
+        onBack: () => back(context),
         title: PadWords.historyTitle,
         sections: [
           if (s != null)
@@ -1969,6 +1982,7 @@ class _PadCheckScreenState extends State<PadCheckScreen> with _ReadsRx {
     final r = rx;
     final signed = r?.signed ?? false;
     return DetailScaffold(
+      onBack: () => back(context),
       title: signed ? PadWords.historyTitle : PadWords.checkTitle,
       sections: [
         readOr(
@@ -2166,6 +2180,7 @@ class _PadSentScreenState extends State<PadSentScreen> {
     final r = pad.rx;
     final first = r == null ? '' : _first(r.patient.name);
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.sentTitle,
       sections: [
         ListCard(
@@ -2284,6 +2299,7 @@ class _FindPatientScreenState extends State<FindPatientScreen> {
     }
     final nobody = _read && today.isEmpty && seen.isEmpty;
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.find,
       sections: [
         PzInput(
@@ -2367,6 +2383,7 @@ class ScanPatientScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     if (waiting) {
       return DetailScaffold(
+        onBack: () => back(context),
         title: PadWords.scanTitle,
         sections: [
           PorcelainCard(
@@ -2470,6 +2487,7 @@ class _PadBriefScreenState extends State<PadBriefScreen> {
     final canWrite = status == VisitStatus.inRoom || status == VisitStatus.called;
     final signed = b?.plan == 'signed';
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.brief,
       sections: [
         if (b != null)
@@ -2618,6 +2636,7 @@ class _DictateScreenState extends State<DictateScreen> {
       (PadWords.howLong, null),
     ];
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.dictateTitle,
       sections: [
         Center(child: ProListening(on: !_heard)),
@@ -2743,6 +2762,7 @@ class _PadTemplatesScreenState extends State<PadTemplatesScreen> {
     final list = pad.templates;
     final canUse = pad.rx != null && !(pad.rx?.signed ?? true);
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.templatesTitle,
       sections: [
         const Txt.sub(PadWords.templatesLede, muted: true),
@@ -2840,6 +2860,7 @@ class _PadHistoryScreenState extends State<PadHistoryScreen> {
       (days[istDay(r.signedAt)] ??= []).add(r);
     }
     return DetailScaffold(
+      onBack: () => back(context),
       title: PadWords.historyTitle,
       sections: [
         if (pad.history == null && !_read)
