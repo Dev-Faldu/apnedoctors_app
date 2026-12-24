@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,37 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## BLOOD BANKS, THE CENTRE AND THE DOCTOR, LIVE (2026-12-24, newest; the run's sixteenth step)
+## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24, newest; the run's seventeenth step)
+- **`20261224220000_equipment`** (deployed; 460 database tests; EQ-01–EQ-10; every live check passes, two new: the public
+  reads no rental and lists no shop). **An item goes out only after a cleaning is recorded since it last came back**
+  (a new one starts as to clean, a returned one goes back to it); the patient sees that record. **We never say which
+  equipment a person needs: their doctor does.**
+- **The shop (`partners10_equipment.dart`):** PTODAY leads with rentals waiting for a person (asked, then to hand over,
+  then out) and items to clean; **E1-req** rentals; **E1-one** one rental: the owner or counter give them a **free item
+  of that kind** (held) or decline in their words, anyone hands it over with **the deposit as taken** and takes it back
+  with **its condition in their words** and the deposit given back (never more than taken); directions from the address
+  typed; **E1** the items: to clean first (a cleaning in their words), then every item with its rent, deposit and last
+  cleaning; the owner adds one (as named, serial as printed), sends one for repair or retires it. A rider sees only
+  what's confirmed or out. The bar's tabs say Rentals and Items.
+- **The patient (`p3_equipment_live.dart`, Care's Equipment at home → EQUIP → EQUIP-mine):** one shop by name, never by
+  who pays, with what it has free; what you need, from when, for how long, the address and PIN code, their words; what
+  goes said first; then the rental as it moves: asked, held for you (the item, its rates, when it was last cleaned and
+  what was done), with you (the deposit you paid), back (their words, the deposit given back), declined in their words;
+  cancel before it reaches you.
+- **What goes with an account:** a rental not out goes (a held item free again); one out stays with the shop until the
+  item comes back, then goes too.
+- **Found and fixed while building:** a day inside a sentence was lowercased as a whole ("From thu 17 dec", and blood
+  banks' "Needed fri 26 dec"); `BookCopy.dayInLine` lowercases only today, tomorrow and yesterday, used everywhere a day
+  sits in a sentence (the agent's lines and a token's stat too); the shop's home led with a rental already out instead
+  of the one waiting for a yes; E1 and E1-one repeated their own words.
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); EQF-01–EQF-09;
+  journeys J-156–J-160 (`test/journeys/equipment_journey_test.dart`); live on test number 3 (signed out nothing opens;
+  a new account finds no shop, has no rentals, asks for nothing before care consent, reads no shop's items or rentals),
+  the account deleted (0 left, 0 rentals, 0 items).
+- **Said honestly:** 0 rental shops are approved live; waiting: paying in the app (the rent and deposit at the door), a
+  delivery map, push to the shop (Firebase).
+
+## BLOOD BANKS, THE CENTRE AND THE DOCTOR, LIVE (2026-12-24; the run's sixteenth step)
 - **`20261224210000_blood_bank`** (deployed; 450 database tests; BB-01–BB-10; every live check passes, two new: the public
   reads no bag and lists no centre). **ApneDoctors never decides which blood suits whom:** the centre's own cross-match
   does, and its staff pick the bags.

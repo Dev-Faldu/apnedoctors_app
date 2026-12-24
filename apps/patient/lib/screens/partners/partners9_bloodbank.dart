@@ -64,12 +64,11 @@ abstract final class BloodWords {
   static String units(int n, BloodComponent c) => '$n ${n == 1 ? 'unit' : 'units'} of ${c.label.toLowerCase()}';
   static String group(BloodGroup? g) => g == null ? 'group not known: you group the sample' : '${g.label} as known';
   static String title(XmRequest q) => '${q.forName}${q.age == null ? '' : ', ${q.age}'}';
-  static String needed(XmRequest q, DateTime now) => 'Needed ${BookCopy.day(q.neededOn, now).toLowerCase()}';
+  static String needed(XmRequest q, DateTime now) => 'Needed ${BookCopy.dayInLine(q.neededOn, now)}';
   static String line(XmRequest q, DateTime now) => [units(q.units, q.component), needed(q, now)].join(' · ');
   static String doctor(XmRequest q) => ['Dr ${q.doctor}', ?q.registration].join(' · ');
-  static String held(XmRequest q, DateTime now) => q.heldTill == null
-      ? ''
-      : 'Held till ${BookCopy.time(q.heldTill!)}, ${BookCopy.day(q.heldTill!, now).toLowerCase()}';
+  static String held(XmRequest q, DateTime now) =>
+      q.heldTill == null ? '' : 'Held till ${BookCopy.time(q.heldTill!)}, ${BookCopy.dayInLine(q.heldTill!, now)}';
 
   static String state(XmStatus s) => switch (s) {
     XmStatus.sent => 'Sent',

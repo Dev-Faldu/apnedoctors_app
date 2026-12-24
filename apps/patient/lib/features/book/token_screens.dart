@@ -486,7 +486,7 @@ class _ConfirmScreenState extends ConsumerState<ConfirmScreen> {
                       child: _Stat(value: '${t.token}', label: 'token'),
                     ),
                     Expanded(
-                      child: _Stat(value: BookCopy.time(t.at), label: BookCopy.day(t.at, now).toLowerCase()),
+                      child: _Stat(value: BookCopy.time(t.at), label: BookCopy.dayInLine(t.at, now)),
                     ),
                     Expanded(
                       child: _Stat(value: BookCopy.time(by), label: BookCopy.beThereBy),

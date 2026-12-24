@@ -27,6 +27,7 @@ import 'partners4_lab.dart' show LabSide;
 import '../../features/partners/lab.dart' show LabStatus, slotLabel;
 import '../../features/partners/ambulance_memory.dart' show MemoryAmbulanceService;
 import '../../features/partners/bloodbank_memory.dart' show MemoryBloodBankService;
+import '../../features/partners/equipment_memory.dart' show MemoryEquipmentService;
 import '../../features/partners/homecare.dart' show CareStatus;
 import '../../features/partners/homecare_memory.dart' show MemoryHomeCareService;
 import '../../features/partners/imaging.dart' show ScanStatus;
@@ -36,6 +37,7 @@ import 'partners6_imaging.dart' show ScanWords;
 import 'partners7_homecare.dart' show CareWords;
 import 'partners8_ambulance.dart' show AmbWords;
 import 'partners9_bloodbank.dart' show BloodWords;
+import 'partners10_equipment.dart' show EquipWords;
 
 const _part = 'Joining and the homes';
 
@@ -1037,6 +1039,12 @@ class _PartnerTodayState extends State<PartnerToday> {
           city: 'Ahmedabad',
           id: MemoryBloodBankService.org,
         ),
+        ProKind.equipment => mem.approve(
+          k,
+          MemoryEquipmentService.name,
+          city: 'Ahmedabad',
+          id: MemoryEquipmentService.org,
+        ),
         _ => mem.approve(k, 'Clearview Opticals', city: 'Ahmedabad'),
       };
       _ps = LivePartners(
@@ -1046,6 +1054,7 @@ class _PartnerTodayState extends State<PartnerToday> {
         homecare: k == ProKind.homecare ? MemoryHomeCareService.sample() : null,
         ambulance: k == ProKind.ambulance ? MemoryAmbulanceService.sample() : null,
         bloodbank: k == ProKind.bloodbank ? MemoryBloodBankService.sample() : null,
+        equipment: k == ProKind.equipment ? MemoryEquipmentService.sample() : null,
       );
     } else {
       _ps = LivePartners.sample(org: widget.org);
@@ -1110,6 +1119,11 @@ class _PartnerTodayState extends State<PartnerToday> {
         if (b.value case final got?) ps.bbBoards[org] = got;
         final st = await ps.bloodbank.stock(org);
         if (st.value case final got?) ps.bbStocks[org] = got;
+      }
+      // a rental shop's board (E1): rentals asked, to hand over and out, items to clean
+      if (h.value?.org.kind == ProKind.equipment) {
+        final b = await ps.equipment.board(org);
+        if (b.value case final got?) ps.eqBoards[org] = got;
       }
       // a pharmacy's orders (Q3): what waits for this person's part
       if (h.value?.org.kind == ProKind.pharmacy) {
@@ -1419,11 +1433,34 @@ class _PartnerTodayState extends State<PartnerToday> {
           ),
       ]);
     }
+    final eq = ps.org == null ? null : ps.eqBoards[ps.org];
+    if (home != null && kind == ProKind.equipment && eq != null) {
+      cards.insertAll(0, [
+        for (final r in eq.open.take(2))
+          _card(EquipWords.state(r.status), p.palette, r.forName, EquipWords.line(r, clock.now()), EquipWords.open, () {
+            ps.eqOpen = r.id;
+            to(context, 'E1-one');
+          }),
+        if (eq.toClean.isNotEmpty)
+          _card(
+            EquipWords.itemsPill,
+            warn,
+            EquipWords.toClean,
+            EquipWords.shelf(eq),
+            EquipWords.items,
+            () => to(context, 'E1'),
+          ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
       ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
-      ProKind.equipment ||
       ProKind.optician => (PartnerWords.ordersSoon, PartnerWords.ordersLine, partnerTabIds(kind)[1]),
+      ProKind.equipment => (
+        EquipWords.rentals,
+        eq == null || EquipWords.counts(eq).isEmpty ? EquipWords.nothingLine : EquipWords.counts(eq),
+        'E1-req',
+      ),
       ProKind.lab when lab != null => (
         lab.role == TeamRole.collector ? LabSide.yourVisits : LabSide.samples,
         LabSide.counts(lab).isEmpty ? LabSide.nothingLine : LabSide.counts(lab),

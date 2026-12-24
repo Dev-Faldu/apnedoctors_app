@@ -39,6 +39,7 @@ import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
 import '../features/partners/ambulance.dart' show ambulanceServiceProvider;
 import '../features/partners/bloodbank.dart' show bloodBankServiceProvider;
+import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
@@ -198,6 +199,7 @@ const liveDrawn = {
   ...liveHomeCare,
   ...liveAmbulance,
   ...liveBlood,
+  ...liveEquipment,
   ...liveNet,
 };
 
@@ -220,6 +222,9 @@ const liveAmbulance = ['AMB', 'AMB-mine', 'A1', 'A2', 'A2-one', 'A-setup'];
 /// Blood banks: the centre's shelf and cross-match requests (BB1, BB1-req, BB1-one) and the doctor's (XM1, XM-new,
 /// XM-one), on `20261224210000_blood_bank`.
 const liveBlood = ['BB1', 'BB1-req', 'BB1-one', 'XM1', 'XM-new', 'XM-one'];
+
+/// Renting equipment (EQUIP, EQUIP-mine) and the shop's side (E1, E1-req, E1-one), on `20261224220000_equipment`.
+const liveEquipment = ['EQUIP', 'EQUIP-mine', 'E1', 'E1-req', 'E1-one'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -344,6 +349,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _scans.clear();
       _homeCare.clear();
       _ambulance.clear();
+      _equipment.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -520,6 +526,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   // ---- care at home -------------------------------------------------------------------------------------------------
 
   late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
+  late final LiveEquipment _equipment = LiveEquipment(() => ref.read(equipmentServiceProvider));
   late final LiveAmbulance _ambulance = LiveAmbulance(
     () => ref.read(ambulanceServiceProvider),
     where: () => ref.read(locationSourceProvider),
@@ -567,6 +574,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     homecare: () => ref.read(homeCareServiceProvider),
     ambulance: () => ref.read(ambulanceServiceProvider),
     bloodbank: () => ref.read(bloodBankServiceProvider),
+    equipment: () => ref.read(equipmentServiceProvider),
     where: () => ref.read(locationSourceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
@@ -1071,6 +1079,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     scans: _scans,
     homeCare: _homeCare,
     ambulance: _ambulance,
+    equipment: _equipment,
     pro: _pro,
     net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,

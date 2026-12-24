@@ -1471,6 +1471,15 @@ class LiveCare extends StatelessWidget {
               to(context, 'HCARE');
             },
           ),
+          kindRow(
+            'Equipment at home',
+            glyph: RisoGlyph.pressure,
+            kind: PorcelainKind.visit,
+            onTap: () {
+              LiveWorld.maybeOf(context)?.equipment?.open = null;
+              to(context, 'EQUIP');
+            },
+          ),
         ],
       ),
     ];

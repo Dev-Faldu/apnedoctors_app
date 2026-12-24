@@ -19,6 +19,7 @@ import 'partners/partners6_imaging.dart';
 import 'partners/partners7_homecare.dart';
 import 'partners/partners8_ambulance.dart';
 import 'partners/partners9_bloodbank.dart';
+import 'partners/partners10_equipment.dart';
 import 'pro/pro10_lab_inbox.dart';
 import 'pro/pro11_blood.dart';
 import 'patient/p2_medicines_order.dart';
@@ -27,6 +28,7 @@ import 'patient/p3_medicines.dart';
 import 'patient/p3_records.dart';
 import 'patient/p3_lab_live.dart';
 import 'patient/p3_ambulance_live.dart';
+import 'patient/p3_equipment_live.dart';
 import 'patient/p3_homecare_live.dart';
 import 'patient/p3_scan_live.dart';
 import 'patient/p3_fam.dart';
@@ -72,6 +74,7 @@ final List<ScreenEntry> allScreens = [
   ...labPatientScreens,
   ...scanPatientScreens,
   ...homeCarePatientScreens,
+  ...equipmentPatientScreens,
   ...ambulancePatientScreens,
   ...recordsScreens,
   ...famScreens,
@@ -99,6 +102,7 @@ final List<ScreenEntry> allScreens = [
   ...homeCareScreens,
   ...ambulanceScreens,
   ...bloodbankScreens,
+  ...equipmentScreens,
   ...proLabInboxScreens,
   ...proBloodScreens,
 ];

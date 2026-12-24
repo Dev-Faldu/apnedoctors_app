@@ -349,6 +349,25 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   API we can use; a person updates it), hospitals ask through ApneOS later (doctors now), push to the centre waits for
   Firebase. Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; BBF-01–BBF-09; journeys
   J-152–J-155; live on test number 3, the account deleted (0 left, 0 requests, 0 bags).
+- **Equipment rentals, end to end** (`20261224220000_equipment`, deployed; EQ-01–EQ-10; two live checks: the public
+  reads no rental and lists no shop). A shop keeps **its own items as it names them** (an oxygen concentrator, a
+  wheelchair, a bed …, the serial as printed, rent a day, deposit). **An item goes out only after a cleaning is recorded
+  since it last came back:** a new item starts as to clean, a returned one goes back to it, and only a cleaning recorded
+  by the owner or the counter (who, when, what was done in their words) makes it free; the patient sees that record.
+  A patient asks **the one shop they pick** (by name, never by who pays; Care's Equipment at home → EQUIP) for a kind
+  of item it rents, from a day (today to two weeks), for 1–90 days, at the address and PIN code they type, in their own
+  words, once per kind; care consent first, a teen's parent's okay. The owner or counter confirm with a **free item of
+  that kind** (it's held for them) or decline in their words; anyone in the team **hands it over with the deposit as
+  taken** and **takes it back with its condition in their words and the deposit given back** (never more than taken).
+  A rider sees only what's confirmed or out (where to take it and collect it). The patient follows it on EQUIP-mine and
+  cancels before it reaches them (a held item is free again). A rental not out goes with the patient's account; one
+  out stays with the shop until the item comes back, then goes too. The screens
+  (`lib/screens/partners/partners10_equipment.dart`): PTODAY for a shop (rentals waiting first, items to clean), E1-req
+  rentals, E1-one one rental, E1 the items and their cleaning; the patient's (`patient/p3_equipment_live.dart`): EQUIP,
+  EQUIP-mine. **We never say which equipment a person needs: their doctor does.** **Said honestly:** paying in the app
+  waits (the rent and deposit at the door), a delivery map waits for a map service. Checked: both sizes, 100% and 200%,
+  day and night; smooth; the monkey; EQF-01–EQF-09; journeys J-156–J-160; live on test number 3, the account deleted
+  (0 left, 0 rentals, 0 items).
 - **Not yet:** paying in the app (Razorpay) and so payouts, fees and statements (PPAY), a scannable QR, the rider's live
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical

@@ -43,6 +43,8 @@ import 'package:apnedoctors/features/partners/ambulance.dart' show AmbulanceServ
 import 'package:apnedoctors/features/partners/ambulance_memory.dart' show MemoryAmbulanceService;
 import 'package:apnedoctors/features/partners/bloodbank.dart' show BloodBankService, bloodBankServiceProvider;
 import 'package:apnedoctors/features/partners/bloodbank_memory.dart' show MemoryBloodBankService;
+import 'package:apnedoctors/features/partners/equipment.dart' show EquipmentService, equipmentServiceProvider;
+import 'package:apnedoctors/features/partners/equipment_memory.dart' show MemoryEquipmentService;
 import 'package:apnedoctors/features/partners/homecare.dart' show HomeCareService, homeCareServiceProvider;
 import 'package:apnedoctors/features/partners/homecare_memory.dart' show MemoryHomeCareService;
 import 'package:apnedoctors/features/partners/imaging.dart' show ImagingService, imagingServiceProvider;
@@ -143,6 +145,7 @@ Future<AppFlow> pumpFlow(
   HomeCareService? homecare,
   AmbulanceService? ambulance,
   BloodBankService? bloodbank,
+  EquipmentService? equipment,
   FakePicker? picker,
   FakeBookService? book,
   DateTime? bookClock,
@@ -243,6 +246,7 @@ Future<AppFlow> pumpFlow(
           homeCareServiceProvider.overrideWithValue(homecare ?? MemoryHomeCareService()),
           ambulanceServiceProvider.overrideWithValue(ambulance ?? MemoryAmbulanceService()),
           bloodBankServiceProvider.overrideWithValue(bloodbank ?? MemoryBloodBankService()),
+          equipmentServiceProvider.overrideWithValue(equipment ?? MemoryEquipmentService()),
           reviewClockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 12)),
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           bookServiceProvider.overrideWithValue(book ?? FakeBookService()),

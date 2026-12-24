@@ -22,6 +22,8 @@ import '../features/partners/ambulance.dart';
 import '../features/partners/ambulance_memory.dart';
 import '../features/partners/bloodbank.dart';
 import '../features/partners/bloodbank_memory.dart';
+import '../features/partners/equipment.dart';
+import '../features/partners/equipment_memory.dart';
 import '../features/partners/homecare.dart';
 import '../features/partners/homecare_memory.dart';
 import '../features/partners/imaging.dart';
@@ -635,6 +637,7 @@ class LivePro {
     this.homecare,
     this.ambulance,
     this.bloodbank,
+    this.equipment,
     this.where,
     this.keepKind,
     this.onChanged,
@@ -677,6 +680,9 @@ class LivePro {
   /// real app.
   final BloodBankService Function()? bloodbank;
 
+  /// An equipment rental shop's items and rentals (`equipment_*`); in memory outside the real app.
+  final EquipmentService Function()? equipment;
+
   /// The doctor's side of blood banks: her cross-match requests and the centres, each read kept.
   late final BloodBankService doctorBlood = bloodbank?.call() ?? MemoryBloodBankService.sample();
   List<XmRequest>? xmKept;
@@ -706,6 +712,7 @@ class LivePro {
     homecare: homecare?.call(),
     ambulance: ambulance?.call(),
     bloodbank: bloodbank?.call(),
+    equipment: equipment?.call(),
     where: where?.call(),
   );
   LivePartners? _partnersMade;
@@ -1028,6 +1035,41 @@ class LiveAmbulance {
   }
 }
 
+/// Renting equipment as this phone holds it (EQUIP, EQUIP-mine): the shops and the patient's own rentals, each read
+/// kept, and the rental open.
+class LiveEquipment {
+  LiveEquipment(this._service);
+
+  /// Sahara Medical Rentals in memory; with [status], Priya's wheelchair rental there in that state.
+  factory LiveEquipment.sample({RentStatus? status}) {
+    final s = MemoryEquipmentService.sample();
+    final l = LiveEquipment(() => s);
+    if (status != null) {
+      s.patientRental(status);
+      l.open = 'mine-1';
+    }
+    return l;
+  }
+
+  final EquipmentService Function() _service;
+  EquipmentService get service => _service();
+
+  /// The last reads of `equipment_shops` and `my_rentals`.
+  List<EqShop>? shops;
+  List<EqRental>? kept;
+
+  /// The rental a screen shows.
+  String? open;
+
+  EqRental? get openRental => kept?.where((r) => r.id == open).firstOrNull;
+
+  void clear() {
+    shops = null;
+    kept = null;
+    open = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
@@ -1040,9 +1082,11 @@ class LivePartners {
     HomeCareService? homecare,
     AmbulanceService? ambulance,
     BloodBankService? bloodbank,
+    EquipmentService? equipment,
     LocationSource? where,
   }) : where = where ?? const FixedHere(Here(23.04, 72.55)),
        bloodbank = bloodbank ?? MemoryBloodBankService(),
+       equipment = equipment ?? MemoryEquipmentService(),
        orders = orders ?? MemoryOrdersService(),
        labs = labs ?? MemoryLabService(),
        imaging = imaging ?? MemoryImagingService(),
@@ -1059,6 +1103,7 @@ class LivePartners {
     MemoryHomeCareService? homecare,
     MemoryAmbulanceService? ambulance,
     MemoryBloodBankService? bloodbank,
+    MemoryEquipmentService? equipment,
   }) => LivePartners(
     MemoryPartnersService.sample(),
     org: org,
@@ -1068,6 +1113,7 @@ class LivePartners {
     homecare: homecare ?? MemoryHomeCareService.sample(),
     ambulance: ambulance ?? MemoryAmbulanceService.sample(),
     bloodbank: bloodbank ?? MemoryBloodBankService.sample(),
+    equipment: equipment ?? MemoryEquipmentService.sample(),
   );
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
@@ -1119,6 +1165,13 @@ class LivePartners {
   final bbStocks = <String, BloodStock>{};
   final bbBoards = <String, XmBoard>{};
   String? bbOpen;
+
+  /// An equipment rental shop's items and rentals (E1, `equipment_board` …).
+  final EquipmentService equipment;
+
+  /// The shop's reads, each kept until the next lands; the rental open.
+  final eqBoards = <String, EqBoard>{};
+  String? eqOpen;
 
   /// The lab's reads, each kept until the next lands; the order open (L3, L4, L6).
   final labOrders = <String, LabOrgOrders>{};
@@ -1186,6 +1239,8 @@ class LivePartners {
     bbStocks.clear();
     bbBoards.clear();
     bbOpen = null;
+    eqBoards.clear();
+    eqOpen = null;
   }
 }
 
@@ -1286,6 +1341,7 @@ class LiveWorld extends InheritedWidget {
     this.scans,
     this.homeCare,
     this.ambulance,
+    this.equipment,
     this.pro,
     this.net,
     this.hello,
@@ -1345,6 +1401,9 @@ class LiveWorld extends InheritedWidget {
 
   /// An ambulance from SOS, never instead of 112 or 108 (AMB, AMB-mine).
   final LiveAmbulance? ambulance;
+
+  /// Renting equipment from one shop, and the rental as it moves (EQUIP, EQUIP-mine).
+  final LiveEquipment? equipment;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

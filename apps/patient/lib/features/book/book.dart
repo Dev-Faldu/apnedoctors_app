@@ -836,6 +836,12 @@ abstract final class BookCopy {
     return '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
   }
 
+  /// [day] inside a sentence: "today", "tomorrow" and "yesterday" lowercase, a date as written ("Needed Fri 26 Dec").
+  static String dayInLine(DateTime t, DateTime now) {
+    final w = day(t, now);
+    return w == 'Today' || w == 'Tomorrow' || w == 'Yesterday' ? w.toLowerCase() : w;
+  }
+
   /// "Tue 3 Dec", never "Today".
   static String date(DateTime t) {
     final d = istDay(t);

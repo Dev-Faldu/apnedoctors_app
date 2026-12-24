@@ -239,7 +239,7 @@ class Agent {
         }
       }
     }
-    final when = '${BookCopy.day(day, now()).toLowerCase()}${p.part == null ? '' : ' ${p.part}'}';
+    final when = '${BookCopy.dayInLine(day, now())}${p.part == null ? '' : ' ${p.part}'}';
     return Proposal(intent: 'book', title: AgentCopy.kindNear(label), note: AgentCopy.noToken(when), link: all);
   }
 
@@ -323,7 +323,7 @@ class Agent {
     return Proposal(
       intent: 'move_visit',
       title: 'Move token ${v.token} with ${v.doctor.fullName}',
-      note: AgentCopy.noToken(BookCopy.day(day, now()).toLowerCase()),
+      note: AgentCopy.noToken(BookCopy.dayInLine(day, now())),
       link: AgentLink(AgentCopy.pickTime, '/care/visit', v),
     );
   }
