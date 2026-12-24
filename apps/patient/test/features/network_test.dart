@@ -187,19 +187,22 @@ void main() {
       expect((await n.proReferrals()).value!.incoming.where((r) => r.id == id), isEmpty);
     });
 
-    test('accepted with times, booked, the letter only once written', () async {
-      final n = net();
-      final id = (await n.refer(visitId: 'v-ravi', toDoctor: 'd-bela', why: 'x y', share: const {})).value!.id;
-      await n.answer(id, yes: true);
-      n.me = 'd-bela';
-      final times = [_now.add(const Duration(days: 1))];
-      expect((await n.accept(id, times)).value!.status, RefStatus.accepted);
-      n.me = 'ravi';
-      final mine = (await n.mine()).value!.firstWhere((r) => r.id == id);
-      expect((mine.status, mine.letter), (RefStatus.accepted, null));
-      expect(mine.times, times);
-      expect((await n.booked(id, 'v-new')).value!.status, RefStatus.booked);
-    });
+    test(
+      'accepted with times, booked, the letter only once written',
+      () => withClock(Clock.fixed(_now), () async {
+        final n = net();
+        final id = (await n.refer(visitId: 'v-ravi', toDoctor: 'd-bela', why: 'x y', share: const {})).value!.id;
+        await n.answer(id, yes: true);
+        n.me = 'd-bela';
+        final times = [_now.add(const Duration(days: 1))];
+        expect((await n.accept(id, times)).value!.status, RefStatus.accepted);
+        n.me = 'ravi';
+        final mine = (await n.mine()).value!.firstWhere((r) => r.id == id);
+        expect((mine.status, mine.letter), (RefStatus.accepted, null));
+        expect(mine.times, times);
+        expect((await n.booked(id, 'v-new')).value!.status, RefStatus.booked);
+      }),
+    );
 
     test('a parent\'s okay first for a teen', () async {
       final n = NetSample.patient()..parentNeeded = true;
