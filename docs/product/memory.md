@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,31 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## THE PAD IN PORCELAIN, ON THE LIVE SERVICE (2026-12-24, newest; the run's third step)
+## THE DOCTOR'S ACCOUNT IN PORCELAIN (2026-12-24, newest; the run's fourth step)
+- **PROSET, P10a, P10b, L13, PROPLAN, P11a–P11d, PRONOTE** (`lib/screens/pro/pro6_account.dart`). P5's initials open
+  PROSET. In the real app PROSET, P10a, P10b, L13, PROPLAN and P11a run on the live services (`liveAccount` in
+  `live_host.dart`); P11b–P11d and PRONOTE open "switches on soon".
+- **What each does:** PROSET the doctor's name (verified, else the application's, never the sample's), the council and
+  registration from the application (read only), what patients see from `my_practice` (or "Patients can't book you
+  yet" with Add your practice), rows to every part of Pro; letterhead and a linked pharmacy say soon. **P10a** a
+  verified doctor's own visits by IST week from `my_practice_weeks` (new migration `20261224090000_pro_insights`,
+  deployed; 305 database tests; PI-01–PI-04): seen, didn't come, cancelled by them or by you, follow-ups, the middle
+  wait from checking in to the room; counts only, no export; cache-first, the last read kept with "Can't reach
+  ApneDoctors", Try again only when never read. **P10b** counts by route switch on soon (nothing records the route
+  yet); "Where you appear is never for sale". **L13** the practice's desk code, shared by the doctor (the phone's share
+  sheet); the booking link and printable QR wait for ApneDoctors' own link address. **PROPLAN** Pro at ₹499 a month or
+  ₹4,990 a year, the 7-day trial and what's in it; starting the trial charges nothing, stays on Free and says paying
+  switches on soon. **P11a** in the real app: payments in the app switch on soon, patients pay at the desk, no numbers;
+  the atlas draws P11a–P11d with sample numbers marked "Sample numbers" (the platform fee, GST on it, TDS under 194-O,
+  the bank checked with ₹1, PAN, GSTIN, Form 16A). **PRONOTE** red flags always on, the morning brief, messages,
+  reports, payouts, quiet hours; push isn't built.
+- **Checked:** every account screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); journeys
+  J-99–J-103 (`test/journeys/account_journey_test.dart`); `test/features/insights_test.dart`; live on test number 3
+  (`test/live/insights_live_test.dart`: signed out closed, a new account `not_a_verified_doctor`), the test account
+  deleted (0 left). Found and fixed in the 2x renders: doubled gaps between sections (a detail page already spaces
+  them), the profile's header squeezed to a word a line at 200% (it stacks now), two row styles on PRONOTE.
+
+## THE PAD IN PORCELAIN, ON THE LIVE SERVICE (2026-12-24; the run's third step)
 - **P12–P25 in Porcelain** (`lib/screens/pro/pro5_pad.dart`, `LivePad` in `live.dart`), on the live `PadService` in the
   real app and on `MemoryPadService` (`features/pad/pad_memory.dart`: the deployed migrations' rules and refusal words in
   memory, PD-01–PD-06, 35 tests) in the atlas. The day's Write prescription, Read the brief, the room and the drafts open

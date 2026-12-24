@@ -253,8 +253,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **P7 Answer a question**: Write or record an answer
 - [ ] **P8 Record a short**: Film a short for Discover; checked before it goes out
 - [ ] **P9 Go live**: Start a live session
-- [ ] **P10 Insights**: Views, followers, questions answered
-- [ ] **P11 Earnings**: Consults and payouts
+- [~] **P10 Insights**: Views, followers, questions answered *(P10a your practice by week, counts only, live from `my_practice_weeks`; P10b how patients find you says it switches on soon, and that ranking is never for sale; views and followers come with Discover)*
+- [~] **P11 Earnings**: Consults and payouts *(P11a–P11d drawn with sample numbers in the atlas; the real app says payments switch on soon and patients pay at the desk, until Razorpay)*
 - [x] **P12 Pad home**: The prescription pad *(in your room now, your templates, signed today)*
 - [~] **P13 Find patient**: By phone or name *(by name or today's token, among today's list and those signed for before; no phone search yet)*
 - [~] **P14 Scan patient QR**: Open a patient who shared with you *(drawn; switches on soon: ABDM consent requests)*
@@ -291,8 +291,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **L9 Renewal didn't go through**: Grace days left, pay now
 - [ ] **L10 Plan ended**: Back on Free; nothing in your records is lost
 - [ ] **L11 Give a month, get a month**: Your invite link and who joined
-- [ ] **L12 Pro plan**: For doctors: Free and Pro side by side, ₹499 a month, pays for itself above ₹10,000
-- [ ] **L13 Booking link and desk QR**: Pro: share your link, print the QR for your clinic
+- [~] **L12 Pro plan**: For doctors: Free and Pro side by side, ₹499 a month, pays for itself above ₹10,000 *(PROPLAN: ₹499 a month or ₹4,990 a year, the 7-day trial, what's in it; starting the trial charges nothing and says paying switches on soon)*
+- [~] **L13 Booking link and desk QR**: Pro: share your link, print the QR for your clinic *(the desk code from the practice, shared by the doctor; the booking link and printable QR need ApneDoctors' own link address, so they say soon)*
 
 ## Her space (the whole app, decided)
 - [x] **HS1 Her space home**: her ring of days, period started/ended, how's today, safe circle
@@ -349,4 +349,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
   S2/SCHED open the live practice and hours (older look)
 - [x] The pad P12–P25 in Porcelain on the live pad service (`pro5_pad.dart`, `LivePad`; 2026-12-24); P14 and P16a say
   they switch on soon
-- [ ] The rest of Pro on the live services (#121): PLIST, INBOX, studio, money, assistant, account
+- [x] The account in Porcelain (`pro6_account.dart`, 2026-12-24): PROSET your profile (council details from the
+  application, read only; what patients see from the practice), P10a live, P10b, L13 live, PROPLAN, P11a (says
+  payments switch on soon); P11b–P11d and PRONOTE drawn, soon in the real app (Razorpay, push)
+- [ ] The rest of Pro on the live services (#121): PLIST, INBOX, studio, assistant

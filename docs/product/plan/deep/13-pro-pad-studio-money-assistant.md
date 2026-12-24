@@ -178,6 +178,16 @@ answered. Personal medical questions are hidden, with "Book a visit" sent to the
 
 **Now:** not built (patients pay at the desk). Payments go through Razorpay (deep layer 3).
 
+**In Porcelain (2026-12-24):** `lib/screens/pro/pro6_account.dart`. P11a–P11d are drawn in the atlas with sample
+numbers, marked "Sample numbers"; in the real app P11a says payments in the app switch on soon and patients pay at
+the desk, and shows no number (nothing passes through ApneDoctors yet). PROPLAN shows the founder's prices and what
+Pro holds; starting the trial charges nothing, keeps the doctor on Free and says paying switches on soon. P10a reads
+`my_practice_weeks` (migration `20261224090000_pro_insights`, deployed; PI-01–PI-04): booked, seen, didn't come,
+cancelled by the patient or by the doctor, follow-ups and the middle wait from checking in to the room, by IST week,
+only for a verified doctor's own visits, counts only, cache-first. P10b says counts by route switch on soon (no route
+is recorded yet) and that ranking is never for sale. L13 shows the practice's desk code, shared by the doctor; the
+booking link and printable QR wait for ApneDoctors' own link address. Journeys J-99–J-103.
+
 ## P11a. Earnings
 
 **You see:** what's paid, what's on the way, and the next payout date.
@@ -253,6 +263,12 @@ The same engine and safety layer as the patient's.
 ---
 
 # Account
+
+**In Porcelain (2026-12-24):** PROSET opens from P5's initials, live: the name from `my_doctor` or the application,
+the council and registration from the application (read only), what patients see from `my_practice` (fee, clinic,
+languages, visit length, free follow-up, about), and rows to insights, the desk code, hours, money, the plan, what
+reaches you and the tools; letterhead and signature, and a linked pharmacy, say they switch on soon. PRONOTE is drawn
+(red flags always on); the real app's PRONOTE says soon until push (Firebase).
 
 ## PROSET. Pro profile and settings (NEW)
 

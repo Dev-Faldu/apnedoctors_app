@@ -81,7 +81,11 @@ lib/
                        lines, P17–P19 a medicine, its dose and the allergy word, P20 tests and advice, P21 the paper,
                        P22 sealed, P23 where it went, P24 templates, P25 every prescription) on the live `PadService`
                        when a LiveWorld carries `pro` (`LivePad`: the token open, the prescription, the line being
-                       edited; it notifies open screens when a line or the rest is saved), `MemoryPadService` otherwise
+                       edited; it notifies open screens when a line or the rest is saved), `MemoryPadService` otherwise;
+                       `pro/pro6_account.dart`: the doctor's account (PROSET the profile, P10a insights from `my_practice_weeks` through
+                       `InsightsService` in `features/pro/insights.dart`, P10b, L13 the desk code, PROPLAN, P11a–P11d
+                       money, PRONOTE); live when a LiveWorld carries `pro` (`practiceRead` and `weeks` kept on
+                       `LivePro`), money and PRONOTE say soon in the real app
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
