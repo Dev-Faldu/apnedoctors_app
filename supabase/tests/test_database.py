@@ -140,7 +140,7 @@ class Security(Db):
             'mind_check_in', 'mind_forget', 'moments_seen', 'move_visit', 'my_checkin_answers', 'my_checkins',
             'my_companion', 'my_day', 'my_doctor', 'my_emergency_card', 'my_fam', 'my_gender_check', 'my_her_more',
             'my_her_space', 'my_launch_state', 'my_medicines', 'my_mind', 'my_notification_choices',
-            'my_parent_requests', 'my_parent_status', 'my_people', 'my_plans', 'my_practice', 'my_practice_weeks',
+            'my_parent_requests', 'my_parent_status', 'my_patients', 'my_people', 'my_plans', 'my_practice', 'my_practice_weeks',
             'my_prescriptions', 'my_pro_log',
             'my_records', 'my_referrals', 'my_space', 'my_space_home', 'my_templates', 'my_visits', 'my_words',
             'net_group_add', 'net_group_leave', 'net_group_make', 'net_group_members', 'net_group_remove', 'net_hide', 'net_open_pair',
