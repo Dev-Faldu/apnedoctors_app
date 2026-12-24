@@ -203,6 +203,13 @@ Built now: the bridge in Python (`bridge/`: ASTM, HL7 MLLP and a DICOM receiver)
 the `bridge-ingest` function; LM1, LM2, MC1–MC3, IM1, BR1. Live with the first lab the founder brings (which machines
 they have decides the first mapping tables).
 
+**Built (2026-12-24):** the bridge in Python (`bridge/`, MC-01–MC-13 against an ASTM analyser, an HL7 sender and a
+CT room, all simulated); `20261224120000_machines` (deployed, MA-01–MA-08); `bridge-ingest` (MC-13–MC-19; its deploy
+waits for the founder's yes); MC1–MC3 live in Pro, with LM1's code mapping and LM2's hold inside MC2 for a doctor's own
+machines. The hold line is always the person's own (deep 12's rule); nothing is held by ours. Results stay with the
+machine's owner until lab orders exist. IM1, BR1 and the lab's LM1/LM2 come with Partners and ApneOS; DEV with a
+phone build that has Bluetooth.
+
 ## 4. The doctors' AI (decision support), and why it's careful
 
 The founder allowed suggestions for verified doctors. What that means in the code:

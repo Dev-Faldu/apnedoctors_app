@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,37 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## PLIST, THE DOCTOR'S PATIENTS, LIVE (2026-12-24, newest; the run's seventh step)
+## THE MACHINES: THE BRIDGE, ITS SERVER, THE DOCTOR'S MACHINES (2026-12-24, newest; the run's eighth step)
+- **The bridge** (`bridge/`, Python; README there): ASTM (LIS1-A, LIS2-A2), HL7 v2 over MLLP and a DICOM C-STORE
+  receiver, each tested against a simulator of the machine (MC-01–MC-13); results kept exactly as printed; images stay
+  on the box; the box's own Ed25519 key signs every request; an outbox keeps each item until the server says it kept
+  that id. Only with the lab's permission, through the machine's own interface, never around a maker's lock.
+- **`20261224120000_machines`** (deployed; 340 database tests; MA-01–MA-08; every live check passes, two new): a
+  verified doctor or approved partner makes a one-time code (30 minutes, at most 5 waiting, from the strong random
+  source); the box pairs with it, signed by its new key; each machine kept as it names itself until a person names and
+  confirms it once; codes map to LOINC only as a person confirms; a result is held only past the person's own change
+  line against the same patient's last of the same code and unit, and released only by a person; unpairing stops the
+  key at once; everything goes with the account. Results reach no patient until lab orders exist.
+- **`bridge-ingest`** (Deno, 41 function tests with MC-13–MC-19): Ed25519 over the exact bytes (RFC 8032's vector on both
+  sides), the last 10 minutes only, 500 items and 1 MB at most; nothing reaches the database before the signature
+  checks. **Not deployed yet:** the deploy was blocked by this session's auto mode and waits for the founder's yes
+  (`supabase functions deploy bridge-ingest --no-verify-jwt`). Until then a box can't pair.
+- **MC1–MC3 live** (`lib/screens/pro/pro9_machines.dart`, `features/pro/machines.dart`): PROSET's Your machines opens MC1
+  (boxes and machines, held counted, unpair asks first); MC2 one machine (name and confirm once, held first with
+  Release asked first, every result as printed with its own clock, its codes to LOINC with the person's own hold line:
+  LM1 and LM2 for a doctor's own machines); MC3 the box, a one-time code with the command for the box, the machine's
+  settings, a test result. Cache-first on `LivePro.bridgesRead`; a sample clinic box in the atlas.
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40);
+  `test/features/machines_test.dart` (MC-20–MC-24); journeys J-115–J-118. Found and fixed: the code sheet's fields
+  disposed while it closed (the monkey), the machine's own name breaking mid-word at 200%, the confirm card's words
+  off screen.
+- **Also found today:** the referral test was built on a fixed 23 Dec and failed once the real day passed it (CI's one
+  failure); its clock is pinned now.
+- **Said honestly:** IM1 and BR1 (ApneOS) and the lab's LM1/LM2 come with the Partners app; DEV (a patient's Bluetooth
+  cuff, glucometer, oximeter) waits for a phone build with Bluetooth; matching a result to a patient waits for lab
+  orders; the first real machine waits for the lab the founder brings.
+
+## PLIST, THE DOCTOR'S PATIENTS, LIVE (2026-12-24; the run's seventh step)
 - **`20261224110000_my_patients`** (deployed; 314 database tests; PT-01–PT-05; every live check passes): `my_patients`
   for a verified doctor, one row per person she has seen or will see from her own visits (someone booked for by another
   account is their own row), seen, last seen, today's token and where it stands, the next visit; **what needs her

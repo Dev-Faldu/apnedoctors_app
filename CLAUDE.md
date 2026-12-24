@@ -22,7 +22,8 @@ plan wins.
 | Path | What lives there |
 |---|---|
 | `apps/patient/` | The patient app (Flutter, iOS + Android). How to run and test: [`apps/patient/CLAUDE.md`](apps/patient/CLAUDE.md). |
-| `supabase/` | Database: `migrations/` (append-only), `deploy.py` (applies them to the live project), `tests/`; edge functions in `functions/` (Deno, tests beside the code: `deno test --allow-env --allow-read supabase/functions`): `verify-woman` (Aadhaar offline check), `ask` (the assistant: crisis screen first, replies checked; model by `AI_BASE_URL` / `AI_MODEL`, key in the `AI_API_KEY` secret), `erase-accounts` (the daily erase: a due person's partner documents through the Storage API, then the account; called by pg_cron, verify_jwt off), shared screens in `_shared/`. |
+| `supabase/` | Database: `migrations/` (append-only), `deploy.py` (applies them to the live project), `tests/`; edge functions in `functions/` (Deno, tests beside the code: `deno test --allow-env --allow-read supabase/functions`): `verify-woman` (Aadhaar offline check), `ask` (the assistant: crisis screen first, replies checked; model by `AI_BASE_URL` / `AI_MODEL`, key in the `AI_API_KEY` secret), `erase-accounts` (the daily erase: a due person's partner documents through the Storage API, then the account; called by pg_cron, verify_jwt off), `bridge-ingest` (a paired box's results, checked by its Ed25519 signature; verify_jwt off), shared screens in `_shared/`. |
+| `bridge/` | The bridge (Python): the box beside a lab's or clinic's machines, ASTM, HL7 over MLLP and DICOM in, signed to `bridge-ingest`. Tests against simulators: `python3 -m unittest discover -s bridge/tests`. |
 | `docs/design/porcelain/` | **Porcelain**, the look of every app: the design system (`system/`) and the drawn boards (`canvas/`, HTML that animates). The source of truth for look and motion. `docs/design/kalighat-pop/` is the old look, kept for history. |
 | `docs/product/` | Memory, edge cases, screen map. |
 

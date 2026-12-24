@@ -91,7 +91,10 @@ lib/
                        assistant.dart`; PAILOG over `my_pro_log`; CDS1's rules in `features/pro/cds.dart`, no answers
                        yet; PAI2, PAI3 drawn; AIPLAN); `pro/pro8_studio.dart`: Studio (P6 questions by the asker's
                        topic, P7 the answer checked as she writes by `features/pro/studio.dart`, P8a–P8c a short and
-                       its one line, P9a–P9c live); in the real app P6 says soon and P7 is practice
+                       its one line, P9a–P9c live); in the real app P6 says soon and P7 is practice;
+                       `pro/pro9_machines.dart`: machines (MC1 your machines, MC2 one machine with its held results and
+                       codes, MC3 connect a machine) on `MachinesService` (`features/pro/machines.dart`), live when a
+                       LiveWorld carries `pro` (`bridgesRead`, `machineOpen` on `LivePro`), a sample box otherwise
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

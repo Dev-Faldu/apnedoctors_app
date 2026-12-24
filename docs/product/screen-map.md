@@ -360,3 +360,6 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] PLIST on the live server (`my_patients`, 2026-12-24): a Worse and reviews due first, then everyone, search by name
   or today's token; reports, messages and PPAGE wait
 - [ ] The rest of Pro on the live services (#121): INBOX (patients' messages), PPAGE
+- [x] MC1 your machines, MC2 one machine (LM1 codes and LM2 held for a doctor's own), MC3 connect a machine: live on
+  `20261224120000_machines` (2026-12-24); the box in `bridge/`; `bridge-ingest` waits for its deploy
+- [ ] IM1, BR1, the lab's LM1 and LM2 (Partners, ApneOS); DEV (a phone build with Bluetooth)
