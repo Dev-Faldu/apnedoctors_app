@@ -31,8 +31,10 @@ the whole app; ApneMind is coming soon)
   key at once; everything goes with the account. Results reach no patient until lab orders exist.
 - **`bridge-ingest`** (Deno, 41 function tests with MC-13–MC-19): Ed25519 over the exact bytes (RFC 8032's vector on both
   sides), the last 10 minutes only, 500 items and 1 MB at most; nothing reaches the database before the signature
-  checks. **Not deployed yet:** the deploy was blocked by this session's auto mode and waits for the founder's yes
-  (`supabase functions deploy bridge-ingest --no-verify-jwt`). Until then a box can't pair.
+  checks. **Deployed (founder: "Deploy bridge-ingest", 2026-12-24)**, v1, verify_jwt off (the box has no account; its
+  signature is the check). Proved live with the box's own code: GET 405 `post_only`, unsigned and badly signed 401
+  `bad_signature`, a signed pairing with a wrong code 400 `code_wrong`, an unknown box 401 `unknown_bridge`; 0 boxes,
+  codes and results kept.
 - **MC1–MC3 live** (`lib/screens/pro/pro9_machines.dart`, `features/pro/machines.dart`): PROSET's Your machines opens MC1
   (boxes and machines, held counted, unpair asks first); MC2 one machine (name and confirm once, held first with
   Release asked first, every result as printed with its own clock, its codes to LOINC with the person's own hold line:
