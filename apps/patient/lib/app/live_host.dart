@@ -33,6 +33,7 @@ import '../features/parent/parent.dart';
 import '../features/pad/rx.dart' show padServiceProvider;
 import '../features/network/network.dart' show networkServiceProvider;
 import '../features/pro/doctor.dart' show doctorServiceProvider;
+import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
 import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
@@ -459,6 +460,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     day: () => ref.read(bookServiceProvider),
     pad: () => ref.read(padServiceProvider),
     picker: () => ref.read(docPickerProvider),
+    insights: () => ref.read(insightsServiceProvider),
     keepKind: _store.setProKind,
   );
 

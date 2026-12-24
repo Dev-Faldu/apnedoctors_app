@@ -19,7 +19,8 @@ import '../features/network/network.dart' show NetPerson, NetThread, NetworkServ
 import '../features/pad/rx.dart'
     show DoctorWords, PadService, PlanService, Prescription, RxHistoryRow, RxItem, RxTemplate;
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
-import '../features/pro/practice.dart' show PracticeService;
+import '../features/pro/insights.dart' show InsightsService, PracticeWeek;
+import '../features/pro/practice.dart' show MyPractice, PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
@@ -605,6 +606,7 @@ class LivePro {
     required this._day,
     required this._pad,
     required this._picker,
+    required this._insights,
     this.keepKind,
     this.onChanged,
   });
@@ -616,6 +618,7 @@ class LivePro {
   final BookService Function() _day;
   final PadService Function() _pad;
   final DocPicker Function() _picker;
+  final InsightsService Function() _insights;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -631,6 +634,13 @@ class LivePro {
 
   /// Files and photos for the papers and the selfie.
   late final DocPicker picker = _picker();
+
+  /// Their practice by week, counts only (`my_practice_weeks`).
+  late final InsightsService insights = _insights();
+
+  /// The practice as last read (PROSET, L13); the weeks as last read (P10a).
+  MyPractice? practiceRead;
+  List<PracticeWeek>? weeks;
 
   /// Keeps "this phone is a doctor's" (the launch store), so the app reopens in Pro; null clears it.
   final Future<void> Function(String? kind)? keepKind;
