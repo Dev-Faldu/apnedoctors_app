@@ -35,6 +35,7 @@ import '../features/network/network.dart' show networkServiceProvider;
 import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
+import '../features/pro/patients.dart' show patientsServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
 import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
@@ -79,7 +80,7 @@ const liveRealRoutes = {
 /// Pro, drawn and on the live services (founder, 2026-12-23): a doctor's application (P3 the registration, S1 the
 /// specialty, P3c the papers, P3d the selfie and sending it, P4 and P4b where it stands) and their day (P5, from
 /// `my_day`). Each token's brief and pad open the live pad (`PBRIEF`, `P12`); the rest of Pro says it switches on soon.
-const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5'];
+const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5', 'PLIST'];
 
 /// The pad (P12–P25) on the live pad service. P14 (the patient's QR) and P16a (dictation) wait for the camera's
 /// handshake and a private transcriber, so they say "switches on soon".
@@ -478,6 +479,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     picker: () => ref.read(docPickerProvider),
     insights: () => ref.read(insightsServiceProvider),
     assistant: () => ref.read(proAssistantServiceProvider),
+    patients: () => ref.read(patientsServiceProvider),
     keepKind: _store.setProKind,
   );
 

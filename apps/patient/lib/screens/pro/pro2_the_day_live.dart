@@ -622,3 +622,285 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
     );
   }
 }
+
+// -------------------------------------------------------------------------------------------------------------- PLIST
+
+abstract final class LivePlistWords {
+  static const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static String dm(DateTime d) => '${d.day} ${months[d.month - 1]}';
+  static String line(int needs, int all) => needs == 0
+      ? (all == 1 ? '1 patient in all.' : '$all in all.')
+      : '$needs need${needs == 1 ? 's' : ''} you. $all in all.';
+  static const worse = 'Worse';
+  static const review = 'Review due';
+  static String worseLine(DateTime d) => 'Said Worse in the next morning’s check-in, ${dm(d)}.';
+  static String reviewLine(DateTime d) => 'You asked to see them again. It was due ${dm(d)}, and nothing is booked.';
+  static String today(int token, String? status) =>
+      'Today, token $token${switch (status) {
+        'checked_in' || 'called' => ' · here',
+        'in_room' => ' · in your room',
+        'done' => ' · seen',
+        'missed' => ' · didn’t come',
+        _ => '',
+      }}';
+  static String next(DateTime d) => 'Next visit ${dm(d)}';
+  static String last(DateTime d, int seen) => 'Last seen ${dm(d)} · ${seen == 1 ? '1 visit' : '$seen visits'}';
+  static const first = 'First visit';
+  static const reading = 'Reading your patients';
+  static const stale = 'Can’t reach ApneDoctors. Showing what was read last.';
+  static const cantRead = 'Can’t reach ApneDoctors';
+  static const cantReadLine = 'Your patients show here once it answers.';
+  static const tryAgain = 'Try again';
+  static const notYet = 'Patients show here once you’re approved';
+  static const soonPage = 'A patient’s own page switches on soon.';
+  static const never = 'Never their phone number. Only what they brought to you.';
+}
+
+/// PLIST in the real app: her own patients from `my_patients`, what needs her first (a Worse, then a review due), then
+/// everyone with search by name or today's token. Cache-first: the last read shows at once, read fresh each opening.
+class LiveProPatients extends StatefulWidget {
+  const LiveProPatients({super.key});
+
+  @override
+  State<LiveProPatients> createState() => _LiveProPatientsState();
+}
+
+class _LiveProPatientsState extends State<LiveProPatients> {
+  LivePro? _pro;
+  final _search = TextEditingController();
+  final _searchKey = GlobalKey();
+  bool _failed = false;
+  bool _refused = false;
+  bool _reading = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final pro = LiveWorld.maybeOf(context)?.pro;
+    if (_pro != null || pro == null) return;
+    _pro = pro;
+    unawaited(_read());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read() async {
+    final pro = _pro;
+    if (pro == null || _reading) return;
+    setState(() => _reading = true);
+    try {
+      final got = await pro.patients.mine();
+      if (!mounted) return;
+      setState(() {
+        pro.patientsRead = got;
+        _failed = false;
+        _refused = false;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _refused = '$e'.contains('not_a_verified_doctor');
+      });
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  String _lineOf(MyPatient p) {
+    if (p.todayToken case final t?) return LivePlistWords.today(t, p.todayStatus);
+    if (p.next case final n?) return LivePlistWords.next(n);
+    if (p.lastSeen case final l?) return LivePlistWords.last(l, p.seen);
+    return LivePlistWords.first;
+  }
+
+  Widget _row(MyPatient p) => ListRow(title: p.who, subtitle: _lineOf(p), leading: PatientMark(p.name), chevron: false);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
+    final all = _pro?.patientsRead;
+    final q = _search.text.trim();
+    final List<Widget> sections;
+    if (all == null) {
+      sections = [
+        if (_failed)
+          PorcelainCard(
+            child: Stacked([
+              const ProIconCircle(RisoGlyph.fam),
+              Txt.title(_refused ? LivePlistWords.notYet : LivePlistWords.cantRead),
+              if (!_refused) ...[
+                const Txt.sub(LivePlistWords.cantReadLine, muted: true),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(
+                    label: LivePlistWords.tryAgain,
+                    tone: CapsuleTone.white,
+                    busy: _reading,
+                    onPressed: _read,
+                  ),
+                ),
+              ],
+            ], gap: 8),
+          )
+        else
+          Semantics(
+            label: LivePlistWords.reading,
+            child: const ExcludeSemantics(
+              child: Skeleton(
+                label: null,
+                child: Column(
+                  children: [
+                    SkeletonLine(style: PorcelainText.title),
+                    SizedBox(height: 12),
+                    SkeletonLine(style: PorcelainText.body, widthFactor: .7),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ];
+    } else if (all.isEmpty) {
+      sections = [
+        PorcelainCard(
+          child: Stacked([
+            const ProIconCircle(RisoGlyph.fam),
+            const Txt.title(PlistWords.firstTitle),
+            const Txt.sub(PlistWords.firstLine, muted: true),
+          ], gap: 8),
+        ),
+        const Txt.label(LivePlistWords.never, muted: true),
+      ];
+    } else {
+      final split = patientsByNeed(all);
+      final found = q.isEmpty
+          ? split.rest
+          : [
+              for (final x in all)
+                if (patientMatches(x, q)) x,
+            ];
+      sections = [
+        if (_failed) Semantics(liveRegion: true, child: const Txt.sub(LivePlistWords.stale, muted: true)),
+        if (q.isEmpty && split.needs.isNotEmpty)
+          Section(
+            PlistWords.needs,
+            child: ListCard(
+              children: [
+                for (final n in split.needs)
+                  ListRow(
+                    title: n.who,
+                    subtitle: n.need == PatientNeed.worse
+                        ? LivePlistWords.worseLine(n.worseOn!)
+                        : LivePlistWords.reviewLine(n.reviewOn!),
+                    leading: PatientMark(n.name),
+                    chevron: false,
+                    below: Align(
+                      alignment: Alignment.centerLeft,
+                      child: KindPill(
+                        label: n.need == PatientNeed.worse ? LivePlistWords.worse : LivePlistWords.review,
+                        palette: n.need == PatientNeed.worse
+                            ? RolePalette(fill: c.warning, deep: c.warningDeep, print: c.warningDeep)
+                            : PorcelainKind.later.palette(c),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Section(
+          q.isEmpty ? (split.needs.isEmpty ? PlistWords.label : PlistWords.everyone) : PlistWords.found(found.length),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KeyedSubtree(
+                key: _searchKey,
+                child: PzInput(
+                  hint: PlistWords.hint,
+                  icon: RisoGlyph.search,
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (found.isEmpty && q.isNotEmpty)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(PlistWords.none(q), style: PorcelainText.body.copyWith(color: c.muted)),
+                )
+              else if (found.isNotEmpty)
+                ListCard(children: [for (final x in found) _row(x)]),
+              const SizedBox(height: 10),
+              const Txt.label(LivePlistWords.soonPage, muted: true),
+              const SizedBox(height: 4),
+              const Txt.label(LivePlistWords.never, muted: true),
+            ],
+          ),
+        ),
+      ];
+    }
+    final needs = all == null ? 0 : patientsByNeed(all).needs.length;
+    return PorcelainHomeScaffold(
+      topLeft: Pressable(
+        onTap: () {
+          final at = _searchKey.currentContext;
+          if (at != null) Scrollable.ensureVisible(at, duration: PorcelainTimes.glide, alignment: 0.2);
+        },
+        semanticLabel: PlistWords.search,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: ShapeDecoration(shape: const StadiumBorder(), color: c.card, shadows: p.shadows.floatChrome),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RisoIcon(RisoGlyph.search, size: 20, color: c.muted),
+              const SizedBox(width: 10),
+              const Flexible(child: Txt.sub(PlistWords.search, muted: true)),
+            ],
+          ),
+        ),
+      ),
+      topRight: Pressable(
+        onTap: () => to(context, 'PROSET'),
+        child: _Initials(initials: _initials(context)),
+      ),
+      dateLine: Row(
+        children: [
+          KindPill(label: 'Pro', palette: p.palette),
+          const SizedBox(width: 8),
+          const Flexible(child: Txt.label(PlistWords.label, muted: true)),
+        ],
+      ),
+      greeting: PlistWords.title,
+      rolling: all == null || all.isEmpty
+          ? null
+          : Semantics(
+              liveRegion: true,
+              child: Text(LivePlistWords.line(needs, all.length), style: PorcelainText.body.copyWith(color: c.muted)),
+            ),
+      sections: sections,
+      caughtUp: null,
+      bar: PorcelainBar(
+        tabs: proTabs,
+        current: 1,
+        waiting: 0,
+        orbLabel: ProTodayWords.orb,
+        onTab: (i) => to(context, proTabIds[i]),
+        onAsk: () => to(context, 'PAI1'),
+      ),
+    );
+  }
+
+  String _initials(BuildContext context) {
+    final w = LiveWorld.maybeOf(context);
+    final name = _pro?.me?.fullName ?? w?.me.full ?? '';
+    final parts = name.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+  }
+}

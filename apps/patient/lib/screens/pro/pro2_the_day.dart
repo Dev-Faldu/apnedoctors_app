@@ -30,6 +30,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../features/network/network.dart' show NetWords;
 import '../../features/book/book.dart' show BookCopy, DayVisit, VisitStatus, istDay, nextFor;
+import '../../features/pro/patients.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
@@ -53,7 +54,7 @@ final List<ScreenEntry> proDayScreens = [
   _e('SCHED', 'Schedule and hours', (c) => const ProSchedule()),
   _e('SCHED-offered', 'Schedule: a free slot offered', (c) => const ProSchedule(offered: true)),
   _e('SCHED-hours', 'Schedule: your hours', (c) => const ProHours()),
-  _e('PLIST', 'Patient list', (c) => const ProPatients()),
+  _e('PLIST', 'Patient list', (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProPatients() : const ProPatients()),
   _e('PLIST-none', 'Patient list: nobody found', (c) => const ProPatients(query: 'Zoya')),
   _e('PLIST-first', 'Patient list: no patients yet', (c) => const ProPatients(first: true)),
   _e('PPAGE', 'A patient’s page: shared for today', (c) => const ProPatientPage()),

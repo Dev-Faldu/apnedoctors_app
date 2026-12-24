@@ -21,6 +21,7 @@ import '../features/pad/rx.dart'
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
 import '../features/pro/insights.dart' show InsightsService, PracticeWeek;
 import '../features/pro/assistant.dart' show ProAssistantService;
+import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
@@ -609,6 +610,7 @@ class LivePro {
     required this._picker,
     required this._insights,
     required this._assistant,
+    required this._patients,
     this.keepKind,
     this.onChanged,
   });
@@ -622,6 +624,7 @@ class LivePro {
   final DocPicker Function() _picker;
   final InsightsService Function() _insights;
   final ProAssistantService Function() _assistant;
+  final PatientsService Function() _patients;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -643,6 +646,10 @@ class LivePro {
 
   /// The assistant's log (`pro_log`, `my_pro_log`: fixed codes only).
   late final ProAssistantService assistant = _assistant();
+
+  /// Her patients (`my_patients`), and the list as last read (PLIST, cache-first).
+  late final PatientsService patients = _patients();
+  List<MyPatient>? patientsRead;
 
   /// The practice as last read (PROSET, L13); the weeks as last read (P10a).
   MyPractice? practiceRead;
