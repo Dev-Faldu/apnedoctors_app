@@ -183,8 +183,11 @@ class Machine {
   final int today;
   final MachineResult? last;
 
+  /// As it names itself, its parts (maker^model^serial) shown apart so the words wrap between them.
+  String get identShown => ident.split('^').where((p) => p.trim().isNotEmpty).join(' · ');
+
   /// Its name once a person gave one, else as it names itself.
-  String get shown => name ?? ident;
+  String get shown => name ?? identShown;
 
   static Machine? from(Object? raw) {
     if (raw is! Map || raw['id'] is! String) return null;

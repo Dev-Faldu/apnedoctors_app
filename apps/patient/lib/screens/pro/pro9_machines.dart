@@ -59,7 +59,7 @@ abstract final class MachineWords {
   static const notVerified = 'Only verified doctors and partners connect machines.';
 
   // MC2
-  static String sub(Machine m) => '${protocolLabel(m.protocol)} · ${m.ident}';
+  static String sub(Machine m) => '${protocolLabel(m.protocol)} · ${m.identShown}';
   static const confirmTitle = 'Name it and confirm it once';
   static const confirmLine = 'So you know which machine sent what. A person confirms each machine once.';
   static const kindAsk = 'What it is';
@@ -565,7 +565,7 @@ class _MachineScreenState extends State<MachineScreen> {
               MachineWords.heldTitle,
               child: PorcelainCard(
                 child: Stacked([
-                  for (final r in held)
+                  for (final (i, r) in held.indexed)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -578,7 +578,7 @@ class _MachineScreenState extends State<MachineScreen> {
                         const SizedBox(height: 10),
                         CapsuleButton(
                           label: MachineWords.release,
-                          tone: m.confirmed ? CapsuleTone.ink : CapsuleTone.white,
+                          tone: m.confirmed && i == 0 ? CapsuleTone.ink : CapsuleTone.white,
                           busy: _busy,
                           onPressed: () => _release(r),
                         ),
