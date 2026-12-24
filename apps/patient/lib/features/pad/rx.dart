@@ -61,6 +61,7 @@ class RxItem {
     this.purpose,
     this.missedNote,
     this.checked = true,
+    this.noSwap = false,
   });
   final String? id;
   final String name;
@@ -91,6 +92,9 @@ class RxItem {
   /// False for a line copied by Repeat last or a template, until the doctor checks it.
   final bool checked;
 
+  /// The doctor's "no substitute" (P18): a pharmacy can't offer another brand of this line (Q4).
+  final bool noSwap;
+
   bool get needed => schedule == 'needed';
 
   RxItem copyWith({
@@ -108,6 +112,7 @@ class RxItem {
     int? days,
     bool clearDays = false,
     String? purpose,
+    bool? noSwap,
   }) => RxItem(
     id: id,
     name: name ?? this.name,
@@ -125,6 +130,7 @@ class RxItem {
     purpose: purpose ?? this.purpose,
     missedNote: missedNote,
     checked: checked,
+    noSwap: noSwap ?? this.noSwap,
   );
 
   Map<String, Object?> toJson() => {
@@ -203,6 +209,7 @@ RxItem? _item(Object? r) {
     purpose: _text(r['purpose']),
     missedNote: _text(r['missed_note']),
     checked: r['checked'] != false,
+    noSwap: r['no_swap'] == true,
   );
 }
 
@@ -606,6 +613,9 @@ abstract class PadService {
   Future<PadResult> saveItem(String rxId, RxItem item);
   Future<PadResult> removeItem(String itemId);
   Future<PadResult> checkItem(String itemId);
+
+  /// The doctor's "no substitute" on a line, before signing (P18).
+  Future<PadResult> noSwap(String itemId, bool on);
   Future<PadResult> saveRest(
     String rxId, {
     required List<String> advice,
@@ -671,6 +681,9 @@ class SupabasePadService implements PadService {
 
   @override
   Future<PadResult> checkItem(String itemId) => _rx('pad_check_item', {'item_id': itemId});
+
+  @override
+  Future<PadResult> noSwap(String itemId, bool on) => _rx('pad_no_swap', {'item_id': itemId, 'on_': on});
 
   @override
   Future<PadResult> saveRest(

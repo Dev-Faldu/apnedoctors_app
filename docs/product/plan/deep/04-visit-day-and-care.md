@@ -470,9 +470,9 @@ only, never sent), and free tokens that don't clash are shown first.
 | V13 Your plan | built | |
 | EXPLAIN | new | plain words and audio, nothing added |
 | V14 Onto the arc | built | the doctor's food words |
-| V15 Get your medicines | partly (chemist) | needs pharmacy partners |
-| M4 Swap | new | same salt and strength |
-| PICKUP | new | one-time code |
+| V15 Get your medicines | built (2026-12-24) | live on `send_order`, `my_orders`; 0 pharmacies approved live yet |
+| M4 Swap | built (2026-12-24) | same salt, strength and form as the pharmacist typed them; a drug database's check soon |
+| PICKUP | built (2026-12-24) | the six characters, typed by the counter; a scannable QR soon |
 | W9 Delivery | new | needs push and the partner |
 | V16 Blood test | new | needs lab partners |
 | V18a One bill | new | Razorpay Route |

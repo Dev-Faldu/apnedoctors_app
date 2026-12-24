@@ -89,7 +89,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **V12 Video call**: Doctor, live captions, drops to audio on a weak network
 - [ ] **V13 Lab results**: Values with the lab's own ranges, signed, never interpreted
 - [x] **V14 Prescription**: Every line, who signed it and when, as the doctor wrote it *(your plan, at the chemist, Share)*
-- [ ] **V15 Pharmacy**: Received, packing, ready, collected; pickup code
+- [x] **V15 Pharmacy**: Received, packing, ready, collected; pickup code *(Porcelain, live 2026-12-24: from your plan to the one pharmacy you pick by name, pickup or delivery, each line priced per pack by its pharmacist, pay at the pharmacy; PICKUP the six-character code)*
 - [ ] **V16 Final bill**: One bill for the whole visit, pay in the app, receipt PDF
 - [~] **V17 Visit done**: Visit summary in plain words: each medicine as a card (what, when, how long), follow-up, reminders on *(your plan: medicines across the day, tests, advice, come back straight away if, the next few days, book the follow-up; reminders wait for push)*
 - [x] **V18 Rate your visit**: About the visit, never a public score of the doctor *(did you feel heard: private to the clinic; and the next morning's check-in)*
@@ -101,7 +101,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **M1 Medicine reminders**: Set from the prescription; mark taken or skipped *(your day on a sun arc: placed by your meals, Taken into the katori, Later, skipped, still open with the doctor's note, when needed with their limit, the strip counted down, two weeks for your doctors, course done, large type, Ba's; phone reminders wait for push)*
 - [~] **M2 Medicine info**: How the doctor said to take it and common side effects, in plain words (see conflict 6) *(one medicine: the doctor's words, 1–0–1, the course, a missed one, the strip, how it's going; side effects wait for a doctor-written source)*
 - [ ] **M3 Order from a pharmacy**: Nearby licensed pharmacies, price, delivery time (see conflict 1)
-- [ ] **M4 Substitute?**: Same salt, same strength, other brand: you approve or say no
+- [x] **M4 Substitute?**: Same salt, same strength, other brand: you approve or say no *(live: written beside offered, both as the pharmacist typed them; no keeps what the doctor wrote)*
 - [ ] **M5 Track delivery**: Rx checked, packed, out, delivered
 - [ ] **M6 Book a lab test**: Tests your doctor ordered, home collection or walk-in
 - [ ] **M7 Home collection tracking**: Collector on the way with a code to check at the door
@@ -276,9 +276,9 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneOS on the web
 - [x] **Q1 Partner welcome**: The pharmacy's Today from board PartnerPharmacy: only what's real (a lapsed licence, one running out, someone invited); orders say they switch on soon *(live on `org_home`; L1 the lab's, PTODAY every other kind's)*
 - [x] **Q2 Store details and documents**: Licences with their expiry, amber 90, 30 and 7 days before, a required one lapsed pauses new orders; the owner changes number and date *(live on `org_licences`, `save_org_licence`)*
-- [ ] **Q3 Orders**: Incoming prescription orders
-- [ ] **Q4 Order detail**: Verify the Rx, offer a same-salt substitute
-- [ ] **Q5 Packing and rider handover**: Pack, hand over, logged
+- [x] **Q3 Orders**: Incoming prescription orders *(live on `org_orders`: what needs you, packing, ready, on its way, earlier; a rider sees only theirs, with the amount to collect)*
+- [x] **Q4 Order detail**: Verify the Rx, offer a same-salt substitute *(live: the prescription as signed, priced per pack never above the MRP, ready by, can't fill with a reason, another brand asked once and never against No substitute)*
+- [x] **Q5 Packing and rider handover**: Pack, hand over, logged *(live: batch and expiry as printed, Schedule H1 marked, the patient's code typed at the counter or the door, five wrong tries lock it; Q5-register the H1 register)*
 - [ ] **Q6 Stock**: On hand, add stock
 - [ ] **Q7 Payouts**: Money owed and paid
 

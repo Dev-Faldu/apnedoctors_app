@@ -38,9 +38,6 @@ final List<ScreenEntry> visitCareScreens = [
   _e('V13', 'Here’s your plan', _live(const LivePlan(), const _Plan())),
   _e('EXPLAIN', 'Explain my plan', (c) => const _Explain()),
   _e('V14', 'Medicines onto your day', (c) => const _OntoArc()),
-  _e('V15', 'Get your medicines', (c) => const _GetMedicines()),
-  _e('M4', 'The pharmacy asks to swap', (c) => const _Swap()),
-  _e('PICKUP', 'Ready to pick up', (c) => const _Pickup()),
   _e('W9', 'Delivery on your lock screen', (c) => const _Delivery()),
   _e('V16', 'The blood test', (c) => const _BloodTest()),
   _e('V18a', 'One bill for today', (c) => const _Bill()),
@@ -715,112 +712,6 @@ class _OntoArc extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------------------------------------------- after
-
-class _GetMedicines extends StatelessWidget {
-  const _GetMedicines();
-
-  @override
-  Widget build(BuildContext context) => DetailScaffold(
-    title: 'Get your medicines',
-    onBack: () => back(context),
-    action: dock('Order from Apollo, ₹214', () => to(context, 'APPROVE')),
-    sections: [
-      for (final (name, stock, ok, price, eta) in const [
-        ('Apollo Pharmacy, Vastrapur', 'Has all 3', true, '₹214 · MRP ₹238', 'Delivery in 35 min · 1.1 km'),
-        ('Jan Aushadhi Kendra, Paldi', 'Has all 3', true, '₹96 · MRP ₹96', 'Pick up · 3.4 km'),
-        ('MedPlus, Bodakdev', 'Missing 1', false, '₹188 · MRP ₹205', 'Delivery in 50 min · 2.2 km'),
-      ]) ...[
-        PorcelainCard(
-          child: Stacked([
-            Txt.row(name),
-            Row(children: [StatePill(stock, tone: ok ? Tone.done : Tone.warning)]),
-            Txt.sub('$price · $eta', muted: true),
-          ], gap: 6),
-        ),
-        const SizedBox(height: 12),
-      ],
-      const Txt.caption(
-        'Ranked by stock, price and distance. Never above the government’s ceiling price. Your prescription goes only to the one you choose.',
-      ),
-    ],
-  );
-}
-
-class _Swap extends StatelessWidget {
-  const _Swap();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget med(String title, String name, String price) => Expanded(
-      child: PorcelainCard(child: Stacked([Txt.label(title, muted: true), Txt.row(name), Txt.sub(price)], gap: 4)),
-    );
-    return SheetScreen(
-      title: 'Apollo asks to give a different brand',
-      behind: const _GetMedicines(),
-      child: Stacked([
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [med('Written', 'Crocin 650', '₹32'), const SizedBox(width: 10), med('Offered', 'Dolo 650', '₹30')],
-        ),
-        const Wrapped([StatePill('Same salt: paracetamol'), StatePill('Same strength: 650 mg')]),
-        const Txt.caption('Only you decide.'),
-        Row(
-          children: [
-            Expanded(
-              child: CapsuleButton(label: 'Yes', large: true, expand: true, onPressed: () => back(context)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: CapsuleButton(
-                label: 'No',
-                tone: CapsuleTone.white,
-                large: true,
-                expand: true,
-                onPressed: () => back(context),
-              ),
-            ),
-          ],
-        ),
-      ]),
-    );
-  }
-}
-
-class _Pickup extends StatelessWidget {
-  const _Pickup();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Porcelain.of(context).colors;
-    return FullMoment(
-      hero: PorcelainCard(
-        hero: true,
-        child: Column(
-          children: [
-            SizedBox(
-              width: 140,
-              height: 140,
-              child: GridView.count(
-                crossAxisCount: 7,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  for (var i = 0; i < 49; i++)
-                    ColoredBox(color: (i * 7 + i ~/ 7 * 3) % 3 == 0 || i % 8 == 0 ? c.ink : c.card),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Txt.headline('K7Q-4MP', tabular: true),
-          ],
-        ),
-      ),
-      title: 'Ready to pick up',
-      line: 'Jan Aushadhi Kendra, Paldi. Works once, for this order.',
-      onClose: () => back(context),
-      actions: [dock('Directions', () {})],
-    );
-  }
-}
 
 class _Delivery extends StatelessWidget {
   const _Delivery();

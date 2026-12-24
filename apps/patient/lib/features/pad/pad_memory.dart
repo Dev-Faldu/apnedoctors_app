@@ -90,7 +90,7 @@ class MemoryPadService implements PadService {
     _Template(_id('t'), name, [for (final i in items) _withId(i, checked: true)], tests, used, advice: advice),
   );
 
-  RxItem _withId(RxItem i, {required bool checked, String? id}) => RxItem(
+  RxItem _withId(RxItem i, {required bool checked, String? id, bool? noSwap}) => RxItem(
     id: id ?? _id('i'),
     name: i.name,
     amount: i.amount,
@@ -107,6 +107,7 @@ class MemoryPadService implements PadService {
     purpose: i.purpose,
     missedNote: i.missedNote,
     checked: checked,
+    noSwap: noSwap ?? i.noSwap,
   );
 
   PadResult _no(String word, [String? what]) => (rx: null, word: word, what: what);
@@ -272,6 +273,17 @@ class MemoryPadService implements PadService {
     if (r == null) return no!;
     final at = r.items.indexWhere((i) => i.id == itemId);
     r.items[at] = _withId(r.items[at], checked: true, id: itemId);
+    return _ok(r);
+  });
+
+  @override
+  Future<PadResult> noSwap(String itemId, bool on) => _step('pad_no_swap', () {
+    final held = _holding(itemId);
+    if (held == null) return _no('not_found');
+    final (r, no) = _draft(held.id);
+    if (r == null) return no!;
+    final at = r.items.indexWhere((i) => i.id == itemId);
+    r.items[at] = _withId(r.items[at], checked: r.items[at].checked, id: itemId, noSwap: on);
     return _ok(r);
   });
 

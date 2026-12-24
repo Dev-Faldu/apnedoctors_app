@@ -924,6 +924,28 @@ class _LivePlanState extends State<LivePlan> {
               ),
               Txt.caption(RxCopy.dosesOnly(doctor)),
               if (rx.allergyKept.isNotEmpty) Txt.caption('${RxCopy.allergyNoted}: ${rx.allergyKept.join(', ')}.'),
+              // V15: send it to one pharmacy, picked by the patient
+              if (LiveWorld.maybeOf(context)?.orders case final orders?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(
+                    label: 'Get them from a pharmacy',
+                    tone: CapsuleTone.white,
+                    icon: RisoGlyph.capsule,
+                    onPressed: () {
+                      orders
+                        ..sending = (
+                          id: rx.id,
+                          doctor: doctor,
+                          forName: v.visitorName,
+                          forSelf: v.forSelf,
+                          medicines: [for (final m in rx.items) m.name],
+                        )
+                        ..open = null;
+                      to(context, 'V15');
+                    },
+                  ),
+                ),
             ], gap: 8),
           ),
         if (rx.tests.isNotEmpty)

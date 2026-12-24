@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-24 (pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,35 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneMind is coming soon)
 
-## PARTNERS: JOINING, THE TEAM, THE HOMES, LICENCES (2026-12-24, newest; the run's ninth step)
+## PHARMACY ORDERS, BOTH SIDES, LIVE (2026-12-24, newest; the run's tenth step)
+- **`20261224140000_pharmacy_orders`** and **`20261224150000_order_total_at_the_door`** (deployed; 387 database tests;
+  PO-01–PO-14; every live check passes, two new): a patient sends their doctor's signed prescription to **the one
+  pharmacy they pick** (by name, never by who pays), pickup or delivery, once per prescription (a teen needs their
+  parent's yes, care consent first). Its **pharmacist or owner** checks the medicines exactly as signed (never the
+  patient's words, card, advice or note) and **prices each line per pack, never above the MRP**; can't fill says why
+  (not in stock, can't be ordered through the app, need to see it in person, or in their words). **Another brand** only
+  of the same salt, strength and form as the pharmacist typed both, never against the doctor's **No substitute** (a new
+  switch on P18, `pad_no_swap`), asked once; **only the patient decides** (no keeps what's written; nothing packs while it
+  waits). Packed with **batch and expiry as printed** (an expired pack refused), Schedule H1 marked; a **one-time
+  six-character code** for the patient only; handed over at the counter (counter or above) or the door (the rider it
+  went with), typed in any case; five wrong tries lock it until the patient makes a new one. An H1 line fills **the H1
+  register** (kept 3 years, stays with the pharmacy when the patient's account goes). **A rider sees only the orders out
+  with them:** the address, how many items and the amount to collect, never a medicine.
+- **Found and fixed while building Q5 (said honestly):** the first total added prices without packs (two packs at
+  ₹85.50 came to ₹85.50); the second migration makes it price × packs and gives the rider the amount (PO-13, PO-14).
+  Nobody had ordered yet. Also found: a pack's expiry reader took "Juno 27" as June (only real month names now).
+- **The app:** patient V15 (V13's "Get them from a pharmacy" → pick, what goes, send; then the order as it moves, 15 s
+  reads, cache-first), M4 (written beside offered), PICKUP (the code big; no fake QR); pharmacy Q3, Q4, Q5, Q5-register,
+  and Q1's orders row and float stack now read the real orders (`partners2_pharmacy.dart`, `p2_medicines_order.dart`,
+  `features/partners/orders.dart`). Paying is at the pharmacy or the door ("Payments in the app switch on soon").
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); OR-01–OR-08;
+  journeys J-124–J-127; live on test number 3 (signed out nothing opens; a new account finds no pharmacy, has no orders,
+  can't send before care consent, reads no shop), the account deleted (0 left, 0 orders, 0 register rows).
+- **Said honestly:** 0 pharmacies are approved live, so nobody can order yet; waiting: Razorpay, a scannable QR (no QR
+  package), the rider's live map, push to the pharmacy, a drug database's swap check, NPPA ceiling prices, stock (Q6).
+  A lawyer should confirm the H1 register's keeping (it outlives the patient's account by law; deleted with the shop).
+
+## PARTNERS: JOINING, THE TEAM, THE HOMES, LICENCES (2026-12-24; the run's ninth step)
 - **`20261224130000_partners`** (deployed; 350 database tests; PN-01–PN-10; every live check passes, two new): every
   approved partner is an organisation made by the approval itself, its owner the first member. **The team by phone:**
   the owner invites a number with one role; an 8-character code (no 0/O/1/I) works only from that number, for 7 days,

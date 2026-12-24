@@ -221,8 +221,28 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   200%, day and night; smooth; the monkey (3 × 40); PN-11–PN-17 (`test/features/partners_test.dart`); journeys
   J-119–J-123; live on test number 3 (signed out nothing opens; a new account is in no business; a made-up code joins
   nothing), the test account deleted.
-- **Not yet:** orders, samples, stock, money and every kind's own work (Q3 onward), the register lookups (a person
-  checks each licence), push.
+- **Pharmacy orders, `20261224140000_pharmacy_orders` and `20261224150000_order_total_at_the_door`** (deployed; 387
+  database tests, PO-01–PO-14; two live checks): a patient sends their doctor's signed prescription to the one pharmacy
+  they pick (by name, never by who pays), pickup or delivery, once per prescription; its pharmacist or owner checks it
+  (the medicines as signed, never the patient's words, card, advice or note) and prices each line per pack, never above
+  the MRP; another brand only of the same salt, strength and form as typed, never against the doctor's No substitute
+  (a new switch on the pad's P18), and only the patient decides; packed with batch and expiry as printed (an expired
+  pack refused), Schedule H1 marked; a one-time six-character code for the patient; handed over at the counter (counter
+  or above) or the door (the rider it was sent with), five wrong tries lock it until the patient makes a new code; an
+  H1 line fills the register (kept 3 years, stays with the pharmacy). A rider sees only the orders out with them: the
+  address, how many items and the amount to collect, never a medicine. **Found and fixed while building Q5:** the first
+  total added the prices without the packs (two packs at ₹85.50 came to ₹85.50); the total is price × packs now, and
+  the rider's list carries it (PO-13, PO-14). Nobody had ordered yet.
+- **The screens** (`lib/screens/partners/partners2_pharmacy.dart`, `lib/screens/patient/p2_medicines_order.dart`,
+  `lib/features/partners/orders.dart`): Q3, Q4 (with the swap and can't-fill sheets), Q5, Q5-register; Q1's orders row
+  and its float stack read the real orders; the patient's V15 (from V13's "Get them from a pharmacy"), M4 and PICKUP.
+  Checked: both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); OR-01–OR-08
+  (`test/features/orders_test.dart`); journeys J-124–J-127 (a patient's whole order, the pharmacist's day, the rider at
+  the door, both phone sizes); live on test number 3 (signed out nothing opens; a new account finds no pharmacy, has no
+  orders, can't send before agreeing to care, reads no shop), the test account deleted (0 left, 0 orders).
+- **Not yet:** paying in the app (Razorpay), a scannable QR, the rider's live map, push to the pharmacy, a drug
+  database's check of a swap, NPPA's ceiling prices, stock (Q6) and everything after it, samples and every other kind's
+  own work, the register lookups (a person checks each licence).
 
 ## Where this part stands
 

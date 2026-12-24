@@ -228,6 +228,8 @@ abstract final class PadWords {
   static const purposeHint = 'In your words, like “for fever”';
   static const missed = 'If a dose is missed (optional)';
   static const missedHint = 'Your words. They see this when they miss one, and nothing else.';
+  static const noSwap = 'No substitute';
+  static const noSwapLine = 'A pharmacy can’t offer another brand of this one.';
   static String howRead(String name) => 'How ${name.split(' ').first} will read it';
   static const addIt = 'Add to the prescription';
   static const saveIt = 'Save the change';
@@ -1232,6 +1234,7 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
     purpose: _purpose.text.trim().isEmpty ? null : _purpose.text.trim(),
     missedNote: _missed.text.trim().isEmpty ? null : _missed.text.trim(),
     checked: _item.checked,
+    noSwap: _item.noSwap,
   );
 
   void _leave() {
@@ -1256,7 +1259,13 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
       _busy = true;
       _said = null;
     });
-    final res = await pad.service.saveItem(r.id, item);
+    var res = await pad.service.saveItem(r.id, item);
+    // the doctor's "no substitute" goes with the saved line (a new line has its id only now)
+    if (res.rx case final saved?
+        when item.noSwap != (r.items.where((x) => x.id == item.id).firstOrNull?.noSwap ?? false)) {
+      final id = item.id ?? saved.items.where((x) => !r.items.any((y) => y.id == x.id)).firstOrNull?.id;
+      if (id != null) res = await pad.service.noSwap(id, item.noSwap);
+    }
     if (!mounted) return;
     if (res.rx case final got?) {
       pad
@@ -1451,6 +1460,16 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
         PadWords.missed,
         child: PzInput(controller: _missed, hint: PadWords.missedHint, lines: 2),
       ),
+      ListCard(
+        children: [
+          ToggleRow(
+            PadWords.noSwap,
+            subtitle: PadWords.noSwapLine,
+            on: i.noSwap,
+            onChanged: (on) => _set(i.copyWith(noSwap: on)),
+          ),
+        ],
+      ),
       _ReadsAs(patient: r.patient.name, item: _final),
       if (_said case final s?) _saidNote(s),
       if (_editing)
@@ -1483,6 +1502,7 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
     purpose: i.purpose,
     missedNote: i.missedNote,
     checked: i.checked,
+    noSwap: i.noSwap,
   );
 
   RxItem _withGap(RxItem i, int? gap) => RxItem(
@@ -1502,6 +1522,7 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
     purpose: i.purpose,
     missedNote: i.missedNote,
     checked: i.checked,
+    noSwap: i.noSwap,
   );
 
   @override

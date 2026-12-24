@@ -154,7 +154,7 @@ class FakePadService implements PadService {
     place: p.place,
   );
 
-  RxItem _withId(RxItem i, String id, {required bool checked}) => RxItem(
+  RxItem _withId(RxItem i, String id, {required bool checked, bool? noSwap}) => RxItem(
     id: id,
     name: i.name.trim(),
     amount: i.amount,
@@ -171,7 +171,20 @@ class FakePadService implements PadService {
     purpose: i.purpose,
     missedNote: i.missedNote,
     checked: checked,
+    noSwap: noSwap ?? i.noSwap,
   );
+
+  @override
+  Future<PadResult> noSwap(String itemId, bool on) async {
+    calls.add('noSwap');
+    final p = rx.values.firstWhere((r) => r.items.any((i) => i.id == itemId));
+    return _ok(
+      _copy(
+        p,
+        items: [for (final i in p.items) i.id == itemId ? _withId(i, i.id!, checked: i.checked, noSwap: on) : i],
+      ),
+    );
+  }
 
   @override
   Future<Brief?> brief(String visitId) async {

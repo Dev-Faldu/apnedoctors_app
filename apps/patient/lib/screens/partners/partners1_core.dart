@@ -16,7 +16,9 @@ import '../../features/pro/pro.dart' show ProField, ProKind, ProSaveRefused, Pro
 import '../atlas.dart';
 import '../kit.dart';
 import '../pro/pro_kit.dart' show ProNote;
+import '../../features/partners/orders.dart' show OrderStatus, OrgOrderRow;
 import 'partner_kit.dart';
+import 'partners2_pharmacy.dart' show PharmacyWords;
 
 const _part = 'Joining and the homes';
 
@@ -1035,6 +1037,11 @@ class _PartnerTodayState extends State<PartnerToday> {
         final t = await ps.service.team(org);
         if (t.value case final team?) ps.teams[org] = team;
       }
+      // a pharmacy's orders (Q3): what waits for this person's part
+      if (h.value?.org.kind == ProKind.pharmacy) {
+        final o = await ps.orders.orgOrders(org);
+        if (o.value case final got?) ps.orgOrders[org] = got;
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -1134,9 +1141,35 @@ class _PartnerTodayState extends State<PartnerToday> {
           ),
       ],
     };
+    final orders = ps.org == null ? null : ps.orgOrders[ps.org];
+    final role = orders?.role ?? home?.role;
+    final checks = role == TeamRole.owner || role == TeamRole.pharmacist;
+    final waiting = [
+      for (final o in orders?.orders ?? const <OrgOrderRow>[])
+        if ((o.status == OrderStatus.sent && checks) ||
+            (o.status == OrderStatus.ready && role != TeamRole.delivery) ||
+            (o.status == OrderStatus.out && role == TeamRole.delivery))
+          o,
+    ];
+    if (home != null && kind == ProKind.pharmacy) {
+      cards.insertAll(0, [
+        for (final o in waiting.take(2))
+          _card(
+            PharmacyWords.pill,
+            p.palette,
+            o.status == OrderStatus.sent ? PharmacyWords.newCard(o.forName) : PharmacyWords.readyCard(o.forName),
+            o.status == OrderStatus.sent ? PharmacyWords.newLine(o.lines, o.sentAt) : PharmacyWords.readyLine,
+            o.status == OrderStatus.sent ? PharmacyWords.check : PharmacyWords.handOver,
+            () {
+              ps.order = o.id;
+              to(context, o.status == OrderStatus.sent ? 'Q4' : 'Q5');
+            },
+          ),
+      ]);
+    }
     final quiet = cards.isEmpty;
     final work = switch (kind) {
-      ProKind.pharmacy ||
+      ProKind.pharmacy => (PharmacyWords.orders, PharmacyWords.ordersLine(waiting.length), 'Q3'),
       ProKind.equipment ||
       ProKind.optician => (PartnerWords.ordersSoon, PartnerWords.ordersLine, partnerTabIds(kind)[1]),
       ProKind.lab => (PartnerWords.samplesSoon, PartnerWords.samplesLine, 'L2'),

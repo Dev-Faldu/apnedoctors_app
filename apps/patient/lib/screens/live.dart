@@ -16,6 +16,8 @@ import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
 import '../features/network/network.dart' show NetPerson, NetThread, NetworkService, Referral;
+import '../features/partners/orders.dart'
+    show MemoryOrdersService, OrderStatus, OrdersService, OrgOrder, OrgOrders, PharmacyOrder;
 import '../features/partners/partners.dart' show Licence, MemoryPartnersService, Org, OrgHome, PartnersService, Team;
 import '../features/pad/rx.dart'
     show DoctorWords, PadService, PlanService, Prescription, RxHistoryRow, RxItem, RxTemplate;
@@ -615,6 +617,7 @@ class LivePro {
     required this._patients,
     required this._machines,
     required this._partners,
+    this.orders,
     this.keepKind,
     this.onChanged,
   });
@@ -632,11 +635,14 @@ class LivePro {
   final MachinesService Function() _machines;
   final PartnersService Function() _partners;
 
+  /// A pharmacy's orders (`org_orders` … `org_h1_register`); none outside the real app.
+  final OrdersService Function()? orders;
+
   /// What this phone applies as (P3c, P3d, P4 read it): a doctor, or the partner chosen on PT1.
   ProKind kind = ProKind.doctor;
 
   /// The partner's businesses, team and licences (PT1–PT3, Q1, Q2, L1), cache-first.
-  late final LivePartners partners = LivePartners(_partners());
+  late final LivePartners partners = LivePartners(_partners(), orders: orders?.call());
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -707,16 +713,71 @@ class LivePro {
   }
 }
 
+/// Medicines from a pharmacy as this phone holds them (V15, M4, PICKUP): the prescription being sent, the order open,
+/// and the last read of the patient's orders (cache-first).
+class LiveOrders {
+  LiveOrders(this._service);
+
+  /// The orders in memory with the server's own rules, for the atlas and the screen tests: Kamla's prescription from
+  /// Dr Asha Rao and, when [status] is given, her order at Shree Medical in that state.
+  factory LiveOrders.sample({OrderStatus? status, bool swap = false, bool missing = false, String how = 'pickup'}) {
+    final s = MemoryOrdersService.sample();
+    final o = LiveOrders(() => s)
+      ..sending = (
+        id: 'rx-kamla',
+        doctor: 'Asha Rao',
+        forName: 'Kamla Sharma',
+        forSelf: true,
+        medicines: const ['ORS sachet', 'Azithral 500 tablet'],
+      );
+    if (status != null) o.open = s.patientOrder(status, swap: swap, missing: missing, how: how);
+    return o;
+  }
+
+  final OrdersService Function() _service;
+  OrdersService get service => _service();
+
+  /// The signed prescription V15 sends: its id, its doctor and whose it is.
+  ({String id, String doctor, String forName, bool forSelf, List<String> medicines})? sending;
+
+  /// The order a screen shows.
+  String? open;
+
+  /// The last read of `my_orders`.
+  List<PharmacyOrder>? kept;
+
+  PharmacyOrder? get openOrder => kept?.where((o) => o.id == open).firstOrNull;
+
+  /// The live order for the prescription being sent, if there is one.
+  PharmacyOrder? get liveForSending => kept?.where((o) => o.prescriptionId == sending?.id && o.status.live).firstOrNull;
+
+  void clear() {
+    sending = null;
+    open = null;
+    kept = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
-  LivePartners(this.service, {this.org});
+  LivePartners(this.service, {this.org, OrdersService? orders}) : orders = orders ?? MemoryOrdersService();
 
-  /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab).
-  factory LivePartners.sample({String org = 'o-shree'}) => LivePartners(MemoryPartnersService.sample(), org: org);
+  /// A sample business in memory, for the atlas and the screen tests ([org]: `o-shree` the pharmacy, `o-path` the lab),
+  /// with Shree Medical's orders in every state.
+  factory LivePartners.sample({String org = 'o-shree', MemoryOrdersService? orders}) =>
+      LivePartners(MemoryPartnersService.sample(), org: org, orders: orders ?? MemoryOrdersService.sample());
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
   final PartnersService service;
+
+  /// A pharmacy's orders (Q3–Q5): `org_orders`, `org_order`, `order_accept` … `org_h1_register`.
+  final OrdersService orders;
+
+  /// The order open (Q4, Q5), and each read kept until the next lands.
+  String? order;
+  final orgOrders = <String, OrgOrders>{};
+  final orderPages = <String, OrgOrder>{};
 
   /// The business open; null until one is picked (the first of [orgs]).
   String? org;
@@ -734,6 +795,9 @@ class LivePartners {
     homes.clear();
     teams.clear();
     licences.clear();
+    order = null;
+    orgOrders.clear();
+    orderPages.clear();
   }
 }
 
@@ -829,6 +893,7 @@ class LiveWorld extends InheritedWidget {
     this.records,
     this.fam,
     this.her,
+    this.orders,
     this.pro,
     this.net,
     this.hello,
@@ -873,6 +938,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Her space on the live service (H2 →); null in the atlas, which keeps the sample rhythm.
   final LiveHer? her;
+
+  /// Medicines from a pharmacy on the live service (V15, M4, PICKUP); null in the atlas, which keeps a sample order.
+  final LiveOrders? orders;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

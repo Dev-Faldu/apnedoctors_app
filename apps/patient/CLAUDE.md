@@ -99,7 +99,13 @@ lib/
                        home, every word), `partners1_core.dart` (PT1 what you run, PT2 your licences, PT3 the team and
                        its code, PT3-join, Q1/L1/PTODAY the homes, Q2 licences, B1 your businesses) on
                        `PartnersService` (`features/partners/partners.dart`, `my_orgs` … `save_org_licence`), live
-                       through `LivePro.partners` (`LivePartners`, cache-first), a sample pharmacy and lab otherwise
+                       through `LivePro.partners` (`LivePartners`, cache-first), a sample pharmacy and lab otherwise;
+                       `partners2_pharmacy.dart` (Q3 orders, Q4 check and price with the swap and can't-fill sheets, Q5
+                       pack and hand over at the counter or the door, Q5-register) on `OrdersService`
+                       (`features/partners/orders.dart`: `org_orders` … `org_h1_register`, `MemoryOrdersService` with
+                       the server's rules) through `LivePartners.orders`; the patient's side is
+                       `patient/p2_medicines_order.dart` (V15 send to one pharmacy and the order as it moves, M4 the
+                       swap, PICKUP the code) on the same service through `LiveWorld.orders` (`LiveOrders`)
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn

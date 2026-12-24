@@ -37,6 +37,7 @@ import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
 import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
+import '../features/partners/orders.dart' show ordersServiceProvider;
 import '../features/partners/partners.dart' show partnersServiceProvider;
 import '../features/pro/patients.dart' show patientsServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
@@ -186,8 +187,12 @@ const liveDrawn = {
   ...liveStudio,
   ...liveMachines,
   ...livePartners,
+  ...liveOrders,
   ...liveNet,
 };
+
+/// Medicines from a pharmacy (V15, M4, PICKUP) and the pharmacy's side (Q3–Q5), on `20261224140000_pharmacy_orders`.
+const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register'];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
 const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
@@ -293,6 +298,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _records.clear();
       _fam.clear();
       _her.clear();
+      _orders.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -454,6 +460,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     onChanged: () => unawaited(_readAgent(force: true)),
   );
 
+  // ---- medicines from a pharmacy ------------------------------------------------------------------------------------
+
+  late final LiveOrders _orders = LiveOrders(() => ref.read(ordersServiceProvider));
+
   // ---- her space ----------------------------------------------------------------------------------------------------
 
   late final LiveHer _her = LiveHer(
@@ -490,6 +500,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     patients: () => ref.read(patientsServiceProvider),
     machines: () => ref.read(machinesServiceProvider),
     partners: () => ref.read(partnersServiceProvider),
+    orders: () => ref.read(ordersServiceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
@@ -988,6 +999,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     records: _records,
     fam: _fam,
     her: _her,
+    orders: _orders,
     pro: _pro,
     net: _net,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
