@@ -95,11 +95,11 @@ void main() {
     expect(asksToPause('who’s next'), isFalse);
   });
 
-  test('PA-06 the end of today is midnight in India', () {
+  test('PA-06 a pause lasts till 23:45 in India, today, as P5’s switch does', () {
     final now = DateTime.utc(2026, 12, 1, 4, 30); // 10:00 am IST
-    expect(endOfIndiaDay(now), DateTime.utc(2026, 12, 1, 18, 30));
+    expect(pauseTill(now), DateTime.utc(2026, 12, 1, 18, 15));
     final late = DateTime.utc(2026, 12, 1, 19); // 12:30 am IST on the 2nd
-    expect(endOfIndiaDay(late), DateTime.utc(2026, 12, 2, 18, 30));
+    expect(pauseTill(late), DateTime.utc(2026, 12, 2, 18, 15));
   });
 
   test('PA-07 the log keeps fixed codes, newest first, and drops anything it doesn’t know', () async {

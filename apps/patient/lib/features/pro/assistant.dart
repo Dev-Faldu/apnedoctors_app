@@ -160,11 +160,10 @@ String proAnswer(ProAsk ask, {MyDay? day, List<PracticeWeek>? weeks}) {
   }
 }
 
-/// The end of today in India, for "pause till the end of today".
-DateTime endOfIndiaDay([DateTime? now]) {
+/// Till when "pause till the end of today" pauses: 23:45 in India, today (as P5's own switch does).
+DateTime pauseTill([DateTime? now]) {
   final ist = istDay(now ?? clock.now());
-  // midnight IST is 18:30 UTC the day before
-  return DateTime.utc(ist.year, ist.month, ist.day + 1).subtract(const Duration(hours: 5, minutes: 30));
+  return DateTime.utc(ist.year, ist.month, ist.day, 23, 45).subtract(const Duration(hours: 5, minutes: 30));
 }
 
 abstract class ProAssistantService {

@@ -34,6 +34,7 @@ import '../features/pad/rx.dart' show padServiceProvider;
 import '../features/network/network.dart' show networkServiceProvider;
 import '../features/pro/doctor.dart' show doctorServiceProvider;
 import '../features/pro/insights.dart' show insightsServiceProvider;
+import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/practice.dart' show practiceServiceProvider;
 import '../features/pro/pro.dart' show docPickerProvider, proServiceProvider;
 import '../features/fam/fam.dart' show famServiceProvider;
@@ -85,6 +86,10 @@ const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5'];
 /// The doctor's account in Porcelain on the live services (P11a says money switches on soon; P11b–d and PRONOTE stay
 /// soon until payments and push exist).
 const liveAccount = ['PROSET', 'P10a', 'P10b', 'L13', 'PROPLAN', 'P11a'];
+
+/// The doctor's assistant on the phone and its log; CDS1 shows its rules and says it switches on soon (PAI2 and PAI3
+/// stay soon until patients' messages and automations exist).
+const liveAssistant = ['PAI1', 'PAILOG', 'CDS1', 'AIPLAN'];
 
 const livePad = ['P12', 'P13', 'P15', 'P16b', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25'];
 
@@ -166,6 +171,7 @@ const liveDrawn = {
   ...livePro,
   ...livePad,
   ...liveAccount,
+  ...liveAssistant,
   ...liveNet,
 };
 
@@ -466,6 +472,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     pad: () => ref.read(padServiceProvider),
     picker: () => ref.read(docPickerProvider),
     insights: () => ref.read(insightsServiceProvider),
+    assistant: () => ref.read(proAssistantServiceProvider),
     keepKind: _store.setProKind,
   );
 

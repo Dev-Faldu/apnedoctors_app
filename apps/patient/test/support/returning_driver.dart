@@ -37,6 +37,7 @@ import 'package:apnedoctors/features/pad/rx.dart' show PadService, padServicePro
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/insights.dart';
+import 'package:apnedoctors/features/pro/assistant.dart';
 import 'package:apnedoctors/features/pro/practice.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
 import 'package:apnedoctors/features/review/review.dart';
@@ -118,6 +119,7 @@ Future<AppFlow> pumpFlow(
   FakeDoctorService? doctor,
   FakePracticeService? practice,
   InsightsService? insights,
+  ProAssistantService? assistant,
   FakePicker? picker,
   FakeBookService? book,
   DateTime? bookClock,
@@ -208,6 +210,7 @@ Future<AppFlow> pumpFlow(
           doctorServiceProvider.overrideWithValue(doctor ?? FakeDoctorService()),
           practiceServiceProvider.overrideWithValue(practice ?? FakePracticeService()),
           insightsServiceProvider.overrideWithValue(insights ?? MemoryInsightsService()),
+          proAssistantServiceProvider.overrideWithValue(assistant ?? MemoryProAssistantService()),
           reviewClockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 12)),
           docPickerProvider.overrideWithValue(picker ?? FakePicker()),
           bookServiceProvider.overrideWithValue(book ?? FakeBookService()),

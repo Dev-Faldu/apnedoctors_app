@@ -20,6 +20,7 @@ import '../features/pad/rx.dart'
     show DoctorWords, PadService, PlanService, Prescription, RxHistoryRow, RxItem, RxTemplate;
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
 import '../features/pro/insights.dart' show InsightsService, PracticeWeek;
+import '../features/pro/assistant.dart' show ProAssistantService;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
@@ -607,6 +608,7 @@ class LivePro {
     required this._pad,
     required this._picker,
     required this._insights,
+    required this._assistant,
     this.keepKind,
     this.onChanged,
   });
@@ -619,6 +621,7 @@ class LivePro {
   final PadService Function() _pad;
   final DocPicker Function() _picker;
   final InsightsService Function() _insights;
+  final ProAssistantService Function() _assistant;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -637,6 +640,9 @@ class LivePro {
 
   /// Their practice by week, counts only (`my_practice_weeks`).
   late final InsightsService insights = _insights();
+
+  /// The assistant's log (`pro_log`, `my_pro_log`: fixed codes only).
+  late final ProAssistantService assistant = _assistant();
 
   /// The practice as last read (PROSET, L13); the weeks as last read (P10a).
   MyPractice? practiceRead;
