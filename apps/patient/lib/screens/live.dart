@@ -642,7 +642,8 @@ class LivePro {
   ProKind kind = ProKind.doctor;
 
   /// The partner's businesses, team and licences (PT1–PT3, Q1, Q2, L1), cache-first.
-  late final LivePartners partners = LivePartners(_partners(), orders: orders?.call());
+  LivePartners get partners => _partnersMade ??= LivePartners(_partners(), orders: orders?.call());
+  LivePartners? _partnersMade;
 
   /// The application (`save_pro_application`, `pro-docs`, `submit_pro_application`).
   late final ProService apply = _apply();
@@ -709,7 +710,8 @@ class LivePro {
     today = null;
     kind = ProKind.doctor;
     pad.clear();
-    partners.clear();
+    // only what was made: clearing never reaches a service a phone never used (signing out of a patient's account)
+    _partnersMade?.clear();
   }
 }
 
