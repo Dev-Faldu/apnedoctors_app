@@ -42,12 +42,16 @@ def flush(outbox: Outbox, url: str, bridge: str, key, batch: int = 200) -> int:
         if not items:
             return kept
         status, answer = post(url, body_for(bridge, items), key, bridge)
-        accepted = [i for i in answer.get('accepted', []) if isinstance(i, str)] if status == 200 else []
-        if not accepted:
+        # kept, or seen and refused (too long to keep as sent): neither is sent again; a refused one stays in the
+        # outbox's own log on the box
+        ok = status == 200
+        accepted = [i for i in answer.get('accepted', []) if isinstance(i, str)] if ok else []
+        refused = [i for i in answer.get('refused', []) if isinstance(i, str)] if ok else []
+        if not accepted and not refused:
             return kept
-        outbox.mark_sent(accepted)
+        outbox.mark_sent(accepted + refused)
         kept += len(accepted)
-        if len(accepted) < len(items):
+        if len(accepted) + len(refused) < len(items):
             return kept
 
 
