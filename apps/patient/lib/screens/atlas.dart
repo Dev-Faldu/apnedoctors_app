@@ -24,6 +24,7 @@ import 'pro/pro3_specialty.dart';
 import 'pro/pro3_specialty2.dart';
 import 'pro/pro4_network.dart';
 import 'pro/pro5_pad.dart';
+import 'pro/pro6_account.dart';
 
 /// The test build opens on the atlas.
 const atlasOn = bool.fromEnvironment('ATLAS');
@@ -59,6 +60,7 @@ final List<ScreenEntry> allScreens = [
   ...proSpecialtyScreens,
   ...proSpecialtyScreens2,
   ...proPadScreens,
+  ...proAccountScreens,
   ...proNetworkScreens,
   ...referralScreens,
 ];

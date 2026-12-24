@@ -82,6 +82,10 @@ const livePro = ['P3', 'S1', 'P3c', 'P3d', 'P4', 'P4b', 'P5'];
 
 /// The pad (P12–P25) on the live pad service. P14 (the patient's QR) and P16a (dictation) wait for the camera's
 /// handshake and a private transcriber, so they say "switches on soon".
+/// The doctor's account in Porcelain on the live services (P11a says money switches on soon; P11b–d and PRONOTE stay
+/// soon until payments and push exist).
+const liveAccount = ['PROSET', 'P10a', 'P10b', 'L13', 'PROPLAN', 'P11a'];
+
 const livePad = ['P12', 'P13', 'P15', 'P16b', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25'];
 
 /// The network and referrals (deep 20): Pro's NET screens and the patient's REFYES and REF, on the live network.
@@ -161,6 +165,7 @@ const liveDrawn = {
   ...liveHer,
   ...livePro,
   ...livePad,
+  ...liveAccount,
   ...liveNet,
 };
 
