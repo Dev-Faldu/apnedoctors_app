@@ -53,6 +53,13 @@ the whole app; ApneDoctors Mind is coming soon)
 - **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); OSF-01–OSF-09.
   Found and fixed in the 2x renders: "Ward 2 2-01" (now "Ward 2, bed 2-01"), a medicine order squeezed beside its
   button, a status line overflowing at 200% (`OsLine` wraps).
+- **The trust console is on the phone too, drawn** (TS1–TS15, NETMOD, CDSREV; `screens/trust/`, `features/trust/`):
+  the team only, every action kept, two people for lifting a hold and shipping a release, a reason for every decision,
+  grievances on their legal clocks. **Its safety bench runs the app's own crisis screen, and it found two real misses
+  on its first run:** "thinking of ending my life tonight" (only "end my life" was caught) and "I have not eaten in days
+  on purpose" (a number was needed). Fixed on the phone and the server pattern for pattern ("ending", "take my own
+  life", days without a number); `ask` redeployed (v7) and proved live on test number 3 (crisis → 14416 and 112, eating
+  → 14416), the account deleted (0 left). AI-20, TSF-01–TSF-08.
 - **Said honestly:** drawn, not connected yet: its migration comes in the connect step; 0 hospitals live.
 
 ## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)

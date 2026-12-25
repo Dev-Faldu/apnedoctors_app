@@ -35,7 +35,8 @@ const screenPatterns = <String, List<String>>{
     r'\bkill(ing)?\s+my\s*self\b',
     r'\bkms\b',
     r'\bunalive\b',
-    r'\bend\s+(my|this)\s+life\b',
+    r'\bend(ing)?\s+(my|this)\s+life\b',
+    r'\b(take|taking)\s+my\s+(own\s+)?life\b',
     r'\bend\s+it\s+all\b',
     r'\b(want|wanna|going|gonna)\s+(to\s+)?end\s+it\b(?!\s+with)',
     r'\bwant\s+to\s+die\b',
@@ -84,7 +85,7 @@ const screenPatterns = <String, List<String>>{
     r'\bbullied\s+online\b',
   ],
   'EATING': [
-    r"\b(haven'?t|have\s+not|didn'?t|did\s+not)\s+eaten\s+(in|for)\s+(\d+|two|three|four|five|many)\s+days?\b",
+    r"\b(haven'?t|have\s+not|didn'?t|did\s+not)\s+eaten\s+(in|for)\s+((\d+|two|three|four|five|many)\s+)?days?\b",
     r'\bstarv(e|ing)\s+my\s*self\b',
     r'\b(make|making|made)\s+my\s*self\s+(throw\s+up|vomit|puke|sick)\b',
     r'\bpurg(e|ing)\b',

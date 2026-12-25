@@ -352,6 +352,12 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
   desk, cost estimates, attendance, who looked *(drawn on a sample hospital in memory with the server's rules,
   OSF-01–OSF-09; connected next)*
 
+## The trust and safety console, on the phone ([plan](plan/deep/16-trust-and-safety.md))
+- [~] **TS1–TS15, NETMOD, CDSREV**: sign in for the team, overview, approvals pre-checked, hospital onboarding,
+  moderation, the network's reports, grievances on their clocks, holds (two people), movement sign-off, payouts (soon),
+  incidents, the safety bench (live, the app's own crisis screen), the release gate (two people), red-team findings,
+  the transparency report, the doctors' AI review *(drawn; TSF-01–TSF-08; connected next)*
+
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved
 - [ ] Reports, users and roles, orders, partners overview

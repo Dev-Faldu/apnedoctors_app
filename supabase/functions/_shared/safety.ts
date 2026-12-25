@@ -40,7 +40,8 @@ const CRISIS = [
   /\bkill(ing)?\s+my\s*self\b/i,
   /\bkms\b/i,
   /\bunalive\b/i,
-  /\bend\s+(my|this)\s+life\b/i,
+  /\bend(ing)?\s+(my|this)\s+life\b/i,
+  /\b(take|taking)\s+my\s+(own\s+)?life\b/i,
   /\bend\s+it\s+all\b/i,
   /\b(want|wanna|going|gonna)\s+(to\s+)?end\s+it\b(?!\s+with)/i,
   /\bwant\s+to\s+die\b/i,
@@ -92,7 +93,7 @@ const CYBER = [
 ];
 
 const EATING = [
-  /\b(haven'?t|have\s+not|didn'?t|did\s+not)\s+eaten\s+(in|for)\s+(\d+|two|three|four|five|many)\s+days?\b/i,
+  /\b(haven'?t|have\s+not|didn'?t|did\s+not)\s+eaten\s+(in|for)\s+((\d+|two|three|four|five|many)\s+)?days?\b/i,
   /\bstarv(e|ing)\s+my\s*self\b/i,
   /\b(make|making|made)\s+my\s*self\s+(throw\s+up|vomit|puke|sick)\b/i,
   /\bpurg(e|ing)\b/i,

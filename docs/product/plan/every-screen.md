@@ -652,7 +652,9 @@ estimates, attendance, audit logs, rate plans); OS21–OS26 cover what the 20 di
 
 ---
 
-# Trust and safety console (admin, web): 15 screens, all NEW
+# Trust and safety console (ApneDoctors' own team, on the phone): 15 screens, all NEW
+
+**Founder, 2026-12-25:** no laptop or PC; the trust console runs in the same app on the phone, for the team only.
 
 - **Sign in.**
 - **Doctor approvals.** Pre-checked automatically; a person decides.
@@ -723,6 +725,6 @@ In depth, with the founder's answers: [`deep/20-network-machines-ai.md`](deep/20
 | Pro | 100 |
 | Partners | 36 |
 | ApneDoctors OS (on the phone) | 26 |
-| Trust and safety console | 15 |
+| Trust and safety console (on the phone) | 15 |
 | The network, the machines and the doctors' AI (NEW, 2026-12-23) | 24 |
 | **Total** | **442** |

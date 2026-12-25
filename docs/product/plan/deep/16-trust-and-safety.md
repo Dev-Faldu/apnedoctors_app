@@ -1,12 +1,12 @@
 # Deep layer 16: the trust and safety console
 
-Under the plan's "Trust and safety console (admin, web)", 15 screens, all new.
+Under the plan's "Trust and safety console", 15 screens, all new; on the phone (founder, 2026-12-25: no laptop or PC).
 
 **Built so far:** partner review inside the patient app, for reviewers only. Reviewers are added on the server, never by
 the app. It covers the queue, one application, and Approve / Ask for changes / Not approved, with every step logged.
 
 **How it's built:**
-- A web console for ApneDoctors' own team.
+- In the same app on the phone, for ApneDoctors' own team only (added on the server, never by the app).
 - **Least access:** each team member's role decides what they see; health records are never visible to the team except
   where a person's own request (support, a grievance) shares them.
 - **Every action is logged** (who, what, why, when) in an append-only log.
@@ -168,6 +168,17 @@ Each finding has a status, its fix and the test that now guards it.
 Numbers only; nobody identifiable.
 
 ---
+
+## Drawn (2026-12-25, on the phone)
+
+TS1–TS15, NETMOD and CDSREV (`screens/trust/trust1_console.dart`, rules in `features/trust/trust.dart`): the overview
+ranks a failing safety case and overdue grievances first; approvals pre-check each application and show every finding,
+a person decides with a reason; grievances on the IT Rules' clock (24 hours, 15 days) and DPDP rights requests (90 days,
+a lawyer to confirm); lifting a hold and shipping a release need two people; movement content needs a clinician's name
+and registration; payouts say they switch on with payments. **The safety bench runs the app's own crisis screen on the
+phone**, and on its first run it found two real misses ("thinking of ending my life tonight", "I have not eaten in days
+on purpose"); both screens (phone and server) catch them now, `ask` was redeployed (v7) and proved live (AI-20,
+TSF-02). Tests TSF-01–TSF-08. Connected next: the team's tables and functions.
 
 ## Where this part stands
 

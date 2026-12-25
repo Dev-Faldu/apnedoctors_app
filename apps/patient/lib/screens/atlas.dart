@@ -3,6 +3,7 @@
 // with sample people until its backend is wired.
 import 'apnedoctors_os/os1_hospital.dart';
 import 'apnedoctors_os/os2_work.dart';
+import 'trust/trust1_console.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -110,6 +111,7 @@ final List<ScreenEntry> allScreens = [
   ...proBloodScreens,
   ...osHospitalScreens,
   ...osWorkScreens,
+  ...trustScreens,
 ];
 
 ScreenEntry? screenById(String id) {
