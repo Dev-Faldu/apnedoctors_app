@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../features/companion/companion.dart' show AiSettings, CompanionCopy, CompanionView, MemoryFact;
 import '../../features/notify/notify.dart' show NotifyChoices, NotifyKind;
+import '../../features/trust/trust.dart' show GrievanceKind, MyGrievance;
 import '../../features/you/you.dart'
     show DeletionRefused, DeletionSet, YouCopy, YouData, YouSave, exportBytes, exportFileName;
 import '../../shared/legal.dart';
@@ -38,7 +39,11 @@ final List<ScreenEntry> profileScreens = [
   _e('PS2', 'Switch account', (c) => _you(c, const LiveSwitchAccountPage(), const SwitchAccountPage())),
   _e('PS5', 'App lock', (c) => const AppLockPage()),
   _e('PS6', 'Help from a person', (c) => const HelpPersonPage()),
-  _e('PS7', 'Grievance officer', (c) => _you(c, const LiveGrievancePage(), const GrievancePage())),
+  _e(
+    'PS7',
+    'Grievance officer',
+    (c) => LiveWorld.maybeOf(c) != null ? const LiveGrievancePage() : const GrievancePage(),
+  ),
   _e('PS8', 'Terms and privacy', (c) => const TermsPage()),
 ];
 

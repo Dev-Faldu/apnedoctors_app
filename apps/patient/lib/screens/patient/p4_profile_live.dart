@@ -156,7 +156,7 @@ class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
         ], context),
         if (_reviewer)
           _group('For the team', [
-            (RisoGlyph.patients, 'Review partners', 'Doctors and partners waiting to be checked', 'REVIEW'),
+            (RisoGlyph.patients, 'The trust console', 'Approvals, grievances, holds and safety', 'TS10'),
           ], context),
         _group('Plan and money', [
           (RisoGlyph.rupee, 'Money, connected, help', null, 'PF1b'),
@@ -844,30 +844,157 @@ class _LiveSwitchAccountPageState extends State<LiveSwitchAccountPage> {
 
 // -------------------------------------------------------------------------------------------------------------- PS7
 
-class LiveGrievancePage extends StatelessWidget {
+/// PS7: the grievance officer (the legal blanks say they wait), and a grievance or a rights request written here, in
+/// your words, on its legal clock: acknowledged within 24 hours and resolved within 15 days (IT Rules, 2021); see,
+/// correct, erase or nominate within 90 days (DPDP; a lawyer to confirm). What became of each is shown with the
+/// team's answer.
+class LiveGrievancePage extends StatefulWidget {
   const LiveGrievancePage({super.key});
 
+  @override
+  State<LiveGrievancePage> createState() => _LiveGrievancePageState();
+}
+
+class _LiveGrievancePageState extends State<LiveGrievancePage> {
   static bool get _blank => Legal.grievanceEmail.startsWith('[');
+  final _words = TextEditingController();
+  GrievanceKind _kind = GrievanceKind.grievance;
+  List<MyGrievance>? _mine;
+  bool _busy = false;
+  String? _line;
+
+  LiveTrust? get _trust => LiveWorld.read(context)?.trust;
 
   @override
-  Widget build(BuildContext context) => DetailScaffold(
-    title: 'Grievance officer',
-    hero: const Txt.sub('Acknowledged within 24 hours, resolved within 15 days (IT Rules, 2021).', muted: true),
-    sections: [
-      if (_blank)
-        const SoonCard(
-          title: 'Waiting on the company’s details',
-          line: 'The officer’s name and email go here once the company is registered. In an emergency, call 112.',
-        )
-      else ...[
-        const ListRow(title: Legal.grievanceOfficer, subtitle: Legal.grievanceEmail, chevron: false),
-        const SizedBox(height: 12),
-        CapsuleButton(
-          label: 'Copy the email',
-          tone: CapsuleTone.white,
-          onPressed: () => unawaited(Clipboard.setData(const ClipboardData(text: Legal.grievanceEmail))),
-        ),
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read() async {
+    final got = await _trust?.grievances.mine();
+    if (mounted && got != null) setState(() => _mine = got);
+  }
+
+  Future<void> _send() async {
+    final t = _trust;
+    if (t == null || _busy) return;
+    setState(() => _busy = true);
+    final r = await t.grievances.file(_kind, _words.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _line = switch (r.word) {
+        null => 'Sent. The team acknowledges it within 24 hours.',
+        'words_short' => 'Write a little more, so the team understands.',
+        'too_many_open' => 'You have five open already. The team answers those first.',
+        _ => 'Can’t reach ApneDoctors. Try again.',
+      };
+      if (r.ok) _words.clear();
+    });
+    if (r.ok) await _read();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typed = _words.text.trim();
+    final crisis = typed.isEmpty ? null : screenText(typed);
+    return DetailScaffold(
+      title: 'Grievances and your data',
+      hero: const Txt.sub('Acknowledged within 24 hours, resolved within 15 days (IT Rules, 2021).', muted: true),
+      sections: [
+        if (_blank)
+          const SoonCard(
+            title: 'The officer’s name and email',
+            line:
+                'Go here once the company is registered. You can write to the team below now. In an emergency, '
+                'call 112.',
+          )
+        else ...[
+          const ListRow(title: Legal.grievanceOfficer, subtitle: Legal.grievanceEmail, chevron: false),
+          const SizedBox(height: 12),
+          CapsuleButton(
+            label: 'Copy the email',
+            tone: CapsuleTone.white,
+            onPressed: () => unawaited(Clipboard.setData(const ClipboardData(text: Legal.grievanceEmail))),
+          ),
+        ],
+        if (_trust != null)
+          Section(
+            'Write to the team',
+            child: Stacked([
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in GrievanceKind.values)
+                    CapsuleButton(
+                      label: k.label,
+                      tone: k == _kind ? CapsuleTone.ink : CapsuleTone.white,
+                      onPressed: () => setState(() => _kind = k),
+                    ),
+                ],
+              ),
+              Txt.sub(
+                _kind == GrievanceKind.grievance
+                    ? 'What went wrong, in your words. Only the team reads it.'
+                    : 'Your data, your right (DPDP): answered within 90 days.',
+                muted: true,
+              ),
+              PzInput(controller: _words, hint: 'In your words', lines: 4, onChanged: (_) => setState(() {})),
+              if (crisis != null)
+                PorcelainCard(
+                  child: Stacked([
+                    Txt.sub(crisis.reply),
+                    for (final n in crisis.calls)
+                      CapsuleButton(
+                        label: 'Call $n',
+                        tone: CapsuleTone.sos,
+                        expand: true,
+                        onPressed: () => unawaited(_trust!.open(Uri(scheme: 'tel', path: n))),
+                      ),
+                  ], gap: 10),
+                ),
+              if (_line case final l?) Txt.sub(l),
+              CapsuleButton(
+                label: 'Send it',
+                busy: _busy,
+                onPressed: typed.length < 2 ? null : () => unawaited(_send()),
+              ),
+            ]),
+          ),
+        if (_mine case final mine? when mine.isNotEmpty)
+          Section(
+            'What you sent',
+            child: Stacked([
+              for (final g in mine)
+                PorcelainCard(
+                  child: Stacked([
+                    StatePill(
+                      g.resolved != null
+                          ? 'Answered'
+                          : g.acknowledged != null
+                          ? 'The team has it'
+                          : 'Sent',
+                      tone: g.resolved != null ? Tone.done : Tone.waiting,
+                    ),
+                    Txt.row('${g.kind.label} · ${_day(g.at)}'),
+                    Txt.sub('“${g.words}”', muted: true),
+                    if (g.reply case final r?)
+                      Txt.sub('The team: “$r”')
+                    else
+                      Txt.sub('Due by ${_day(g.due)}', muted: true),
+                  ], gap: 6),
+                ),
+            ], gap: 10),
+          ),
       ],
-    ],
-  );
+    );
+  }
 }

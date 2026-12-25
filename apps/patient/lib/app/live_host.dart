@@ -31,6 +31,7 @@ import '../features/notify/notify.dart';
 import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
+import '../features/trust/trust.dart' show SupabaseGrievanceService, SupabaseTrustService;
 import '../features/pad/rx.dart' show padServiceProvider;
 import '../features/network/network.dart' show networkServiceProvider;
 import '../features/pro/doctor.dart' show doctorServiceProvider;
@@ -214,6 +215,7 @@ const liveDrawn = {
   ...liveVisitStates,
   ...liveElsewhere,
   ...liveAsk,
+  ...liveTrust,
   ...liveYou,
   ...liveNet,
 };
@@ -254,6 +256,30 @@ const liveVisitStates = ['V3', 'X4', 'V5', 'V10', 'V11', 'V12', 'X6', 'V20', 'DE
 /// (R8 → fam); today's five (T1 → Discover); an old paper of someone you manage (FAMSCAN → R4); book again and a
 /// referral (F11, V19 → Care); a dose of someone you manage still open (MISSED → fam).
 const liveElsewhere = ['MD2', 'MD3', 'MD11', 'MD12', 'V14', 'THREAD', 'R8', 'T1', 'FAMSCAN', 'F11', 'V19', 'MISSED'];
+
+/// The trust and safety console (deep 16), for the team the server knows: every page reads and acts on the team's own
+/// functions and the review functions; a person not on the team is told so by the server.
+const liveTrust = [
+  'TS1',
+  'TS10',
+  'TS-all',
+  'TS2',
+  'TS2-one',
+  'TS3',
+  'TS4',
+  'TS5',
+  'NETMOD',
+  'TS6',
+  'TS7',
+  'TS8',
+  'TS9',
+  'TS11',
+  'TS12',
+  'TS13',
+  'TS14',
+  'TS15',
+  'CDSREV',
+];
 
 /// Ask, Do it for me and the yes before it act on the working Ask sheet (`_askIds`; still the older look until it's
 /// redrawn): the step it plans waits for a yes, then runs with Undo.
@@ -626,6 +652,14 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         return false;
       }
     },
+  );
+
+  // the trust and safety console (the team the server knows) and a person's own grievances and hold
+  late final LiveTrust _trust = LiveTrust(
+    trust: () => SupabaseTrustService(ref.read(supabaseProvider)),
+    review: () => ref.read(reviewServiceProvider),
+    grievances: () => SupabaseGrievanceService(ref.read(supabaseProvider)),
+    open: (uri) => ref.read(openerProvider)(uri),
   );
 
   static PorcelainMode _lookOf(String? look) => switch (look) {
@@ -1204,6 +1238,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     pro: _pro,
     net: _net,
     you: _you,
+    trust: _trust,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

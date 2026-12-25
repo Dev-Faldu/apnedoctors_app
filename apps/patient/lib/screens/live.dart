@@ -44,6 +44,8 @@ import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProKind, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
+import '../features/review/review.dart' show ReviewService;
+import '../features/trust/trust.dart' show GrievanceService, TrustService, TrustWorld;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/companion/companion.dart' show CompanionService, CompanionView;
 import '../features/you/you.dart' show YouData, YouService;
@@ -1364,6 +1366,7 @@ class LiveWorld extends InheritedWidget {
     this.pro,
     this.net,
     this.you,
+    this.trust,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -1435,6 +1438,10 @@ class LiveWorld extends InheritedWidget {
   /// phone, the look, download, delete and sign out; null in the atlas, which keeps the sample person.
   final LiveYou? you;
 
+  /// The trust and safety console on the live server (TS10 …, for the team the server knows) and a person's own
+  /// grievances and hold (PS7, X16); null in the atlas, whose console keeps the sample team.
+  final LiveTrust? trust;
+
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;
 
@@ -1501,6 +1508,26 @@ class LiveYou {
   /// The last good reads, shown at once the next time (cache-first); gone with the session.
   YouData? kept;
   CompanionView? companionKept;
+}
+
+/// The trust and safety console on the live server, and a person's own grievances and hold. The services are made
+/// once (the console keeps why it was refused); the last good read of the team's world is kept, shown at once.
+class LiveTrust {
+  LiveTrust({required this._trust, required this._review, required this._grievances, required this.open});
+
+  final TrustService Function() _trust;
+  final ReviewService Function() _review;
+  final GrievanceService Function() _grievances;
+  late final TrustService service = _trust();
+  late final ReviewService review = _review();
+  late final GrievanceService grievances = _grievances();
+
+  /// Opens a link on this phone (a document for one minute); false when it couldn't.
+  final Future<bool> Function(Uri uri) open;
+
+  /// The last good read of the team's world, and the application open on TS2-one.
+  TrustWorld? kept;
+  String? application;
 }
 
 /// India's wall clock at a moment, read with .hour and .day (UTC-flagged, so nothing shifts it): how Today and the agent

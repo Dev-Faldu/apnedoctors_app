@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,49 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## THE PATIENT SIDE CONNECTED: PROFILE, SOS, PLANS, DISCOVER, THE VISIT'S STATES (founder: "Patient side first", 2026-12-25, newest)
+## THE TRUST CONSOLE ON THE LIVE SERVER, ON THE PHONE (founder: "Trust console next", 2026-12-25, newest)
+- **`20261225110000_trust_console`** (deployed; 484 database tests; TR-01–TR-12; every live check passes, two new: the
+  public reads no grievance and opens no console). **The team is the reviewers** (`private.reviewers`, added by SQL
+  only; no roles yet); anyone else, and a reviewer whose own account isn't active, gets `not_a_reviewer`. **Every action
+  is kept** in an append-only log (who, what, the reason, when), shown as words, never codes.
+- **Grievances on their legal clocks:** anyone signed in writes one in their words (10–2,000 letters, 5 open at most):
+  a grievance (15 days) or a rights request (correct, erase, a copy: 90 days), acknowledged within 24 hours. The team
+  sees overdue first, then late to acknowledge, then oldest; **resolving needs an answer**, which the person reads.
+- **Holds need two people to lift:** the team puts an account on hold by its number with a reason (never their own;
+  it holds at once and the app opens on the on-hold screen), where the person sees why and **appeals once in their
+  words**; lifting takes a first yes and then **a second, different person**; keeping a hold after an appeal takes
+  someone other than whoever placed it, with a reason they read.
+- **NETMOD:** a network member reports a message they could see (`net_report`, never their own, once each); the team
+  sees the words and why, and the reporter only as a kind ("a pharmacy"), never by name; keep it or **remove it from
+  view**, each with a reason. Discover's posts say soon (no posts yet).
+- **Releases need two people and a passing bench:** propose, two different people approve, and ship only when the
+  safety bench ran in the last 24 hours with nothing missed (the app's own crisis screen, run on the phone and recorded
+  on the server). Shipping records the gate; the deploy itself is outside the app.
+- **Also live:** incidents (severity 1 needs what was paused; closing needs the fix and its test), red-team findings
+  (guarded needs a fix and a test), CDSREV (four named sign-offs: a physician, a paediatrician, a pharmacologist, a
+  lawyer; CDS1 opens only with all four, and still needs the private AI), hospital onboarding (approved, beds and staff
+  read from the server; contract, data agreement and machines ticked by a person; go-live only when every step is done),
+  the overview's counts, what the team did, and the 90-day transparency numbers.
+- **In the real app** (`SupabaseTrustService`, `LiveTrust` in `live.dart`, `liveTrust` in `live_host.dart`): TS1–TS15,
+  TS-all, TS2-one, NETMOD and CDSREV open on the server, cache-first (the last read kept, Try again only when never
+  read); **someone not on the team sees "Only the ApneDoctors team opens this"**, never a sample. Approvals (TS2, TS3,
+  TS2-one) run on the live review functions, papers on one-minute links. **TS8 (movement sign-off) and TS9 (payouts)
+  say soon**; two-factor for the team says soon; government requests are "kept by the grievance officer once one is
+  named". PF1's team row now opens the console (TS10); **PS7** writes to the team with crisis words answered first
+  (14416, 112) and lists what you sent with the team's answer; **X16 on hold** shows why and takes the one appeal.
+- **Found and fixed:** the monkey crashed logging a finding in the sample console (a fixed list); the database's "newest
+  first" was wrong inside one transaction (times are the clock's now, not the transaction's).
+- **Checked:** `test/screens/trust_live_test.dart` (TR-L01–TR-L11: the server's answers mapped, shut to non-members,
+  resolve with an answer, hold and the second person, report removed, approvals on the live review, the bench recorded,
+  onboarding ticked, PS7 and the appeal, every page at both sizes, 200% text, day and night); every screen, smooth and
+  the monkey (3 × 40) on the console, PS7 and PF1; live on test number 3 (`test/live/trust_live_test.dart`, TR-L12:
+  signed out nothing opens, a rights request filed and read back on its 90-day clock, no hold to appeal, the console and
+  every action refused `not_a_reviewer`), the account deleted (0 left, 0 grievances).
+- **Count:** 278 of 479 screens open on the live server (was 261). **To start using it, the founder adds themselves
+  and a second person** (two are needed to lift a hold or ship): `insert into private.reviewers (user_id) select id
+  from auth.users where phone = '91XXXXXXXXXX';`. 0 reviewers live.
+
+## THE PATIENT SIDE CONNECTED: PROFILE, SOS, PLANS, DISCOVER, THE VISIT'S STATES (founder: "Patient side first", 2026-12-25)
 - **Counted from the code, states folded into their screen:** 479 screens drawn; 261 open on the live server now (was
   207; the patient side 151 of 271). Nothing is left to draw; what's left is connecting, and about 130 of the rest wait on outside services
   (payments, video, push, the private AI, ABHA and NHCX, maps, Health Connect).

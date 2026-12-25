@@ -456,7 +456,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('INS4-02 (INS-01): a hospital not on ApneDoctors OS: ask its desk yourself, or add the pages', (tester) async {
+  testWidgets('INS4-02 (INS-01): a hospital not on ApneDoctors OS: ask its desk yourself, or add the pages', (
+    tester,
+  ) async {
     setPhone(tester, const Size(390, 2400));
     await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.desk)));
     await tester.pumpAndSettle();

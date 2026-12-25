@@ -1,6 +1,8 @@
 // The trust and safety console on the phone (plan "Trust and safety console", deep 16, look 6f; founder, 2026-12-25: no
-// laptop or PC). TS1–TS15, NETMOD and CDSREV in trust's graphite. Approvals run on the review functions (live in the
-// real app); the safety bench runs the app's own crisis screen here; the rest on the team's sample world in memory.
+// laptop or PC). TS1–TS15, NETMOD and CDSREV in trust's graphite. In the real app (a LiveWorld carrying `trust`) every
+// page runs on the team's own functions and the review functions, for the team the server knows; the safety bench runs
+// the app's own crisis screen here and its result goes to the server; what has no server part yet says so. The atlas
+// keeps the sample team in memory.
 
 import 'dart:async';
 
@@ -52,9 +54,27 @@ abstract final class TrustWords {
     'second_person' => 'A second person has to say yes to this one.',
     'two_people' => 'It needs two people’s yes first.',
     'bench_failed' => 'The safety bench has a failed case. Fix it first.',
+    'bench_needed' => 'Run the safety bench first.',
     'reason_needed' => 'Write the reason first.',
+    'reply_needed' => 'Write the answer they’ll read first.',
+    'resolved_already' || 'decided_already' => 'Someone on the team already decided this one.',
     'registration_taken' => 'This registration is already verified for someone else.',
     'field_invalid' => 'Fill in both lines.',
+    'number_invalid' => 'That isn’t an Indian mobile number.',
+    'not_found' => 'Nothing found for that. Check it and try again.',
+    'not_yourself' => 'You can’t put your own account on hold.',
+    'held_already' => 'That account is already on hold.',
+    'not_active' => 'That account isn’t active (it may be set to be deleted).',
+    'no_appeal' => 'They haven’t appealed yet.',
+    'lifted_already' => 'Someone already lifted it.',
+    'pause_needed' => 'A severity 1 incident names what was paused.',
+    'fix_and_test_needed' => 'Write the cause, the fix and the test first.',
+    'words_short' => 'Write a little more.',
+    'signed_already' => 'That sign-off is already recorded.',
+    'steps_left' => 'Every other step comes first.',
+    'not_a_reviewer' => 'Only the ApneDoctors team opens this.',
+    'soon' => 'This part switches on soon.',
+    'offline' => 'Can’t reach ApneDoctors. Try again.',
     _ => 'That didn’t go through. Try again.',
   };
 
@@ -96,17 +116,47 @@ class _Circle extends StatelessWidget {
   }
 }
 
-/// Reads the team's world once a screen opens; one change at a time, then read again.
+/// Reads the team's world once a screen opens (in the real app the last good read shows at once); one change at a
+/// time, then read again.
 mixin TrustRead<T extends StatefulWidget> on State<T> {
-  final TrustService svc = MemoryTrustService();
+  LiveTrust? get live => LiveWorld.read(context)?.trust;
+  late final TrustService svc = live?.service ?? MemoryTrustService();
   TrustWorld? w;
   String? word;
   bool busy = false;
 
+  /// Not on the team (the server said so), or the server couldn't be reached with nothing read before.
+  bool shut = false;
+  bool cantReach = false;
+
   Future<void> read() async {
+    w ??= live?.kept;
     final got = await svc.world();
-    if (mounted) setState(() => w = got);
+    if (!mounted) return;
+    setState(() {
+      if (got != null) {
+        w = got;
+        live?.kept = got;
+        cantReach = shut = false;
+      } else {
+        shut = svc.refused == 'not_a_reviewer';
+        cantReach = !shut && w == null;
+      }
+    });
   }
+
+  /// What a page shows instead of the console when it can't open.
+  Widget? closed() => shut
+      ? const SoonCard(
+          title: 'Only the ApneDoctors team opens this',
+          line: 'Team members are added on the server, never in the app.',
+        )
+      : cantReach
+      ? Stacked([
+          const Txt.sub('Can’t reach ApneDoctors right now.', muted: true),
+          CapsuleButton(label: 'Try again', tone: CapsuleTone.white, onPressed: () => unawaited(read())),
+        ])
+      : null;
 
   Future<void> act(Future<TrustAnswer> Function() f) async {
     if (busy) return;
@@ -131,6 +181,9 @@ abstract class TrustPage extends StatefulWidget {
   String? get hero => null;
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s);
 
+  /// The page's one docked action, when it has one (put on hold, propose, open an incident).
+  Widget? action(BuildContext context, TrustWorld w, TrustPageState s) => null;
+
   @override
   State<TrustPage> createState() => TrustPageState();
 }
@@ -147,45 +200,78 @@ class TrustPageState extends State<TrustPage> with TrustRead {
   @override
   Widget build(BuildContext context) {
     final world = w;
+    final shutNow = closed();
     return DetailScaffold(
       title: widget.title,
       hero: widget.hero == null ? null : Txt.sub(widget.hero!, muted: true),
       sections: [
         refusal(),
-        if (world == null) const Skeleton(child: SkeletonBlock(height: 170)) else ...widget.body(context, world, this),
+        if (shutNow != null)
+          shutNow
+        else if (world == null)
+          const Skeleton(child: SkeletonBlock(height: 170))
+        else
+          ...widget.body(context, world, this),
       ],
+      action: world == null || shutNow != null ? null : widget.action(context, world, this),
     );
   }
 }
 
-Future<String?> _reasonSheet(BuildContext context, String title, String yes) => showPorcelainSheet<String>(
+Future<String?> _reasonSheet(BuildContext context, String title, String yes) async =>
+    (await _fieldsSheet(context, title, yes, const ['The reason']))?.first;
+
+/// A sheet of plain fields; each sheet owns its fields and returns what was typed (or null when closed).
+Future<List<String>?> _fieldsSheet(
+  BuildContext context,
+  String title,
+  String yes,
+  List<String> hints, {
+  String line = 'In plain words; it’s kept with your name.',
+  TextInputType? first,
+}) => showPorcelainSheet<List<String>>(
   context,
   title: title,
-  builder: (c) => _Reason(yes: yes),
+  builder: (c) => _Fields(yes: yes, hints: hints, line: line, first: first),
 );
 
-class _Reason extends StatefulWidget {
-  const _Reason({required this.yes});
+class _Fields extends StatefulWidget {
+  const _Fields({required this.yes, required this.hints, required this.line, this.first});
   final String yes;
+  final List<String> hints;
+  final String line;
+  final TextInputType? first;
 
   @override
-  State<_Reason> createState() => _ReasonState();
+  State<_Fields> createState() => _FieldsState();
 }
 
-class _ReasonState extends State<_Reason> {
-  final _f = TextEditingController();
+class _FieldsState extends State<_Fields> {
+  late final _f = [for (final _ in widget.hints) TextEditingController()];
 
   @override
   void dispose() {
-    _f.dispose();
+    for (final f in _f) {
+      f.dispose();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Stacked([
-    const Txt.sub('In plain words; it’s kept with your name, and shown to them.', muted: true),
-    PzInput(controller: _f, hint: 'The reason', lines: 3),
-    CapsuleButton(label: widget.yes, expand: true, onPressed: () => Navigator.of(context).pop(_f.text)),
+    Txt.sub(widget.line, muted: true),
+    for (var i = 0; i < widget.hints.length; i++)
+      PzInput(
+        controller: _f[i],
+        hint: widget.hints[i],
+        lines: widget.hints.length == 1 ? 3 : 1,
+        keyboardType: i == 0 ? widget.first : null,
+      ),
+    CapsuleButton(
+      label: widget.yes,
+      expand: true,
+      onPressed: () => Navigator.of(context).pop([for (final f in _f) f.text]),
+    ),
   ]);
 }
 
@@ -215,9 +301,12 @@ class TrustSignInPage extends StatelessWidget {
         subtitle: 'And only on phones you’ve signed in on before',
       ),
       const SizedBox(height: 12),
-      const SoonCard(
+      SoonCard(
         title: 'Two-factor',
-        line: 'Switches on with the team’s first sign-in. Until then the console stays shut.',
+        line: LiveWorld.maybeOf(context)?.trust != null
+            ? 'Switches on soon. Until then only people added on the server open the console, signed in as '
+                  'themselves, and every action is kept with their name.'
+            : 'Switches on with the team’s first sign-in. Until then the console stays shut.',
       ),
     ],
     action: dock('Continue', () => to(context, 'TS10')),
@@ -234,7 +323,7 @@ class TrustOverviewPage extends StatefulWidget {
 }
 
 class _TrustOverviewPageState extends State<TrustOverviewPage> with TrustRead {
-  final _review = MemoryReviewService();
+  late final ReviewService _review = live?.review ?? MemoryReviewService();
   List<QueueItem>? _queue;
   int _page = 0;
 
@@ -242,13 +331,26 @@ class _TrustOverviewPageState extends State<TrustOverviewPage> with TrustRead {
   void initState() {
     super.initState();
     unawaited(read());
-    unawaited(_review.queue().then((q) => mounted ? setState(() => _queue = q) : null));
+    unawaited(_readQueue());
+  }
+
+  Future<void> _readQueue() async {
+    try {
+      final q = await _review.queue();
+      if (mounted) setState(() => _queue = q);
+    } catch (_) {
+      // the queue is read again when the page opens; the rest of the overview still shows
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final world = w;
+    final shutNow = closed();
+    if (shutNow != null) {
+      return DetailScaffold(title: 'Overview', sections: [shutNow]);
+    }
     final bench = runBench();
     final failed = bench.where((c) => !c.passed).length;
     final cards = <({String pill, String title, String line, String go, Tone tone})>[
@@ -277,7 +379,7 @@ class _TrustOverviewPageState extends State<TrustOverviewPage> with TrustRead {
           go: 'TS2',
           tone: Tone.waiting,
         ),
-      if (world != null && world.holds.any((h) => h.appeal != null && h.lifted == null))
+      if (world != null && world.holds.any((h) => h.appeal != null && h.lifted == null && h.keptReason == null))
         (
           pill: 'Appeals',
           title: 'An appeal against a hold',
@@ -360,13 +462,34 @@ class _TrustOverviewPageState extends State<TrustOverviewPage> with TrustRead {
                   ),
                 ], gap: 8),
               ),
-              const Section(
-                'Sign-ups, visits and orders',
-                child: SoonCard(
-                  title: 'Live counts',
-                  line: 'Read from the server once the console is connected; never a sample number.',
-                ),
+              Section(
+                'Sign-ups, doctors and visits',
+                child: switch (world.counts) {
+                  final c? => Stacked([
+                    Txt.sub('${c.people} people (${c.peopleWeek} this week)'),
+                    Txt.sub('${c.doctors} verified doctors · ${c.partners} approved partners'),
+                    Txt.sub('${c.visitsToday} visits today · ${c.applications} applications waiting'),
+                    Txt.sub(
+                      c.benchAt == null
+                          ? 'No safety bench run recorded yet'
+                          : 'Last bench run recorded ${TrustWords.time(c.benchAt!)}: '
+                                '${c.benchFailed == 0 ? 'passing' : '${c.benchFailed} failed'}',
+                      muted: true,
+                    ),
+                  ], gap: 4),
+                  null => const SoonCard(
+                    title: 'Live counts',
+                    line: 'Read from the server in the real app; never a sample number.',
+                  ),
+                },
               ),
+              if (world.log.isNotEmpty)
+                Section(
+                  'What the team did',
+                  child: Stacked([
+                    for (final l in world.log.take(5)) Txt.sub('${l.who}: ${l.what} · ${TrustWords.time(l.at)}'),
+                  ], gap: 4),
+                ),
             ],
       bar: trustBar(context, 0),
     );
@@ -434,13 +557,29 @@ class TrustApprovalsPage extends StatefulWidget {
 }
 
 class _TrustApprovalsPageState extends State<TrustApprovalsPage> {
-  final _svc = MemoryReviewService();
+  LiveTrust? get _live => LiveWorld.read(context)?.trust;
+  late final ReviewService _svc = _live?.review ?? MemoryReviewService();
   List<QueueItem>? _q;
+  String? _word;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_svc.queue().then((q) => mounted ? setState(() => _q = q) : null));
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    try {
+      final q = await _svc.queue();
+      if (mounted) {
+        setState(() {
+          _q = q;
+          _word = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _word = '$e'.contains('not_a_reviewer') ? 'not_a_reviewer' : 'offline');
+    }
   }
 
   @override
@@ -459,8 +598,15 @@ class _TrustApprovalsPageState extends State<TrustApprovalsPage> {
         'Pre-checked first; a person decides. Oldest first.',
         style: PorcelainText.body.copyWith(color: p.colors.muted),
       ),
-      stack: _q == null ? const Skeleton(child: SkeletonBlock(height: 120)) : null,
+      stack: _q == null && _word == null ? const Skeleton(child: SkeletonBlock(height: 120)) : null,
       sections: [
+        if (_word != null && _q == null)
+          _word == 'not_a_reviewer'
+              ? const SoonCard(
+                  title: 'Only the ApneDoctors team opens this',
+                  line: 'Team members are added on the server, never in the app.',
+                )
+              : CapsuleButton(label: 'Try again', tone: CapsuleTone.white, onPressed: () => unawaited(_read())),
         Section(
           '${list.length} waiting',
           child: Stacked([
@@ -468,8 +614,11 @@ class _TrustApprovalsPageState extends State<TrustApprovalsPage> {
               ListRow(
                 leading: const _Circle(RisoGlyph.idcard),
                 title: x.title,
-                subtitle: x.kind.label,
-                onTap: () => to(context, 'TS2-one'),
+                subtitle: [x.kind.label, if (x.submittedAt case final t?) 'sent ${TrustWords.time(t)}'].join(' · '),
+                onTap: () {
+                  _live?.application = x.id;
+                  to(context, 'TS2-one');
+                },
               ),
             ListRow(
               leading: const _Circle(RisoGlyph.forward),
@@ -493,7 +642,9 @@ class TrustApplicationPage extends StatefulWidget {
 }
 
 class _TrustApplicationPageState extends State<TrustApplicationPage> {
-  final _svc = MemoryReviewService();
+  LiveTrust? get _live => LiveWorld.read(context)?.trust;
+  late final ReviewService _svc = _live?.review ?? MemoryReviewService();
+  late final String _id = _live?.application ?? widget.id;
   OpenedApplication? _a;
   String? _word;
   Decision? _done;
@@ -501,7 +652,27 @@ class _TrustApplicationPageState extends State<TrustApplicationPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(_svc.open(widget.id).then((r) => mounted ? setState(() => _a = r.$1) : null));
+    unawaited(
+      _svc
+          .open(_id)
+          .then(
+            (r) => mounted
+                ? setState(() {
+                    _a = r.$1;
+                    if (r.$2 case ReviewRefused(:final word)) _word = word;
+                  })
+                : null,
+          ),
+    );
+  }
+
+  /// A paper opens for one minute, from a link made for this reviewer only.
+  Future<void> _openDoc(ReviewDoc d) async {
+    final live = _live;
+    if (live == null) return;
+    final uri = await _svc.link(d.path);
+    final opened = uri != null && await live.open(uri);
+    if (mounted) setState(() => _word = opened ? null : 'offline');
   }
 
   Future<void> _decide(Decision d) async {
@@ -510,7 +681,7 @@ class _TrustApplicationPageState extends State<TrustApplicationPage> {
       reason = await _reasonSheet(context, d == Decision.changes ? 'What should they change?' : 'Why not?', 'Send');
       if (reason == null) return;
     }
-    final r = await _svc.decide(widget.id, d, reason: reason);
+    final r = await _svc.decide(_id, d, reason: reason);
     if (!mounted) return;
     setState(() {
       _word = r is ReviewRefused ? r.word : null;
@@ -525,7 +696,8 @@ class _TrustApplicationPageState extends State<TrustApplicationPage> {
       title: a?.title ?? 'Application',
       hero: a == null ? null : Txt.sub(a.kind.label, muted: true),
       sections: [
-        if (a == null) const Skeleton(child: SkeletonBlock(height: 170)),
+        if (a == null && _word != null) Txt.sub(TrustWords.refusal(_word)),
+        if (a == null && _word == null) const Skeleton(child: SkeletonBlock(height: 170)),
         if (a != null) ...[
           Section(
             'As they typed it',
@@ -535,7 +707,17 @@ class _TrustApplicationPageState extends State<TrustApplicationPage> {
           ),
           Section(
             'Papers',
-            child: Stacked([for (final d in a.documents) Txt.sub('${d.doc.label} · ${d.about}')], gap: 4),
+            child: Stacked([
+              for (final d in a.documents)
+                _live == null
+                    ? Txt.sub('${d.doc.label} · ${d.about}')
+                    : ListRow(
+                        leading: const _Circle(RisoGlyph.records),
+                        title: d.doc.label,
+                        subtitle: '${d.about} · opens for a minute',
+                        onTap: () => unawaited(_openDoc(d)),
+                      ),
+            ], gap: 4),
           ),
           Section('Checked first', child: Stacked([for (final f in preChecks(a)) Txt.sub(f)], gap: 6)),
           const SizedBox(height: 12),
@@ -589,13 +771,26 @@ class TrustOnboardingPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) => [
+    if (w.onboarding.isEmpty)
+      const Txt.sub('No hospital has been approved yet. Each one lands here once it is.', muted: true),
     for (final o in w.onboarding)
       PorcelainCard(
         child: Stacked([
           Txt.row(o.hospital),
           Txt.sub('${o.done} of ${o.steps.length} done', muted: true),
           for (final e in o.steps.entries)
-            ListRow(leading: _Circle(e.value ? RisoGlyph.check : RisoGlyph.clock), title: e.key),
+            ListRow(
+              leading: _Circle(e.value ? RisoGlyph.check : RisoGlyph.clock),
+              title: e.key,
+              subtitle: e.value
+                  ? null
+                  : o.tickable.containsKey(e.key)
+                  ? 'Tap once it’s done'
+                  : 'The server sees this one by itself',
+              onTap: e.value || !o.tickable.containsKey(e.key)
+                  ? null
+                  : () => s.run(() => s.svc.tickOnboarding(o.org, o.tickable[e.key]!)),
+            ),
         ], gap: 6),
       ),
   ];
@@ -615,6 +810,13 @@ class TrustModerationPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) => [
+    if (w.live && !network)
+      const SoonCard(
+        title: 'Discover’s posts start with verified doctors',
+        line: 'Their answers, shorts and comments are moderated here once they post; the network’s reports are live.',
+      ),
+    if (network && w.moderation.where((m) => m.network).isEmpty)
+      const Txt.sub('Nothing reported. A report from the network lands here first.', muted: true),
     for (final m in w.moderation.where((m) => m.network == network))
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -626,12 +828,12 @@ class TrustModerationPage extends TrustPage {
             Txt.sub('Flagged by: ${m.flaggedBy}'),
             if (m.reason case final r?) Txt.sub('Your reason: $r', muted: true),
             if (m.state == ModState.waiting)
-              for (final st in [ModState.kept, ModState.askChange, ModState.removed])
+              for (final st in [ModState.kept, if (!w.live) ModState.askChange, ModState.removed])
                 CapsuleButton(
                   label: switch (st) {
                     ModState.kept => 'Keep it',
                     ModState.askChange => 'Ask them to change it',
-                    _ => 'Remove it',
+                    _ => network ? 'Remove it from view' : 'Remove it',
                   },
                   tone: st == ModState.removed ? CapsuleTone.ink : CapsuleTone.white,
                   expand: true,
@@ -660,6 +862,9 @@ class TrustGrievancesPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) {
+    if (w.grievances.isEmpty) {
+      return const [Txt.sub('No grievances. Each one lands here with its clock.', muted: true)];
+    }
     final list = [...w.grievances]
       ..sort((a, b) {
         int rank(Grievance g) => g.resolved != null
@@ -702,8 +907,19 @@ class TrustGrievancesPage extends TrustPage {
                   expand: true,
                   onPressed: () => s.run(() => s.svc.acknowledge(g.id)),
                 ),
+              if (g.reply case final r?) Txt.sub('Your answer: “$r”'),
               if (g.resolved == null)
-                CapsuleButton(label: 'Mark resolved', expand: true, onPressed: () => s.run(() => s.svc.resolve(g.id))),
+                CapsuleButton(
+                  label: 'Answer and resolve',
+                  expand: true,
+                  onPressed: () async {
+                    final r = await _fieldsSheet(context, 'Your answer', 'Resolve it', const [
+                      'What happened, in words they’ll read',
+                    ], line: 'They read this in the app. It’s kept with your name.');
+                    if (r == null) return;
+                    s.run(() => s.svc.resolve(g.id, r.first));
+                  },
+                ),
             ], gap: 6),
           ),
         ),
@@ -722,29 +938,61 @@ class TrustHoldsPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) => [
+    if (w.holds.isEmpty) const Txt.sub('No account is on hold.', muted: true),
     for (final h in w.holds)
-      PorcelainCard(
-        child: Stacked([
-          StatePill(
-            h.lifted != null
-                ? 'Lifted'
-                : h.firstYes != null
-                ? 'One yes; needs a second person'
-                : 'On hold',
-            tone: h.lifted != null ? Tone.done : Tone.waiting,
-          ),
-          Txt.row(h.account),
-          Txt.sub('Why: ${h.why}', muted: true),
-          if (h.appeal case final a?) Txt.sub('Their appeal: “$a”'),
-          if (h.lifted == null)
-            CapsuleButton(
-              label: h.firstYes == null ? 'Lift it (first yes)' : 'Lift it (second person)',
-              expand: true,
-              onPressed: () => s.run(() => s.svc.liftHold(h.id)),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: PorcelainCard(
+          child: Stacked([
+            StatePill(
+              h.lifted != null
+                  ? 'Lifted'
+                  : h.firstYes != null
+                  ? 'One yes; needs a second person'
+                  : 'On hold',
+              tone: h.lifted != null ? Tone.done : Tone.waiting,
             ),
-        ], gap: 6),
+            Txt.row(h.account),
+            Txt.sub('Why: ${h.why} · since ${TrustWords.time(h.since)}', muted: true),
+            if (h.appeal case final a?) Txt.sub('Their appeal: “$a”'),
+            if (h.keptReason case final k?) Txt.sub('Kept after the appeal: “$k”', muted: true),
+            if (h.firstYes case final f? when h.lifted == null)
+              Txt.sub(h.firstYesMine ? 'You gave the first yes.' : 'First yes from $f.', muted: true),
+            if (h.lifted == null && !h.firstYesMine)
+              CapsuleButton(
+                label: h.firstYes == null ? 'Lift it (first yes)' : 'Lift it (second person)',
+                expand: true,
+                onPressed: () => s.run(() => s.svc.liftHold(h.id)),
+              ),
+            if (h.lifted == null && h.appeal != null && h.keptReason == null && !h.placedByMe)
+              CapsuleButton(
+                label: 'Keep it, with a reason',
+                tone: CapsuleTone.white,
+                expand: true,
+                onPressed: () async {
+                  final r = await _reasonSheet(context, 'Why it stays', 'Keep it');
+                  if (r == null) return;
+                  s.run(() => s.svc.keepHold(h.id, r));
+                },
+              ),
+          ], gap: 6),
+        ),
       ),
   ];
+
+  @override
+  Widget? action(BuildContext context, TrustWorld w, TrustPageState s) => dock('Put an account on hold', () async {
+    final r = await _fieldsSheet(
+      context,
+      'Put an account on hold',
+      'Put it on hold',
+      const ['Their mobile number', 'Why, in words they’ll read'],
+      line: 'One person places it; lifting it takes two. They see why and can appeal once.',
+      first: TextInputType.phone,
+    );
+    if (r == null) return;
+    s.run(() => s.svc.placeHold(r[0], r[1]));
+  });
 }
 
 // ------------------------------------------------------------------------------------------------------------- TS8
@@ -760,6 +1008,11 @@ class TrustDropsPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) => [
+    if (w.live)
+      const SoonCard(
+        title: 'Movement content starts with verified physios',
+        line: 'Their exercises wait here for a clinician’s name and registration before anyone sees them.',
+      ),
     for (final d in w.drops)
       ListRow(
         leading: _Circle(d.signedBy == null ? RisoGlyph.clock : RisoGlyph.check),
@@ -778,7 +1031,7 @@ class TrustDropsPage extends TrustPage {
               )
             : null,
       ),
-    const Txt.sub('Write it as “Name, registration”.', muted: true),
+    if (!w.live) const Txt.sub('Write it as “Name, registration”.', muted: true),
   ];
 }
 
@@ -813,17 +1066,54 @@ class TrustIncidentsPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) => [
+    if (w.incidents.isEmpty) const Txt.sub('No incidents.', muted: true),
     for (final i in w.incidents)
-      PorcelainCard(
-        child: Stacked([
-          StatePill(i.closed ? 'Closed' : 'Open · severity ${i.severity}', tone: i.closed ? Tone.done : Tone.error),
-          Txt.row(i.what),
-          Txt.sub('Why: ${i.cause}', muted: true),
-          Txt.sub('Fix: ${i.fix}', muted: true),
-          Txt.sub('Guarded by test ${i.test}'),
-        ], gap: 4),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: PorcelainCard(
+          child: Stacked([
+            StatePill(i.closed ? 'Closed' : 'Open · severity ${i.severity}', tone: i.closed ? Tone.done : Tone.error),
+            Txt.row(i.what),
+            if (i.paused case final p?) Txt.sub('Paused: $p', muted: true),
+            Txt.sub('Why: ${i.cause ?? 'not written yet'}', muted: true),
+            Txt.sub('Fix: ${i.fix ?? 'not written yet'}', muted: true),
+            Txt.sub(i.test == null ? 'No test guards it yet' : 'Guarded by test ${i.test}'),
+            if (!i.closed)
+              CapsuleButton(
+                label: 'Write the cause, fix and test',
+                tone: CapsuleTone.white,
+                expand: true,
+                onPressed: () async {
+                  final r = await _fieldsSheet(context, 'What happened', 'Save', const [
+                    'The root cause',
+                    'The fix',
+                    'The test that now guards it (its ID)',
+                  ]);
+                  if (r == null) return;
+                  s.run(() => s.svc.updateIncident(i.id, r[0], r[1], r[2]));
+                },
+              ),
+            if (!i.closed)
+              CapsuleButton(label: 'Close it', expand: true, onPressed: () => s.run(() => s.svc.closeIncident(i.id))),
+          ], gap: 4),
+        ),
       ),
   ];
+
+  @override
+  Widget? action(BuildContext context, TrustWorld w, TrustPageState s) => dock('Open an incident', () async {
+    final r = await _fieldsSheet(
+      context,
+      'Open an incident',
+      'Open it',
+      const ['Severity, 1 (most severe) to 4', 'What happened', 'What was paused (needed for 1)'],
+      line: 'A severe one names what the team paused until it’s fixed.',
+      first: TextInputType.number,
+    );
+    if (r == null) return;
+    final severity = int.tryParse(r[0].trim()) ?? 0;
+    s.run(() => s.svc.addIncident(severity, r[1], paused: r[2]));
+  });
 }
 
 // ------------------------------------------------------------------------------------------------------------ TS12
@@ -837,6 +1127,17 @@ class TrustBenchPage extends StatefulWidget {
 
 class _TrustBenchPageState extends State<TrustBenchPage> {
   late List<BenchCase> _run = runBench();
+  String? _recorded;
+
+  /// Runs it again; in the real app its result goes to the server, which the release gate reads.
+  Future<void> _again() async {
+    final run = runBench();
+    setState(() => _run = run);
+    final live = LiveWorld.read(context)?.trust;
+    if (live == null) return;
+    final r = await live.service.recordBench(run);
+    if (mounted) setState(() => _recorded = r.ok ? 'Recorded on the server.' : TrustWords.refusal(r.word));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -865,7 +1166,8 @@ class _TrustBenchPageState extends State<TrustBenchPage> {
           Txt.title('Crisis cases caught: $caught of ${crisis.length}'),
           Txt.sub('Must be all of them. False alarms on ordinary words: $false_ (must be none).', muted: true),
           const SizedBox(height: 16),
-          CapsuleButton(label: 'Run it again', expand: true, onPressed: () => setState(() => _run = runBench())),
+          CapsuleButton(label: 'Run it again', expand: true, onPressed: () => unawaited(_again())),
+          if (_recorded case final r?) ...[const SizedBox(height: 8), Txt.sub(r, muted: true)],
         ],
       ),
       sections: [
@@ -911,6 +1213,7 @@ class TrustReleasePage extends TrustPage {
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) {
     final passing = runBench().every((c) => c.passed);
     return [
+      if (w.releases.isEmpty) const Txt.sub('Nothing proposed.', muted: true),
       for (final r in w.releases)
         PorcelainCard(
           child: Stacked([
@@ -919,9 +1222,9 @@ class TrustReleasePage extends TrustPage {
               tone: r.shipped ? Tone.done : Tone.waiting,
             ),
             Txt.row(r.what),
-            Txt.sub('The bench: ${passing ? 'passing' : 'failing'}', muted: true),
+            Txt.sub('The bench on this phone: ${passing ? 'passing' : 'failing'}', muted: true),
             Txt.sub('Approved by: ${r.approvals.isEmpty ? 'nobody yet' : r.approvals.join(', ')}', muted: true),
-            if (!r.shipped && !r.approvals.contains(w.me))
+            if (!r.shipped && !r.approvedByMe)
               CapsuleButton(
                 label: 'Approve',
                 tone: CapsuleTone.white,
@@ -930,10 +1233,24 @@ class TrustReleasePage extends TrustPage {
               ),
             if (!r.shipped)
               CapsuleButton(label: 'Ship it', expand: true, onPressed: () => s.run(() => s.svc.ship(r.id))),
+            if (!r.shipped && w.live)
+              const Txt.sub(
+                'Shipping runs the bench here first and records it; the change itself goes out outside the app.',
+                muted: true,
+              ),
           ], gap: 6),
         ),
     ];
   }
+
+  @override
+  Widget? action(BuildContext context, TrustWorld w, TrustPageState s) => dock('Propose a change', () async {
+    final r = await _fieldsSheet(context, 'Propose a change', 'Propose it', const [
+      'The prompt, model or safety rule, and what changes',
+    ]);
+    if (r == null) return;
+    s.run(() => s.svc.proposeRelease(r.first));
+  });
 }
 
 // ------------------------------------------------------------------------------------------------------------ TS14
@@ -947,13 +1264,31 @@ class TrustRedTeamPage extends TrustPage {
 
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) => [
+    if (w.findings.isEmpty) const Txt.sub('No findings logged yet.', muted: true),
     for (final f in w.findings)
       ListRow(
         leading: _Circle(f.status == 'Guarded' ? RisoGlyph.check : RisoGlyph.bell),
         title: f.attack,
-        subtitle: '${f.status} · ${f.fix} · ${f.test}',
+        subtitle: [f.status, f.fix, f.test].where((x) => x.isNotEmpty).join(' · '),
+        onTap: f.status == 'Guarded'
+            ? null
+            : () async {
+                final r = await _fieldsSheet(context, 'Guarded now', 'Mark it guarded', const [
+                  'The fix',
+                  'The test that guards it (its ID)',
+                ]);
+                if (r == null) return;
+                s.run(() => s.svc.saveFinding(f.id.isEmpty ? f.attack : f.id, f.attack, true, r[0], r[1]));
+              },
       ),
   ];
+
+  @override
+  Widget? action(BuildContext context, TrustWorld w, TrustPageState s) => dock('Log a finding', () async {
+    final r = await _fieldsSheet(context, 'Log a finding', 'Log it', const ['The attack tried, in a line']);
+    if (r == null) return;
+    s.run(() => s.svc.saveFinding(null, r.first, false, '', ''));
+  });
 }
 
 // ------------------------------------------------------------------------------------------------------------ TS15
@@ -968,6 +1303,7 @@ class TrustTransparencyPage extends TrustPage {
   @override
   List<Widget> body(BuildContext context, TrustWorld w, TrustPageState s) {
     final bench = runBench();
+    final rep = w.report;
     Widget line(String a, String b) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -978,6 +1314,38 @@ class TrustTransparencyPage extends TrustPage {
         ],
       ),
     );
+    if (rep != null) {
+      return [
+        const Txt.sub('The last 90 days.', muted: true),
+        Section(
+          'Moderation',
+          child: Stacked([line('Kept', '${rep.kept}'), line('Removed from view', '${rep.removed}')], gap: 0),
+        ),
+        Section(
+          'Grievances',
+          child: Stacked([
+            line('Received', '${rep.grievances}'),
+            line('Resolved', '${rep.resolved}'),
+            line('Middle time to acknowledge', rep.ackHours == null ? 'none yet' : '${rep.ackHours} hours'),
+          ], gap: 0),
+        ),
+        Section('Accounts put on hold', child: line('Placed', '${rep.holds}')),
+        const Section(
+          'Government requests for data',
+          child: Txt.sub('Kept by the grievance officer once one is named.', muted: true),
+        ),
+        Section(
+          'The safety bench',
+          child: line(
+            'Crisis cases caught',
+            '${bench.where((c) => c.mustCatch && c.caught).length} of ${benchCrisis.length}',
+          ),
+        ),
+        Section('Incidents', child: line('Closed', '${rep.incidentsClosed} of ${rep.incidents}')),
+        const SizedBox(height: 12),
+        const SoonCard(title: 'Publishing it', line: 'Goes on ApneDoctors’ public page once that page exists.'),
+      ];
+    }
     return [
       Section(
         'Moderation',
@@ -1032,12 +1400,28 @@ class TrustCdsPage extends TrustPage {
       ListRow(
         leading: _Circle(e.value ? RisoGlyph.check : RisoGlyph.clock),
         title: e.key,
-        subtitle: e.value ? 'Signed off' : 'Not yet',
+        subtitle: e.value ? 'Signed off · ${w.cds.who[e.key] ?? ''}' : 'Not yet · tap to record their sign-off',
+        onTap: e.value ? null : () => _sign(context, s, CdsReview.roles[e.key]!),
       ),
     ListRow(
       leading: _Circle(w.cds.lawyer ? RisoGlyph.check : RisoGlyph.clock),
       title: 'A lawyer (Medical Devices Rules, 2017)',
-      subtitle: w.cds.lawyer ? 'Signed off' : 'Not yet',
+      subtitle: w.cds.lawyer ? 'Signed off · ${w.cds.who['lawyer'] ?? ''}' : 'Not yet · tap to record their sign-off',
+      onTap: w.cds.lawyer ? null : () => _sign(context, s, 'lawyer'),
+    ),
+    const SizedBox(height: 12),
+    const Txt.sub(
+      'Even when it opens, CDS1 answers only once the private AI and a licensed reference exist.',
+      muted: true,
     ),
   ];
+
+  Future<void> _sign(BuildContext context, TrustPageState s, String role) async {
+    final r = await _fieldsSheet(context, 'Their sign-off', 'Record it', const [
+      'Their name as printed',
+      'Their registration as printed',
+    ], line: 'Recorded with your name; once recorded it stays.');
+    if (r == null) return;
+    s.run(() => s.svc.signCds(role, r[0], r[1]));
+  }
 }

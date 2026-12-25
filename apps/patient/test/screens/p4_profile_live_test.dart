@@ -194,17 +194,17 @@ void main() {
     expect(find.textContaining('+91 98••• ••214 · here since November 2026'), findsOneWidget);
     expect(find.text('Your medical ID · O-'), findsOneWidget);
     expect(find.text('B+'), findsNothing, reason: 'never the sample person');
-    expect(find.text('Review partners'), findsNothing, reason: 'only for reviewers');
+    expect(find.text('The trust console'), findsNothing, reason: 'only for the team');
   });
 
   testWidgets('PF-L02 no card on this phone says so; a reviewer sees the team row', (tester) async {
     final w = _World(card: null)..reviewer = true;
     await _open(tester, w, 'PF1');
     expect(find.text('Your medical ID · not on this phone yet'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Review partners'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Review partners'), findsOneWidget);
-    await _tapText(tester, 'Review partners');
-    expect(w.opened, ['REVIEW']);
+    await tester.scrollUntilVisible(find.text('The trust console'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('The trust console'), findsOneWidget);
+    await _tapText(tester, 'The trust console');
+    expect(w.opened, ['TS10']);
   });
 
   testWidgets('PF-L03 details are as the account knows them; born can’t change here', (tester) async {
