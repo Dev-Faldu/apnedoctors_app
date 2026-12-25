@@ -186,6 +186,13 @@ silent score.
 
 Triage uses the hospital's own scale.
 
+**Live (2026-12-25, `20261225150000_ambulance_er_ahead`, AE-01–AE-10):** an ApneDoctors ambulance crew leaving for this
+hospital picks it by name and writes a short note in their own words, how old and their own minutes; OS15 shows it
+coming (`hos_er_ahead`: the service, vehicle, crew's first name, the person's name, when they're due; the note and the
+medical ID, if sent, only for doctors, nurses, emergency staff and the admin), **We're ready** (once; the crew and the
+person see when) and **They're here** (on the board at the hospital's own level, with the crew's note; the crew's job
+closes). OS1 leads with it for the ER.
+
 ---
 
 ## OS16. Referrals

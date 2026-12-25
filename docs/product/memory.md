@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,49 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## OPD TOKENS AND QUEUES, LIVE (founder: "OPD tokens and queues", 2026-12-25, newest)
+## AN AMBULANCE TELLS THE ER, LIVE (founder: "Ambulance tells the ER", 2026-12-25, newest)
+- **`20261225150000_ambulance_er_ahead`** (deployed; 538 database tests; AE-01–AE-10; every live check passes, two new:
+  the public sees no ambulance coming to an ER and tells no ER one is). **When a crew leaves with someone for a
+  hospital on ApneDoctors OS** they pick it by name (the service's own city first, then by name; never by who pays) and
+  write a short note for its emergency room **in their own words**, how old as told or as they judge (optional) and
+  **their own minutes** to get there. Only once they're with the person; once. A hospital not on ApneDoctors OS is still
+  typed by name and nobody there is told by us.
+- **What the ER sees (OS15, `hos_er_ahead`):** the service, the vehicle as registered and its kind, the crew's first
+  name, the person's name as given when they asked, how old, when they're due (left plus the crew's minutes), whether
+  they asked for advanced life support; **only its doctors, nurses, emergency staff and admin** see the crew's note and
+  the medical ID, and only if the person sent it (the desk sees who and when, like the ER board keeps why from the
+  desk). Never their number or their exact spot. Soonest due first; gone 6 hours after they left. **We're ready** (the
+  ER's clinical people, once; the crew and the person see when); **They're here** (the desk too): on the board at the
+  hospital's own triage level with the crew's note as what brought them (an age typed if the crew gave none), and the
+  crew's job closes as handed over. Never received twice.
+- **A medical emergency (DPDP Act s.7(d)):** no consent step, as the request itself; the person's words on AMB now say
+  so before they ask ("If they take you to a hospital on ApneDoctors OS, its emergency room gets your name, the crew's
+  note and that medical ID, so it's ready"), and AMB-mine says "Their emergency room knows you're coming" and when it
+  said it's ready.
+- **In the real app:** A2-one's "On the way to a hospital" lists hospitals on ApneDoctors OS, then "Another hospital"
+  typed; picking one asks for the note, the age and the minutes, said first what their ER sees (`ambulance_hospitals`,
+  `ambulance_to_er` on `AmbulanceService`); the job then shows the ER told, ready and on the board. OS15 shows who's on
+  the way with We're ready and They're here (`OsWork.erReady`, `OsWork.erReceive`; `SupabaseApneDoctorsOsService.
+  hospital()` reads `hos_er_ahead` with the board); OS1 leads with it for the ER. **OS15's "switches on soon" card is
+  gone.** Atlas: A2-er, AMB-er.
+- **Said honestly:** 0 hospitals and 0 ambulance services live, so nobody is told yet; the ER sees it when OS15 or OS1
+  is open or next read (no push yet); the minutes are the crew's own (no map service or road times); the ER can't divert
+  an ambulance in the app (it calls the service).
+- **Checked:** `supabase/tests/test_ambulance_er.py` (AE-01–AE-10); `test/features/ambulance_er_test.dart` (AEF-01–AEF-05:
+  **every call names a deployed function with exactly its arguments**, read as the server sends it, both sides' rules,
+  the words); `test/screens/os_live_test.dart` (HOS-L38: the note and medical ID for the ER, ready once, on the board;
+  the desk sees no note and can't say ready; OS1 leads with it; HOS-L25 now says no ambulance is coming); journey
+  J-164 (the crew picks Sahyog Hospital, minutes missing is refused before anything is sent, then the ER is told and
+  says it's ready); HOS-L15 with the two new calls; every screen, smooth and the monkey (3 × 40) on A2-one, A2-er, AMB,
+  AMB-er, AMB-hospital, OS15 and OS1; live on test number 3 (a new account reads no hospital list, tells no ER, says
+  ready to nobody and puts nobody on a board), the account deleted.
+- **Count (from the code, states folded into their screen):** 477 screens drawn; **282 open on the live server**
+  (patient 154 of 270, Pro 44 of 112, Partners 38 of 47, ApneDoctors OS 28 of 30, the trust console 18 of 18); **195
+  left**: about 100 can be connected in code (40 are Pro's specialty tools S3–S42), about 95 wait on something outside
+  it (the founder's decisions 20, the private AI 15, payments 14, video 12, ABHA/NHCX/ABDM 12, Health Connect 8, push 5,
+  maps 4, a lawyer 3, a machine on site 2).
+
+## OPD TOKENS AND QUEUES, LIVE (founder: "OPD tokens and queues", 2026-12-25)
 - **`20261225140000_hospital_opd`** and **`20261225141000_hospital_opd_departments`** (deployed; 526 database tests;
   HOP-01–HOP-12; every live check passes, two new: the public looks up no slip and reads no token). **OPD in ApneDoctors
   OS:** the admin puts a team doctor in OPD (a department, the minutes a visit usually takes, 3–60, the room); the desk
@@ -126,8 +168,8 @@ the whole app; ApneDoctors Mind is coming soon)
   with Discharge once nothing holds it; OS13–OS15 bills, claims and the ER; OS17–OS24 staff, stores, management,
   settings (wards, beds, departments, rates; the team by phone through PT3), enquiries, the help desk and estimates.
   A refusal is said in words where it was asked; a half-filled form saves nothing. **Said soon on a live hospital,
-  never a sample:** ambulances telling the ER ahead (OS15), a suggested roster, NABH's
-  indicators, the voice agent.
+  never a sample:** a suggested roster, NABH's indicators, the voice agent (ambulances telling the ER ahead are live
+  since, see the newest sections).
 - **Said honestly:** none of it reaches a patient's own account yet (that link comes later, with their yes); claims
   and estimates aren't sent from the app; 0 hospitals live. Copy changed to match: estimates say "Given to them" (not
   "sent to their phone"), the help desk's answer is "kept with the complaint; tell them too".
@@ -400,8 +442,8 @@ the whole app; ApneDoctors Mind is coming soon)
   a new account's request finds none near and makes nothing, it has no request, and it reads or changes no service's
   vehicles or jobs), the account deleted (0 left, 0 requests, 0 vehicles).
 - **Said honestly:** 0 ambulance services are approved live, so a request finds none near and says call 112 or 108;
-  waiting: a map service (road times, a live map), the hospital's ER told ahead (ApneDoctors OS), push to the crew (Firebase),
-  paying in the app.
+  waiting: a map service (road times, a live map), push to the crew (Firebase), paying in the app (the hospital's ER told
+  ahead is live since, see the newest sections).
 
 ## CARE AT HOME, ALL SIDES, LIVE (2026-12-24; the run's fourteenth step)
 - **`20261224190000_home_care`** (deployed; 429 database tests; HC-01–HC-10; every live check passes, two new: the public

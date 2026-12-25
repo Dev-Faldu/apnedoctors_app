@@ -43,6 +43,11 @@ final List<ScreenEntry> ambulancePatientScreens = [
     'On the way to a hospital',
     (c) => LiveAmbulancePage(sample: LiveAmbulance.sample(status: AmbStatus.toHospital)),
   ),
+  _e(
+    'AMB-er',
+    'On the way, their ER told',
+    (c) => LiveAmbulancePage(sample: LiveAmbulance.sample(status: AmbStatus.toHospital, er: true)),
+  ),
   _e('AMB-done', 'Handed over', (c) => LiveAmbulancePage(sample: LiveAmbulance.sample(status: AmbStatus.handedOver))),
   _e(
     'AMB-expired',
@@ -67,10 +72,12 @@ abstract final class AmbCopy {
   static const alsLine = 'Only ambulances with advanced life support are asked.';
   static const card = 'Send my medical ID';
   static const cardLine =
-      'Your blood group, allergies and what a doctor told you, as on your card. Off unless you turn it on.';
+      'Your blood group, allergies and what a doctor told you, as on your card, for the crew and the emergency room '
+      'they take you to. Off unless you turn it on.';
   static const whatGoes =
       'The crew that takes it gets your name, your number, your exact spot and your words above, and your medical ID '
-      'only if turned on. Nobody else does.';
+      'only if turned on. If they take you to a hospital on ApneDoctors OS, its emergency room gets your name, the '
+      'crew’s note and that medical ID, so it’s ready. Nobody else does.';
   static const ask = 'Ask for an ambulance';
   static const noPlace = 'Turn on location so an ambulance can find you. Or call 112 or 108 now.';
   static const noneNear = 'No ambulance on ApneDoctors is on duty near you right now. Call 112 or 108.';
@@ -96,6 +103,8 @@ abstract final class AmbCopy {
   static const thereLine = 'They decide with you where to go next.';
   static String toHospital(String? h) => h == null ? 'On the way to a hospital' : 'On the way to $h';
   static String handed(String? h) => h == null ? 'Handed over at the hospital' : 'Handed over at $h';
+  static const erTold = 'Their emergency room knows you’re coming.';
+  static String erReady(DateTime t) => 'Their emergency room said it’s ready at ${BookCopy.time(t)}.';
   static const noTransport = 'They didn’t take you anywhere.';
   static const worse = 'If you feel worse, call 112 or 108.';
   static const expired = 'No ambulance on ApneDoctors took it. Call 112 or 108 now.';
@@ -409,6 +418,10 @@ class _LiveAmbulancePageState extends State<LiveAmbulancePage> with _Reads {
               if (a.km case final k?) Txt.caption(AmbCopy.km(k, a.seenAt, now)),
             ],
             if (a.status == AmbStatus.arrived) const Txt.sub(AmbCopy.thereLine, muted: true),
+            if (a.erTold && a.status == AmbStatus.toHospital) ...[
+              const Txt.sub(AmbCopy.erTold),
+              if (a.erSeenAt case final t?) Txt.caption(AmbCopy.erReady(t)),
+            ],
             if (a.status == AmbStatus.noTransport) const Txt.sub(AmbCopy.worse, muted: true),
           ], gap: 6),
         ),

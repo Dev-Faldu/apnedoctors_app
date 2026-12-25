@@ -32,6 +32,11 @@ final List<ScreenEntry> ambulanceScreens = [
   _e('A1-off', 'Requests, off duty', (c) => const AmbBoardPage(sampleMe: 'u-new')),
   _e('A2', 'Jobs: taken and done', (c) => const AmbJobsPage()),
   _e('A2-one', 'One job: on the way', (c) => const AmbJobPage(sampleJob: 'ar-3', sampleMe: 'u-kiran')),
+  _e(
+    'A2-er',
+    'One job: their ER told',
+    (c) => const AmbJobPage(sampleJob: 'ar-3', sampleMe: 'u-kiran', sampleEr: true),
+  ),
   _e('A-setup', 'Vehicles', (c) => const AmbSetupPage(sampleRole: TeamRole.owner)),
 ];
 
@@ -139,7 +144,24 @@ abstract final class AmbWords {
   static const noTransportLine = 'The job ends here. They’re told.';
   static const noTransportYes = 'End the job';
   static const notNow = 'Not now';
-  static const erSoon = 'Alerting the hospital’s ER with your arrival time switches on with ApneDoctors OS.';
+  static const onOs = 'On ApneDoctors OS: their emergency room is told you’re coming';
+  static const another = 'Another hospital';
+  static const anotherLine = 'Not on ApneDoctors OS: nobody there is told by us.';
+  static const noneOnOs = 'No hospital is on ApneDoctors OS yet. Type its name below.';
+  static String erAsk(String h) => 'Tell $h';
+  static const erLead =
+      'Their emergency room sees your service, vehicle and first name, their name, how old, your note and when you’ll '
+      'arrive. Their doctors and nurses also see the medical ID, only if it was sent to you.';
+  static const noteHint = 'What their ER should know, in your words';
+  static const ageHint = 'About how old, as told or as you judge (optional)';
+  static const minutesHint = 'Your minutes to get there';
+  static const erYes = 'Tell their ER, we’re on our way';
+  static const erPick = 'Pick a hospital on ApneDoctors OS and its emergency room is told you’re coming.';
+  static String erTold(AmbJob j) =>
+      ['Their emergency room was told', if (j.erMinutes case final m?) 'you’d be there in about $m min'].join(': ');
+  static String erReady(DateTime t) => 'Their ER said it’s ready at ${BookCopy.time(t)}.';
+  static String erBoard(DateTime t) => 'On their ER board since ${BookCopy.time(t)}.';
+  static const erNotTold = 'This hospital isn’t on ApneDoctors OS, so nobody there was told by us.';
   static String toWhere(String h) => 'To $h';
   static const steps = ['Taken', 'With them', 'To hospital', 'Handed over'];
   static String times(AmbJob j, DateTime now) => [
@@ -171,6 +193,10 @@ abstract final class AmbWords {
     'owner_only' => 'Only the owner changes vehicles.',
     'field_invalid:registration' => 'Type the registration as it is on the vehicle (GJ 01 AB 1234).',
     'field_invalid:hospital' => 'Type the hospital’s name.',
+    'hospital_unknown' => 'That hospital isn’t on ApneDoctors OS now. Type its name instead.',
+    'field_invalid:note' => 'Write a short note for their ER.',
+    'field_invalid:minutes' => 'Give your minutes to get there, 1 to 180.',
+    'field_invalid:age' => 'Give an age from 0 to 120, or leave it empty.',
     'field_invalid:eta' => 'Pick your estimate in minutes.',
     'field_invalid:where' => noPlace,
     'not_your_part' => notYours,
@@ -646,9 +672,12 @@ class _AmbJobsPageState extends State<AmbJobsPage> with AmbRead {
 /// sent it; then each step: with them, on the way to a hospital (named as the crew says it), handed over, or not
 /// taken anywhere (asked first).
 class AmbJobPage extends StatefulWidget {
-  const AmbJobPage({super.key, this.sampleJob, this.sampleMe = 'u-ramesh'});
+  const AmbJobPage({super.key, this.sampleJob, this.sampleMe = 'u-ramesh', this.sampleEr = false});
   final String? sampleJob;
   final String sampleMe;
+
+  /// In the atlas: the sample job on its way to a hospital on ApneDoctors OS, its ER told and ready.
+  final bool sampleEr;
 
   @override
   State<AmbJobPage> createState() => _AmbJobPageState();
@@ -664,7 +693,11 @@ class _AmbJobPageState extends State<AmbJobPage> with AmbRead {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    startReading(ambOf(context, me: widget.sampleMe, job: widget.sampleJob));
+    final p = ambOf(context, me: widget.sampleMe, job: widget.sampleJob);
+    if (widget.sampleEr && widget.sampleJob != null) {
+      if (p.ambulance case final MemoryAmbulanceService m) m.sampleToEr(widget.sampleJob!);
+    }
+    startReading(p);
   }
 
   @override
@@ -694,20 +727,80 @@ class _AmbJobPageState extends State<AmbJobPage> with AmbRead {
     await read();
   }
 
+  /// Which hospital: one on ApneDoctors OS (its ER is told, with the crew's note) or another typed by name.
   Future<void> _toHospital(AmbJob j) async {
-    final h = await showPorcelainSheet<String>(
+    final org = ps.org;
+    final list = org == null ? null : (await ps.ambulance.hospitals(org)).value;
+    if (!mounted) return;
+    final picked = await showPorcelainSheet<Object>(
       context,
       title: AmbWords.hospitalAsk,
       builder: (c) => LabFields(
         initial: const {'h': null},
         builder: (c, f, set) => Stacked([
-          PzInput(controller: f['h']!, hint: AmbWords.hospitalHint),
-          CapsuleButton(label: AmbWords.hospitalYes, expand: true, onPressed: () => Navigator.of(c).pop(f['h']!.text)),
-        ]),
+          if (list == null || list.isEmpty)
+            const Txt.sub(AmbWords.noneOnOs, muted: true)
+          else ...[
+            const Txt.caption(AmbWords.onOs),
+            for (final h in list)
+              ListRow(
+                leading: const PartnerCircle(RisoGlyph.care),
+                title: h.name,
+                subtitle: h.city,
+                onTap: () => Navigator.of(c).pop(h),
+              ),
+          ],
+          Section(
+            AmbWords.another,
+            child: Stacked([
+              const Txt.caption(AmbWords.anotherLine),
+              PzInput(controller: f['h']!, hint: AmbWords.hospitalHint),
+              CapsuleButton(
+                label: AmbWords.hospitalYes,
+                tone: CapsuleTone.white,
+                expand: true,
+                onPressed: () => Navigator.of(c).pop(f['h']!.text),
+              ),
+            ], gap: 8),
+          ),
+        ], gap: 8),
       ),
     );
-    if (h == null || !mounted) return;
-    await _run(() => ps.ambulance.step(j.id, 'to_hospital', hospital: h));
+    if (picked == null || !mounted) return;
+    if (picked is String) {
+      await _run(() => ps.ambulance.step(j.id, 'to_hospital', hospital: picked));
+      return;
+    }
+    final h = picked as AmbHospital;
+    final told = await showPorcelainSheet<({String note, int? age, int? minutes})>(
+      context,
+      title: AmbWords.erAsk(h.name),
+      builder: (c) => LabFields(
+        initial: const {'note': null, 'age': null, 'minutes': null},
+        builder: (c, f, set) => Stacked([
+          const Txt.sub(AmbWords.erLead, muted: true),
+          PzInput(controller: f['note']!, hint: AmbWords.noteHint, lines: 3),
+          PzInput(controller: f['age']!, hint: AmbWords.ageHint, keyboardType: TextInputType.number),
+          PzInput(controller: f['minutes']!, hint: AmbWords.minutesHint, keyboardType: TextInputType.number),
+          CapsuleButton(
+            label: AmbWords.erYes,
+            expand: true,
+            onPressed: () => Navigator.of(c).pop((
+              note: f['note']!.text,
+              age: int.tryParse(f['age']!.text.trim()),
+              minutes: int.tryParse(f['minutes']!.text.trim()),
+            )),
+          ),
+        ], gap: 10),
+      ),
+    );
+    if (told == null || !mounted) return;
+    final m = told.minutes;
+    if (m == null) {
+      setState(() => _said = AmbWords.refusal('field_invalid:minutes'));
+      return;
+    }
+    await _run(() => ps.ambulance.toEr(j.id, h.id, told.note, told.age, m));
   }
 
   @override
@@ -813,7 +906,14 @@ class _AmbJobPageState extends State<AmbJobPage> with AmbRead {
                   ], gap: 6),
                 ),
         ),
-        if (j.status == AmbStatus.arrived || j.status == AmbStatus.toHospital) const Txt.caption(AmbWords.erSoon),
+        if (j.status == AmbStatus.arrived) const Txt.caption(AmbWords.erPick),
+        if (j.erTold) ...[
+          Txt.sub(AmbWords.erTold(j)),
+          if (j.erNote case final n?) Txt.caption('“$n”'),
+          if (j.erSeenAt case final t?) Txt.caption(AmbWords.erReady(t)),
+          if (j.erReceivedAt case final t?) Txt.caption(AmbWords.erBoard(t)),
+        ] else if (j.status == AmbStatus.toHospital)
+          const Txt.caption(AmbWords.erNotTold),
         // last, just above the docked button
         if (_said case final s?) Semantics(liveRegion: true, child: Txt.sub(s, color: c.warningDeep)),
       ],

@@ -1016,15 +1016,16 @@ class LiveAmbulance {
     // ignore: prefer_initializing_formals
     : _where = where;
 
-  /// Jeevan Ambulance in memory; with [status], Priya's request there in that state.
-  factory LiveAmbulance.sample({AmbStatus? status, bool none = false}) {
+  /// Jeevan Ambulance in memory; with [status], Priya's request there in that state ([er]: to a hospital on
+  /// ApneDoctors OS whose ER was told and said it's ready).
+  factory LiveAmbulance.sample({AmbStatus? status, bool none = false, bool er = false}) {
     final s = MemoryAmbulanceService.sample();
     if (none) {
       for (final v in s.vehicles.values) {
         v.onDuty = null;
       }
     }
-    if (status != null) s.patientRequest(status);
+    if (status != null) s.patientRequest(status, er: er);
     return LiveAmbulance(() => s);
   }
 

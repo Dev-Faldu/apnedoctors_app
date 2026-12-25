@@ -46,6 +46,14 @@ class _Request {
   int? eta;
   String? hospital;
   DateTime? acceptedAt, arrivedAt, leftAt, closedAt;
+
+  /// To a hospital on ApneDoctors OS: which, the crew's note, age as told or judged, their minutes; the ER's ready and
+  /// when it put them on its board.
+  String? hospitalOrg;
+  String? erNote;
+  int? erAge;
+  int? erMinutes;
+  DateTime? erSeenAt, erReceivedAt;
 }
 
 /// Jeevan Ambulance in Ahmedabad, in memory, keeping the deployed migration's rules (`20261224200000_ambulance`,
@@ -80,6 +88,13 @@ class MemoryAmbulanceService implements AmbulanceService {
   int _n = 0;
   static const org = 'o-amb';
   static const service = 'Jeevan Ambulance';
+
+  /// Hospitals on ApneDoctors OS (made up), the service's own city first, then by name (`ambulance_hospitals`).
+  static const hospitalsOnOs = [
+    AmbHospital(id: 'h-narmada', name: 'Narmada City Hospital', city: 'Ahmedabad'),
+    AmbHospital(id: 'h-sahyog', name: 'Sahyog Hospital', city: 'Ahmedabad'),
+    AmbHospital(id: 'h-riverside', name: 'Riverside Care Hospital', city: 'Vadodara'),
+  ];
 
   /// Where the patient is in the atlas: Satellite, Ahmedabad.
   static const homeLat = 23.03012, homeLng = 72.53031;
@@ -171,7 +186,7 @@ class MemoryAmbulanceService implements AmbulanceService {
   }
 
   /// The patient's own request in [status], with Jeevan's basic ambulance and Ramesh (AMB-mine … in the atlas).
-  void patientRequest(AmbStatus status, {bool card = true}) {
+  void patientRequest(AmbStatus status, {bool card = true, bool er = false}) {
     final r = _Request(
       id: 'mine-1',
       forName: 'Priya Sharma',
@@ -196,11 +211,30 @@ class MemoryAmbulanceService implements AmbulanceService {
     }
     if (status == AmbStatus.toHospital || status == AmbStatus.handedOver) {
       r
-        ..hospital = 'Sterling Hospital, Gurukul'
+        ..hospital = er ? 'Sahyog Hospital' : 'Sterling Hospital, Gurukul'
         ..leftAt = clock.now();
+      if (er) _toldEr(r);
     }
     if (!status.live) r.closedAt = clock.now();
     requests[r.id] = r;
+  }
+
+  void _toldEr(_Request r) => r
+    ..hospitalOrg = 'h-sahyog'
+    ..erNote = 'Fainted at home, awake now, talking, pulse fast'
+    ..erAge = 24
+    ..erMinutes = 12
+    ..erSeenAt = clock.now();
+
+  /// The crew's job [id] on its way to Sahyog Hospital with its ER told and ready (A2-er in the atlas).
+  void sampleToEr(String id) {
+    final r = requests[id];
+    if (r == null) return;
+    r
+      ..status = AmbStatus.toHospital
+      ..hospital = 'Sahyog Hospital'
+      ..leftAt = clock.now().subtract(const Duration(minutes: 1));
+    _toldEr(r);
   }
 
   AmbVehicle _vehicle(_Vehicle v) => AmbVehicle(
@@ -239,6 +273,12 @@ class MemoryAmbulanceService implements AmbulanceService {
       closedAt: r.closedAt,
       km: _km(v?.at, r.at),
       role: _role,
+      erTold: r.hospitalOrg != null,
+      erNote: r.erNote,
+      erAge: r.erAge,
+      erMinutes: r.erMinutes,
+      erSeenAt: r.erSeenAt,
+      erReceivedAt: r.erReceivedAt,
     );
   }
 
@@ -413,6 +453,41 @@ class MemoryAmbulanceService implements AmbulanceService {
     return const MAnswer.ok(true);
   });
 
+  @override
+  Future<MAnswer<List<AmbHospital>>> hospitals(String org) => _step('ambulance_hospitals', () {
+    if (org != MemoryAmbulanceService.org) return const MAnswer.no('not_in_org');
+    return const MAnswer.ok(hospitalsOnOs);
+  });
+
+  @override
+  Future<MAnswer<String>> toEr(String request, String hospital, String note, int? age, int minutes) =>
+      _step('ambulance_to_er', () {
+        final r = requests[request];
+        if (r == null || !r.ours) return const MAnswer.no('not_found');
+        if (r.status != AmbStatus.arrived) return const MAnswer.no('not_arrived');
+        final h = hospitalsOnOs.where((x) => x.id == hospital).firstOrNull;
+        if (h == null) return const MAnswer.no('hospital_unknown');
+        final n = note.trim().replaceAll(RegExp(r'\s+'), ' ');
+        if (n.length < 2 || n.length > 300) return const MAnswer.no('field_invalid:note');
+        if (age != null && (age < 0 || age > 120)) return const MAnswer.no('field_invalid:age');
+        if (minutes < 1 || minutes > 180) return const MAnswer.no('field_invalid:minutes');
+        r
+          ..status = AmbStatus.toHospital
+          ..hospital = h.name
+          ..hospitalOrg = h.id
+          ..erNote = n
+          ..erAge = age
+          ..erMinutes = minutes
+          ..leftAt = clock.now();
+        return MAnswer.ok(h.name);
+      });
+
+  /// The hospital's ER said it was ready (ApneDoctors OS, `hos_er_ready`); the tests and the atlas call it.
+  void erReady(String request) {
+    final r = requests[request];
+    if (r != null && r.hospitalOrg != null) r.erSeenAt ??= clock.now();
+  }
+
   // ------------------------------------------------------------------------------------------------------ the patient
   @override
   Future<MAnswer<String>> request(Here at, {String? landmark, bool als = false, bool shareCard = false}) =>
@@ -470,6 +545,8 @@ class MemoryAmbulanceService implements AmbulanceService {
         closedAt: r.closedAt,
         km: r.status == AmbStatus.accepted ? _km(v?.at, r.at) : null,
         seenAt: r.status == AmbStatus.accepted ? v?.seenAt : null,
+        erTold: r.hospitalOrg != null,
+        erSeenAt: r.erSeenAt,
       ),
     );
   });

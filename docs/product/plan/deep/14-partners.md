@@ -327,8 +327,11 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   (`lib/screens/partners/partners8_ambulance.dart`): PTODAY for a service (a job on the way, a request waiting); A1
   requests near you, on duty, the vehicles; A2 jobs; A2-one one job (call them, directions, the medical ID as sent,
   each step); A-setup vehicles (the owner). The patient's side (`patient/p3_ambulance_live.dart`): AMB → AMB-mine.
-  **Said honestly:** distance is as the crow flies (no map service yet), the hospital's ER isn't told ahead (ApneDoctors OS),
-  push to the crew waits for Firebase, paying is with the crew. Checked: both sizes, 100% and 200%, day and night;
+  **Said honestly:** distance is as the crow flies (no map service yet), push to the crew waits for Firebase, paying is
+  with the crew. **The ER told ahead, live since 2026-12-25** (`20261225150000_ambulance_er_ahead`, AE-01–AE-10): going
+  to a hospital on ApneDoctors OS, the crew picks it by name and writes a note in their words, how old and their own
+  minutes; its ER sees them coming (OS15; the note and medical ID only for its clinical people), says it's ready and
+  puts them on its board, which closes the job. Checked: both sizes, 100% and 200%, day and night;
   smooth; the monkey; AMF-01–AMF-10; journeys J-147–J-151; live on test number 3, the account deleted (0 left, 0
   requests).
 - **Blood banks, end to end** (`20261224210000_blood_bank`, deployed; BB-01–BB-10; two live checks: the public reads no
@@ -372,8 +375,7 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   map, push to the pharmacy, a drug database's check of a swap, NPPA's ceiling prices, reading a strip or an invoice by
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
   value, the state's online Form F filing (a person files it and types the reference), a radiology archive of our own
-  (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, a map and road times for ambulances and the ER told ahead
-  (ApneDoctors OS), e-RaktKosh sync for blood banks, every other kind's own work, the
+  (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, a map and road times for ambulances, e-RaktKosh sync for blood banks, every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands

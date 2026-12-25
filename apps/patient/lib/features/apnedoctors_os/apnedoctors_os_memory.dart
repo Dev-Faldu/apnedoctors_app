@@ -123,6 +123,9 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
   /// Who may read why a patient came and the slip's code; the queues, the asks and the moves worth asking, worked out
   /// again after every change (HOP-05).
   final Map<String, String?> _words = {};
+
+  /// Ambulances already put on the ER board (AE-05: they're never received twice).
+  final Set<String> _received = {};
   final Map<String, String?> _codes = {};
 
   void _opdSync() {
@@ -704,6 +707,33 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
             _w(p['p_words'], 2, 300),
           ),
         );
+      case 'hos_er_ready':
+        _may({OsRole.er, OsRole.doctor, OsRole.nurse});
+        if (_received.contains(p['p_request'])) throw const _No('already_received');
+        final a = h.ambulances.where((x) => x.id == p['p_request']).firstOrNull ?? (throw const _No('not_found'));
+        if (a.seenAt == null) {
+          a
+            ..seenAt = DateTime.now()
+            ..seenBy = nameFor(role);
+        }
+      case 'hos_er_receive':
+        _may({OsRole.er, OsRole.doctor, OsRole.nurse, OsRole.reception});
+        if (_received.contains(p['p_request'])) throw const _No('already_received');
+        final a = h.ambulances.where((x) => x.id == p['p_request']).firstOrNull ?? (throw const _No('not_found'));
+        final name = (p['p_name'] as String?)?.trim().replaceAll(RegExp(r'\s+'), ' ');
+        final age = (p['p_age'] as int?) ?? a.age ?? (throw const _No('field_invalid'));
+        h.er.add(
+          OsErPatient(
+            _id('e'),
+            _w(name == null || name.isEmpty ? a.name : name, 2, 80),
+            _i(age, 0, 120),
+            _i(p['p_level'], 1, 5),
+            DateTime.now(),
+            a.note ?? 'Brought by ${a.service}',
+          ),
+        );
+        h.ambulances.remove(a);
+        _received.add(a.id);
       case 'hos_er_left':
         _may({OsRole.er, OsRole.doctor});
         final e = h.er.where((x) => x.id == p['p_er']).firstOrNull ?? (throw const _No('not_found'));
@@ -1211,9 +1241,17 @@ OsHospital sampleHospital(OsRole role) {
     ],
     ambulances: [
       OsAmbulanceIn(
-        'Jeevan Rath Ambulance',
-        8,
-        'Man, about 50, fell from a scooter, awake, cut on the forehead (crew’s notes)',
+        id: 'ar-9',
+        service: 'Jeevan Ambulance',
+        vehicle: 'GJ 01 AB 1234',
+        kind: 'Basic life support',
+        crew: 'Ramesh',
+        name: 'Mohan Patel',
+        age: 50,
+        note: 'Fell from a scooter, awake, cut on the forehead, bleeding stopped',
+        dueAt: _at(10, 38),
+        card: (blood: 'O+', allergies: ['Penicillin'], conditions: const []),
+        cardShared: true,
       ),
     ],
     vitals: {

@@ -1,9 +1,9 @@
 // ApneDoctors OS on the live server (`20261225090000_hospital_os`, `20261225100000_hospital_os_vitals`,
 // `20261225120000_hospital_os_work`): the hospital as the reader's role sees it (`hos_board` and `hos_work`), who looked
 // for the admin (`hos_audit_list`), and every change the server keeps, each through its own checked function
-// (`OsWork`), OPD today (`hos_opd_work`, `20261225140000_hospital_opd`) and the desk's tokens (`hos_opd_token`). What
-// has no server part yet (the ambulances telling the ER ahead) answers `soon`: the screens say it switches on soon, never
-// a sample number.
+// (`OsWork`), OPD today (`hos_opd_work`, `20261225140000_hospital_opd`), the desk's tokens (`hos_opd_token`) and
+// ambulances coming to the ER (`hos_er_ahead`, `20261225150000_ambulance_er_ahead`). What has no server part yet says it
+// switches on soon on the screens, never a sample number.
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -72,6 +72,7 @@ OsHospital osHospitalFrom(
   Map<String, dynamic> stay = const {},
   Map<String, dynamic>? opd,
   List<dynamic> audit = const [],
+  List<dynamic> ahead = const [],
   DateTime? now,
 }) {
   final role = osRoleOf(j['role'] as String?);
@@ -181,7 +182,7 @@ OsHospital osHospitalFrom(
           (e['words'] as String?) ?? '',
         ),
     ],
-    ambulances: [],
+    ambulances: [for (final a in ahead) osAmbulanceFrom((a as Map).cast(), t)],
     vitals: vitals,
     doses: [
       for (final d in _list(work['doses']))
@@ -442,6 +443,40 @@ OsHospital osHospitalFrom(
   return h;
 }
 
+/// An ambulance coming to this ER as `hos_er_ahead` sends it (AE-03).
+OsAmbulanceIn osAmbulanceFrom(Map<String, dynamic> a, DateTime now) {
+  final card = a['card'] is Map ? (a['card'] as Map).cast<String, dynamic>() : null;
+  List<String> words(Object? v) => [for (final x in (v as List? ?? const [])) '$x'];
+  return OsAmbulanceIn(
+    id: '${a['id']}',
+    service: '${a['service'] ?? 'An ambulance'}',
+    vehicle: a['vehicle_reg'] as String?,
+    kind: switch (a['vehicle_kind']) {
+      'als' => 'Advanced life support',
+      'transport' => 'Patient transport',
+      'bls' => 'Basic life support',
+      _ => null,
+    },
+    crew: a['crew_name'] as String?,
+    name: '${a['name'] ?? ''}',
+    age: (a['age'] as num?)?.toInt(),
+    note: a['note'] as String?,
+    dueAt: _at(a['due_at']) ?? now,
+    handedAt: _at(a['handed_at']),
+    card: card == null
+        ? null
+        : (
+            blood: card['blood_group'] as String?,
+            allergies: words(card['allergies']),
+            conditions: words(card['conditions']),
+          ),
+    cardShared: a['card_shared'] == true,
+    als: a['wants'] == 'als',
+    seenAt: _at(a['seen_at']),
+    seenBy: a['seen_by'] as String?,
+  );
+}
+
 /// OPD today as `hos_opd_work` sends it (HOP-05): the doctors and their queues, every token, today's asks and the moves
 /// worth asking. Null: this reader has no OPD part.
 void opdInto(OsHospital h, Map<String, dynamic>? opd) {
@@ -552,12 +587,15 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
 
   @override
   Future<OsAnswer<OsHospital>> hospital() async {
+    // ambulances coming to the ER; a role without the ER's part gets none
+    final ahead = _call<List<dynamic>>('hos_er_ahead', {'p_org': org}, (r) => r as List?);
     final results = await Future.wait([
       _call<Map<String, dynamic>>('hos_board', {'p_org': org}, (r) => (r as Map).cast()),
       _call<Map<String, dynamic>>('hos_work', {'p_org': org}, (r) => (r as Map).cast()),
       _call<Map<String, dynamic>>('hos_stay_work', {'p_org': org}, (r) => (r as Map).cast()),
       _call<Map<String, dynamic>?>('hos_opd_work', {'p_org': org}, (r) => r is Map ? r.cast() : <String, dynamic>{}),
     ]);
+    final coming = (await ahead).value ?? const [];
     final j = results[0].value;
     if (j == null) return OsAnswer.no(results[0].word ?? 'failed');
     var audit = const <dynamic>[];
@@ -576,6 +614,7 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
           _ => null,
         },
         audit: audit,
+        ahead: coming,
       ),
     );
   }

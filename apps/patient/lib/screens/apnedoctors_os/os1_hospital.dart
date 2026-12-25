@@ -73,9 +73,9 @@ List<({String pill, String title, String line, String go, Tone tone})> osAlerts(
   if (sees(OsModule.er)) {
     for (final a in h.ambulances) {
       out.add((
-        pill: 'On the way',
-        title: '${a.service}, ${a.minutes} min away',
-        line: a.summary,
+        pill: a.handedAt == null ? 'On the way' : 'Here',
+        title: OsErWords.coming(a, h.now),
+        line: osClinical(role) && a.note != null ? a.note! : OsErWords.who(a),
         go: 'OS15',
         tone: Tone.now,
       ));
@@ -265,7 +265,7 @@ class _OsCommandPageState extends State<OsCommandPage> with OsRead {
         child: ListRow(
           leading: const OsCircle(RisoGlyph.pressure),
           title: '${hs.er.length} in the emergency room',
-          subtitle: hs.ambulances.isEmpty ? 'No ambulance on the way' : '${hs.ambulances.length} ambulance on the way',
+          subtitle: OsErWords.count(hs.ambulances.length),
           onTap: () => to(context, 'OS15'),
         ),
       ),
@@ -1766,6 +1766,50 @@ class _OsClaimsPageState extends State<OsClaimsPage> with OsRead {
 
 // ------------------------------------------------------------------------------------------------------------ OS15
 
+/// Doctors, nurses, emergency staff and the admin read why someone came, the crew's note and the medical ID; the desk
+/// sees who and when (the server keeps it so; AE-03).
+bool osClinical(OsRole r) => {OsRole.admin, OsRole.er, OsRole.doctor, OsRole.nurse}.contains(r);
+
+/// OS15's words for ambulances coming (AE-03 … AE-05).
+abstract final class OsErWords {
+  static String count(int n) => switch (n) {
+    0 => 'No ambulance on the way',
+    1 => '1 ambulance on the way',
+    _ => '$n ambulances on the way',
+  };
+
+  static String coming(OsAmbulanceIn a, DateTime now) {
+    if (a.handedAt != null) return '${a.service} handed over ${a.name}';
+    final m = a.minutesFrom(now);
+    return m == 0 ? '${a.service}, due now' : '${a.service}, about ${OsWords.minutes(m)} away';
+  }
+
+  static String who(OsAmbulanceIn a) => 'Bringing ${a.name}${a.age == null ? '' : ', ${a.age}'}';
+  static String due(OsAmbulanceIn a, DateTime now) => a.handedAt != null
+      ? 'Handed over at ${OsWords.time(a.handedAt!)}'
+      : a.minutesFrom(now) == 0
+      ? 'Due now'
+      : 'Due ${OsWords.time(a.dueAt)}, their estimate';
+  static String vehicle(OsAmbulanceIn a) =>
+      [a.service, ?a.vehicle, ?a.kind, if (a.crew case final c?) 'crew: $c'].join(' · ');
+  static String card(OsAmbCard c) => [
+    'Medical ID: ${c.blood ?? 'blood group not given'}',
+    c.allergies.isEmpty ? 'no allergies given' : 'allergic to ${c.allergies.join(', ')}',
+    if (c.conditions.isNotEmpty) c.conditions.join(', '),
+  ].join(' · ');
+  static const noCard = 'They didn’t share their medical ID.';
+  static const als = 'They asked for advanced life support.';
+  static String ready(OsAmbulanceIn a) =>
+      'You said you’re ready${a.seenBy == null ? '' : ' (${a.seenBy})'} at ${OsWords.time(a.seenAt!)}. The crew sees it.';
+  static const readyButton = 'We’re ready';
+  static const here = 'They’re here';
+  static const none =
+      'No ambulance on ApneDoctors is coming right now. A crew bringing someone here shows here when '
+      'they leave, with their note.';
+  static const ageAsk = 'How old?';
+  static const ageLine = 'The crew didn’t say. As they or their people give it.';
+}
+
 class OsErPage extends StatefulWidget {
   const OsErPage({super.key});
 
@@ -1809,6 +1853,58 @@ class _OsErPageState extends State<OsErPage> with OsRead {
     await act(() => svc.erToBed(e.id, bed, doctor: f[0], reason: f[1], payer: f[2].isEmpty ? 'Self' : f[2]));
   }
 
+  Future<void> _here(OsAmbulanceIn a) async {
+    final level = await osPick(context, 'Triage level for ${a.name}, your hospital’s scale', [
+      for (var i = 1; i <= 5; i++) ('Level $i${i == 1 ? ', most urgent' : ''}', i),
+    ]);
+    if (level == null || !mounted) return;
+    int? age;
+    if (a.age == null) {
+      final f = await osForm(context, OsErWords.ageAsk, OsErWords.ageLine, const [
+        OsField('Age', number: true),
+      ], 'Put them on the board');
+      if (f == null) return;
+      age = osInt(f[0]);
+      if (age == null) {
+        await act(() async => const OsAnswer.no('field_invalid'));
+        return;
+      }
+    }
+    await act(() => svc.work(OsWork.erReceive(a.id, level, age: age)));
+  }
+
+  Widget _coming(OsAmbulanceIn a, OsHospital hs) {
+    final clinical = osClinical(hs.role);
+    return PorcelainCard(
+      child: Stacked([
+        StatePill(OsErWords.due(a, hs.now), tone: Tone.now),
+        Txt.row(OsErWords.who(a)),
+        Txt.sub(OsErWords.vehicle(a), muted: true),
+        if (clinical && a.note != null) Txt.sub('“${a.note}”'),
+        if (clinical) Txt.caption(a.card == null ? OsErWords.noCard : OsErWords.card(a.card!)),
+        if (a.als) const Txt.caption(OsErWords.als),
+        if (a.seenAt != null) Txt.caption(OsErWords.ready(a)),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            CapsuleButton(
+              label: OsErWords.here,
+              tone: CapsuleTone.white,
+              onPressed: busy ? null : () => unawaited(_here(a)),
+            ),
+            if (a.seenAt == null && clinical)
+              CapsuleButton(
+                label: OsErWords.readyButton,
+                tone: CapsuleTone.white,
+                onPressed: busy ? null : () => unawaited(act(() => svc.work(OsWork.erReady(a.id)))),
+              ),
+          ],
+        ),
+      ], gap: 6),
+    );
+  }
+
   Future<void> _arrived() async {
     final level = await osPick(context, 'Triage level, your hospital’s scale', [
       for (var i = 1; i <= 5; i++) ('Level $i${i == 1 ? ', most urgent' : ''}', i),
@@ -1836,7 +1932,7 @@ class _OsErPageState extends State<OsErPage> with OsRead {
       hero: hs == null
           ? null
           : Txt.sub(
-              '${er.length} here${hs.live ? '' : ' · ${hs.ambulances.length} ambulance on the way'} · '
+              '${er.length} here · ${OsErWords.count(hs.ambulances.length).toLowerCase()} · '
               '${hs.bedsIn(BedState.free)} beds free. Triage uses your hospital’s own scale, 1 most urgent.',
               muted: true,
             ),
@@ -1849,19 +1945,10 @@ class _OsErPageState extends State<OsErPage> with OsRead {
         ?waiting(),
         refusalLine(),
         if (hs != null) ...[
-          if (hs.live)
-            osSoon(
-              'Ambulances telling you ahead',
-              'An ApneDoctors ambulance crew’s note reaches your ER before they arrive once that link switches on.',
-            ),
-          for (final a in hs.ambulances)
-            PorcelainCard(
-              child: Stacked([
-                StatePill('${a.minutes} min away', tone: Tone.now),
-                Txt.row(a.service),
-                Txt.sub(a.summary, muted: true),
-              ], gap: 6),
-            ),
+          if (hs.ambulances.isEmpty)
+            const Txt.sub(OsErWords.none, muted: true)
+          else
+            Section('On the way', child: Stacked([for (final a in hs.ambulances) _coming(a, hs)], gap: 12)),
           const SizedBox(height: 12),
           for (final e in er)
             ListRow(

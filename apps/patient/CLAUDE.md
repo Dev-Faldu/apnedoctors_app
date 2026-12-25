@@ -129,7 +129,9 @@ lib/
                        `homecare_memory.dart`: `MemoryHomeCareService` with the server's rules) through
                        `LivePartners.homecare`; the patient's side is `patient/p3_homecare_live.dart` (HCARE →
                        HCARE-mine through `LiveWorld.homeCare`, `LiveHomeCare`); `partners8_ambulance.dart` (A1 requests
-                       near you and on duty, A2 jobs, A2-one one job and its steps, A-setup vehicles) on
+                       near you and on duty, A2 jobs, A2-one one job and its steps, a hospital on ApneDoctors OS telling
+                       its ER with the crew's note and minutes (`hospitals`, `toEr`; ApneDoctors OS's OS15 reads them through
+                       `hos_er_ahead`, `OsWork.erReady`, `OsWork.erReceive`), A-setup vehicles) on
                        `AmbulanceService` (`features/partners/ambulance.dart`, `ambulance_memory.dart`:
                        `MemoryAmbulanceService` with the server's rules) through `LivePartners.ambulance` and its
                        `where`; the patient's side is `patient/p3_ambulance_live.dart` (SOS's ambulance row → AMB →

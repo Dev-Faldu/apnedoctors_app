@@ -65,6 +65,9 @@ void main() {
     expect((await s.accept(someone, someone, 9)).word, 'not_found');
     expect((await s.job(someone)).word, 'not_found');
     expect((await s.step(someone, 'arrived')).word, 'not_found');
+    // the ER told ahead (AE-01, AE-02): no service's hospital list, and no request of anyone's to tell an ER about
+    expect((await s.hospitals(someone)).word, 'not_in_org');
+    expect((await s.toEr(someone, someone, 'Fainted at home, awake now', null, 12)).word, 'not_found');
     await client.auth.signOut();
   }, skip: !live || testCode3.isEmpty);
 }

@@ -78,6 +78,9 @@ void main() {
       expect((await os.work(w)).word, 'not_in_org', reason: w.fn);
     }
     expect((await os.opdToken(someone, name: 'Ravi Kumar')).word, 'not_in_org');
+    // an ambulance coming (AE-04, AE-05): nothing of anyone's to say ready to or put on a board
+    expect((await os.work(OsWork.erReady(someone))).word, 'not_found');
+    expect((await os.work(OsWork.erReceive(someone, 2))).word, 'not_found');
     await client.auth.signOut();
   }, skip: !live || testCode3.isEmpty);
 }

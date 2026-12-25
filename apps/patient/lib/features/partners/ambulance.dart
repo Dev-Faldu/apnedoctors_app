@@ -161,6 +161,12 @@ class AmbJob {
     this.closedAt,
     this.km,
     this.role,
+    this.erTold = false,
+    this.erNote,
+    this.erAge,
+    this.erMinutes,
+    this.erSeenAt,
+    this.erReceivedAt,
   });
 
   factory AmbJob.from(Map<String, dynamic> r) => AmbJob(
@@ -186,6 +192,12 @@ class AmbJob {
     closedAt: DateTime.tryParse('${r['closed_at'] ?? ''}'),
     km: _num(r['km']),
     role: TeamRole.from(r['role']),
+    erTold: r['er_told'] == true,
+    erNote: r['er_note'] as String?,
+    erAge: (r['er_age'] as num?)?.toInt(),
+    erMinutes: (r['er_minutes'] as num?)?.toInt(),
+    erSeenAt: DateTime.tryParse('${r['er_seen_at'] ?? ''}'),
+    erReceivedAt: DateTime.tryParse('${r['er_received_at'] ?? ''}'),
   );
 
   final String id;
@@ -216,6 +228,25 @@ class AmbJob {
   /// From the vehicle's last place, as the crow flies.
   final double? km;
   final TeamRole? role;
+
+  /// Going to a hospital on ApneDoctors OS: its ER was told, with the crew's own note, how old as told or judged, and
+  /// their own minutes to get there; when the ER said it was ready, and when it put them on its board.
+  final bool erTold;
+  final String? erNote;
+  final int? erAge;
+  final int? erMinutes;
+  final DateTime? erSeenAt;
+  final DateTime? erReceivedAt;
+}
+
+/// A hospital on ApneDoctors OS a crew can take someone to: by name and city, never by who pays.
+class AmbHospital {
+  const AmbHospital({required this.id, required this.name, this.city});
+  factory AmbHospital.from(Map<String, dynamic> r) =>
+      AmbHospital(id: '${r['id']}', name: '${r['name'] ?? ''}', city: r['city'] as String?);
+  final String id;
+  final String name;
+  final String? city;
 }
 
 class AmbBoard {
@@ -270,6 +301,8 @@ class MyAmb {
     this.closedAt,
     this.km,
     this.seenAt,
+    this.erTold = false,
+    this.erSeenAt,
   });
 
   factory MyAmb.from(Map<String, dynamic> r) => MyAmb(
@@ -291,6 +324,8 @@ class MyAmb {
     closedAt: DateTime.tryParse('${r['closed_at'] ?? ''}'),
     km: _num(r['km']),
     seenAt: DateTime.tryParse('${r['seen_at'] ?? ''}'),
+    erTold: r['er_told'] == true,
+    erSeenAt: DateTime.tryParse('${r['er_seen_at'] ?? ''}'),
   );
 
   final String id;
@@ -313,6 +348,10 @@ class MyAmb {
   /// How far the vehicle is, as the crow flies, only while it's coming; as of [seenAt].
   final double? km;
   final DateTime? seenAt;
+
+  /// The hospital's emergency room on ApneDoctors OS was told they're coming, and said it was ready at [erSeenAt].
+  final bool erTold;
+  final DateTime? erSeenAt;
 }
 
 double? _num(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
@@ -330,6 +369,13 @@ abstract class AmbulanceService {
   /// arrived, to_hospital (with [hospital]), handed_over or no_transport.
   Future<MAnswer<bool>> step(String request, String step, {String? hospital});
 
+  /// Hospitals on ApneDoctors OS, the service's own city first, then by name.
+  Future<MAnswer<List<AmbHospital>>> hospitals(String org);
+
+  /// With them, to a hospital on ApneDoctors OS: its ER is told, with the crew's [note], [age] as told or judged
+  /// (optional) and their own [minutes]. Answers the hospital's name.
+  Future<MAnswer<String>> toEr(String request, String hospital, String note, int? age, int minutes);
+
   // the patient
   Future<MAnswer<String>> request(Here at, {String? landmark, bool als = false, bool shareCard = false});
   Future<MAnswer<MyAmb?>> mine();
@@ -337,12 +383,21 @@ abstract class AmbulanceService {
 }
 
 class SupabaseAmbulanceService implements AmbulanceService {
-  SupabaseAmbulanceService(this.client);
-  final SupabaseClient client;
+  SupabaseAmbulanceService(SupabaseClient this.client) : rpc = null;
+
+  /// Every call through [rpc] instead of a client (tests check each against the deployed functions).
+  SupabaseAmbulanceService.withRpc(Future<Object?> Function(String fn, Map<String, Object?>? params) this.rpc)
+    : client = null;
+
+  final SupabaseClient? client;
+  final Future<Object?> Function(String fn, Map<String, Object?>? params)? rpc;
+
+  Future<Object?> _rpc(String fn, Map<String, Object?>? params) =>
+      rpc?.call(fn, params) ?? client!.rpc<dynamic>(fn, params: params).timeout(const Duration(seconds: 12));
 
   Future<MAnswer<T>> _call<T>(String fn, Map<String, Object?>? params, T? Function(Object? raw) read) async {
     try {
-      final raw = await client.rpc<dynamic>(fn, params: params).timeout(const Duration(seconds: 12));
+      final raw = await _rpc(fn, params);
       final v = read(raw);
       return v == null ? const MAnswer.no('failed') : MAnswer.ok(v);
     } on PostgrestException catch (e) {
@@ -404,6 +459,18 @@ class SupabaseAmbulanceService implements AmbulanceService {
       _call('ambulance_step', {'p_request': request, 'p_step': step, 'p_hospital': hospital}, (_) => true);
 
   @override
+  Future<MAnswer<List<AmbHospital>>> hospitals(String org) => _call('ambulance_hospitals', {
+    'p_org': org,
+  }, (r) => [for (final x in (r as List? ?? const [])) AmbHospital.from((x as Map).cast())]);
+
+  @override
+  Future<MAnswer<String>> toEr(String request, String hospital, String note, int? age, int minutes) => _call(
+    'ambulance_to_er',
+    {'p_request': request, 'p_hospital': hospital, 'p_note': note, 'p_age': age, 'p_minutes': minutes},
+    (r) => '$r',
+  );
+
+  @override
   Future<MAnswer<String>> request(Here at, {String? landmark, bool als = false, bool shareCard = false}) =>
       _call('ambulance_request', {
         'p_lat': at.lat,
@@ -416,7 +483,7 @@ class SupabaseAmbulanceService implements AmbulanceService {
   @override
   Future<MAnswer<MyAmb?>> mine() async {
     try {
-      final raw = await client.rpc<dynamic>('my_ambulance').timeout(const Duration(seconds: 12));
+      final raw = await _rpc('my_ambulance', null);
       return MAnswer.ok(raw is Map ? MyAmb.from(raw.cast()) : null);
     } on PostgrestException catch (e) {
       if (e.code == 'PGRST202' || e.code == '42883') return const MAnswer.no('off');

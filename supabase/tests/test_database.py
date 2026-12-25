@@ -131,8 +131,9 @@ class Security(Db):
                            and has_function_privilege('authenticated', p.oid, 'execute') order by 1""")
         self.assertEqual([r[0] for r in rows], [
     'add_own_medicine', 'add_reading', 'advance_visit', 'agree_to_care', 'am_i_reviewer', 'ambulance_accept',
-    'ambulance_board', 'ambulance_cancel', 'ambulance_duty', 'ambulance_job', 'ambulance_request', 'ambulance_setup',
-    'ambulance_step', 'ambulance_vehicle_save', 'ambulance_where', 'answer_checkin', 'answer_parent_request',
+    'ambulance_board', 'ambulance_cancel', 'ambulance_duty', 'ambulance_hospitals', 'ambulance_job',
+    'ambulance_request', 'ambulance_setup', 'ambulance_step', 'ambulance_to_er', 'ambulance_vehicle_save',
+    'ambulance_where', 'answer_checkin', 'answer_parent_request',
     'app_requirements', 'attach_pro_document', 'blood_banks', 'blood_request_cancel', 'blood_request_send',
     'blood_request_step', 'blood_requests_board', 'blood_stock', 'blood_unit_add', 'blood_unit_discard', 'book_visit',
     'cancel_order', 'cancel_visit', 'care_departments', 'check_in', 'confirm_machine', 'critical_seen',
@@ -148,7 +149,8 @@ class Security(Db):
     'hos_bill_finalise', 'hos_bill_insurer', 'hos_bill_line_add', 'hos_bill_line_remove', 'hos_blocker_clear',
     'hos_board', 'hos_claim_paper', 'hos_claim_save', 'hos_claim_send', 'hos_complaint_ack', 'hos_complaint_add',
     'hos_complaint_answer', 'hos_cover_set', 'hos_deposit_add', 'hos_dept_save', 'hos_discharge', 'hos_dose_add',
-    'hos_dose_give', 'hos_enquiry_add', 'hos_enquiry_reply', 'hos_er_add', 'hos_er_left', 'hos_er_to_bed',
+    'hos_dose_give', 'hos_enquiry_add', 'hos_enquiry_reply', 'hos_er_add', 'hos_er_ahead', 'hos_er_left', 'hos_er_ready',
+    'hos_er_receive', 'hos_er_to_bed',
     'hos_estimate_give', 'hos_estimate_save', 'hos_estimate_yes', 'hos_expected_home', 'hos_fluid_add', 'hos_form_send',
     'hos_handover_sign', 'hos_home_med_add', 'hos_home_med_remove', 'hos_indent_add', 'hos_indent_issue',
     'hos_ndps_move', 'hos_opd_doctor_remove', 'hos_opd_doctor_save', 'hos_opd_move_ask', 'hos_opd_move_decide',

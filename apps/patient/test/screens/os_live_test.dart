@@ -1,6 +1,6 @@
-// ApneDoctors OS's pages on a live hospital (HOS-L25 … HOS-L31, HOS-L32 … HOS-L37): what has no server part yet says so
-// (ambulances telling the ER ahead), never a sample; a hospital with no OPD doctor says how to add one; referrals and
-// forms go only to a stay linked to the patient's app; OPD tokens, steps and moves (HOS-L35 … HOS-L37); and the forms
+// ApneDoctors OS's pages on a live hospital (HOS-L25 … HOS-L31, HOS-L32 … HOS-L38): what has nothing yet says so, never
+// a sample; a hospital with no OPD doctor says how to add one; referrals and forms go only to a stay linked to the
+// patient's app; OPD tokens, steps and moves (HOS-L35 … HOS-L37); an ambulance coming to the ER (HOS-L38); and the forms
 // save through the hospital's own functions (`OsWork`) and read back.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/core/porcelain/porcelain.dart';
 import 'package:apnedoctors/features/apnedoctors_os/apnedoctors_os.dart';
 import 'package:apnedoctors/features/apnedoctors_os/apnedoctors_os_memory.dart';
+import 'package:apnedoctors/screens/apnedoctors_os/os1_hospital.dart' show OsErWords;
 import 'package:apnedoctors/screens/apnedoctors_os/os_kit.dart';
 import 'package:apnedoctors/screens/atlas.dart';
 import 'package:apnedoctors/screens/kit.dart';
@@ -15,10 +16,12 @@ import 'package:apnedoctors/screens/kit.dart';
 import '../support/harness.dart';
 
 /// The sample hospital with the server's rules, read as the live server reads it: no referrals, consents or
-/// ambulances to start with; [noOpd] a hospital whose admin hasn't put a doctor in OPD yet.
+/// ambulances to start with ([ambulance]: one crew on its way, as `hos_er_ahead` sends it); [noOpd] a hospital whose
+/// admin hasn't put a doctor in OPD yet.
 class _Live extends MemoryApneDoctorsOsService {
-  _Live({super.role, this.incoming = false, this.noOpd = false});
+  _Live({super.role, this.incoming = false, this.noOpd = false, this.ambulance = false});
   final bool noOpd;
+  final bool ambulance;
   final sent = <String>[];
 
   /// A referral to this hospital that its patient already said yes to (HOS-L34).
@@ -35,7 +38,7 @@ class _Live extends MemoryApneDoctorsOsService {
       for (final l in <List<Object>>[
         h.referrals,
         h.consents,
-        h.ambulances,
+        if (!ambulance) h.ambulances,
         if (noOpd) ...[h.tokens, h.queues, h.moves],
       ]) {
         l.clear();
@@ -90,8 +93,9 @@ Future<_Live> _open(
   String? open,
   bool incoming = false,
   bool noOpd = false,
+  bool ambulance = false,
 }) async {
-  final s = _Live(role: role, incoming: incoming, noOpd: noOpd)..open = open;
+  final s = _Live(role: role, incoming: incoming, noOpd: noOpd, ambulance: ambulance)..open = open;
   setPhone(tester, const Size(390, 844));
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_at(id, s));
@@ -142,8 +146,9 @@ void main() {
     await _open(tester, 'OS22', role: OsRole.reception);
     expect(find.textContaining('No forms sent yet'), findsOneWidget);
     await _open(tester, 'OS15', role: OsRole.er);
-    expect(find.text('Ambulances telling you ahead'), findsOneWidget);
-    expect(find.textContaining('ambulance on the way'), findsNothing);
+    expect(find.text(OsErWords.none), findsOneWidget);
+    expect(find.text('Ambulances telling you ahead'), findsNothing);
+    expect(find.textContaining('min away'), findsNothing);
     await _done(tester);
   });
 
@@ -359,4 +364,36 @@ void main() {
     await _see(tester, find.text('Dr Karan Shah'));
     expect(find.textContaining('8 min a visit'), findsWidgets);
   });
+
+  testWidgets(
+    'HOS-L38 AE-03 AE-04 AE-05 an ambulance coming: the ER reads the crew’s note, is ready, puts them on its board',
+    (tester) async {
+      final s = await _open(tester, 'OS15', role: OsRole.er, ambulance: true);
+      expect(find.text('Bringing Mohan Patel, 50'), findsOneWidget);
+      expect(find.text('“Fell from a scooter, awake, cut on the forehead, bleeding stopped”'), findsOneWidget);
+      expect(find.textContaining('Medical ID: O+ · allergic to Penicillin'), findsOneWidget);
+      expect(find.textContaining('Jeevan Ambulance · GJ 01 AB 1234'), findsOneWidget);
+      await _tap(tester, find.text(OsErWords.readyButton));
+      expect(s.sent, contains('hos_er_ready'));
+      expect(find.textContaining('You said you’re ready (Dr Aamir Sheikh)'), findsOneWidget);
+      expect(find.text(OsErWords.readyButton), findsNothing, reason: 'once');
+      await _tap(tester, find.text(OsErWords.here));
+      await _tap(tester, find.text('Level 2'));
+      expect(s.sent, contains('hos_er_receive'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await _see(tester, find.text('Level 2 · Mohan Patel, 50'));
+      await _see(tester, find.text(OsErWords.none), up: true);
+      // the desk sees who and when, never why or the medical ID, and isn't the one to say ready
+      await _open(tester, 'OS15', role: OsRole.reception, ambulance: true);
+      expect(find.text('Bringing Mohan Patel, 50'), findsOneWidget);
+      expect(find.textContaining('Fell from a scooter'), findsNothing);
+      expect(find.textContaining('Medical ID'), findsNothing);
+      expect(find.text(OsErWords.readyButton), findsNothing);
+      expect(find.text(OsErWords.here), findsOneWidget);
+      // OS1 leads with it for the ER
+      await _open(tester, 'OS1', role: OsRole.er, ambulance: true);
+      expect(find.textContaining('Jeevan Ambulance, '), findsWidgets);
+      await _done(tester);
+    },
+  );
 }

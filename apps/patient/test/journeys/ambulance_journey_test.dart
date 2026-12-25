@@ -253,6 +253,57 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  _journey('J-164 AE-02 to a hospital on ApneDoctors OS: its ER is told with the crew’s note and their minutes', (
+    tester,
+  ) async {
+    final amb = MemoryAmbulanceService.sample();
+    await withClock(clock, () async => amb.accept('ar-1', 'va-1', 9));
+    final f = await _toService(tester, amb);
+    f.router.push('/s/A2');
+    await play(tester, 2);
+    await _tap(tester, find.text('Priya Sharma'), last: true);
+    await play(tester, 2);
+    await _tap(tester, find.text(AmbWords.arrived), last: true);
+    await play(tester, 2);
+    await _see(tester, find.text(AmbWords.erPick));
+    await _tap(tester, find.text(AmbWords.toHospital), last: true);
+    await play(tester, 1);
+    // hospitals on ApneDoctors OS by name, their own city first; another one can still be typed
+    expect(find.text('Narmada City Hospital'), findsOneWidget);
+    expect(find.text(AmbWords.another), findsOneWidget);
+    await _tap(tester, find.text('Sahyog Hospital'), last: true);
+    await play(tester, 1);
+    expect(find.text(AmbWords.erAsk('Sahyog Hospital')), findsOneWidget);
+    // no minutes: nothing is sent and the crew is told what's missing
+    await tester.enterText(find.byType(EditableText).at(0), 'Fainted at home, awake now, talking');
+    await tester.pump();
+    await _tap(tester, find.text(AmbWords.erYes), last: true);
+    await play(tester, 1);
+    expect(amb.calls, isNot(contains('ambulance_to_er')));
+    await _see(tester, find.text(AmbWords.refusal('field_invalid:minutes')));
+    await _tap(tester, find.text(AmbWords.toHospital), last: true);
+    await play(tester, 1);
+    await _tap(tester, find.text('Sahyog Hospital'), last: true);
+    await play(tester, 1);
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.at(0), 'Fainted at home, awake now, talking');
+    await tester.enterText(fields.at(1), '24');
+    await tester.enterText(fields.at(2), '12');
+    await tester.pump();
+    await _tap(tester, find.text(AmbWords.erYes), last: true);
+    await play(tester, 2);
+    final r = amb.requests['ar-1']!;
+    expect(
+      (r.status, r.hospital, r.hospitalOrg, r.erNote, r.erAge, r.erMinutes),
+      (AmbStatus.toHospital, 'Sahyog Hospital', 'h-sahyog', 'Fainted at home, awake now, talking', 24, 12),
+    );
+    await _see(tester, find.text('Their emergency room was told: you’d be there in about 12 min'));
+    // the ER says it's ready: the crew sees when
+    amb.erReady('ar-1');
+    await play(tester, 11);
+    await _see(tester, find.textContaining('Their ER said it’s ready at'));
+  });
 }
 
 final _never = DateTime.utc(2026);

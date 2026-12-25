@@ -319,6 +319,8 @@ void main() {
       OsWork.storeMove('i', 'used', 1),
       OsWork.erAdd('n', 1, 1, 'w'),
       OsWork.erLeft('e'),
+      OsWork.erReady('r'),
+      OsWork.erReceive('r', 2, age: 40),
       OsWork.staff('u'),
       OsWork.roster('u', d, Shift.night),
       OsWork.cover('w', 6),

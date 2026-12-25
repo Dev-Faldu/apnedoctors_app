@@ -388,13 +388,61 @@ class OsErPatient {
   String? bed;
 }
 
-class OsAmbulanceIn {
-  OsAmbulanceIn(this.service, this.minutes, this.summary);
-  final String service;
-  final int minutes;
+/// The medical ID as the person shared it with the crew, word for word.
+typedef OsAmbCard = ({String? blood, List<String> allergies, List<String> conditions});
 
-  /// As the crew wrote it.
-  final String summary;
+/// An ambulance on ApneDoctors coming to this ER (`hos_er_ahead`, AE-03): the service, the vehicle as registered, the
+/// crew's first name, the person's name as given when they asked, how old as the crew was told or judged, the crew's
+/// note in their own words, when the crew said they'd arrive, and the medical ID only if the person shared it. The note
+/// and the medical ID only reach the ER's doctors, nurses, emergency staff and admin.
+class OsAmbulanceIn {
+  OsAmbulanceIn({
+    required this.id,
+    required this.service,
+    this.vehicle,
+    this.kind,
+    this.crew,
+    required this.name,
+    this.age,
+    this.note,
+    required this.dueAt,
+    this.handedAt,
+    this.card,
+    this.cardShared = false,
+    this.als = false,
+    this.seenAt,
+    this.seenBy,
+  });
+  final String id;
+  final String service;
+  final String? vehicle;
+
+  /// The vehicle's kind in words (Basic life support, Advanced life support, Patient transport).
+  final String? kind;
+  final String? crew;
+  final String name;
+  final int? age;
+
+  /// As the crew wrote it; null for the desk.
+  final String? note;
+
+  /// When the crew said they'd arrive: when they left plus their own minutes.
+  final DateTime dueAt;
+
+  /// The crew marked them handed over before the ER put them on its board.
+  final DateTime? handedAt;
+  final OsAmbCard? card;
+  final bool cardShared;
+
+  /// The person asked for advanced life support.
+  final bool als;
+
+  /// When the ER said it was ready, and who.
+  DateTime? seenAt;
+  String? seenBy;
+
+  /// Minutes until they're due, never below 0.
+  int minutesFrom(DateTime now) => dueAt.isBefore(now) ? 0 : dueAt.difference(now).inMinutes;
 }
 
 // ----------------------------------------------------------------------------------------------------------- nursing
@@ -1257,6 +1305,14 @@ class OsWork {
   factory OsWork.erAdd(String name, int age, int level, String words) =>
       OsWork._('hos_er_add', {'p_name': name, 'p_age': age, 'p_level': level, 'p_words': words}, org: true);
   factory OsWork.erLeft(String id) => OsWork._('hos_er_left', {'p_er': id});
+
+  /// The ER says it's ready for an ambulance coming (the crew and the person see when).
+  factory OsWork.erReady(String request) => OsWork._('hos_er_ready', {'p_request': request});
+
+  /// They've arrived: on the board at [level] on the hospital's own scale, with the crew's note as what brought them;
+  /// [name] and [age] only to correct or add what the crew sent.
+  factory OsWork.erReceive(String request, int level, {String? name, int? age}) =>
+      OsWork._('hos_er_receive', {'p_request': request, 'p_level': level, 'p_name': name, 'p_age': age});
   factory OsWork.staff(String member, {String? unit, String? council, String? registration, DateTime? expires}) =>
       OsWork._('hos_staff_save', {
         'p_member': member,

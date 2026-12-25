@@ -170,6 +170,8 @@ abstract final class OsWords {
     'said_no' => 'They said no to moving. They keep their place and aren’t asked again.',
     'not_sooner' => 'That wouldn’t be sooner for them.',
     'ask_on_phone' => 'They follow their token on their phone, so they answer there.',
+    'already_received' => 'They’re already on your board.',
+    'not_coming' => 'That ambulance isn’t coming here any more.',
     _ => 'That didn’t go through. Try again.',
   };
 
