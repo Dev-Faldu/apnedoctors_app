@@ -44,7 +44,7 @@ enum WbAt {
 }
 
 abstract final class WbWords {
-  static String title(String name) => 'Welcome back, $name';
+  static String title(String name) => name.isEmpty ? 'Welcome back' : 'Welcome back, $name';
   static const hidden = 'Nothing about your health shows until you sign in.';
   static String key({required bool face}) => face ? 'Continue with Face ID' : 'Continue with fingerprint';
   static const number = 'Use my phone number';
@@ -69,10 +69,43 @@ abstract final class WbWords {
   static const remove = 'Remove from this phone';
 }
 
+/// Whose account, in the real app (X12, signed out by the system): the first name, the number masked, and what the
+/// page's buttons do there. Left out, the sample person (the atlas).
+class WbWho {
+  const WbWho({
+    required this.first,
+    required this.masked,
+    required this.ending,
+    required this.onCode,
+    required this.onAnother,
+    required this.onRemove,
+  });
+
+  final String first;
+
+  /// The number as the page shows it (`+91 98•••••210`); empty when this phone remembers none.
+  final String masked;
+
+  /// The last three digits, for a screen reader.
+  final String ending;
+
+  /// Send me a code: Sign in with the remembered number.
+  final VoidCallback onCode;
+
+  /// Use another account.
+  final VoidCallback onAnother;
+
+  /// Not you? Remove from this phone.
+  final VoidCallback onRemove;
+}
+
 class WelcomeBack extends ConsumerStatefulWidget {
-  const WelcomeBack({super.key, this.at = WbAt.rest, this.face});
+  const WelcomeBack({super.key, this.at = WbAt.rest, this.face, this.who});
 
   final WbAt at;
+
+  /// The real person and the real app's ways on; left out, the sample person.
+  final WbWho? who;
 
   /// Face ID (iPhone) or a fingerprint (Android); left out, the phone it runs on decides.
   final bool? face;
@@ -102,6 +135,8 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
   var _started = false;
 
   bool get _face => widget.face ?? defaultTargetPlatform == TargetPlatform.iOS;
+
+  String get _name => widget.who?.first ?? Sample.me;
 
   @override
   void didChangeDependencies() {
@@ -155,7 +190,7 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
 
   Future<void> _notYou() => showPorcelainSheet<void>(
     context,
-    title: WbWords.notYou(Sample.me),
+    title: WbWords.notYou(_name),
     builder: (sheet) {
       final c = Porcelain.of(sheet).colors;
       return Column(
@@ -170,7 +205,8 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
             expand: true,
             onPressed: () {
               Navigator.of(sheet).pop();
-              to(context, 'OP2');
+              final remove = widget.who?.onRemove;
+              remove != null ? remove() : to(context, 'OP2');
             },
           ),
           const SizedBox(height: 10),
@@ -181,7 +217,8 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
             expand: true,
             onPressed: () {
               Navigator.of(sheet).pop();
-              to(context, 'G6');
+              final another = widget.who?.onAnother;
+              another != null ? another() : to(context, 'G6');
             },
           ),
         ],
@@ -253,10 +290,15 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
         key: const ValueKey('code'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          dock2(WbWords.sendCode, () => to(context, 'G4'), WbWords.another, () => to(context, 'G6')),
+          dock2(
+            WbWords.sendCode,
+            widget.who?.onCode ?? () => to(context, 'G4'),
+            WbWords.another,
+            widget.who?.onAnother ?? () => to(context, 'G6'),
+          ),
           const SizedBox(height: 6),
           Center(
-            child: TextLink(label: WbWords.notYou(Sample.me), onPressed: _notYou),
+            child: TextLink(label: WbWords.notYou(_name), onPressed: _notYou),
           ),
         ],
       ),
@@ -286,7 +328,7 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
               ),
               const SizedBox(height: 6),
               Center(
-                child: TextLink(label: WbWords.notYou(Sample.me), onPressed: _notYou),
+                child: TextLink(label: WbWords.notYou(_name), onPressed: _notYou),
               ),
             ],
           ),
@@ -308,7 +350,7 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
             header: true,
             child: _Swap(
               child: Text(
-                held ? WbWords.hold : WbWords.title(Sample.me),
+                held ? WbWords.hold : WbWords.title(_name),
                 key: ValueKey(held),
                 textAlign: TextAlign.center,
                 style: PorcelainText.greeting.copyWith(color: c.ink),
@@ -317,7 +359,16 @@ class _WelcomeBackState extends ConsumerState<WelcomeBack> with TickerProviderSt
           ),
         ),
         const SizedBox(height: 12),
-        Entrance(index: 2, child: _Account(held: held)),
+        if (widget.who?.masked.isEmpty != true)
+          Entrance(
+            index: 2,
+            child: _Account(
+              held: held,
+              name: _name,
+              phone: widget.who?.masked ?? Sample.phone,
+              ending: widget.who?.ending ?? '210',
+            ),
+          ),
         const SizedBox(height: 14),
         Entrance(
           index: 3,
@@ -440,16 +491,19 @@ class _Banner extends StatelessWidget {
 
 /// Whose account: the initial and the number, masked. Nothing else about the person.
 class _Account extends StatelessWidget {
-  const _Account({required this.held});
+  const _Account({required this.held, required this.name, required this.phone, required this.ending});
 
   final bool held;
+  final String name;
+  final String phone;
+  final String ending;
 
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final c = p.colors;
     return Semantics(
-      label: '${Sample.me}, number ending 210',
+      label: '$name, number ending $ending',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
@@ -457,11 +511,11 @@ class _Account extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Initial(Sample.me, size: 30, kind: held ? PorcelainKind.later : PorcelainKind.fam),
+            Initial(name.isEmpty ? '•' : name, size: 30, kind: held ? PorcelainKind.later : PorcelainKind.fam),
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                Sample.phone,
+                phone,
                 style: PorcelainText.label.copyWith(color: c.muted, fontFeatures: const [FontFeature.tabularFigures()]),
               ),
             ),

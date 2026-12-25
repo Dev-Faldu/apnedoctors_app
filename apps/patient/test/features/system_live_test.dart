@@ -67,7 +67,8 @@ void main() {
     final now = DateTime.utc(2026, 12, 25, 6); // 11:30 am in India
     expect(SystemWords.backBy(DateTime.utc(2026, 12, 25, 10), now), 'Back by 3:30 pm');
     expect(SystemWords.backBy(DateTime.utc(2026, 12, 26, 3, 30), now), 'Back tomorrow by 9:00 am');
-    expect(SystemWords.updateWhy('0.2.0'), contains('Version 0.2.0 or newer'));
+    expect(SystemWords.needs('0.2.0'), 'Version 0.2.0 or newer');
+    expect(SystemWords.backSoon, 'Back soon', reason: 'a pause with no time known never borrows a button’s words');
   });
 
   test('SYSF-05 the read names the deployed function with exactly its arguments (none), readable signed out', () {

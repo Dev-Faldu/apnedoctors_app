@@ -1,8 +1,9 @@
 // J-185 … J-189: System in the real app, through its production routes on the stand-in account. Signed out by the
-// system (X12) says why and brings the remembered number to Sign in; a version too old (X13) or a pause for planned work
-// (X14), from what the server asks at launch, stop everything until Check again finds it over, then the app opens where
-// it was; a link to nowhere (X15) says so with the way back; offline (OFF) from Today's line says what works on this phone
-// and that nothing waits to sync; you're caught up (DONE) opens Discover. Help in an emergency is on every one.
+// system (X12) is Welcome back with its calm banner and brings the remembered number to Sign in; a version too old (X13)
+// or a pause for planned work (X14), from what the server asks at launch, stop everything until Check again finds it
+// over, then the app opens where it was; a link to nowhere (X15) says so with the way back; offline (OFF) from Today's
+// offline capsule says what works on this phone and that nothing waits to sync; you're caught up (DONE) opens Discover.
+// Help in an emergency is on every one.
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -16,8 +17,9 @@ import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart' show AppVersion, OnboardingStep;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/launch/requirements.dart';
-import 'package:apnedoctors/screens/kit.dart' show to;
+import 'package:apnedoctors/screens/kit.dart' show OfflinePill, to;
 import 'package:apnedoctors/screens/patient/p1_home_ask.dart' show TodayHome;
+import 'package:apnedoctors/screens/patient/p1_welcome_back.dart' show WbWords, WelcomeBack;
 import 'package:apnedoctors/screens/patient/p4_system_live.dart';
 
 import '../support/returning_driver.dart';
@@ -83,30 +85,33 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 }
 
 void main() {
-  _journey('J-185 signed out by the system: X12 says why, Sign in brings the remembered number, 112 one tap', (
+  _journey('J-185 signed out by the system: X12 is Welcome back with its banner; a code brings the remembered number', (
     tester,
   ) async {
-    final dialled = <String>[];
-    final f = await pumpFlow(
-      tester,
-      remembered: _priya,
-      extra: const WelcomeArrival(signedOutForSafety: true),
-      dialled: dialled,
-    );
+    final f = await pumpFlow(tester, remembered: _priya, extra: const WelcomeArrival(signedOutForSafety: true));
     await play(tester, 2);
-    expect(find.text(SystemWords.welcomeBack('Priya')), findsOneWidget);
-    expect(find.text(SystemWords.signedOutWhy), findsOneWidget);
-    expect(find.text(SystemWords.yourNumber(_priya.masked)), findsOneWidget);
-    await _tapText(tester, SystemWords.call112);
-    expect(dialled, ['112']);
-    await _tapText(tester, SystemWords.signIn);
+    expect(find.byType(WelcomeBack), findsOneWidget, reason: 'X12 is Welcome back (G5) with its banner, 6d');
+    expect(find.text(WbWords.title('Priya')), findsOneWidget);
+    expect(find.text(WbWords.ended), findsOneWidget);
+    expect(find.text(_priya.masked), findsOneWidget);
+    expect(find.text(WbWords.hidden), findsOneWidget, reason: 'nothing about their health on a signed-out page');
+    await _tapText(tester, WbWords.sendCode);
     expect(where(f), Routes.signIn);
     expect(tester.widget<PzNumberScreen>(find.byType(PzNumberScreen)).initialPhone, _priya.national);
     f.router.pop();
     await play(tester, 2);
-    await _tapText(tester, SystemWords.another);
+    await _tapText(tester, WbWords.another);
     expect(where(f), Routes.signIn);
     expect(tester.widget<PzNumberScreen>(find.byType(PzNumberScreen)).initialPhone, isNull);
+    f.router.pop();
+    await play(tester, 2);
+    // Not you? forgets the number on this phone; Welcome again
+    await _tapText(tester, WbWords.notYou('Priya'));
+    await play(tester, 1);
+    await _tapText(tester, WbWords.remove);
+    await play(tester, 2);
+    expect(f.memory.value, isNull);
+    expect(find.byType(WelcomeBack), findsNothing);
   });
 
   _journey('J-186 a version too old: X13 before anything else, until Check again finds it updated', (tester) async {
@@ -114,9 +119,12 @@ void main() {
     final f = await _signedIn(tester, server: server);
     expect(where(f), '/s/X13');
     expect(find.text(SystemWords.updateTitle), findsOneWidget);
-    expect(find.text(SystemWords.updateWhy('9.0.0')), findsOneWidget);
+    expect(find.text(SystemWords.updateWhyAndroid), findsOneWidget);
+    expect(find.text(SystemWords.needs('9.0.0')), findsOneWidget);
     expect(f.account.loads, 0, reason: 'nothing about the account is asked while the app is stopped');
-    await _tapText(tester, SystemWords.openPlay);
+    expect(find.text(SystemWords.sos), findsOneWidget);
+    expect(find.text(SystemWords.medicalId), findsOneWidget);
+    await _tapText(tester, SystemWords.update);
     expect(f.opened.last, Uri.parse(SystemWords.playPage));
     // still too old: it stays
     await _tapText(tester, SystemWords.check);
@@ -131,11 +139,16 @@ void main() {
 
   _journey('J-187 paused for planned work: X14 back by its time in India, then the app again', (tester) async {
     final server = _Server()..answer = AppRequirements(pausedUntil: bookNow.add(const Duration(hours: 5, minutes: 30)));
-    final f = await _signedIn(tester, server: server);
+    final dialled = <String>[];
+    final f = await _signedIn(tester, server: server, dialled: dialled);
     expect(where(f), '/s/X14');
     expect(find.text(SystemWords.backBy(server.answer!.pausedUntil!, bookNow)), findsOneWidget);
     expect(find.text(SystemWords.pausedWhy), findsOneWidget);
-    expect(find.text(SystemWords.call112), findsOneWidget);
+    for (final w in [SystemWords.calls, SystemWords.card, SystemWords.reminders]) {
+      expect(find.text(w), findsOneWidget, reason: 'what still works, as rows: $w');
+    }
+    await _tapText(tester, SystemWords.call112);
+    expect(dialled, ['112'], reason: '112 one tap, by the phone’s own dialler');
     server.answer = null; // can't be read, or nothing paused: the app opens
     await _tapText(tester, SystemWords.check);
     await play(tester, 2);
@@ -158,8 +171,15 @@ void main() {
   ) async {
     final f = await _signedIn(tester, answer: const AccountUnreachable());
     expect(where(f), '/s/TODAY');
-    await _tapText(tester, 'What works offline');
+    expect(
+      find.text('What works offline'),
+      findsNothing,
+      reason: 'Today looks as it did: the capsule itself opens OFF',
+    );
+    await tester.tap(find.byType(OfflinePill));
+    await play(tester, 2);
     expect(where(f), '/s/OFF');
+    expect(find.text(SystemWords.offTitle), findsOneWidget);
     expect(find.text(SystemWords.offNow), findsOneWidget);
     for (final w in [SystemWords.calls, SystemWords.card, SystemWords.reminders, SystemWords.opened]) {
       expect(find.text(w), findsOneWidget, reason: w);

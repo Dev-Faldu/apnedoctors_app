@@ -261,6 +261,11 @@ No pressure, no leaderboard.
 
 # System
 
+**Redone to 6d (2026-12-25, after the founder saw them):** X12 is Welcome back (G5) with its calm banner for the person
+this phone remembers; X13 the a in its white disc on sky rings, "A new version is ready", Update, SOS and Medical ID;
+X14 the a asleep on lilac rings, back by its time ("Back soon" without one), what still works as rows; X15 the a looking
+down on peach rings, Go to Today, Go back; OFF opens from Today's offline capsule, which looks as it did.
+
 **Live (2026-12-25, `p4_system_live.dart`; `20261225190000_app_maintenance`):** what to do next on every one, and 112 one
 tap (it works without the internet).
 - **X12** is what the launch gate shows after the system ends a session (GI-10): "Welcome back, Priya", why in one line,

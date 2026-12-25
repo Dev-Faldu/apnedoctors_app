@@ -568,11 +568,11 @@ class _TodayHomeState extends State<TodayHome> {
         ),
         if (offline != null) ...[
           const SizedBox(height: 12),
-          OfflinePill(label: offline),
-          // OFF: what works on this phone without the internet
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextLink(label: 'What works offline', onPressed: () => to(context, 'OFF')),
+          // The capsule itself opens OFF (what works on this phone without the internet); Today looks as it did.
+          Pressable(
+            onTap: () => to(context, 'OFF'),
+            semanticLabel: 'What works offline',
+            child: OfflinePill(label: offline),
           ),
         ],
       ],

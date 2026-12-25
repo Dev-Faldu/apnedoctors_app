@@ -404,16 +404,21 @@ class ListRow extends StatelessWidget {
   }
 }
 
-/// Rows in one white card, hairline dividers indented to the text (70 px).
+/// Rows in one white card, hairline dividers indented to the text: 70 px past an icon, or the row's own 16 px when
+/// none of its rows has an icon (a divider never starts in the middle of a row's words).
 class ListCard extends StatelessWidget {
-  const ListCard({super.key, required this.children, this.indent = 70});
+  const ListCard({super.key, required this.children, this.indent});
 
   final List<Widget> children;
-  final double indent;
+  final double? indent;
+
+  /// No row has an icon: every child is a plain [ListRow].
+  bool get _plain => children.every((w) => w is ListRow && w.leading == null);
 
   @override
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
+    final indent = this.indent ?? (_plain ? PorcelainSpace.s4 : 70.0);
     final items = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       if (i > 0) {

@@ -129,7 +129,7 @@ Clock _tuesdayMorning() {
 }
 
 /// The pages here already rebuilt in Porcelain.
-const _porcelain = {'sign_in_code', 'today_already_had', 'today_offline'};
+const _porcelain = {'sign_in_code', 'signed_out_x12', 'today_already_had', 'today_offline'};
 
 void main() {
   setUpAll(loadAppFonts);

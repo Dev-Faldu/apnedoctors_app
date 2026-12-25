@@ -70,9 +70,10 @@ lib/
                        and words in `features/book/messages.dart`); the doctor's side is `pro/pro13_messages.dart`
                        (the inbox's patients' messages and INBOX-msg: `doctor_threads`, `doctor_thread`,
                        `doctor_reply`, `doctor_set_messages`);
-                       `patient/p4_system_live.dart`: System in the real app (X12 signed out by the system, from the
-                       launch gate; X13 update needed and X14 paused, from the launch check; X15 the router's error page;
-                       OFF from Today's "What works offline"); 112 one tap on each;
+                       `patient/p4_system_live.dart`: System in the real app, as 6d draws it (X12 signed out by the
+                       system: Welcome back (G5) with its banner, from the launch gate; X13 update needed and X14
+                       paused, from the launch check, the a in its white disc on soft rings; X15 the router's error
+                       page; OFF from Today's offline capsule, tapped);
                        `patient/p3_meds_live.dart`:
                        medicines (MD1 your day on the arc, MD4, MD5, MD6 in your doctor's words, MD10, MD13, MD15,
                        MD16) on the live `MedsService` (when a LiveWorld carries `meds`, `LiveMeds`: whose day, the

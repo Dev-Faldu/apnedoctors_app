@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthApiException, PostgrestException;
 
+import 'package:apnedoctors/screens/patient/p1_welcome_back.dart' show WbWords;
 import 'package:apnedoctors/screens/patient/p4_system_live.dart';
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/theme/css_paragraph.dart';
@@ -480,8 +481,9 @@ void main() {
       await pumpFlow(tester, remembered: priya, extra: const WelcomeArrival(signedOutForSafety: true));
       await play(tester, 2);
       expect(find.byType(LiveSignedOut), findsOneWidget);
-      expect(find.text(SystemWords.signedOutWhy), findsOneWidget);
-      expect(find.text(SystemWords.welcomeBack('Priya')), findsOneWidget);
+      expect(find.text(WbWords.ended), findsOneWidget);
+      expect(find.text(WbWords.title('Priya')), findsOneWidget);
+      expect(find.text(priya.masked), findsOneWidget);
     });
   });
 
@@ -618,7 +620,7 @@ void main() {
       await play(tester, 3);
       expect(f.store.onboardingStep, isNull);
       expect(find.byType(LiveSignedOut), findsOneWidget);
-      expect(find.text(SystemWords.signedOutWhy), findsOneWidget);
+      expect(find.text(WbWords.ended), findsOneWidget);
       await expired.close();
     });
 
@@ -633,7 +635,7 @@ void main() {
       );
       await play(tester, 3);
       expect(f.account.signedOut, 1);
-      expect(find.text(SystemWords.signedOutWhy), findsOneWidget);
+      expect(find.text(WbWords.ended), findsOneWidget);
     });
   });
 
