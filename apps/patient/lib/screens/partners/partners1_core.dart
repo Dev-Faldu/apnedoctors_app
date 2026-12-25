@@ -1483,6 +1483,7 @@ class _PartnerTodayState extends State<PartnerToday> {
         blood == null ? BloodWords.nothingLine : BloodWords.counts(blood),
         'BB1-req',
       ),
+      ProKind.hospital => (PartnerWords.osOpen, PartnerWords.osLine, 'OS1'),
       _ => (PartnerWords.workSoon, PartnerWords.workLine, partnerTabIds(kind)[1]),
     };
     final needing = licences.length;

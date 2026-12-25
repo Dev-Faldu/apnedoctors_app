@@ -166,7 +166,7 @@ abstract final class PartnerWords {
   static const whatTitle = 'What do you run?';
   static const whatLine = 'Pick one. A person at ApneDoctors checks it before anything goes live.';
   static const hospital = 'A hospital';
-  static const hospitalLine = 'Your hospital runs on ApneDoctors OS. Apply here; ApneDoctors OS switches on soon.';
+  static const hospitalLine = 'Your hospital runs on ApneDoctors OS, right here on the phone. Apply here.';
   static const haveCode = 'I have a team code';
   static const doctor = 'I’m a doctor';
   static const next = 'Continue';
@@ -180,7 +180,9 @@ abstract final class PartnerWords {
   static const saving = 'Saving';
   static const fixFirst = 'Fix the marked line first.';
   static const notSaved = 'That wasn’t saved. Check your connection and try again.';
-  static const hospitalNote = 'Your hospital’s home is ApneDoctors OS, right here on the phone. It switches on soon.';
+  static const hospitalNote = 'Once approved, your hospital’s home is ApneDoctors OS, right here on the phone.';
+  static const osOpen = 'ApneDoctors OS';
+  static const osLine = 'Beds, admissions, vitals and who goes home today, for your part.';
 
   // PT3
   static const teamTitle = 'Your team';

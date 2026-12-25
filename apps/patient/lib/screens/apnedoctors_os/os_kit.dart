@@ -103,6 +103,10 @@ abstract final class OsWords {
   static String refusal(String? w) => switch (w) {
     null => '',
     'offline' => 'Can’t reach ApneDoctors. Check the connection and try again.',
+    'soon' => 'This part of ApneDoctors OS switches on soon.',
+    'still_held' => 'Something still holds them going home.',
+    'already_cleared' => 'That’s already done.',
+    'bed_not_ready' => 'That bed isn’t ready for that.',
     'not_your_part' => 'That’s another role’s part. Ask them, or your hospital admin.',
     'bill_not_final' => 'Finalise the bill first.',
     'not_insured' => 'They’re paying themselves; there’s no insurer to ask.',
@@ -152,7 +156,8 @@ mixin OsRead<T extends StatefulWidget> on State<T> {
   Timer? _tick;
 
   void startOs(OsRole role, {Duration every = const Duration(seconds: 30)}) {
-    svc = MemoryApneDoctorsOsService(role: role);
+    // the real app: the hospital open on the live server, as this person's own role; the atlas: the sample hospital
+    svc = LiveWorld.read(context)?.pro?.partners.os ?? MemoryApneDoctorsOsService(role: role);
     unawaited(read());
     _tick = Timer.periodic(every, (_) => unawaited(read()));
   }

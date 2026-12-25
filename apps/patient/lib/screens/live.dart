@@ -8,6 +8,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
+import '../features/apnedoctors_os/apnedoctors_os.dart' show ApneDoctorsOsService;
 import '../features/book/book.dart'
     show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit, VisitStatus, istDay;
 import '../features/card/card.dart' show EmergencyCard;
@@ -639,6 +640,7 @@ class LivePro {
     this.bloodbank,
     this.equipment,
     this.where,
+    this.hospital,
     this.keepKind,
     this.onChanged,
   });
@@ -683,6 +685,9 @@ class LivePro {
   /// An equipment rental shop's items and rentals (`equipment_*`); in memory outside the real app.
   final EquipmentService Function()? equipment;
 
+  /// A hospital's ApneDoctors OS (`hos_*`) for one business; the sample hospital outside the real app.
+  final ApneDoctorsOsService Function(String org)? hospital;
+
   /// The doctor's side of blood banks: her cross-match requests and the centres, each read kept.
   late final BloodBankService doctorBlood = bloodbank?.call() ?? MemoryBloodBankService.sample();
   List<XmRequest>? xmKept;
@@ -714,6 +719,7 @@ class LivePro {
     bloodbank: bloodbank?.call(),
     equipment: equipment?.call(),
     where: where?.call(),
+    hospital: hospital,
   );
   LivePartners? _partnersMade;
 
@@ -1084,6 +1090,7 @@ class LivePartners {
     BloodBankService? bloodbank,
     EquipmentService? equipment,
     LocationSource? where,
+    this.hospital,
   }) : where = where ?? const FixedHere(Here(23.04, 72.55)),
        bloodbank = bloodbank ?? MemoryBloodBankService(),
        equipment = equipment ?? MemoryEquipmentService(),
@@ -1118,6 +1125,17 @@ class LivePartners {
 
   /// `my_orgs`, `org_home`, `org_team`, `org_invite` … `save_org_licence`.
   final PartnersService service;
+
+  /// A hospital's ApneDoctors OS on the live server (`hos_board` …), for the business open; none outside the real app,
+  /// where OS draws its sample hospital.
+  final ApneDoctorsOsService Function(String org)? hospital;
+  final _os = <String, ApneDoctorsOsService>{};
+  ApneDoctorsOsService? get os {
+    final o = org;
+    final make = hospital;
+    if (o == null || make == null) return null;
+    return _os[o] ??= make(o);
+  }
 
   /// A pharmacy's orders (Q3–Q5): `org_orders`, `org_order`, `order_accept` … `org_h1_register`.
   final OrdersService orders;

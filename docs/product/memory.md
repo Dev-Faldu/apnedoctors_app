@@ -106,8 +106,17 @@ the whole app; ApneDoctors Mind is coming soon)
   first on the hospital's clock; attendance by the hospital's own desk code (from the strong random source); **who
   looked**, every open of an admission kept and never changed, for the admin. An admission is the hospital's own record:
   nothing moves to or from the patient's ApneDoctors account without their yes (that link comes later).
-- **Said honestly:** the app's OS screens still run on the sample hospital until the live service is wired (next);
-  OT, claims, stores, the pharmacy's registers, billing and the rest of OS have no server part yet; 0 hospitals live.
+- **Connected in the real app** (`features/apnedoctors_os/apnedoctors_os_live.dart`, `SupabaseApneDoctorsOsService`;
+  `20261225100000_hospital_os_vitals` deployed, the board carries the latest vitals as taken, HOS-13): an approved
+  hospital's home says "ApneDoctors OS" and opens OS1 on the live server as the person's own role; OS1–OS26 and B2 open
+  in the real app (`liveOs`); beds, admissions, blockers, NEWS2, enquiries, attendance and who looked are the server's;
+  a blocker cleared, a bed cleaned, an enquiry answered and a shift started save for real. The hospital's roles join
+  the partners app's team (invite by phone). Every part with no server part yet answers "This part of ApneDoctors OS
+  switches on soon", never a sample number. Checked: `test/features/apnedoctors_os_live_test.dart`; live on test
+  number 3 (`test/live/hospital_live_test.dart`: signed out nothing opens; a new account opens no hospital, a wrong
+  desk code starts no shift), the account deleted (0 left); all 6,088 app tests pass.
+- **Said honestly:** OT, claims, stores, the pharmacy's registers, billing, consent forms, the help desk and estimates
+  have no server part yet; 0 hospitals live.
 
 ## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)
 - **`20261224220000_equipment`** (deployed; 460 database tests; EQ-01–EQ-10; every live check passes, two new: the public

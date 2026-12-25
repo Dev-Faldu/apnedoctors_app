@@ -25,7 +25,18 @@ enum TeamRole {
   pathologist('Pathologist', 'Results to check, reports to sign, the licences.'),
   nurse('Nurse', 'Visits and their notes.'),
   driver('Driver', 'Requests and the route.'),
-  radiologist('Radiologist', 'Scans to report, Form F and reports to sign. A verified doctor.');
+  radiologist('Radiologist', 'Scans to report, Form F and reports to sign. A verified doctor.'),
+  // a hospital's roles (ApneDoctors OS): each sees only its part
+  admin('Hospital admin', 'Everything in the hospital, and who looked.'),
+  doctor('Doctor', 'Your patients, their vitals, the summary and discharge.'),
+  reception('Reception', 'Admissions, beds, enquiries and going home.'),
+  lab('Lab', 'Samples from the wards.'),
+  radiology('Radiology', 'Studies by urgency.'),
+  pharmacy('Pharmacy', 'Medicines for the wards and going home.'),
+  billing('Billing', 'Bills and deposits.'),
+  insurance('Insurance desk', 'The insurer’s approval and claims.'),
+  ot('OT manager', 'The theatre day.'),
+  er('Emergency', 'Triage and the emergency beds.');
 
   const TeamRole(this.label, this.sees);
   final String label;
@@ -422,7 +433,20 @@ const orgRoles = <ProKind, List<TeamRole>>{
   ProKind.bloodbank: [TeamRole.owner, TeamRole.technician, TeamRole.counter],
   ProKind.equipment: [TeamRole.owner, TeamRole.counter, TeamRole.delivery],
   ProKind.optician: [TeamRole.owner, TeamRole.counter, TeamRole.delivery],
-  ProKind.hospital: [TeamRole.owner, TeamRole.counter],
+  ProKind.hospital: [
+    TeamRole.owner,
+    TeamRole.admin,
+    TeamRole.doctor,
+    TeamRole.nurse,
+    TeamRole.reception,
+    TeamRole.lab,
+    TeamRole.radiology,
+    TeamRole.pharmacy,
+    TeamRole.billing,
+    TeamRole.insurance,
+    TeamRole.ot,
+    TeamRole.er,
+  ],
 };
 
 LicenceState licenceStateFor(DateTime? until, DateTime today) {

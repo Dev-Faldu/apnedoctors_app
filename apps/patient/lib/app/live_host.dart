@@ -39,6 +39,8 @@ import '../features/pro/assistant.dart' show proAssistantServiceProvider;
 import '../features/pro/machines.dart' show machinesServiceProvider;
 import '../features/partners/ambulance.dart' show ambulanceServiceProvider;
 import '../features/partners/bloodbank.dart' show bloodBankServiceProvider;
+import '../core/backend/backend.dart' show supabaseProvider;
+import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDoctorsOsService;
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
@@ -200,6 +202,7 @@ const liveDrawn = {
   ...liveAmbulance,
   ...liveBlood,
   ...liveEquipment,
+  ...liveOs,
   ...liveNet,
 };
 
@@ -222,6 +225,14 @@ const liveAmbulance = ['AMB', 'AMB-mine', 'A1', 'A2', 'A2-one', 'A-setup'];
 /// Blood banks: the centre's shelf and cross-match requests (BB1, BB1-req, BB1-one) and the doctor's (XM1, XM-new,
 /// XM-one), on `20261224210000_blood_bank`.
 const liveBlood = ['BB1', 'BB1-req', 'BB1-one', 'XM1', 'XM-new', 'XM-one'];
+
+/// ApneDoctors OS on the phone, on `20261225090000_hospital_os`: every screen opens for a hospital's team on the live
+/// server, as their own role; parts with no server part yet say they switch on soon.
+const liveOs = [
+  'OS1', 'OS-all', 'OS-ask', 'OS2', 'OS3', 'OS4', 'OS5', 'OS6', 'OS6-handover', 'OS7', 'OS8', 'OS9', 'OS10', //
+  'OS11', 'OS12', 'OS13', 'OS14', 'OS15', 'OS16', 'OS17', 'OS18', 'OS19', 'OS20', 'OS21', 'OS22', 'OS23', //
+  'OS24', 'OS25', 'OS26', 'B2',
+];
 
 /// Renting equipment (EQUIP, EQUIP-mine) and the shop's side (E1, E1-req, E1-one), on `20261224220000_equipment`.
 const liveEquipment = ['EQUIP', 'EQUIP-mine', 'E1', 'E1-req', 'E1-one'];
@@ -576,6 +587,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     bloodbank: () => ref.read(bloodBankServiceProvider),
     equipment: () => ref.read(equipmentServiceProvider),
     where: () => ref.read(locationSourceProvider),
+    hospital: (org) => SupabaseApneDoctorsOsService(ref.read(supabaseProvider), org),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 

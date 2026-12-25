@@ -125,6 +125,10 @@ class HospitalOs(LabOrders):
         n = self.board(nurse, o)['admissions'][0]
         self.assertEqual(n['reason'], 'Watch after a fall, as Dr Rao wrote')
         self.assertEqual(n['news2']['score'], 0)
+        # HOS-13: the latest vitals exactly as taken, beside their score
+        self.assertEqual((n['news2']['resp'], n['news2']['spo2'], n['news2']['systolic'], n['news2']['pulse'],
+                          float(n['news2']['temp']), n['news2']['avpu'], n['news2']['by']),
+                         (16, 97, 124, 78, 36.8, 'alert', 'Sunita'))
         self.assertEqual(self.board(lab, o)['admissions'], [], 'the lab sees no ward list')
         self.as_user(lab)
         self.assertEqual(self.err('select public.hos_admission(%s)', a), 'not_your_part')
