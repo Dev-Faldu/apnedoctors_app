@@ -1234,6 +1234,46 @@ class OsSettingsPage extends OsPage {
         ], gap: 6),
       ),
       Section(
+        'OPD doctors',
+        child: Stacked([
+          if (h.queues.isEmpty)
+            const Txt.sub('Nobody sits in OPD yet. The desk gives tokens for these doctors.', muted: true),
+          for (final q in h.queues)
+            ListRow(
+              leading: const OsCircle(RisoGlyph.ticket),
+              title: q.doctor,
+              subtitle: [if (q.dept.isNotEmpty) q.dept, '${q.minutesEach} min a visit', ?q.room].join(' · '),
+              onTap: s.busy
+                  ? null
+                  : () async {
+                      final what = await osPick(context, q.doctor, [
+                        ('Change the minutes or room', 'edit'),
+                        ('Take them off OPD', 'off'),
+                      ]);
+                      if (what == null || !context.mounted) return;
+                      if (what == 'off') {
+                        s.run(() => s.svc.work(OsWork.opdDoctorRemove(q.id)));
+                        return;
+                      }
+                      final staff = h.staff.where((x) => x.name == q.doctor).firstOrNull;
+                      if (staff != null) await _opdDoctor(context, h, s, staff, q);
+                    },
+            ),
+          add('Add a doctor to OPD', () async {
+            final doctors = [
+              for (final x in h.staff)
+                if (x.role == OsRole.doctor && !h.queues.any((q) => q.doctor == x.name)) x,
+            ];
+            if (doctors.isEmpty) {
+              s.run(() async => const OsAnswer.no('not_a_doctor'));
+              return;
+            }
+            final who = await osPick(context, 'Who sits in OPD', [for (final d in doctors) (d.name, d)]);
+            if (who != null && context.mounted) await _opdDoctor(context, h, s, who, null);
+          }),
+        ], gap: 6),
+      ),
+      Section(
         'Wards and beds',
         child: Stacked([
           for (final e in wards.entries) OsLine(e.key, '${e.value} beds'),
@@ -1722,4 +1762,33 @@ class OsAuditPage extends OsPage {
         subtitle: '${a.patient} · ${a.what} · ${OsWords.time(a.at)}',
       ),
   ];
+}
+
+/// Who sits in OPD (HOP-01): their department, the minutes a visit takes and the room.
+Future<void> _opdDoctor(BuildContext context, OsHospital h, OsPageState s, OsStaff who, OsQueue? q) async {
+  final dept = h.opdDepts.isEmpty
+      ? null
+      : await osPick<String?>(context, 'Their department', [
+          for (final d in h.opdDepts) (d.name, d.id),
+          ('No department', ''),
+        ]);
+  if (!context.mounted) return;
+  final f = await osForm(context, who.name, 'The minutes a visit usually takes, and the room patients go to.', [
+    OsField('Minutes a visit', hint: '10', initial: q == null ? null : '${q.minutesEach}', number: true),
+    OsField('Room', hint: 'Room 4', initial: q?.room),
+  ], 'Save');
+  if (f == null) return;
+  final minutes = osInt(f[0]);
+  s.run(
+    () async => minutes == null
+        ? const OsAnswer.no('field_invalid')
+        : s.svc.work(
+            OsWork.opdDoctor(
+              who.id ?? who.name,
+              dept: (dept ?? q?.deptId)?.isEmpty ?? true ? null : dept ?? q?.deptId,
+              minutes: minutes,
+              room: f[1].isEmpty ? null : f[1],
+            ),
+          ),
+  );
 }

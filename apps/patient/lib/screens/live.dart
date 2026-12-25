@@ -25,6 +25,7 @@ import '../features/partners/bloodbank.dart';
 import '../features/partners/bloodbank_memory.dart';
 import '../features/partners/equipment.dart';
 import '../features/partners/equipment_memory.dart';
+import '../features/opd/opd.dart';
 import '../features/stay/stay.dart';
 import '../features/partners/homecare.dart';
 import '../features/partners/homecare_memory.dart';
@@ -1114,6 +1115,31 @@ class LiveStays {
   }
 }
 
+/// OPD tokens from a hospital's desk this account follows (G19): the last read of `my_opd_tokens` and the one open.
+class LiveOpd {
+  LiveOpd(this._service);
+
+  /// Pooja Patel's token 20 at Sahyog Hospital in memory; [none] follows nothing yet.
+  factory LiveOpd.sample({bool none = false, bool asked = true}) {
+    final s = none ? MemoryOpdService(asked: asked) : MemoryOpdService.sample(asked: asked);
+    return LiveOpd(() => s);
+  }
+
+  final OpdService Function() _service;
+  OpdService get service => _service();
+
+  List<OpdToken>? kept;
+  String? open;
+
+  OpdToken? get openToken =>
+      kept?.where((t) => t.id == open).firstOrNull ?? kept?.where((t) => t.open).firstOrNull ?? kept?.firstOrNull;
+
+  void clear() {
+    kept = null;
+    open = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
@@ -1399,6 +1425,7 @@ class LiveWorld extends InheritedWidget {
     this.ambulance,
     this.equipment,
     this.stays,
+    this.opd,
     this.pro,
     this.net,
     this.you,
@@ -1466,6 +1493,9 @@ class LiveWorld extends InheritedWidget {
 
   /// A hospital stay linked with the patient's yes (Y7-join, Y7, Y8a, Y8b, HOME, Y7-form, Y7-referral).
   final LiveStays? stays;
+
+  /// OPD tokens from a hospital's desk this account follows (G19, `opd`).
+  final LiveOpd? opd;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

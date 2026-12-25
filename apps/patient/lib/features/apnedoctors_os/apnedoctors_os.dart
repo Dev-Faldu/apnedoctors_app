@@ -167,13 +167,36 @@ class OsAdmission {
 
 // --------------------------------------------------------------------------------------------------------------- OPD
 
+/// One doctor's OPD today (OS3, OS4): who, their department, minutes a visit, the room, how many wait.
 class OsQueue {
-  OsQueue(this.doctor, this.dept, this.waiting, this.minutesEach, {this.available = true});
+  OsQueue(
+    this.doctor,
+    this.dept,
+    this.waiting,
+    this.minutesEach, {
+    this.available = true,
+    this.id = '',
+    this.deptId,
+    this.room,
+    this.mine = false,
+    this.nowSeeing,
+    this.seen = 0,
+  });
   final String doctor;
   final String dept;
   int waiting;
   final int minutesEach;
-  final bool available;
+
+  /// Taking new tokens (false while paused).
+  bool available;
+  final String id;
+  final String? deptId;
+  final String? room;
+
+  /// The reader's own OPD.
+  final bool mine;
+  int? nowSeeing;
+  int seen;
   int get waitMinutes => waiting * minutesEach;
 }
 
@@ -181,17 +204,46 @@ enum MoveState {
   suggested('Suggested'),
   asked('Asked the patient'),
   patientYes('The patient said yes'),
+  patientNo('They said no'),
   accepted('Moved'),
-  declined('Staying');
+  declined('Staying'),
+  withdrawn('Taken back');
 
   const MoveState(this.label);
   final String label;
 }
 
+/// The server's word for a move's state.
+MoveState osMoveState(Object? w) => switch (w) {
+  'patient_yes' => MoveState.patientYes,
+  'patient_no' => MoveState.patientNo,
+  'accepted' => MoveState.accepted,
+  'declined' => MoveState.declined,
+  'withdrawn' => MoveState.withdrawn,
+  'asked' => MoveState.asked,
+  _ => MoveState.suggested,
+};
+
 /// A move between two doctors of one department (OS4). Nobody moves without the patient's yes and the receiving
 /// doctor's.
 class OsMove {
-  OsMove(this.id, this.patient, this.token, this.from, this.to, this.minutesNow, this.minutesThen, this.state);
+  OsMove(
+    this.id,
+    this.patient,
+    this.token,
+    this.from,
+    this.to,
+    this.minutesNow,
+    this.minutesThen,
+    this.state, {
+    this.tokenId = '',
+    this.toDoctor = '',
+    this.onPhone = false,
+    this.mine = false,
+    this.patientBy,
+  });
+
+  /// Empty for a suggestion nobody has asked yet.
   final String id;
   final String patient;
   final int token;
@@ -200,15 +252,72 @@ class OsMove {
   final int minutesNow;
   final int minutesThen;
   MoveState state;
+  final String tokenId;
+  final String toDoctor;
+
+  /// The patient follows the token on their phone, so they're asked there.
+  final bool onPhone;
+
+  /// The reader is the receiving doctor.
+  final bool mine;
+
+  /// Where the patient answered: on their phone or at the desk.
+  String? patientBy;
 }
 
+/// A token's place in the queue, in words.
+String osTokenWords(String status) => switch (status) {
+  'called' => 'Called in',
+  'in_room' => 'With the doctor',
+  'seen' => 'Seen',
+  'missed' => 'Didn’t come',
+  'moved' => 'Moved',
+  'cancelled' => 'Cancelled',
+  _ => 'Waiting',
+};
+
 class OsToken {
-  OsToken(this.number, this.name, this.doctor, this.state, {this.walkIn = false});
+  OsToken(
+    this.number,
+    this.name,
+    this.doctor,
+    this.state, {
+    this.walkIn = false,
+    this.id = '',
+    this.doctorId = '',
+    this.status = 'waiting',
+    this.age,
+    this.words,
+    this.onPhone = false,
+    this.code,
+    this.ahead = 0,
+    this.movedFrom,
+  });
   final int number;
   final String name;
   final String doctor;
+
+  /// In words (`osTokenWords`).
   String state;
   final bool walkIn;
+  final String id;
+  final String doctorId;
+
+  /// The server's word: waiting, called, in_room, seen, missed, moved, cancelled.
+  String status;
+  final int? age;
+
+  /// Why they came, in their own words; only for the desk, the ER, the admin and their own doctor.
+  String? words;
+
+  /// They follow their place on their own phone.
+  bool onPhone;
+
+  /// The slip's code, for the desk only.
+  String? code;
+  int ahead;
+  final int? movedFrom;
+  bool get open => status == 'waiting' || status == 'called' || status == 'in_room';
 }
 
 // ---------------------------------------------------------------------------------------------------------------- OT
@@ -953,6 +1062,14 @@ class OsHospital {
   Map<String, ({String words, String by, DateTime at})> summaries = {};
   List<OsHomeMed> homeMeds = [];
   List<OsForm> forms = [];
+
+  /// Whether this reader has an OPD part (the desk, doctors, nurses, the ER and the admin), and the moves worth asking
+  /// (HOP-05).
+  bool opd = true;
+  List<OsMove> suggestions = [];
+
+  /// Departments with their ids, to name an OPD doctor's (the sample's ids are their names).
+  List<({String id, String name})> opdDepts = [];
 }
 
 class OsWard {
@@ -996,10 +1113,11 @@ abstract class ApneDoctorsOsService {
 
   /// One change of the hospital's day (OsWork says which, with what).
   Future<OsAnswer<bool>> work(OsWork w);
+
+  /// A token at the desk for someone walking in (HOP-02): the name and age as typed, why in their words.
+  Future<OsAnswer<OsSlip>> opdToken(String doctor, {required String name, int? age, String? words});
   Future<OsAnswer<bool>> clearBlocker(String admission, Blocker b);
   Future<OsAnswer<bool>> bedCleaned(String bed);
-  Future<OsAnswer<bool>> askMove(String move);
-  Future<OsAnswer<bool>> acceptMove(String move);
   Future<OsAnswer<bool>> giveDose(String dose);
   Future<OsAnswer<bool>> signHandover(String admission, String recommendation);
   Future<OsAnswer<bool>> approveOt([DateTime? day]);
@@ -1201,7 +1319,35 @@ class OsWork {
     'hos_ot_book',
     {'p_admission': admission, 'p_day': _day(day), 'p_room': room, 'p_surgeon': surgeon, 'p_procedure': procedure},
   );
+
+  // OPD (OS3, OS4; HOP-01 … HOP-09)
+  factory OsWork.opdDoctor(String member, {String? dept, required int minutes, String? room}) => OsWork._(
+    'hos_opd_doctor_save',
+    {'p_member': member, 'p_department': dept, 'p_minutes': minutes, 'p_room': room},
+    org: true,
+  );
+  factory OsWork.opdPause(String doctor, bool paused) =>
+      OsWork._('hos_opd_pause', {'p_doctor': doctor, 'p_paused': paused}, org: true);
+  factory OsWork.opdDoctorRemove(String doctor) => OsWork._('hos_opd_doctor_remove', {'p_doctor': doctor}, org: true);
+
+  /// called, in_room, seen, missed, waiting (they turned up after all) or cancelled.
+  factory OsWork.opdStep(String token, String to) =>
+      OsWork._('hos_opd_step', {'p_token': token, 'p_to': to}, org: true);
+  factory OsWork.opdMoveAsk(String token, String toDoctor) =>
+      OsWork._('hos_opd_move_ask', {'p_token': token, 'p_to': toDoctor}, org: true);
+
+  /// The patient's yes or no said at the desk (only for someone who doesn't follow the token on their phone).
+  factory OsWork.opdMoveDesk(String move, {required bool yes}) =>
+      OsWork._('hos_opd_move_desk', {'p_move': move, 'p_yes': yes}, org: true);
+
+  /// The receiving doctor accepts (after the patient's yes) or declines.
+  factory OsWork.opdMoveDecide(String move, {required bool accept}) =>
+      OsWork._('hos_opd_move_decide', {'p_move': move, 'p_accept': accept}, org: true);
+  factory OsWork.opdMoveWithdraw(String move) => OsWork._('hos_opd_move_withdraw', {'p_move': move}, org: true);
 }
+
+/// A token given at the desk: its number, the slip's code, the doctor and room, how many are ahead and about how long.
+typedef OsSlip = ({String id, int token, String code, String doctor, String? room, int ahead, int minutes});
 
 /// A sample's state as the server says it, in words.
 String sampleStateLabel(String s) => switch (s) {

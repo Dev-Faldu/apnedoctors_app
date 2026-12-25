@@ -335,6 +335,14 @@ void main() {
       OsWork.referralAnswer('r', accept: true),
       OsWork.referralWithdraw('r'),
       OsWork.otBook('a', d, 'OT 1', 'Dr', 'p'),
+      OsWork.opdDoctor('m', dept: 'd', minutes: 10, room: 'Room 4'),
+      OsWork.opdPause('q', true),
+      OsWork.opdDoctorRemove('q'),
+      OsWork.opdStep('t', 'called'),
+      OsWork.opdMoveAsk('t', 'q'),
+      OsWork.opdMoveDesk('m', yes: true),
+      OsWork.opdMoveDecide('m', accept: true),
+      OsWork.opdMoveWithdraw('m'),
     ];
     for (final w in all) {
       final sent = {if (w.org) 'p_org', ...w.params.keys};

@@ -1,6 +1,7 @@
-// ApneDoctors OS's pages on a live hospital (HOS-L25 … HOS-L31, HOS-L32 … HOS-L34): what has no server part yet says so
-// (OPD tokens, queues and moves, ambulances telling the ER ahead), never a sample; referrals and forms go only to a stay
-// linked to the patient's app; and the forms save through the hospital's own functions (`OsWork`) and read back.
+// ApneDoctors OS's pages on a live hospital (HOS-L25 … HOS-L31, HOS-L32 … HOS-L37): what has no server part yet says so
+// (ambulances telling the ER ahead), never a sample; a hospital with no OPD doctor says how to add one; referrals and
+// forms go only to a stay linked to the patient's app; OPD tokens, steps and moves (HOS-L35 … HOS-L37); and the forms
+// save through the hospital's own functions (`OsWork`) and read back.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,10 +14,11 @@ import 'package:apnedoctors/screens/kit.dart';
 
 import '../support/harness.dart';
 
-/// The sample hospital with the server's rules, read as the live server reads it: no OPD tokens, queues, moves,
-/// referrals, consents or ambulances (none of those has a server part yet).
+/// The sample hospital with the server's rules, read as the live server reads it: no referrals, consents or
+/// ambulances to start with; [noOpd] a hospital whose admin hasn't put a doctor in OPD yet.
 class _Live extends MemoryApneDoctorsOsService {
-  _Live({super.role, this.incoming = false});
+  _Live({super.role, this.incoming = false, this.noOpd = false});
+  final bool noOpd;
   final sent = <String>[];
 
   /// A referral to this hospital that its patient already said yes to (HOS-L34).
@@ -30,7 +32,12 @@ class _Live extends MemoryApneDoctorsOsService {
     h.live = true;
     if (_first) {
       _first = false;
-      for (final l in <List<Object>>[h.tokens, h.queues, h.moves, h.referrals, h.consents, h.ambulances]) {
+      for (final l in <List<Object>>[
+        h.referrals,
+        h.consents,
+        h.ambulances,
+        if (noOpd) ...[h.tokens, h.queues, h.moves],
+      ]) {
         l.clear();
       }
       if (incoming) {
@@ -82,9 +89,11 @@ Future<_Live> _open(
   OsRole role = OsRole.admin,
   String? open,
   bool incoming = false,
+  bool noOpd = false,
 }) async {
-  final s = _Live(role: role, incoming: incoming)..open = open;
+  final s = _Live(role: role, incoming: incoming, noOpd: noOpd)..open = open;
   setPhone(tester, const Size(390, 844));
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_at(id, s));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
@@ -116,15 +125,18 @@ Future<void> _see(WidgetTester tester, Finder f, {bool up = false}) async {
 Future<void> _done(WidgetTester tester) => tester.pump(const Duration(seconds: 2));
 
 void main() {
-  testWidgets('HOS-L25 a live hospital says what switches on soon, never a sample token, move or ambulance', (
+  testWidgets('HOS-L25 a live hospital says what switches on soon, never a sample; no OPD doctor says how to add one', (
     tester,
   ) async {
-    await _open(tester, 'OS3', role: OsRole.reception);
-    expect(find.text('OPD tokens at your desk'), findsOneWidget);
+    await _open(tester, 'OS3', role: OsRole.reception, noOpd: true);
+    expect(find.text('No doctor sits in OPD yet.'), findsOneWidget);
+    expect(find.text('Your hospital admin adds them in settings.'), findsOneWidget);
     expect(find.textContaining('Token '), findsNothing);
-    await _open(tester, 'OS4', role: OsRole.reception);
-    expect(find.text('OPD queues and moves'), findsOneWidget);
-    expect(find.textContaining('accepts'), findsNothing);
+    await _open(tester, 'OS3', noOpd: true);
+    expect(find.text('Add your OPD doctors'), findsOneWidget);
+    await _open(tester, 'OS4', role: OsRole.reception, noOpd: true);
+    expect(find.text('No doctor sits in OPD yet.'), findsOneWidget);
+    expect(find.text('No moves asked today.'), findsOneWidget);
     await _open(tester, 'OS16');
     expect(find.textContaining('No referrals yet'), findsOneWidget);
     await _open(tester, 'OS22', role: OsRole.reception);
@@ -137,6 +149,7 @@ void main() {
 
   testWidgets('HOS-L26 settings: a ward and its bed, saved through the hospital’s own functions', (tester) async {
     final s = await _open(tester, 'OS20');
+    await _see(tester, find.text('Add a ward'));
     await _tap(tester, find.text('Add a ward'));
     await _type(tester, ['Ward 9']);
     await _tap(tester, find.text('Add it'));
@@ -289,5 +302,61 @@ void main() {
     expect(find.text('Accepted'), findsOneWidget);
     expect(find.textContaining('Monday 10 am'), findsOneWidget);
     await _done(tester);
+  });
+
+  testWidgets('HOS-L35 the desk gives the next token: name, age and their words; the slip’s code once; a step', (
+    tester,
+  ) async {
+    final s = await _open(tester, 'OS3', role: OsRole.reception);
+    await _tap(tester, find.text('Dr Anjali Mehta'));
+    await _tap(tester, find.text('Give the token'));
+    expect(s.sent, isNot(contains('hos_opd_token')), reason: 'a half-filled form gives nothing');
+    expect(find.text(OsWords.refusal('field_invalid')), findsOneWidget);
+    await _tap(tester, find.text('Dr Anjali Mehta'));
+    await _type(tester, ['Hasmukh Modi', '61', 'Cough for a week']);
+    await _tap(tester, find.text('Give the token'));
+    expect(find.text('Token 12'), findsOneWidget);
+    expect(find.text('Code for their slip'), findsOneWidget);
+    expect(find.textContaining('Nothing links to their app without their yes'), findsOneWidget);
+    await _tap(tester, find.text('Done'));
+    await _see(tester, find.text('Token 12 · Hasmukh Modi'));
+    await _tap(tester, find.text('Token 12 · Hasmukh Modi'));
+    await _tap(tester, find.text('Call them in'));
+    expect(s.sent, contains('hos_opd_step'));
+    expect(find.textContaining('Token 12 · Hasmukh Modi'), findsOneWidget);
+  });
+
+  testWidgets('HOS-L36 a move: the desk asks, the patient says yes at the desk, the other doctor accepts or declines', (
+    tester,
+  ) async {
+    final desk = await _open(tester, 'OS4', role: OsRole.reception);
+    await _see(tester, find.text('Ask about moving'));
+    await _tap(tester, find.text('Ask about moving'));
+    expect(desk.sent, ['hos_opd_move_ask']);
+    await _see(tester, find.text('They said yes'));
+    await _tap(tester, find.text('They said yes'));
+    expect(desk.sent.last, 'hos_opd_move_desk');
+    expect(find.text('Accept'), findsNothing, reason: 'only the doctor they move to accepts');
+
+    final doctor = await _open(tester, 'OS4-doctor', role: OsRole.doctor);
+    expect(find.text('Your OPD'), findsOneWidget);
+    await _see(tester, find.text('Pooja Patel, token 20 with Dr Karan Shah'));
+    await _tap(tester, find.text('Accept'));
+    expect(doctor.sent, ['hos_opd_move_decide']);
+    expect(find.text('Nobody is waiting to move to you.'), findsOneWidget);
+  });
+
+  testWidgets('HOS-L37 the doctor runs only their own queue; settings list who sits in OPD', (tester) async {
+    final doctor = await _open(tester, 'OS4-doctor', role: OsRole.doctor);
+    await _tap(tester, find.text('Call in'));
+    expect(doctor.sent, ['hos_opd_step']);
+    await _see(tester, find.text('Pause new tokens'));
+    await _tap(tester, find.text('Pause new tokens'));
+    expect(doctor.sent.last, 'hos_opd_pause');
+    expect(find.text('Take new tokens again'), findsOneWidget);
+    await _open(tester, 'OS20');
+    await _see(tester, find.text('OPD doctors'));
+    await _see(tester, find.text('Dr Karan Shah'));
+    expect(find.textContaining('8 min a visit'), findsWidgets);
   });
 }

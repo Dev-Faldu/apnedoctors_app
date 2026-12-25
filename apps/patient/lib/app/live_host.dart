@@ -44,6 +44,7 @@ import '../core/backend/backend.dart' show supabaseProvider;
 import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDoctorsOsService;
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/stay/stay.dart' show stayServiceProvider;
+import '../features/opd/opd.dart' show opdServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
@@ -213,6 +214,7 @@ const liveDrawn = {
   ...liveBlood,
   ...liveEquipment,
   ...liveStay,
+  ...liveOpd,
   ...liveOs,
   ...liveVisitStates,
   ...liveElsewhere,
@@ -299,6 +301,10 @@ const liveEquipment = ['EQUIP', 'EQUIP-mine', 'E1', 'E1-req', 'E1-one'];
 
 /// A hospital stay linked with the patient's yes (Y7 …, HOME), on `20261225130000_hospital_stay`.
 const liveStay = ['Y7', 'Y7-join', 'Y7-form', 'Y7-referral', 'Y7-bill', 'Y7-looked', 'Y7-shares', 'Y8a', 'Y8b', 'HOME'];
+
+/// An OPD token from a hospital's desk, followed with the slip's code (G19, G19-yours), on
+/// `20261225140000_hospital_opd`; the drawn G19 states (tomorrow, without a number, on another phone) open G19 itself.
+const liveOpd = ['G19', 'G19-yours', 'G19-tomorrow', 'G19-claim', 'G19-other'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -428,6 +434,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _ambulance.clear();
       _equipment.clear();
       _stays.clear();
+      _opd.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -606,6 +613,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
   late final LiveEquipment _equipment = LiveEquipment(() => ref.read(equipmentServiceProvider));
   late final LiveStays _stays = LiveStays(() => ref.read(stayServiceProvider));
+  late final LiveOpd _opd = LiveOpd(() => ref.read(opdServiceProvider));
   late final LiveAmbulance _ambulance = LiveAmbulance(
     () => ref.read(ambulanceServiceProvider),
     where: () => ref.read(locationSourceProvider),
@@ -1057,6 +1065,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         _book.startOver();
         context.push('/s/F3');
         return true;
+      case 'G19-tomorrow' || 'G19-claim' || 'G19-other':
+        // the slip's code finds a token for today; what it can't find, the desk can
+        context.push('/s/G19');
+        return true;
       case 'MD2' || 'MD3' || 'MD11' || 'MD12':
         // Taken, Later, someone's day and a missed one happen on your day itself
         context.push('/s/MD1');
@@ -1243,6 +1255,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     ambulance: _ambulance,
     equipment: _equipment,
     stays: _stays,
+    opd: _opd,
     pro: _pro,
     net: _net,
     you: _you,

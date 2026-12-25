@@ -26,6 +26,7 @@ import 'p1_your_day.dart';
 import 'p1_your_health.dart';
 import 'p1_your_medicines.dart';
 import 'p1_have_token.dart';
+import 'p3_opd_live.dart' show g19, g19Yours;
 import 'p1_hospital_code.dart';
 import 'p1_camera.dart';
 import 'p1_location.dart';
@@ -268,8 +269,8 @@ final List<ScreenEntry> gettingInScreens = [
   _e('G18', 'Hospital landing', (c) => const HospitalLanding()),
   _e('G18-closed', 'Hospital landing: no doctors in today', (c) => const HospitalLanding(at: HlAt.closed)),
   _e('G18-moved', 'Hospital landing: the poster’s old address', (c) => const HospitalLanding(at: HlAt.moved)),
-  _e('G19', 'I have a token already', (c) => const HaveToken()),
-  _e('G19-yours', 'Your token, found', (c) => const HaveToken(at: TkAt.yours)),
+  _e('G19', 'I have a token already', g19),
+  _e('G19-yours', 'Your token, found', g19Yours),
   _e('G19-tomorrow', 'Your token, for tomorrow', (c) => const HaveToken(at: TkAt.tomorrow)),
   _e('G19-claim', 'A token without a number', (c) => const HaveToken(at: TkAt.claim)),
   _e('G19-other', 'A token on another phone', (c) => const HaveToken(at: TkAt.other)),

@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,45 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## A HOSPITAL STAY, THE PATIENT'S SIDE, LIVE (founder: "Patient hospital stay", 2026-12-25, newest)
+## OPD TOKENS AND QUEUES, LIVE (founder: "OPD tokens and queues", 2026-12-25, newest)
+- **`20261225140000_hospital_opd`** and **`20261225141000_hospital_opd_departments`** (deployed; 526 database tests;
+  HOP-01–HOP-12; every live check passes, two new: the public looks up no slip and reads no token). **OPD in ApneDoctors
+  OS:** the admin puts a team doctor in OPD (a department, the minutes a visit usually takes, 3–60, the room); the desk
+  (reception, the ER or the admin) gives **the next token for today** with the name and age as said and why they came
+  in their words, and **a six-letter code for the slip** (no 0/O/1/I); the doctor runs **only their own queue** (call
+  in, in the room, seen, didn't come, here now; the desk can call, mark didn't come or cancel), and pauses new tokens.
+  Why they came is read only by the desk, the ER and that doctor; the slip's code only by the desk.
+- **A move only with two yeses:** the desk sees **worth asking** (same department, a queue at least 20 minutes longer,
+  the last one waiting, only when it saves time, never someone who said no) and asks; **the patient says yes on their
+  phone** if they follow the token, **or at the desk** if they don't; then **only the doctor they'd move to accepts**
+  (or declines in any state). Accepted: a new token at the end of that doctor's queue, the same code and phone. Saying no
+  keeps their place and they're never asked again. The desk can take an ask back; any step but waiting takes it back.
+- **The patient (G19 "I have a token already", `p3_opd_live.dart`, `features/opd/opd.dart`, `LiveOpd` on `LiveWorld`):**
+  types the slip's code any way; sees **which hospital, doctor and number** before anything links (never the name);
+  "Follow my place" (the hospital then sees that they follow it, nothing else); **G19-yours** reads every 15 s: how many
+  ahead and about how long, now seeing, the day's tokens as beads, your turn and the room, seen, didn't come (tell the
+  desk), moved here with your yes; a move asked says "Dr … can see you in about 24 min instead of 1 h 44 min", **Move
+  me** or **Keep my place**; stop following on this phone (the slip's code still works). Care has "A token from a
+  hospital's desk". A code another phone follows says ask the desk.
+- **ApneDoctors OS:** OS3 gives a token (the slip sheet with the code), lists who's in OPD now with each step; OS4 every
+  queue, worth asking, today's moves (yes or no at the desk, take it back); OS4-doctor your OPD and moves to you (Accept
+  only after their yes; Decline a white capsule); OS20 OPD doctors (add from the team's doctors, minutes, room, take off
+  OPD). A hospital with no OPD doctor says so: the admin gets Add your OPD doctors, everyone else who adds them.
+- **Said honestly:** 0 hospitals live, so nobody can give a token yet; a move asked reaches the patient when they open
+  the app (no push); the code is written on the slip (no printed QR); these desk tokens are the hospital's own, apart
+  from tokens booked for a doctor's practice (F3→F8).
+- **Found and fixed:** OS3's list of every open token kept each icon moving (72 small redraws in still frames; long
+  lists now draw still icons, `OsCircle(alive: false)`); a receptionist at a hospital with no OPD doctor had no next step.
+- **Checked:** `test/features/opd_test.dart` (OPD-L01–OPD-L06: mapped as the server sends it, **every call names a
+  deployed function with exactly its arguments**, the code typed any way, both sides' rules); `test/screens/
+  opd_live_test.dart` (OPD-L07–OPD-L11: the code, never the name, a code followed elsewhere, the place, a move said yes
+  once, no keeps the place, stopping, both sizes, 200% text, day and night); `test/screens/os_live_test.dart`
+  (HOS-L35–HOS-L37: a token and its slip, a move asked, said yes at the desk and accepted, the doctor's own queue and
+  pause, settings); HOS-L15 and OSF-06 on the new calls; every screen, smooth and the monkey (3 × 40) on G19, OS1, OS3,
+  OS4, OS20 and Care; live on test number 3 (`test/live/opd_live_test.dart`, OPD-L12: signed out nothing opens; a new
+  account follows nothing before care and runs no hospital's OPD), the account deleted (0 left, 0 tokens, 0 moves).
+
+## A HOSPITAL STAY, THE PATIENT'S SIDE, LIVE (founder: "Patient hospital stay", 2026-12-25)
 - **`20261225130000_hospital_stay`** (deployed; 512 database tests; HST-01–HST-14; every live check passes, two new: the
   public looks up no stay by its code and reads no link). **An admission reaches a patient's account only with their
   yes:** the desk (reception, a doctor, a nurse, the ER or billing; the admin always) gives a **code of 8 letters and
@@ -88,7 +126,7 @@ the whole app; ApneDoctors Mind is coming soon)
   with Discharge once nothing holds it; OS13–OS15 bills, claims and the ER; OS17–OS24 staff, stores, management,
   settings (wards, beds, departments, rates; the team by phone through PT3), enquiries, the help desk and estimates.
   A refusal is said in words where it was asked; a half-filled form saves nothing. **Said soon on a live hospital,
-  never a sample:** OPD tokens at the desk (OS3) and OPD queues and moves (OS4), ambulances telling the ER ahead (OS15), a suggested roster, NABH's
+  never a sample:** ambulances telling the ER ahead (OS15), a suggested roster, NABH's
   indicators, the voice agent.
 - **Said honestly:** none of it reaches a patient's own account yet (that link comes later, with their yes); claims
   and estimates aren't sent from the app; 0 hospitals live. Copy changed to match: estimates say "Given to them" (not

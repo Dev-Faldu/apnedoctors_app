@@ -1492,6 +1492,18 @@ class LiveCare extends StatelessWidget {
             kind: PorcelainKind.later,
             onTap: () => to(context, 'Y7'),
           ),
+          // a desk token already read says where it stands; nothing is read from here
+          kindRow(
+            'A token from a hospital’s desk',
+            sub: switch (LiveWorld.maybeOf(context)?.opd?.openToken) {
+              final t? when t.move?.asked ?? false => 'A doctor can see you sooner',
+              final t? when t.open => 'Token ${t.token} · ${t.doctor}',
+              _ => 'Follow your place with the code on your slip',
+            },
+            glyph: RisoGlyph.ticket,
+            kind: PorcelainKind.visit,
+            onTap: () => to(context, LiveWorld.maybeOf(context)?.opd?.openToken?.open ?? false ? 'G19-yours' : 'G19'),
+          ),
         ],
       ),
     ];

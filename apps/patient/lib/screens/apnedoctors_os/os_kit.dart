@@ -75,8 +75,11 @@ RisoGlyph osGlyph(OsModule m) => switch (m) {
 
 /// An icon circle in the hospital's own fill.
 class OsCircle extends StatelessWidget {
-  const OsCircle(this.glyph, {super.key});
+  const OsCircle(this.glyph, {super.key, this.alive = true});
   final RisoGlyph glyph;
+
+  /// Still in a long list (every open token), so a still page redraws nothing.
+  final bool alive;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +90,7 @@ class OsCircle extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(color: pal.fill, shape: BoxShape.circle),
       alignment: Alignment.center,
-      child: RisoIcon(glyph, size: size * .55, color: pal.deep, print: pal.print, alive: true),
+      child: RisoIcon(glyph, size: size * .55, color: pal.deep, print: pal.print, alive: alive),
     );
   }
 }
@@ -154,6 +157,19 @@ abstract final class OsWords {
     'not_given' => 'Give them the estimate first.',
     'already_yes' => 'They already said yes to it.',
     'still_held_discharge' => 'Something still holds them going home.',
+    'not_a_doctor' => 'Only someone in your team with the doctor role sits in OPD.',
+    'opd_paused' => 'That doctor isn’t taking new tokens right now.',
+    'tokens_waiting' => 'Someone still waits for them today. Finish or move those first.',
+    'day_full' => 'That doctor’s day is full.',
+    'step_invalid' => 'That token isn’t at that step.',
+    'not_your_queue' => 'That’s another doctor’s queue.',
+    'token_closed' => 'That token was for another day.',
+    'token_not_waiting' => 'They’re not waiting any more.',
+    'same_doctor' => 'They’re already with that doctor.',
+    'not_same_department' => 'Only to a doctor of the same department.',
+    'said_no' => 'They said no to moving. They keep their place and aren’t asked again.',
+    'not_sooner' => 'That wouldn’t be sooner for them.',
+    'ask_on_phone' => 'They follow their token on their phone, so they answer there.',
     _ => 'That didn’t go through. Try again.',
   };
 

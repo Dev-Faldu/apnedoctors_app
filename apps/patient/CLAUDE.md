@@ -281,6 +281,12 @@ lib/
                        server's rules); its screens are `screens/patient/p3_stay_live.dart` (Y7 and its pages, Y8a, Y8b,
                        HOME) through `LiveWorld.stays` (`LiveStays`); the hospital's side is ApneDoctors OS's OS12, OS16
                        and OS22. Linked only with the patient's yes and only what they tick
+    opd/               an OPD token from a hospital's desk, the patient's side (`opd.dart`: the token as `my_opd_tokens`
+                       sends it, the slip's code typed any way, `OpdService` over `opd_preview` … `opd_leave`,
+                       `MemoryOpdService` with the server's rules); its screens are `screens/patient/p3_opd_live.dart`
+                       (G19 the code, G19-yours the place and a move asked) through `LiveWorld.opd` (`LiveOpd`); the
+                       hospital's side is ApneDoctors OS's OS3, OS4 and OS20. A move only with the patient's yes and the
+                       receiving doctor's
     network/           the network (plan/deep/20-network-machines-ai.md): `network.dart` (people, conversations,
                        messages, groups, referrals and their steps as the server sends them, `looksLikePatient` (NET-03
                        on the phone), every word, `NetworkService` over `net_people` … `refer` … `my_referrals`) and

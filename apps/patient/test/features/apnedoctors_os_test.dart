@@ -81,11 +81,25 @@ void main() {
   });
 
   test('OSF-06 nobody moves between doctors without the patient’s yes and the other doctor accepting', () async {
-    final s = MemoryApneDoctorsOsService(role: OsRole.doctor);
-    expect((await s.acceptMove('m1')).word, 'patient_not_yet');
-    expect((await s.askMove('m1')).ok, isTrue);
-    expect((await s.askMove('m1')).word, 'already_asked');
-    expect((await s.acceptMove('m2')).ok, isTrue);
+    final desk = MemoryApneDoctorsOsService(role: OsRole.reception);
+    final h = (await desk.hospital()).value!;
+    final s = h.suggestions.single;
+    expect((s.patient, s.token, s.from, s.to), ('Ravi Kumar', 19, 'Dr Karan Shah', 'Dr Anjali Mehta'));
+    expect((await desk.work(OsWork.opdMoveAsk(s.tokenId, s.toDoctor))).ok, isTrue);
+    expect((await desk.work(OsWork.opdMoveAsk(s.tokenId, s.toDoctor))).word, 'already_asked');
+    final asked = h.moves.firstWhere((m) => m.tokenId == s.tokenId);
+    expect((await desk.work(OsWork.opdMoveDesk(asked.id, yes: true))).ok, isTrue, reason: 'no app: yes at the desk');
+    expect((await desk.work(OsWork.opdMoveAsk('t-q1-15', 'q2'))).ok, isTrue);
+    final onPhone = h.moves.firstWhere((m) => m.tokenId == 't-q1-15');
+    expect((await desk.work(OsWork.opdMoveDesk(onPhone.id, yes: true))).word, 'ask_on_phone');
+    expect((await desk.work(OsWork.opdMoveDecide(asked.id, accept: true))).word, 'not_your_queue');
+
+    final doctor = MemoryApneDoctorsOsService(role: OsRole.doctor);
+    final d = (await doctor.hospital()).value!;
+    expect((await doctor.work(OsWork.opdMoveDecide('m2', accept: true))).ok, isTrue);
+    final moved = d.tokens.where((t) => t.name == 'Pooja Patel').toList();
+    expect([for (final t in moved) (t.doctor, t.status)], [('Dr Karan Shah', 'moved'), ('Dr Anjali Mehta', 'waiting')]);
+    expect(moved.last.movedFrom, 20);
   });
 
   test('OSF-07 the forecast is a range from the hospital’s own weeks; a bed frees when its patient can go', () {

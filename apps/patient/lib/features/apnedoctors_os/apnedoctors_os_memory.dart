@@ -20,7 +20,45 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
     h.homeMeds.add(
       OsHomeMed('m-a1', 'a1', 'Tab. Paracetamol 500 mg, when feverish, at most 3 a day, 3 days', 'Dr Anjali Mehta'),
     );
+    for (final t in h.tokens) {
+      _words[t.id] = t.words;
+      _codes[t.id] = _code();
+    }
+    for (final q in h.queues) {
+      if (q.doctor == h.me) h.queues[h.queues.indexOf(q)] = _mineCopy(q);
+    }
+    for (final m in h.moves) {
+      if (h.queues.any((q) => q.id == m.toDoctor && q.mine)) h.moves[h.moves.indexOf(m)] = _mineMove(m);
+    }
+    _opdSync();
   }
+
+  static OsQueue _mineCopy(OsQueue q) => OsQueue(
+    q.doctor,
+    q.dept,
+    q.waiting,
+    q.minutesEach,
+    id: q.id,
+    deptId: q.deptId,
+    room: q.room,
+    mine: true,
+    available: q.available,
+  );
+  static OsMove _mineMove(OsMove m) => OsMove(
+    m.id,
+    m.patient,
+    m.token,
+    m.from,
+    m.to,
+    m.minutesNow,
+    m.minutesThen,
+    m.state,
+    tokenId: m.tokenId,
+    toDoctor: m.toDoctor,
+    onPhone: m.onPhone,
+    mine: true,
+    patientBy: m.patientBy,
+  );
 
   @override
   String? open;
@@ -80,22 +118,118 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
     return true;
   });
 
-  @override
-  Future<OsAnswer<bool>> askMove(String move) => _do(() {
-    _may({OsRole.reception, OsRole.doctor});
-    final m = h.moves.where((x) => x.id == move).firstOrNull ?? (throw const _No('not_found'));
-    if (m.state != MoveState.suggested) throw const _No('already_asked');
-    m.state = MoveState.asked;
-    return true;
-  });
+  // ------------------------------------------------------------------------------------------------------------ OPD
+
+  /// Who may read why a patient came and the slip's code; the queues, the asks and the moves worth asking, worked out
+  /// again after every change (HOP-05).
+  final Map<String, String?> _words = {};
+  final Map<String, String?> _codes = {};
+
+  void _opdSync() {
+    final desk = {OsRole.admin, OsRole.reception, OsRole.er}.contains(role);
+    h.opd = desk || role == OsRole.doctor || role == OsRole.nurse;
+    h.opdDepts = [for (final d in h.departments) (id: d, name: d)];
+    for (final q in h.queues) {
+      final open = h.tokens.where((t) => t.doctorId == q.id && t.open).toList();
+      q
+        ..waiting = open.length
+        ..seen = h.tokens.where((t) => t.doctorId == q.id && t.status == 'seen').length
+        ..nowSeeing = _top(q.id, 'in_room') ?? _top(q.id, 'called');
+    }
+    for (final t in h.tokens) {
+      final q = _queue(t.doctorId);
+      t
+        ..state = osTokenWords(t.status)
+        ..ahead = h.tokens.where((x) => x.doctorId == t.doctorId && x.number < t.number && x.open).length
+        ..words = desk || q.mine ? _words[t.id] : null
+        ..code = desk && {'waiting', 'called', 'missed'}.contains(t.status) ? _codes[t.id] : null;
+    }
+    h.suggestions = [];
+    if (role != OsRole.admin && role != OsRole.reception) return;
+    final live = h.queues.where((q) => q.available).toList();
+    for (final l in live) {
+      final others = [
+        for (final s in live)
+          if (s.id != l.id && s.deptId == l.deptId && l.waitMinutes - s.waitMinutes >= 20) s,
+      ]..sort((a, b) => a.waitMinutes.compareTo(b.waitMinutes));
+      final s = others.firstOrNull;
+      if (s == null) continue;
+      final t =
+          (h.tokens
+                  .where((t) => t.doctorId == l.id && t.status == 'waiting' && !h.moves.any((m) => m.tokenId == t.id))
+                  .toList()
+                ..sort((a, b) => b.number.compareTo(a.number)))
+              .firstOrNull;
+      if (t == null || t.ahead * l.minutesEach <= s.waitMinutes) continue;
+      h.suggestions.add(
+        OsMove(
+          '',
+          t.name,
+          t.number,
+          l.doctor,
+          s.doctor,
+          t.ahead * l.minutesEach,
+          s.waitMinutes,
+          MoveState.suggested,
+          tokenId: t.id,
+          toDoctor: s.id,
+        ),
+      );
+    }
+  }
+
+  OsQueue _queue(Object? id) => h.queues.where((q) => q.id == id).firstOrNull ?? (throw const _No('not_found'));
+  OsToken _token(Object? id) => h.tokens.where((t) => t.id == id).firstOrNull ?? (throw const _No('not_found'));
+  OsMove _move(Object? id) => h.moves.where((m) => m.id == id).firstOrNull ?? (throw const _No('not_found'));
+  void _withdraw(String token) {
+    for (final m in h.moves.where((m) => m.tokenId == token)) {
+      if (m.state == MoveState.asked || m.state == MoveState.patientYes) m.state = MoveState.withdrawn;
+    }
+  }
+
+  int? _top(String doctor, [String? status]) {
+    int? n;
+    for (final t in h.tokens) {
+      if (t.doctorId == doctor && (status == null || t.status == status) && (n == null || t.number > n)) n = t.number;
+    }
+    return n;
+  }
+
+  int _next(String doctor) => (_top(doctor) ?? 0) + 1;
+
+  static const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  String _code() {
+    var n = 977 * (_codes.length + 31) + 1234567;
+    return List.generate(6, (_) {
+      final c = _alphabet[n % 32];
+      n = n ~/ 32 + 7;
+      return c;
+    }).join();
+  }
 
   @override
-  Future<OsAnswer<bool>> acceptMove(String move) => _do(() {
-    _may({OsRole.doctor});
-    final m = h.moves.where((x) => x.id == move).firstOrNull ?? (throw const _No('not_found'));
-    if (m.state != MoveState.patientYes) throw const _No('patient_not_yet');
-    m.state = MoveState.accepted;
-    return true;
+  Future<OsAnswer<OsSlip>> opdToken(String doctor, {required String name, int? age, String? words}) => _do(() {
+    _may({OsRole.reception, OsRole.er});
+    final q = _queue(doctor);
+    if (!q.available) throw const _No('opd_paused');
+    final n = _w(name, 2, 60);
+    if (age != null && (age < 0 || age > 130)) throw const _No('field_invalid');
+    final w = (words ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (w.length > 200) throw const _No('field_invalid');
+    final t = OsToken(_next(q.id), n, q.doctor, 'Waiting', walkIn: true, id: _id('t'), doctorId: q.id, age: age);
+    _words[t.id] = w.isEmpty ? null : w;
+    _codes[t.id] = _code();
+    h.tokens.add(t);
+    _opdSync();
+    return (
+      id: t.id,
+      token: t.number,
+      code: _codes[t.id]!,
+      doctor: q.doctor,
+      room: q.room,
+      ahead: t.ahead,
+      minutes: t.ahead * q.minutesEach,
+    );
   });
 
   @override
@@ -739,9 +873,145 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
         );
         h.otApproved.remove(DateTime(day.year, day.month, day.day));
         otApproved = false;
+      // OPD, as 20261225140000_hospital_opd keeps it (HOP-01 … HOP-09)
+      case 'hos_opd_doctor_save':
+        _may({});
+        final who = h.staff.where((x) => (x.id ?? x.name) == p['p_member']).firstOrNull;
+        if (who == null || who.role != OsRole.doctor) throw const _No('not_a_doctor');
+        final dept = p['p_department'] as String?;
+        if (dept != null && !h.departments.contains(dept)) throw const _No('not_found');
+        final minutes = _i(p['p_minutes'], 3, 60);
+        final room = '${p['p_room'] ?? ''}'.trim();
+        if (room.length > 40) throw const _No('field_invalid');
+        final old = h.queues.where((q) => q.doctor == who.name).firstOrNull;
+        h.queues
+          ..remove(old)
+          ..add(
+            OsQueue(
+              who.name,
+              dept ?? '',
+              old?.waiting ?? 0,
+              minutes,
+              id: old?.id ?? _id('q'),
+              deptId: dept,
+              room: room.isEmpty ? null : room,
+              mine: who.name == h.me,
+              available: old?.available ?? true,
+            ),
+          );
+      case 'hos_opd_pause':
+        final q = _queue(p['p_doctor']);
+        if (role != OsRole.admin && role != OsRole.reception && !(role == OsRole.doctor && q.mine)) {
+          throw const _No('not_your_part');
+        }
+        q.available = p['p_paused'] != true;
+      case 'hos_opd_doctor_remove':
+        _may({});
+        final q = _queue(p['p_doctor']);
+        if (h.tokens.any((t) => t.doctorId == q.id && t.open)) throw const _No('tokens_waiting');
+        h.queues.remove(q);
+      case 'hos_opd_step':
+        final t = _token(p['p_token']);
+        final q = _queue(t.doctorId);
+        final to = '${p['p_to']}';
+        if (role == OsRole.doctor && !q.mine) throw const _No('not_your_queue');
+        if (!(role == OsRole.admin ||
+            (role == OsRole.doctor && q.mine) ||
+            (role == OsRole.reception && const {'called', 'missed', 'waiting', 'cancelled'}.contains(to)))) {
+          throw const _No('not_your_part');
+        }
+        final from = t.status;
+        final ok = switch (to) {
+          'called' => from == 'waiting',
+          'in_room' => from == 'waiting' || from == 'called',
+          'seen' => from == 'called' || from == 'in_room',
+          'missed' => from == 'waiting' || from == 'called',
+          'waiting' => from == 'missed',
+          'cancelled' => from == 'waiting' || from == 'called' || from == 'missed',
+          _ => false,
+        };
+        if (!ok) throw const _No('step_invalid');
+        t.status = to;
+        if (to != 'waiting') _withdraw(t.id);
+      case 'hos_opd_move_ask':
+        _may({OsRole.reception});
+        final t = _token(p['p_token']);
+        final from = _queue(t.doctorId);
+        final to = _queue(p['p_to']);
+        if (t.status != 'waiting') throw const _No('token_not_waiting');
+        if (to.id == from.id) throw const _No('same_doctor');
+        if (to.deptId != from.deptId) throw const _No('not_same_department');
+        if (!to.available) throw const _No('opd_paused');
+        if (h.moves.any((m) => m.tokenId == t.id && m.state == MoveState.patientNo)) throw const _No('said_no');
+        if (h.moves.any((m) => m.tokenId == t.id && (m.state == MoveState.asked || m.state == MoveState.patientYes))) {
+          throw const _No('already_asked');
+        }
+        final now = t.ahead * from.minutesEach;
+        final then = to.waitMinutes;
+        if (then >= now) throw const _No('not_sooner');
+        h.moves.insert(
+          0,
+          OsMove(
+            _id('mv'),
+            t.name,
+            t.number,
+            from.doctor,
+            to.doctor,
+            now,
+            then,
+            MoveState.asked,
+            tokenId: t.id,
+            toDoctor: to.id,
+            onPhone: t.onPhone,
+            mine: to.mine,
+          ),
+        );
+      case 'hos_opd_move_desk':
+        _may({OsRole.reception});
+        final m = _move(p['p_move']);
+        if (_token(m.tokenId).onPhone) throw const _No('ask_on_phone');
+        if (m.state != MoveState.asked) throw const _No('already_answered');
+        m
+          ..state = p['p_yes'] == true ? MoveState.patientYes : MoveState.patientNo
+          ..patientBy = 'desk';
+      case 'hos_opd_move_decide':
+        final m = _move(p['p_move']);
+        final to = _queue(m.toDoctor);
+        if (role != OsRole.doctor || !to.mine) throw const _No('not_your_queue');
+        if (m.state != MoveState.asked && m.state != MoveState.patientYes) throw const _No('already_answered');
+        if (p['p_accept'] != true) {
+          m.state = MoveState.declined;
+        } else {
+          if (m.state != MoveState.patientYes) throw const _No('patient_not_yet');
+          final t = _token(m.tokenId);
+          if (t.status != 'waiting') throw const _No('token_not_waiting');
+          final nt = OsToken(
+            _next(to.id),
+            t.name,
+            to.doctor,
+            'Waiting',
+            walkIn: true,
+            id: _id('t'),
+            doctorId: to.id,
+            age: t.age,
+            onPhone: t.onPhone,
+            movedFrom: t.number,
+          );
+          _words[nt.id] = _words[t.id];
+          _codes[nt.id] = _codes.remove(t.id);
+          t.status = 'moved';
+          h.tokens.add(nt);
+          m.state = MoveState.accepted;
+        }
+      case 'hos_opd_move_withdraw':
+        _may({OsRole.reception});
+        final m = _move(p['p_move']);
+        if (m.state != MoveState.asked && m.state != MoveState.patientYes) throw const _No('already_answered');
+        m.state = MoveState.withdrawn;
       default:
         throw const _No('soon');
     }
+    _opdSync();
     return true;
   });
 
@@ -884,21 +1154,33 @@ OsHospital sampleHospital(OsRole role) {
     beds: beds,
     admissions: admissions,
     queues: [
-      OsQueue('Dr Anjali Mehta', 'General medicine', 14, 8),
-      OsQueue('Dr Karan Shah', 'General medicine', 3, 8),
-      OsQueue('Dr Vikram Desai', 'Orthopaedics', 6, 12),
-      OsQueue('Dr Neha Iyer', 'Obstetrics', 4, 15),
+      OsQueue('Dr Karan Shah', 'General medicine', 0, 8, id: 'q1', deptId: 'General medicine', room: 'Room 5'),
+      OsQueue('Dr Anjali Mehta', 'General medicine', 0, 8, id: 'q2', deptId: 'General medicine', room: 'Room 4'),
+      OsQueue('Dr Vikram Desai', 'Orthopaedics', 0, 12, id: 'q3', deptId: 'Orthopaedics', room: 'Room 2'),
+      OsQueue('Dr Neha Iyer', 'Obstetrics', 0, 15, id: 'q4', deptId: 'Obstetrics', room: 'Room 7'),
     ],
+    // Pooja Patel follows token 20 on her phone and said yes to Dr Mehta; it waits for Dr Mehta to accept.
     moves: [
-      OsMove('m1', 'Ravi Kumar', 19, 'Dr Anjali Mehta', 'Dr Karan Shah', 50, 10, MoveState.suggested),
-      OsMove('m2', 'Pooja Patel', 21, 'Dr Anjali Mehta', 'Dr Karan Shah', 60, 15, MoveState.patientYes),
+      OsMove(
+        'm2',
+        'Pooja Patel',
+        20,
+        'Dr Karan Shah',
+        'Dr Anjali Mehta',
+        104,
+        24,
+        MoveState.patientYes,
+        tokenId: 't-q1-20',
+        toDoctor: 'q2',
+        onPhone: true,
+        patientBy: 'phone',
+      ),
     ],
     tokens: [
-      OsToken(14, 'Asha Verma', 'Dr Anjali Mehta', 'With the doctor'),
-      OsToken(15, 'Ravi Kumar', 'Dr Anjali Mehta', 'Checked in'),
-      OsToken(16, 'Hasmukh Modi', 'Dr Karan Shah', 'Waiting', walkIn: true),
-      OsToken(7, 'Bharat Joshi', 'Dr Vikram Desai', 'Checked in'),
-      OsToken(4, 'Sonal Bhatt', 'Dr Neha Iyer', 'Not here yet'),
+      ..._sampleTokens('q1', 'Dr Karan Shah', seen: 6, inRoom: 7, upTo: 20),
+      ..._sampleTokens('q2', 'Dr Anjali Mehta', seen: 7, missed: 8, inRoom: 9, upTo: 11),
+      ..._sampleTokens('q3', 'Dr Vikram Desai', seen: 3, inRoom: 4, upTo: 9),
+      ..._sampleTokens('q4', 'Dr Neha Iyer', seen: 2, called: 3, upTo: 6),
     ],
     cases: [
       OsCase('c1', 'OT-1', 'Dr Vikram Desai', 'Left knee replacement', 'Hemlata Trivedi', [
@@ -1252,4 +1534,64 @@ OsHospital sampleHospital(OsRole role) {
     ],
     fluids: [OsFluids('a5', 1800, 1250), OsFluids('a4', 1500, 1600)],
   );
+}
+
+/// A doctor's sample OPD day: seen up to [seen], then the one in the room or called, the rest waiting.
+List<OsToken> _sampleTokens(
+  String q,
+  String doctor, {
+  required int seen,
+  int? missed,
+  int? inRoom,
+  int? called,
+  required int upTo,
+}) {
+  const names = [
+    'Asha Verma',
+    'Ravi Kumar',
+    'Hasmukh Modi',
+    'Bharat Joshi',
+    'Sonal Bhatt',
+    'Meena Desai',
+    'Kiran Rao',
+    'Farah Khan',
+    'Jignesh Shah',
+    'Lata Iyer',
+    'Mohan Das',
+    'Nisha Gupta',
+    'Prakash Jain',
+    'Rekha Nair',
+    'Sanjay Mehra',
+    'Tara Singh',
+    'Usha Pillai',
+    'Vivek Menon',
+    'Ravi Kumar',
+    'Pooja Patel',
+  ];
+  const words = ['Fever since Monday', 'Cough for a week', 'Knee hurts on the stairs', 'Report to show', null];
+  final offset = {'q1': 0, 'q2': 7, 'q3': 3, 'q4': 11}[q] ?? 0;
+  return [
+    for (var n = 1; n <= upTo; n++)
+      OsToken(
+        n,
+        q == 'q1' && n >= 19 ? names[n - 1] : names[(n + offset) % 18],
+        doctor,
+        '',
+        walkIn: true,
+        id: 't-$q-$n',
+        doctorId: q,
+        status: n <= seen
+            ? 'seen'
+            : n == missed
+            ? 'missed'
+            : n == inRoom
+            ? 'in_room'
+            : n == called
+            ? 'called'
+            : 'waiting',
+        age: 18 + (n * 7 + offset * 3) % 60,
+        words: words[(n + offset) % words.length],
+        onPhone: (q == 'q1' && n == 20) || n % 5 == 0,
+      ),
+  ];
 }

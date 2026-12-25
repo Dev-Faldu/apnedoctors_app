@@ -26,6 +26,7 @@ final List<ScreenEntry> osHospitalScreens = [
   _e('OS2', 'Discharge by noon and the admissions forecast', (c) => const OsDischargeBoardPage()),
   _e('OS3', 'Reception', (c) => const OsReceptionPage()),
   _e('OS4', 'OPD queues', (c) => const OsQueuesPage()),
+  _e('OS4-doctor', 'Your OPD, as a doctor', (c) => const OsQueuesPage(role: OsRole.doctor)),
   _e('OS7', 'Beds', (c) => const OsBedsPage()),
   _e('OS12', 'Discharge: one patient', (c) => const OsDischargePage()),
   _e('OS13', 'Billing', (c) => const OsBillingPage()),
@@ -238,17 +239,18 @@ class _OsCommandPageState extends State<OsCommandPage> with OsRead {
           ),
         ]),
       ),
-      Section(
-        'OPD',
-        child: ListRow(
-          leading: const OsCircle(RisoGlyph.ticket),
-          title: '$waitingOpd waiting',
-          subtitle: slowest.isEmpty
-              ? null
-              : 'Longest: ${slowest.first.doctor}, about ${OsWords.minutes(slowest.first.waitMinutes)}',
-          onTap: () => to(context, 'OS4'),
+      if (hs.opd)
+        Section(
+          'OPD',
+          child: ListRow(
+            leading: const OsCircle(RisoGlyph.ticket),
+            title: '$waitingOpd waiting',
+            subtitle: slowest.isEmpty
+                ? null
+                : 'Longest: ${slowest.first.doctor}, about ${OsWords.minutes(slowest.first.waitMinutes)}',
+            onTap: () => to(context, 'OS4'),
+          ),
         ),
-      ),
       Section(
         'Operation theatres',
         child: ListRow(
@@ -493,17 +495,110 @@ class OsReceptionPage extends StatefulWidget {
   State<OsReceptionPage> createState() => _OsReceptionPageState();
 }
 
+/// The slip's code, easier to read across a counter: "K7M 2QP".
+String osSlipCode(String c) => c.length == 6 ? '${c.substring(0, 3)} ${c.substring(3)}' : c;
+
+/// The slip the desk writes: the token, the doctor and room, how long, and the code the patient may type to follow it.
+Future<void> osShowSlip(BuildContext context, OsSlip s) => showPorcelainSheet<void>(
+  context,
+  title: 'Token ${s.token}',
+  builder: (c) => Stacked([
+    Txt.row([s.doctor, ?s.room].join(' · ')),
+    Txt.sub(s.ahead == 0 ? 'Next in line.' : '${s.ahead} ahead, about ${OsWords.minutes(s.minutes)}.', muted: true),
+    KindPill(label: 'Code for their slip', palette: Porcelain.of(c).palette),
+    Txt.display(osSlipCode(s.code), tabular: true),
+    const Txt.sub(
+      'Write it on their slip. They can follow their place in ApneDoctors: I have a token, then this code. Nothing '
+      'links to their app without their yes.',
+      muted: true,
+    ),
+    CapsuleButton(label: 'Done', expand: true, onPressed: () => Navigator.of(c).pop()),
+  ]),
+);
+
 class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
+  /// Where the last refusal belongs: giving a token, or a token's step.
+  String _at = 'give';
+
   @override
   void initState() {
     super.initState();
     startOs(OsRole.reception, every: const Duration(seconds: 15));
   }
 
+  bool get _desk => const {OsRole.admin, OsRole.reception, OsRole.er}.contains(h?.role);
+
+  Future<void> _give(OsQueue q) async {
+    final got = await osForm(
+      context,
+      'A token for ${q.doctor}',
+      'Their name and age as they say them, and why they came in their own words. Only the desk and their doctor '
+          'read why.',
+      const [
+        OsField('Name', hint: 'As they say it'),
+        OsField('Age', hint: 'Years', number: true),
+        OsField('Why they came', hint: 'In their words', long: true),
+      ],
+      'Give the token',
+    );
+    if (got == null || !mounted || busy) return;
+    final age = got[1].isEmpty ? null : osInt(got[1]);
+    if (got[1].isNotEmpty && age == null) {
+      setState(() {
+        _at = 'give';
+        word = 'field_invalid';
+      });
+      return;
+    }
+    setState(() {
+      _at = 'give';
+      busy = true;
+    });
+    final r = await svc.opdToken(q.id, name: got[0], age: age, words: got[2].isEmpty ? null : got[2]);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      word = r.ok ? null : r.word;
+    });
+    if (r.value case final slip?) {
+      await read();
+      if (mounted) await osShowSlip(context, slip);
+    }
+  }
+
+  Future<void> _token(OsToken t) async {
+    final q = h?.queues.where((x) => x.id == t.doctorId).firstOrNull;
+    final to = await osPick<String>(context, 'Token ${t.number} · ${t.name}', [
+      if (t.code != null) ('Show the slip’s code', 'slip'),
+      if (t.status == 'waiting') ('Call them in', 'called'),
+      if (t.status == 'waiting' || t.status == 'called') ('They didn’t come', 'missed'),
+      if (t.status == 'missed') ('They’re here now', 'waiting'),
+      ('Cancel the token', 'cancelled'),
+    ], line: '${t.doctor} · ${t.state}');
+    if (to == null || !mounted) return;
+    if (to == 'slip') {
+      await osShowSlip(context, (
+        id: t.id,
+        token: t.number,
+        code: t.code!,
+        doctor: t.doctor,
+        room: q?.room,
+        ahead: t.ahead,
+        minutes: t.ahead * (q?.minutesEach ?? 0),
+      ));
+      return;
+    }
+    _at = 'tokens';
+    await act(() => svc.work(OsWork.opdStep(t.id, to)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final hs = h;
+    final open = [...?hs?.tokens.where((t) => t.open || t.status == 'missed')]
+      ..sort((a, b) => a.doctor == b.doctor ? a.number.compareTo(b.number) : a.doctor.compareTo(b.doctor));
+    final seen = hs?.tokens.where((t) => t.status == 'seen').length ?? 0;
     return PorcelainHomeScaffold(
       topLeft: const SizedBox.shrink(),
       topRight: const SizedBox.shrink(),
@@ -512,9 +607,7 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
       rolling: hs == null
           ? null
           : Text(
-              hs.live
-                  ? '${hs.admissions.length} in beds · desk code ${hs.deskCode}'
-                  : '${hs.tokens.length} tokens today · desk code ${hs.deskCode}',
+              '${open.length} in OPD now · desk code ${hs.deskCode}',
               style: PorcelainText.body.copyWith(color: p.colors.muted),
             ),
       stack:
@@ -526,10 +619,8 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
               KindPill(label: 'Desk code', palette: p.palette),
               const SizedBox(height: 8),
               Txt.display(hs!.deskCode, tabular: true),
-              Txt.sub(
-                hs.live
-                    ? 'Your team types it to start a shift. Patients checking in with it switches on with OPD tokens.'
-                    : 'Patients type it, or scan it on the desk’s poster, to check in from their phone.',
+              const Txt.sub(
+                'Your team types it to start a shift. Patients follow their token with the code on their slip.',
                 muted: true,
               ),
             ],
@@ -537,26 +628,62 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
       sections: hs == null
           ? const []
           : [
-              Section(
-                'Tokens and walk-ins',
-                child: Stacked([
-                  if (hs.live)
-                    osSoon(
-                      'OPD tokens at your desk',
-                      'Patients book your doctors’ tokens in the app once your OPD is on ApneDoctors. Admissions, beds '
-                          'and the help desk work now.',
-                    ),
-                  for (final t in hs.tokens)
-                    ListRow(
-                      leading: const OsCircle(RisoGlyph.ticket),
-                      title: 'Token ${t.number} · ${t.name}',
-                      subtitle: '${t.doctor} · ${t.state}${t.walkIn ? ' · walk-in' : ''}',
-                    ),
-                ], gap: 8),
-              ),
+              if (!hs.opd)
+                const Section('OPD', child: Txt.sub('OPD is for the desk, doctors, nurses and the ER.', muted: true))
+              else ...[
+                if (_desk)
+                  Section(
+                    'Give a token',
+                    child: Stacked([
+                      if (_at == 'give') refusalLine(),
+                      if (hs.queues.isEmpty) ...[
+                        const Txt.sub('No doctor sits in OPD yet.', muted: true),
+                        if (hs.role == OsRole.admin)
+                          ListRow(
+                            leading: const OsCircle(RisoGlyph.patients),
+                            title: 'Add your OPD doctors',
+                            subtitle: 'In settings: who, the minutes a visit takes, the room',
+                            onTap: () => to(context, 'OS20'),
+                          ),
+                        if (hs.role != OsRole.admin)
+                          const Txt.sub('Your hospital admin adds them in settings.', muted: true),
+                      ],
+                      for (final q in hs.queues)
+                        ListRow(
+                          leading: const OsCircle(RisoGlyph.ticket),
+                          title: q.doctor,
+                          subtitle: q.available
+                              ? '${q.waiting} waiting · about ${OsWords.minutes(q.waitMinutes)}'
+                              : 'Not taking new tokens right now',
+                          onTap: q.available && !busy ? () => unawaited(_give(q)) : null,
+                        ),
+                    ], gap: 8),
+                  ),
+                Section(
+                  'In OPD now',
+                  child: Stacked([
+                    if (_at == 'tokens') refusalLine(),
+                    if (open.isEmpty) const Txt.sub('Nobody is waiting.', muted: true),
+                    for (final t in open)
+                      ListRow(
+                        leading: const OsCircle(RisoGlyph.ticket, alive: false),
+                        title: 'Token ${t.number} · ${t.name}',
+                        subtitle: [t.doctor, t.state, if (t.onPhone) 'follows on their phone'].join(' · '),
+                        onTap: _desk && !busy ? () => unawaited(_token(t)) : null,
+                      ),
+                    if (seen > 0) Txt.sub('$seen seen today.', muted: true),
+                  ], gap: 8),
+                ),
+              ],
               Section(
                 'More at the desk',
                 child: Stacked([
+                  ListRow(
+                    leading: const OsCircle(RisoGlyph.ticket),
+                    title: OsModule.balancer.title,
+                    subtitle: OsModule.balancer.line,
+                    onTap: () => to(context, 'OS4'),
+                  ),
                   ListRow(
                     leading: const OsCircle(RisoGlyph.patients),
                     title: 'Admit someone',
@@ -587,12 +714,6 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
                     subtitle: OsModule.estimate.line,
                     onTap: () => to(context, 'OS24'),
                   ),
-                  ListRow(
-                    leading: const OsCircle(RisoGlyph.ticket),
-                    title: OsModule.balancer.title,
-                    subtitle: OsModule.balancer.line,
-                    onTap: () => to(context, 'OS4'),
-                  ),
                 ], gap: 8),
               ),
               const Section(
@@ -612,79 +733,262 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
 
 // ------------------------------------------------------------------------------------------------------------- OS4
 
+/// OPD queues (OS4): the desk sees every queue, the moves worth asking and today's asks; a doctor runs their own queue
+/// and answers moves to them; nurses and the ER read. Nobody moves without the patient's yes and the receiving doctor's.
 class OsQueuesPage extends StatefulWidget {
-  const OsQueuesPage({super.key});
+  const OsQueuesPage({super.key, this.role = OsRole.reception});
+  final OsRole role;
 
   @override
   State<OsQueuesPage> createState() => _OsQueuesPageState();
 }
 
 class _OsQueuesPageState extends State<OsQueuesPage> with OsRead {
+  /// Where the last refusal belongs: your queue, moves to you, worth asking or today's moves.
+  String _at = 'moves';
+
   @override
   void initState() {
     super.initState();
-    startOs(OsRole.reception, every: const Duration(seconds: 15));
+    startOs(widget.role, every: const Duration(seconds: 15));
+  }
+
+  Future<void> _do(String at, OsWork w) async {
+    _at = at;
+    await act(() => svc.work(w));
+  }
+
+  List<Widget> _mine(OsHospital hs) {
+    final q = hs.queues.where((x) => x.mine).firstOrNull;
+    if (q == null) {
+      return [
+        const Section(
+          'Your OPD',
+          child: Txt.sub('You don’t sit in OPD. Your hospital admin adds you in settings.', muted: true),
+        ),
+      ];
+    }
+    final mine = [...hs.tokens.where((t) => t.doctorId == q.id && (t.open || t.status == 'missed'))]
+      ..sort((a, b) => a.number.compareTo(b.number));
+    final moves = hs.moves
+        .where((m) => m.mine && (m.state == MoveState.asked || m.state == MoveState.patientYes))
+        .toList();
+    return [
+      Section(
+        'Your OPD',
+        child: Stacked([
+          Txt.sub(
+            [
+              '${q.waiting} waiting',
+              if (q.nowSeeing != null) 'now seeing ${q.nowSeeing}',
+              '${q.seen} seen',
+              if (!q.available) 'not taking new tokens',
+            ].join(' · '),
+            muted: true,
+          ),
+          if (_at == 'mine') refusalLine(),
+          for (final t in mine.take(6))
+            PorcelainCard(
+              child: Stacked([
+                Wrap(spacing: 8, children: [StatePill(t.state, tone: t.status == 'in_room' ? Tone.now : Tone.waiting)]),
+                Txt.row('Token ${t.number} · ${t.name}${t.age == null ? '' : ', ${t.age}'}'),
+                if (t.words case final w?) Txt.sub('“$w”', muted: true),
+                if (t.status == 'waiting')
+                  CapsuleButton(
+                    label: 'Call in',
+                    expand: true,
+                    busy: busy,
+                    onPressed: () => unawaited(_do('mine', OsWork.opdStep(t.id, 'called'))),
+                  ),
+                if (t.status == 'called')
+                  CapsuleButton(
+                    label: 'They’re in the room',
+                    expand: true,
+                    busy: busy,
+                    onPressed: () => unawaited(_do('mine', OsWork.opdStep(t.id, 'in_room'))),
+                  ),
+                if (t.status == 'in_room')
+                  CapsuleButton(
+                    label: 'Seen',
+                    expand: true,
+                    busy: busy,
+                    onPressed: () => unawaited(_do('mine', OsWork.opdStep(t.id, 'seen'))),
+                  ),
+                if (t.status == 'waiting' || t.status == 'called')
+                  CapsuleButton(
+                    label: 'They didn’t come',
+                    tone: CapsuleTone.white,
+                    expand: true,
+                    onPressed: busy ? null : () => unawaited(_do('mine', OsWork.opdStep(t.id, 'missed'))),
+                  ),
+                if (t.status == 'missed')
+                  CapsuleButton(
+                    label: 'They’re here now',
+                    tone: CapsuleTone.white,
+                    expand: true,
+                    onPressed: busy ? null : () => unawaited(_do('mine', OsWork.opdStep(t.id, 'waiting'))),
+                  ),
+              ], gap: 8),
+            ),
+          if (mine.length > 6) Txt.sub('And ${mine.length - 6} more after them.', muted: true),
+          CapsuleButton(
+            label: q.available ? 'Pause new tokens' : 'Take new tokens again',
+            tone: CapsuleTone.white,
+            expand: true,
+            onPressed: busy ? null : () => unawaited(_do('mine', OsWork.opdPause(q.id, q.available))),
+          ),
+        ], gap: 8),
+      ),
+      Section(
+        'Moves to you',
+        child: Stacked([
+          if (_at == 'to_me') refusalLine(),
+          if (moves.isEmpty) const Txt.sub('Nobody is waiting to move to you.', muted: true),
+          for (final m in moves)
+            PorcelainCard(
+              child: Stacked([
+                Wrap(spacing: 8, children: [StatePill(m.state.label, tone: Tone.waiting)]),
+                Txt.row('${m.patient}, token ${m.token} with ${m.from}'),
+                Txt.sub(
+                  'You can see them in about ${OsWords.minutes(m.minutesThen)} instead of '
+                  '${OsWords.minutes(m.minutesNow)}.',
+                  muted: true,
+                ),
+                if (m.state == MoveState.asked) const Txt.sub('Waiting for their yes first.', muted: true),
+                if (m.state == MoveState.patientYes)
+                  CapsuleButton(
+                    label: 'Accept',
+                    expand: true,
+                    busy: busy,
+                    onPressed: () => unawaited(_do('to_me', OsWork.opdMoveDecide(m.id, accept: true))),
+                  ),
+                CapsuleButton(
+                  label: 'Decline',
+                  tone: CapsuleTone.white,
+                  expand: true,
+                  onPressed: busy ? null : () => unawaited(_do('to_me', OsWork.opdMoveDecide(m.id, accept: false))),
+                ),
+              ], gap: 8),
+            ),
+        ], gap: 8),
+      ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final hs = h;
+    final desk = hs != null && (hs.role == OsRole.admin || hs.role == OsRole.reception);
     final queues = [...?hs?.queues]..sort((a, b) => b.waitMinutes.compareTo(a.waitMinutes));
+    final moves = [...?hs?.moves.where((m) => !m.mine || desk)];
     return DetailScaffold(
       title: 'OPD queues',
       hero: const Txt.sub(
-        'Nobody is moved without the patient’s yes on their phone and the other doctor accepting.',
+        'Nobody is moved without the patient’s yes and the other doctor accepting. Someone who says no keeps their '
+        'place.',
         muted: true,
       ),
       sections: [
         ?waiting(),
-        if (hs != null && hs.live)
-          osSoon(
-            'OPD queues and moves',
-            'They switch on with OPD tokens at your hospital, so a patient’s yes comes from their own phone.',
+        if (hs != null && !hs.opd) const Txt.sub('OPD is for the desk, doctors, nurses and the ER.', muted: true),
+        if (hs != null && hs.opd) ...[
+          if (hs.role == OsRole.doctor) ..._mine(hs),
+          Section(
+            'Every queue',
+            child: Stacked([
+              if (queues.isEmpty) const Txt.sub('No doctor sits in OPD yet.', muted: true),
+              for (final q in queues)
+                ListRow(
+                  leading: const OsCircle(RisoGlyph.patients),
+                  title: q.doctor,
+                  subtitle: [
+                    if (q.dept.isNotEmpty) q.dept,
+                    '${q.waiting} waiting',
+                    'about ${OsWords.minutes(q.waitMinutes)}',
+                    if (!q.available) 'paused',
+                  ].join(' · '),
+                ),
+            ], gap: 8),
           ),
-        if (hs != null && !hs.live) ...[
-          for (final q in queues)
-            ListRow(
-              leading: const OsCircle(RisoGlyph.patients),
-              title: q.doctor,
-              subtitle: '${q.dept} · ${q.waiting} waiting · about ${OsWords.minutes(q.waitMinutes)}',
+          if (desk)
+            Section(
+              'Worth asking',
+              child: Stacked([
+                if (_at == 'ask') refusalLine(),
+                if (hs.suggestions.isEmpty)
+                  const Txt.sub('No move would save anyone 20 minutes right now.', muted: true),
+                for (final m in hs.suggestions)
+                  PorcelainCard(
+                    child: Stacked([
+                      Txt.row('${m.patient}, token ${m.token}'),
+                      Txt.sub(
+                        '${m.to} can see them in about ${OsWords.minutes(m.minutesThen)} instead of '
+                        '${OsWords.minutes(m.minutesNow)} with ${m.from}.',
+                        muted: true,
+                      ),
+                      CapsuleButton(
+                        label: 'Ask about moving',
+                        expand: true,
+                        busy: busy,
+                        onPressed: () => unawaited(_do('ask', OsWork.opdMoveAsk(m.tokenId, m.toDoctor))),
+                      ),
+                    ], gap: 8),
+                  ),
+              ], gap: 8),
             ),
           Section(
-            'Moves',
+            'Moves today',
             child: Stacked([
-              refusalLine(),
-              for (final m in hs.moves)
+              if (_at == 'moves') refusalLine(),
+              if (moves.isEmpty) const Txt.sub('No moves asked today.', muted: true),
+              for (final m in moves)
                 PorcelainCard(
                   child: Stacked([
                     Wrap(
                       spacing: 8,
                       children: [
-                        StatePill(m.state.label, tone: m.state == MoveState.accepted ? Tone.done : Tone.waiting),
+                        StatePill(
+                          m.state.label,
+                          tone: switch (m.state) {
+                            MoveState.accepted => Tone.done,
+                            MoveState.asked || MoveState.patientYes => Tone.waiting,
+                            _ => Tone.info,
+                          },
+                        ),
                       ],
                     ),
                     Txt.row('${m.patient}, token ${m.token}'),
                     Txt.sub(
-                      '${m.to} can see them in ${m.minutesThen} min instead of ${m.minutesNow} with ${m.from}.',
+                      '${m.from} to ${m.to}: about ${OsWords.minutes(m.minutesThen)} instead of '
+                      '${OsWords.minutes(m.minutesNow)}.',
                       muted: true,
                     ),
-                    if (m.state == MoveState.suggested)
+                    if (m.state == MoveState.asked && m.onPhone) const Txt.sub('Asked on their phone.', muted: true),
+                    if (m.state == MoveState.patientYes) Txt.sub('Waiting for ${m.to} to accept.', muted: true),
+                    if (desk && m.state == MoveState.asked && !m.onPhone) ...[
                       CapsuleButton(
-                        label: 'Ask ${m.patient.split(' ').first} on their phone',
+                        label: 'They said yes',
                         expand: true,
                         busy: busy,
-                        onPressed: () => unawaited(act(() => svc.askMove(m.id))),
+                        onPressed: () => unawaited(_do('moves', OsWork.opdMoveDesk(m.id, yes: true))),
                       ),
-                    if (m.state == MoveState.patientYes)
                       CapsuleButton(
-                        label: '${m.to} accepts',
+                        label: 'They said no',
+                        tone: CapsuleTone.white,
                         expand: true,
-                        busy: busy,
-                        onPressed: () => unawaited(act(() => svc.acceptMove(m.id))),
+                        onPressed: busy ? null : () => unawaited(_do('moves', OsWork.opdMoveDesk(m.id, yes: false))),
+                      ),
+                    ],
+                    if (desk && (m.state == MoveState.asked || m.state == MoveState.patientYes))
+                      CapsuleButton(
+                        label: 'Take it back',
+                        tone: CapsuleTone.white,
+                        expand: true,
+                        onPressed: busy ? null : () => unawaited(_do('moves', OsWork.opdMoveWithdraw(m.id))),
                       ),
                   ], gap: 8),
                 ),
-            ]),
+            ], gap: 8),
           ),
         ],
       ],

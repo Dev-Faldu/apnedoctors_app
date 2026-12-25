@@ -68,7 +68,16 @@ void main() {
     ]) {
       expect((await os.work(w)).word, 'not_in_org', reason: w.fn);
     }
-    expect((await os.askMove(someone)).word, 'soon', reason: 'OPD moves have no server part yet');
+    // OPD (HOP-02 … HOP-08): a new account gives no token and moves nobody in a hospital it isn't in
+    for (final w in [
+      OsWork.opdStep(someone, 'called'),
+      OsWork.opdMoveAsk(someone, someone),
+      OsWork.opdMoveDesk(someone, yes: true),
+      OsWork.opdMoveDecide(someone, accept: true),
+    ]) {
+      expect((await os.work(w)).word, 'not_in_org', reason: w.fn);
+    }
+    expect((await os.opdToken(someone, name: 'Ravi Kumar')).word, 'not_in_org');
     await client.auth.signOut();
   }, skip: !live || testCode3.isEmpty);
 }

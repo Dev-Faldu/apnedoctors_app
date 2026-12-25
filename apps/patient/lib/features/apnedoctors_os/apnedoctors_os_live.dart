@@ -1,8 +1,9 @@
 // ApneDoctors OS on the live server (`20261225090000_hospital_os`, `20261225100000_hospital_os_vitals`,
 // `20261225120000_hospital_os_work`): the hospital as the reader's role sees it (`hos_board` and `hos_work`), who looked
 // for the admin (`hos_audit_list`), and every change the server keeps, each through its own checked function
-// (`OsWork`). What has no server part yet (OPD queues and moves, consent on the patient's phone, referrals, the
-// ambulances telling the ER ahead) answers `soon`: the screens say it switches on soon, never a sample number.
+// (`OsWork`), OPD today (`hos_opd_work`, `20261225140000_hospital_opd`) and the desk's tokens (`hos_opd_token`). What
+// has no server part yet (the ambulances telling the ER ahead) answers `soon`: the screens say it switches on soon, never
+// a sample number.
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -69,6 +70,7 @@ OsHospital osHospitalFrom(
   Map<String, dynamic> j, {
   Map<String, dynamic> work = const {},
   Map<String, dynamic> stay = const {},
+  Map<String, dynamic>? opd,
   List<dynamic> audit = const [],
   DateTime? now,
 }) {
@@ -436,7 +438,95 @@ OsHospital osHospitalFrom(
           declined: _at(x['declined_at']),
         ),
     ];
+  opdInto(h, opd);
   return h;
+}
+
+/// OPD today as `hos_opd_work` sends it (HOP-05): the doctors and their queues, every token, today's asks and the moves
+/// worth asking. Null: this reader has no OPD part.
+void opdInto(OsHospital h, Map<String, dynamic>? opd) {
+  h.opd = opd != null;
+  h.queues.clear();
+  h.tokens.clear();
+  h.moves.clear();
+  h.suggestions = [];
+  h.opdDepts = [];
+  if (opd == null) return;
+  h.opdDepts = [for (final d in _list(opd['departments'])) (id: '${d['id']}', name: '${d['name']}')];
+  final names = <String, String>{};
+  for (final d in _list(opd['doctors'])) {
+    names['${d['id']}'] = '${d['name']}';
+    h.queues.add(
+      OsQueue(
+        '${d['name']}',
+        (d['department_name'] as String?) ?? '',
+        _int(d['waiting']),
+        _int(d['minutes']),
+        available: d['paused'] != true,
+        id: '${d['id']}',
+        deptId: d['department'] as String?,
+        room: d['room'] as String?,
+        mine: d['mine'] == true,
+        nowSeeing: (d['now_seeing'] as num?)?.toInt(),
+        seen: _int(d['seen']),
+      ),
+    );
+  }
+  for (final t in _list(opd['tokens'])) {
+    final status = '${t['status']}';
+    h.tokens.add(
+      OsToken(
+        _int(t['token']),
+        '${t['name']}',
+        names['${t['doctor']}'] ?? '',
+        osTokenWords(status),
+        walkIn: true,
+        id: '${t['id']}',
+        doctorId: '${t['doctor']}',
+        status: status,
+        age: (t['age'] as num?)?.toInt(),
+        words: t['words'] as String?,
+        onPhone: t['on_phone'] == true,
+        code: t['code'] as String?,
+        ahead: _int(t['ahead']),
+        movedFrom: (t['moved_from'] as num?)?.toInt(),
+      ),
+    );
+  }
+  for (final m in _list(opd['moves'])) {
+    h.moves.add(
+      OsMove(
+        '${m['id']}',
+        '${m['patient']}',
+        _int(m['token']),
+        '${m['from']}',
+        '${m['to']}',
+        _int(m['minutes_now']),
+        _int(m['minutes_then']),
+        osMoveState(m['state']),
+        tokenId: '${m['token_id']}',
+        toDoctor: '${m['to_doctor']}',
+        onPhone: m['on_phone'] == true,
+        mine: m['mine'] == true,
+        patientBy: m['patient_by'] as String?,
+      ),
+    );
+  }
+  h.suggestions = [
+    for (final m in _list(opd['suggestions']))
+      OsMove(
+        '',
+        '${m['patient']}',
+        _int(m['token']),
+        '${m['from']}',
+        '${m['to']}',
+        _int(m['minutes_now']),
+        _int(m['minutes_then']),
+        MoveState.suggested,
+        tokenId: '${m['token_id']}',
+        toDoctor: '${m['to_doctor']}',
+      ),
+  ];
 }
 
 class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
@@ -466,6 +556,7 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
       _call<Map<String, dynamic>>('hos_board', {'p_org': org}, (r) => (r as Map).cast()),
       _call<Map<String, dynamic>>('hos_work', {'p_org': org}, (r) => (r as Map).cast()),
       _call<Map<String, dynamic>>('hos_stay_work', {'p_org': org}, (r) => (r as Map).cast()),
+      _call<Map<String, dynamic>?>('hos_opd_work', {'p_org': org}, (r) => r is Map ? r.cast() : <String, dynamic>{}),
     ]);
     final j = results[0].value;
     if (j == null) return OsAnswer.no(results[0].word ?? 'failed');
@@ -475,7 +566,17 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
       audit = a.value ?? const [];
     }
     return OsAnswer.ok(
-      osHospitalFrom(j, work: results[1].value ?? const {}, stay: results[2].value ?? const {}, audit: audit),
+      osHospitalFrom(
+        j,
+        work: results[1].value ?? const {},
+        stay: results[2].value ?? const {},
+        // an empty map is the server's null: this reader has no OPD part
+        opd: switch (results[3].value) {
+          final Map<String, dynamic> m when m.isNotEmpty => m,
+          _ => null,
+        },
+        audit: audit,
+      ),
     );
   }
 
@@ -569,12 +670,22 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
   Future<OsAnswer<bool>> sendEstimate(String estimate) =>
       _call('hos_estimate_give', {'p_estimate': estimate}, (_) => true);
 
-  // OPD moves and consent on the patient's phone have no server part yet.
-  static const _soon = OsAnswer<bool>.no('soon');
   @override
-  Future<OsAnswer<bool>> askMove(String move) async => _soon;
+  Future<OsAnswer<OsSlip>> opdToken(String doctor, {required String name, int? age, String? words}) =>
+      _call('hos_opd_token', {'p_org': org, 'p_doctor': doctor, 'p_name': name, 'p_age': age, 'p_words': words}, (r) {
+        if (r is! Map || r['code'] is! String) return null;
+        return (
+          id: '${r['id']}',
+          token: _int(r['token']),
+          code: r['code'] as String,
+          doctor: '${r['doctor']}',
+          room: r['room'] as String?,
+          ahead: _int(r['ahead']),
+          minutes: _int(r['minutes']),
+        );
+      });
+
+  // Consent on the patient's phone is the forms (OS22, `hos_form_send`); the older drawn sample has no server part.
   @override
-  Future<OsAnswer<bool>> acceptMove(String move) async => _soon;
-  @override
-  Future<OsAnswer<bool>> sendConsent(String consent) async => _soon;
+  Future<OsAnswer<bool>> sendConsent(String consent) async => const OsAnswer.no('soon');
 }
