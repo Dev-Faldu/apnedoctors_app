@@ -4,7 +4,16 @@
 import 'apnedoctors_os.dart';
 
 class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
-  MemoryApneDoctorsOsService({this.role = OsRole.admin, this.offline = false}) : h = sampleHospital(role);
+  MemoryApneDoctorsOsService({this.role = OsRole.admin, this.offline = false}) : h = sampleHospital(role) {
+    h.wards = [
+      for (final w in {for (final b in h.beds) b.ward}) OsWard('w-$w', w),
+    ];
+  }
+
+  @override
+  String? open;
+  var _n = 0;
+  String _id(String kind) => '$kind-${++_n}';
 
   final OsRole role;
   bool offline;
@@ -103,9 +112,10 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
   bool otApproved = false;
 
   @override
-  Future<OsAnswer<bool>> approveOt() => _do(() {
+  Future<OsAnswer<bool>> approveOt([DateTime? day]) => _do(() {
     _may({OsRole.ot});
     otApproved = true;
+    h.otApproved[day ?? h.today] = h.me;
     return true;
   });
 
@@ -135,23 +145,24 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
   });
 
   @override
-  Future<OsAnswer<bool>> approveReorder(String item) => _do(() {
+  Future<OsAnswer<bool>> approveReorder(String item, [int? qty]) => _do(() {
     _may({});
-    final s = h.stock.where((x) => x.name == item).firstOrNull ?? (throw const _No('not_found'));
+    final s = h.stock.where((x) => x.id == item).firstOrNull ?? (throw const _No('not_found'));
     s.approved = true;
     return true;
   });
 
   @override
-  Future<OsAnswer<bool>> erToBed(String patient, String bed) => _do(() {
-    _may({OsRole.er, OsRole.doctor, OsRole.nurse});
-    final p = h.er.where((x) => x.id == patient).firstOrNull ?? (throw const _No('not_found'));
-    final b = h.beds.where((x) => x.id == bed).firstOrNull ?? (throw const _No('not_found'));
-    if (b.state != BedState.free) throw const _No('bed_taken');
-    b.state = BedState.occupied;
-    p.bed = b.label;
-    return true;
-  });
+  Future<OsAnswer<bool>> erToBed(String patient, String bed, {String? doctor, String? reason, String? payer}) =>
+      _do(() {
+        _may({OsRole.er, OsRole.doctor});
+        final p = h.er.where((x) => x.id == patient).firstOrNull ?? (throw const _No('not_found'));
+        final b = h.beds.where((x) => x.id == bed).firstOrNull ?? (throw const _No('not_found'));
+        if (b.state != BedState.free) throw const _No('bed_taken');
+        b.state = BedState.occupied;
+        p.bed = b.label;
+        return true;
+      });
 
   @override
   Future<OsAnswer<bool>> replyEnquiry(String enquiry, {DateTime? followUp}) => _do(() {
@@ -199,6 +210,441 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
     final e = h.estimates.where((x) => x.id == estimate).firstOrNull ?? (throw const _No('not_found'));
     if (e.sent != null) throw const _No('already_sent');
     e.sent = DateTime.now();
+    return true;
+  });
+
+  OsAdmission _adm(Object? id) => h.admission('$id') ?? (throw const _No('not_found'));
+
+  String _w(Object? v, int min, int max) {
+    final t = '${v ?? ''}'.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (t.length < min || t.length > max) throw const _No('field_invalid');
+    return t;
+  }
+
+  int _i(Object? v, int min, int max) {
+    final n = v is num ? v.toInt() : null;
+    if (n == null || n < min || n > max) throw const _No('field_invalid');
+    return n;
+  }
+
+  DateTime _d(Object? v) => DateTime.tryParse('$v') ?? (throw const _No('field_invalid'));
+
+  /// The same rules as the server's functions (20261225120000_hospital_os_work), on the sample hospital.
+  @override
+  Future<OsAnswer<bool>> work(OsWork w) => _do(() {
+    final p = w.params;
+    switch (w.fn) {
+      case 'hos_ward_save':
+        _may({});
+        final n = _w(p['p_name'], 1, 60);
+        if (h.wards.any((x) => x.name.toLowerCase() == n.toLowerCase())) throw const _No('ward_exists');
+        h.wards.add(OsWard(_id('w'), n));
+      case 'hos_bed_add':
+        _may({});
+        final ward = h.wards.where((x) => x.id == p['p_ward']).firstOrNull ?? (throw const _No('not_found'));
+        final l = _w(p['p_label'], 1, 20);
+        if (h.beds.any((b) => b.ward == ward.name && b.label.toUpperCase() == l.toUpperCase())) {
+          throw const _No('bed_exists');
+        }
+        h.beds.add(OsBed(_id('b'), ward.name, l, BedState.free));
+      case 'hos_dept_save':
+        _may({});
+        final n = _w(p['p_name'], 2, 60);
+        if (h.departments.any((d) => d.toLowerCase() == n.toLowerCase())) throw const _No('dept_exists');
+        h.departments.add(n);
+      case 'hos_rate_save':
+        _may({});
+        final n = _w(p['p_name'], 2, 80);
+        h.rates
+          ..removeWhere((r) => r.name.toLowerCase() == n.toLowerCase())
+          ..add(
+            OsRate(n, {
+              Payer.cash: _i(p['p_cash'], 0, 1 << 40),
+              Payer.insurer: _i(p['p_insurer'], 0, 1 << 40),
+              Payer.corporate: _i(p['p_corporate'], 0, 1 << 40),
+              Payer.scheme: _i(p['p_scheme'], 0, 1 << 40),
+            }),
+          );
+      case 'hos_admit':
+        _may({OsRole.reception, OsRole.er, OsRole.doctor});
+        final b = h.beds.where((x) => x.id == p['p_bed']).firstOrNull ?? (throw const _No('not_found'));
+        final name = _w(p['p_name'], 2, 80);
+        final age = _i(p['p_age'], 0, 120);
+        final why = _w(p['p_reason'], 2, 300);
+        final doc = _w(p['p_doctor'], 2, 80);
+        final home = _d(p['p_expected']);
+        if (home.isBefore(h.today)) throw const _No('field_invalid');
+        if (b.state != BedState.free) throw const _No('bed_taken');
+        final id = _id('a');
+        final payer = '${p['p_payer'] ?? 'Self'}'.trim().isEmpty ? 'Self' : '${p['p_payer']}'.trim();
+        h.admissions.add(
+          OsAdmission(
+            id: id,
+            name: name,
+            age: age,
+            ward: b.ward,
+            bed: b.label,
+            doctor: doc,
+            dept: '${p['p_dept'] ?? ''}',
+            reason: why,
+            admitted: DateTime.now(),
+            expectedHome: home,
+            payer: payer,
+          ),
+        );
+        b
+          ..state = BedState.occupied
+          ..admission = id;
+      case 'hos_vitals_add':
+        _may({OsRole.nurse, OsRole.doctor, OsRole.er});
+        final a = _adm(p['p_admission']);
+        h.vitals[a.id] = [
+          OsVitals(
+            at: DateTime.now(),
+            resp: _i(p['p_resp'], 0, 80),
+            spo2: _i(p['p_spo2'], 50, 100),
+            oxygen: p['p_oxygen'] == true,
+            systolic: _i(p['p_systolic'], 40, 300),
+            pulse: _i(p['p_pulse'], 20, 250),
+            temp: (p['p_temp'] as num?)?.toDouble() ?? (throw const _No('field_invalid')),
+            avpu: Avpu.values.where((x) => x.name == p['p_avpu']).firstOrNull ?? Avpu.alert,
+          ),
+          ...?h.vitals[a.id],
+        ];
+      case 'hos_expected_home':
+        _may({OsRole.doctor});
+        _adm(p['p_admission']).expectedHome = _d(p['p_day']);
+      case 'hos_discharge':
+        _may({OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        if (!a.readyToGo) throw const _No('still_held');
+        h.admissions.remove(a);
+        for (final b in h.beds.where((b) => b.admission == a.id)) {
+          b
+            ..state = BedState.cleaning
+            ..admission = null;
+        }
+      case 'hos_dose_add':
+        _may({OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        h.doses.add(OsDose(_id('d'), a.id, _w(p['p_order'], 2, 300), _d(p['p_due']).toLocal()));
+      case 'hos_fluid_add':
+        _may({OsRole.nurse, OsRole.doctor, OsRole.er});
+        final a = _adm(p['p_admission']);
+        final i = _i(p['p_in'], 0, 20000), o = _i(p['p_out'], 0, 20000);
+        if (i + o == 0) throw const _No('field_invalid');
+        final old = h.fluids.where((f) => f.admission == a.id).firstOrNull;
+        h.fluids
+          ..remove(old)
+          ..add(OsFluids(a.id, (old?.inMl ?? 0) + i, (old?.outMl ?? 0) + o));
+      case 'hos_ot_case_add':
+        _may({OsRole.ot, OsRole.doctor});
+        final day = _d(p['p_day']);
+        h.cases.add(
+          OsCase(
+            _id('c'),
+            _w(p['p_room'], 1, 40),
+            _w(p['p_surgeon'], 2, 80),
+            _w(p['p_procedure'], 2, 120),
+            _w(p['p_patient'], 2, 80),
+            const [],
+            CaseState.planned,
+          )..day = day,
+        );
+        h.otApproved.remove(DateTime(day.year, day.month, day.day));
+        otApproved = false;
+      case 'hos_ot_case_state':
+        _may({OsRole.ot});
+        final c = h.cases.where((x) => x.id == p['p_case']).firstOrNull ?? (throw const _No('not_found'));
+        final to = p['p_state'];
+        if (c.state == CaseState.planned && to == 'in_theatre') {
+          c
+            ..state = CaseState.inTheatre
+            ..start = DateTime.now();
+        } else if (c.state == CaseState.inTheatre && to == 'done') {
+          c
+            ..state = CaseState.done
+            ..ended = DateTime.now();
+        } else if (c.state == CaseState.planned && to == 'cancelled') {
+          h.cases.remove(c);
+        } else {
+          throw const _No('case_state');
+        }
+      case 'hos_sample_add':
+        _may({OsRole.doctor, OsRole.er});
+        final a = _adm(p['p_admission']);
+        h.samples.add(
+          OsSample(_id('s'), '${a.ward}, bed ${a.bed}', a.name, _w(p['p_test'], 2, 120), 'ordered', admission: a.id),
+        );
+      case 'hos_sample_state':
+        final to = '${p['p_state']}';
+        _may(to == 'collected' ? {OsRole.lab, OsRole.nurse} : {OsRole.lab});
+        final x = h.samples.where((s) => s.id == p['p_sample']).firstOrNull ?? (throw const _No('not_found'));
+        const next = {'ordered': 'collected', 'collected': 'received', 'received': 'resulted'};
+        if (next[x.state] != to) throw const _No('sample_state');
+        x.state = to;
+      case 'hos_sample_critical':
+        _may({OsRole.lab});
+        final x = h.samples.where((s) => s.id == p['p_sample']).firstOrNull ?? (throw const _No('not_found'));
+        if (x.state != 'received' && x.state != 'resulted') throw const _No('sample_state');
+        final v = _w(p['p_value'], 1, 200);
+        h.samples[h.samples.indexOf(x)] = OsSample(
+          x.id,
+          x.ward,
+          x.patient,
+          x.test,
+          'resulted',
+          critical: v,
+          admission: x.admission,
+        );
+      case 'hos_sample_seen':
+        _may({OsRole.doctor, OsRole.er});
+        final x = h.samples.where((s) => s.id == p['p_sample']).firstOrNull ?? (throw const _No('not_found'));
+        if (x.critical == null) throw const _No('already_seen');
+        h.samples[h.samples.indexOf(x)] = OsSample(
+          x.id,
+          x.ward,
+          x.patient,
+          x.test,
+          x.state,
+          admission: x.admission,
+          seenBy: h.me,
+        );
+      case 'hos_study_add':
+        _may({OsRole.doctor, OsRole.er});
+        final a = _adm(p['p_admission']);
+        h.studies.add(
+          OsStudy(
+            _id('st'),
+            a.name,
+            _w(p['p_study'], 2, 120),
+            Urgency.values.where((u) => u.name == p['p_urgency']).firstOrNull ?? (throw const _No('field_invalid')),
+            DateTime.now(),
+            h.me,
+            admission: a.id,
+          ),
+        );
+      case 'hos_indent_add':
+        _may({OsRole.nurse, OsRole.doctor});
+        final items = [
+          for (final i in (p['p_items'] as List? ?? const []))
+            if ('$i'.trim().isNotEmpty) '$i'.trim(),
+        ];
+        if (items.isEmpty) throw const _No('field_invalid');
+        h.indents.add(OsIndent(_id('i'), _w(p['p_ward'], 1, 60), items));
+      case 'hos_ndps_move':
+        _may({OsRole.pharmacy});
+        final m = _w(p['p_medicine'], 2, 120);
+        final q = _i(p['p_qty'], 1, 100000);
+        final kind = '${p['p_kind']}';
+        final i = h.ndps.indexWhere((n) => n.medicine.toLowerCase() == m.toLowerCase());
+        final n = i < 0 ? null : h.ndps[i];
+        switch (kind) {
+          case 'opening':
+            if (n != null) throw const _No('already_opened');
+            h.ndps.add(OsNdps(m, q, 0, 0));
+          case 'received':
+            final x = OsNdps(
+              n?.medicine ?? m,
+              n?.opening ?? 0,
+              (n?.received ?? 0) + q,
+              n?.given ?? 0,
+              destroyed: n?.destroyed ?? 0,
+            );
+            i < 0 ? h.ndps.add(x) : h.ndps[i] = x;
+          case 'given' || 'destroyed':
+            if (kind == 'given') _w(p['p_patient'], 2, 80);
+            if (n == null || n.balance < q) throw const _No('ndps_short');
+            h.ndps[i] = OsNdps(
+              n.medicine,
+              n.opening,
+              n.received,
+              n.given + (kind == 'given' ? q : 0),
+              destroyed: n.destroyed + (kind == 'destroyed' ? q : 0),
+            );
+          default:
+            throw const _No('field_invalid');
+        }
+      case 'hos_bill_line_add' || 'hos_deposit_add':
+        _may({OsRole.billing});
+        final a = _adm(p['p_admission']);
+        final b = h.bills[a.id] ??= OsBill(a.id, [], 0);
+        if (b.finalised) throw const _No('bill_final');
+        if (w.fn == 'hos_bill_line_add') {
+          b.lines.add(OsBillLine(_w(p['p_name'], 2, 120), _i(p['p_paise'], 1, 1 << 40), id: _id('l')));
+        } else {
+          h.bills[a.id] = OsBill(
+            a.id,
+            b.lines,
+            b.depositPaise + _i(p['p_paise'], 1, 1 << 40),
+            insurerPaise: b.insurerPaise,
+          );
+        }
+      case 'hos_bill_line_remove':
+        _may({OsRole.billing});
+        final b =
+            h.bills.values.where((b) => b.lines.any((l) => l.id == p['p_line'])).firstOrNull ??
+            (throw const _No('not_found'));
+        if (b.finalised) throw const _No('bill_final');
+        b.lines.removeWhere((l) => l.id == p['p_line']);
+      case 'hos_bill_insurer':
+        _may({OsRole.insurance});
+        final a = _adm(p['p_admission']);
+        if (!a.insured) throw const _No('not_insured');
+        final b = h.bills[a.id] ??= OsBill(a.id, [], 0);
+        if (b.finalised) throw const _No('bill_final');
+        b.insurerPaise = _i(p['p_paise'], 0, 1 << 40);
+      case 'hos_claim_save':
+        _may({OsRole.insurance});
+        final a = _adm(p['p_admission']);
+        if (!a.insured) throw const _No('not_insured');
+        final old = h.claims.where((c) => c.admission == a.id).firstOrNull;
+        if (old?.sent != null) throw const _No('already_sent');
+        h.claims
+          ..remove(old)
+          ..add(
+            OsClaim(
+              id: old?.id ?? _id('k'),
+              admission: a.id,
+              insurer: a.payer,
+              amountPaise: h.bills[a.id]?.totalPaise ?? 0,
+              papers: old?.papers ?? {},
+              policyDays: h.today.difference(_d(p['p_policy_start'])).inDays,
+              roomPaise: _i(p['p_room'], 0, 1 << 40),
+              roomLimitPaise: _i(p['p_room_limit'], 0, 1 << 40),
+              sumLeftPaise: _i(p['p_sum_left'], 0, 1 << 40),
+              accident: p['p_accident'] == true,
+              copayPct: _i(p['p_copay'], 0, 100),
+              second: (p['p_second'] as String?)?.trim().isEmpty ?? true ? null : '${p['p_second']}'.trim(),
+            ),
+          );
+      case 'hos_claim_paper':
+        _may({OsRole.insurance});
+        final c = h.claims.where((x) => x.id == p['p_claim']).firstOrNull ?? (throw const _No('not_found'));
+        final paper = '${p['p_paper']}';
+        if (!claimPapers.contains(paper)) throw const _No('paper_unknown');
+        if (c.sent != null) throw const _No('already_sent');
+        p['p_on'] == true ? c.papers.add(paper) : c.papers.remove(paper);
+      case 'hos_store_item_add':
+        _may({OsRole.pharmacy, OsRole.ot});
+        final n = _w(p['p_name'], 2, 80);
+        if (h.stock.any((x) => x.name.toLowerCase() == n.toLowerCase())) throw const _No('item_exists');
+        h.stock.add(OsStock(n, _w(p['p_unit'], 1, 20), _i(p['p_stock'], 0, 10000000), 0, 0, id: _id('it')));
+      case 'hos_store_move':
+        _may({OsRole.pharmacy, OsRole.ot});
+        final i = h.stock.indexWhere((x) => x.id == p['p_item']);
+        if (i < 0) throw const _No('not_found');
+        final x = h.stock[i];
+        final q = _i(p['p_qty'], 0, 10000000);
+        final kind = '${p['p_kind']}';
+        if (kind == 'used' && q > x.stock) throw const _No('not_enough');
+        final stock = switch (kind) {
+          'received' => x.stock + q,
+          'used' => x.stock - q,
+          'counted' => q,
+          _ => throw const _No('field_invalid'),
+        };
+        h.stock[i] = OsStock(x.name, x.unit, stock, x.perDay, x.planned, id: x.id, approvedQty: x.approvedQty)
+          ..approved = x.approved;
+      case 'hos_er_add':
+        _may({OsRole.er, OsRole.doctor, OsRole.nurse, OsRole.reception});
+        h.er.add(
+          OsErPatient(
+            _id('e'),
+            _w(p['p_name'], 2, 80),
+            _i(p['p_age'], 0, 120),
+            _i(p['p_level'], 1, 5),
+            DateTime.now(),
+            _w(p['p_words'], 2, 300),
+          ),
+        );
+      case 'hos_er_left':
+        _may({OsRole.er, OsRole.doctor});
+        final e = h.er.where((x) => x.id == p['p_er']).firstOrNull ?? (throw const _No('not_found'));
+        h.er.remove(e);
+      case 'hos_staff_save':
+        _may({});
+        final i = h.staff.indexWhere((x) => (x.id ?? x.name) == p['p_member']);
+        if (i < 0) throw const _No('not_member');
+        final x = h.staff[i];
+        h.staff[i] = OsStaff(
+          x.name,
+          x.role,
+          '${p['p_unit'] ?? ''}',
+          x.shift,
+          council: p['p_council'] as String?,
+          registration: p['p_registration'] as String?,
+          expires: p['p_expires'] == null ? null : _d(p['p_expires']),
+          id: x.id,
+        );
+      case 'hos_roster_set':
+        _may({});
+        final x =
+            h.staff.where((x) => (x.id ?? x.name) == p['p_member']).firstOrNull ?? (throw const _No('not_member'));
+        x.shift = Shift.values.where((s) => s.name == p['p_shift']).firstOrNull;
+      case 'hos_cover_set':
+        _may({});
+        final ward = h.wards.where((x) => x.id == p['p_ward']).firstOrNull ?? (throw const _No('not_found'));
+        final n = _i(p['p_per_nurse'], 1, 30);
+        final patients = h.admissions.where((a) => a.ward == ward.name).length;
+        h.cover
+          ..removeWhere((c) => c.unit == ward.name)
+          ..add(OsCover(ward.name, n, patients, ward: ward.id));
+      case 'hos_complaint_add':
+        _may({OsRole.reception});
+        h.complaints.add(OsComplaint(_id('q'), _w(p['p_patient'], 2, 80), _w(p['p_words'], 5, 1000), DateTime.now()));
+      case 'hos_complaint_ack':
+        _may({OsRole.reception});
+        final c = h.complaints.where((x) => x.id == p['p_complaint']).firstOrNull ?? (throw const _No('not_found'));
+        if (c.acknowledged != null) throw const _No('already_acknowledged');
+        c.acknowledged = DateTime.now();
+      case 'hos_estimate_save':
+        _may({OsRole.billing, OsRole.reception, OsRole.insurance});
+        final lines = [
+          for (final l in (p['p_lines'] as List? ?? const []))
+            OsBillLine(_w((l as Map)['name'], 2, 120), _i(l['paise'], 1, 1 << 40)),
+        ];
+        final low = _i(p['p_low'], 0, 120), high = _i(p['p_high'], 0, 120);
+        if (lines.isEmpty || high < low) throw const _No('field_invalid');
+        h.estimates.insert(
+          0,
+          OsEstimate(
+            _id('x'),
+            _w(p['p_patient'], 2, 80),
+            _w(p['p_procedure'], 2, 120),
+            Payer.values.where((x) => x.name == p['p_payer']).firstOrNull ?? (throw const _No('field_invalid')),
+            lines,
+            daysLow: low,
+            daysHigh: high,
+          ),
+        );
+      case 'hos_estimate_yes':
+        _may({OsRole.billing, OsRole.reception, OsRole.insurance});
+        final e = h.estimates.where((x) => x.id == p['p_estimate']).firstOrNull ?? (throw const _No('not_found'));
+        if (e.sent == null) throw const _No('not_given');
+        if (e.patientYes != null) throw const _No('already_yes');
+        e.patientYes = DateTime.now();
+      case 'hos_enquiry_add':
+        _may({OsRole.reception});
+        h.enquiries.add(
+          OsEnquiry(
+            _id('n'),
+            _w(p['p_name'], 1, 80),
+            switch (p['p_way']) {
+              'call' => EnquiryWay.call,
+              'walk_in' => EnquiryWay.walkIn,
+              'whatsapp' => EnquiryWay.whatsapp,
+              _ => EnquiryWay.app,
+            },
+            _w(p['p_words'], 2, 500),
+            DateTime.now(),
+            EnquiryState.open,
+            dept: p['p_dept'] as String?,
+          ),
+        );
+      default:
+        throw const _No('soon');
+    }
     return true;
   });
 
@@ -311,7 +757,7 @@ OsHospital sampleHospital(OsRole role) {
     deskCode: 'SAHY4P',
     role: role,
     me: MemoryApneDoctorsOsService.nameFor(role),
-    departments: const ['General medicine', 'Orthopaedics', 'Obstetrics', 'General surgery', 'Emergency', 'Radiology'],
+    departments: ['General medicine', 'Orthopaedics', 'Obstetrics', 'General surgery', 'Emergency', 'Radiology'],
     beds: beds,
     admissions: admissions,
     queues: [
@@ -390,12 +836,13 @@ OsHospital sampleHospital(OsRole role) {
         'Ward 2',
         'Sunita Rao',
         'Blood gas',
-        'Resulted',
+        'resulted',
         critical: 'pCO2 58 mmHg (the lab’s critical line: 55)',
+        admission: 'a5',
       ),
-      OsSample('s2', 'Ward 3', 'Rakesh Shah', 'Haemoglobin', 'In the lab'),
-      OsSample('s3', 'ICU', 'Imran Khan', 'Troponin I', 'Collected'),
-      OsSample('s4', 'Ward 1', 'Meera Joshi', 'Complete blood count', 'Asked'),
+      OsSample('s2', 'Ward 3', 'Rakesh Shah', 'Haemoglobin', 'received', admission: 'a2'),
+      OsSample('s3', 'ICU', 'Imran Khan', 'Troponin I', 'collected', admission: 'a4'),
+      OsSample('s4', 'Ward 1', 'Meera Joshi', 'Complete blood count', 'ordered', admission: 'a3'),
     ],
     studies: [
       OsStudy('st1', 'Imran Khan', 'Chest X-ray', Urgency.stat, _at(9, 55), 'Dr Anjali Mehta'),
@@ -411,7 +858,7 @@ OsHospital sampleHospital(OsRole role) {
     bills: {
       'a1': OsBill(
         'a1',
-        const [
+        [
           OsBillLine('General ward, 3 days', 450000),
           OsBillLine('Doctor’s visits', 300000),
           OsBillLine('Lab tests', 280000),
@@ -423,7 +870,7 @@ OsHospital sampleHospital(OsRole role) {
       ),
       'a2': OsBill(
         'a2',
-        const [
+        [
           OsBillLine('Private room, 2 days', 900000),
           OsBillLine('Knee replacement package', 18500000),
           OsBillLine('Implant', 6500000),
@@ -432,7 +879,7 @@ OsHospital sampleHospital(OsRole role) {
         5000000,
         insurerPaise: 20000000,
       ),
-      'a3': OsBill('a3', const [OsBillLine('Delivery package', 4500000), OsBillLine('Baby’s care', 300000)], 4800000)
+      'a3': OsBill('a3', [OsBillLine('Delivery package', 4500000), OsBillLine('Baby’s care', 300000)], 4800000)
         ..finalised = true,
     },
     claims: [
@@ -639,7 +1086,7 @@ OsHospital sampleHospital(OsRole role) {
       [6, 7, 5, 6, 8, 6, 7, 6],
     ],
     tariffs: const [],
-    rates: const [
+    rates: [
       OsRate('General ward, a day', {
         Payer.cash: 150000,
         Payer.insurer: 200000,
@@ -680,6 +1127,6 @@ OsHospital sampleHospital(OsRole role) {
       OsAudit('Sister Leela Thomas', OsRole.nurse, 'Sunita Rao', 'Vitals and rounds', _at(10, 5)),
       OsAudit('Dr Anjali Mehta', OsRole.doctor, 'Imran Khan', 'Chart', _at(9, 10)),
     ],
-    fluids: const [OsFluids('a5', 1800, 1250), OsFluids('a4', 1500, 1600)],
+    fluids: [OsFluids('a5', 1800, 1250), OsFluids('a4', 1500, 1600)],
   );
 }

@@ -235,6 +235,10 @@ class OsCase {
   CaseState state;
   DateTime? start;
 
+  /// When it finished (a done case), and the day it's on.
+  DateTime? ended;
+  DateTime? day;
+
   int get minutes {
     final s = [...past]..sort();
     return s.isEmpty ? 60 : s[s.length ~/ 2];
@@ -248,7 +252,7 @@ List<({OsCase c, DateTime start, DateTime end})> otPlan(List<OsCase> cases, Date
   final out = <({OsCase c, DateTime start, DateTime end})>[];
   for (final c in cases) {
     final at = c.start ?? next[c.room] ?? opens;
-    final end = at.add(Duration(minutes: c.minutes));
+    final end = c.ended ?? at.add(Duration(minutes: c.minutes));
     out.add((c: c, start: at, end: end));
     next[c.room] = end.add(Duration(minutes: clean));
   }
@@ -419,7 +423,11 @@ enum Urgency {
 }
 
 class OsSample {
-  OsSample(this.id, this.ward, this.patient, this.test, this.state, {this.critical});
+  OsSample(this.id, this.ward, this.patient, this.test, this.state, {this.critical, this.admission, this.seenBy});
+  final String? admission;
+
+  /// The doctor who marked the critical value seen.
+  final String? seenBy;
   final String id;
   final String ward;
   final String patient;
@@ -431,7 +439,17 @@ class OsSample {
 }
 
 class OsStudy {
-  OsStudy(this.id, this.patient, this.study, this.urgency, this.asked, this.by, {this.reported = false});
+  OsStudy(
+    this.id,
+    this.patient,
+    this.study,
+    this.urgency,
+    this.asked,
+    this.by, {
+    this.reported = false,
+    this.admission,
+  });
+  final String? admission;
   final String id;
   final String patient;
   final String study;
@@ -444,7 +462,8 @@ class OsStudy {
 // ---------------------------------------------------------------------------------------------------------- pharmacy
 
 class OsIndent {
-  OsIndent(this.id, this.ward, this.items, {this.issued = false});
+  OsIndent(this.id, this.ward, this.items, {this.issued = false, this.issuedBy});
+  final String? issuedBy;
   final String id;
   final String ward;
   final List<String> items;
@@ -453,20 +472,22 @@ class OsIndent {
 
 /// One NDPS medicine's register line: every dose accounted for.
 class OsNdps {
-  OsNdps(this.medicine, this.opening, this.received, this.given);
+  OsNdps(this.medicine, this.opening, this.received, this.given, {this.destroyed = 0});
   final String medicine;
   final int opening;
   final int received;
   int given;
-  int get balance => opening + received - given;
+  final int destroyed;
+  int get balance => opening + received - given - destroyed;
 }
 
 // ------------------------------------------------------------------------------------------------- bills and claims
 
 class OsBillLine {
-  const OsBillLine(this.name, this.paise);
+  const OsBillLine(this.name, this.paise, {this.id});
   final String name;
   final int paise;
+  final String? id;
 }
 
 class OsBill {
@@ -567,7 +588,10 @@ enum Shift {
 }
 
 class OsStaff {
-  OsStaff(this.name, this.role, this.unit, this.shift, {this.council, this.registration, this.expires});
+  OsStaff(this.name, this.role, this.unit, this.shift, {this.council, this.registration, this.expires, this.id});
+
+  /// The member's account (the live hospital), for the roster.
+  final String? id;
   final String name;
   final OsRole role;
   final String unit;
@@ -579,7 +603,8 @@ class OsStaff {
 
 /// The hospital's own cover rule for a unit: at most this many patients for each nurse on a shift.
 class OsCover {
-  const OsCover(this.unit, this.patientsPerNurse, this.patients);
+  const OsCover(this.unit, this.patientsPerNurse, this.patients, {this.ward});
+  final String? ward;
   final String unit;
   final int patientsPerNurse;
   final int patients;
@@ -589,7 +614,12 @@ class OsCover {
 // ------------------------------------------------------------------------------------------------------------ stores
 
 class OsStock {
-  OsStock(this.name, this.unit, this.stock, this.perDay, this.planned);
+  OsStock(this.name, this.unit, this.stock, this.perDay, this.planned, {String? id, this.approvedQty})
+    : id = id ?? name;
+  final String id;
+
+  /// What the admin approved in the last week.
+  final int? approvedQty;
   final String name;
   final String unit;
   final int stock;
@@ -821,6 +851,23 @@ class OsHospital {
   /// India's day and time the hospital is on (the sample's morning; the live hospital reads the clock).
   DateTime today = DateTime(2026, 12, 24);
   DateTime now = DateTime(2026, 12, 24, 10, 30);
+
+  /// Read from the live server (parts with no server part yet say "switches on soon"); false in the sample.
+  bool live = false;
+
+  /// Wards with their ids (for beds and the cover rule), the reader's own unit, the OT days approved and by whom, the
+  /// hospital's days to answer a complaint, and what was billed by department in the last 30 days (the admin).
+  List<OsWard> wards = [];
+  String? myUnit;
+  Map<DateTime, String> otApproved = {};
+  int complaintDays = 7;
+  Map<String, int> billed = {};
+}
+
+class OsWard {
+  const OsWard(this.id, this.name);
+  final String id;
+  final String name;
 }
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
@@ -851,19 +898,25 @@ class OsAnswer<T> {
 }
 
 abstract class ApneDoctorsOsService {
+  /// The admission open on a patient's page (the handover, the discharge, the bill); null opens the sample's own.
+  String? open;
+
   Future<OsAnswer<OsHospital>> hospital();
+
+  /// One change of the hospital's day (OsWork says which, with what).
+  Future<OsAnswer<bool>> work(OsWork w);
   Future<OsAnswer<bool>> clearBlocker(String admission, Blocker b);
   Future<OsAnswer<bool>> bedCleaned(String bed);
   Future<OsAnswer<bool>> askMove(String move);
   Future<OsAnswer<bool>> acceptMove(String move);
   Future<OsAnswer<bool>> giveDose(String dose);
   Future<OsAnswer<bool>> signHandover(String admission, String recommendation);
-  Future<OsAnswer<bool>> approveOt();
+  Future<OsAnswer<bool>> approveOt([DateTime? day]);
   Future<OsAnswer<bool>> issueIndent(String indent);
   Future<OsAnswer<bool>> finaliseBill(String admission);
   Future<OsAnswer<bool>> sendClaim(String claim);
-  Future<OsAnswer<bool>> approveReorder(String item);
-  Future<OsAnswer<bool>> erToBed(String patient, String bed);
+  Future<OsAnswer<bool>> approveReorder(String item, [int? qty]);
+  Future<OsAnswer<bool>> erToBed(String patient, String bed, {String? doctor, String? reason, String? payer});
   Future<OsAnswer<bool>> replyEnquiry(String enquiry, {DateTime? followUp});
   Future<OsAnswer<bool>> sendConsent(String consent);
   Future<OsAnswer<bool>> answerComplaint(String complaint, String words);
@@ -871,3 +924,175 @@ abstract class ApneDoctorsOsService {
   Future<OsAnswer<bool>> sendEstimate(String estimate);
   Future<OsAnswer<bool>> checkIn(String deskCode);
 }
+
+String _day(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// One change of the hospital's day: the server function and what it takes. The live hospital sends it as it is (the
+/// organisation added where it asks for one); the sample applies the same rules in memory.
+class OsWork {
+  const OsWork._(this.fn, this.params, {this.org = false});
+  final String fn;
+  final Map<String, Object?> params;
+
+  /// Whether the server function takes the hospital's organisation (`p_org`).
+  final bool org;
+
+  factory OsWork.ward(String name) => OsWork._('hos_ward_save', {'p_name': name}, org: true);
+  factory OsWork.bed(String ward, String label) => OsWork._('hos_bed_add', {'p_ward': ward, 'p_label': label});
+  factory OsWork.dept(String name) => OsWork._('hos_dept_save', {'p_name': name}, org: true);
+  factory OsWork.rate(String name, Map<Payer, int> paise) => OsWork._('hos_rate_save', {
+    'p_name': name,
+    'p_cash': paise[Payer.cash] ?? 0,
+    'p_insurer': paise[Payer.insurer] ?? 0,
+    'p_corporate': paise[Payer.corporate] ?? 0,
+    'p_scheme': paise[Payer.scheme] ?? 0,
+  }, org: true);
+  factory OsWork.admit({
+    required String bed,
+    required String name,
+    required int age,
+    required String reason,
+    required String doctor,
+    String? dept,
+    String payer = 'Self',
+    required DateTime expected,
+  }) => OsWork._('hos_admit', {
+    'p_bed': bed,
+    'p_name': name,
+    'p_age': age,
+    'p_reason': reason,
+    'p_doctor': doctor,
+    'p_dept': dept,
+    'p_payer': payer,
+    'p_expected': _day(expected),
+  });
+  factory OsWork.vitals(String admission, OsVitals v) => OsWork._('hos_vitals_add', {
+    'p_admission': admission,
+    'p_resp': v.resp,
+    'p_spo2': v.spo2,
+    'p_oxygen': v.oxygen,
+    'p_systolic': v.systolic,
+    'p_pulse': v.pulse,
+    'p_temp': v.temp,
+    'p_avpu': v.avpu.name,
+  });
+  factory OsWork.expectedHome(String admission, DateTime day) =>
+      OsWork._('hos_expected_home', {'p_admission': admission, 'p_day': _day(day)});
+  factory OsWork.discharge(String admission) => OsWork._('hos_discharge', {'p_admission': admission});
+  factory OsWork.dose(String admission, String order, DateTime due) =>
+      OsWork._('hos_dose_add', {'p_admission': admission, 'p_order': order, 'p_due': due.toUtc().toIso8601String()});
+  factory OsWork.fluids(String admission, int inMl, int outMl) =>
+      OsWork._('hos_fluid_add', {'p_admission': admission, 'p_in': inMl, 'p_out': outMl});
+  factory OsWork.otCase(DateTime day, String room, String surgeon, String procedure, String patient) => OsWork._(
+    'hos_ot_case_add',
+    {'p_day': _day(day), 'p_room': room, 'p_surgeon': surgeon, 'p_procedure': procedure, 'p_patient': patient},
+    org: true,
+  );
+  factory OsWork.otState(String id, String state) => OsWork._('hos_ot_case_state', {'p_case': id, 'p_state': state});
+  factory OsWork.sample(String admission, String test) =>
+      OsWork._('hos_sample_add', {'p_admission': admission, 'p_test': test});
+  factory OsWork.sampleState(String id, String state) =>
+      OsWork._('hos_sample_state', {'p_sample': id, 'p_state': state});
+  factory OsWork.critical(String id, String value) =>
+      OsWork._('hos_sample_critical', {'p_sample': id, 'p_value': value});
+  factory OsWork.seen(String id) => OsWork._('hos_sample_seen', {'p_sample': id});
+  factory OsWork.study(String admission, String study, Urgency u) =>
+      OsWork._('hos_study_add', {'p_admission': admission, 'p_study': study, 'p_urgency': u.name});
+  factory OsWork.indent(String ward, List<String> items) =>
+      OsWork._('hos_indent_add', {'p_ward': ward, 'p_items': items}, org: true);
+  factory OsWork.ndps(String medicine, String kind, int qty, {String? patient}) => OsWork._('hos_ndps_move', {
+    'p_medicine': medicine,
+    'p_kind': kind,
+    'p_qty': qty,
+    'p_patient': patient,
+  }, org: true);
+  factory OsWork.billLine(String admission, String name, int paise) =>
+      OsWork._('hos_bill_line_add', {'p_admission': admission, 'p_name': name, 'p_paise': paise});
+  factory OsWork.billLineRemove(String id) => OsWork._('hos_bill_line_remove', {'p_line': id});
+  factory OsWork.deposit(String admission, int paise) =>
+      OsWork._('hos_deposit_add', {'p_admission': admission, 'p_paise': paise});
+  factory OsWork.insurerShare(String admission, int paise) =>
+      OsWork._('hos_bill_insurer', {'p_admission': admission, 'p_paise': paise});
+  factory OsWork.claim({
+    required String admission,
+    required DateTime policyStart,
+    required int roomPaise,
+    required int roomLimitPaise,
+    required int sumLeftPaise,
+    bool accident = false,
+    int copayPct = 0,
+    String? second,
+  }) => OsWork._('hos_claim_save', {
+    'p_admission': admission,
+    'p_policy_start': _day(policyStart),
+    'p_room': roomPaise,
+    'p_room_limit': roomLimitPaise,
+    'p_sum_left': sumLeftPaise,
+    'p_accident': accident,
+    'p_copay': copayPct,
+    'p_second': second,
+  });
+  factory OsWork.paper(String claim, String paper, bool on) =>
+      OsWork._('hos_claim_paper', {'p_claim': claim, 'p_paper': paper, 'p_on': on});
+  factory OsWork.storeItem(String name, String unit, int stock) =>
+      OsWork._('hos_store_item_add', {'p_name': name, 'p_unit': unit, 'p_stock': stock}, org: true);
+  factory OsWork.storeMove(String item, String kind, int qty) =>
+      OsWork._('hos_store_move', {'p_item': item, 'p_kind': kind, 'p_qty': qty});
+  factory OsWork.erAdd(String name, int age, int level, String words) =>
+      OsWork._('hos_er_add', {'p_name': name, 'p_age': age, 'p_level': level, 'p_words': words}, org: true);
+  factory OsWork.erLeft(String id) => OsWork._('hos_er_left', {'p_er': id});
+  factory OsWork.staff(String member, {String? unit, String? council, String? registration, DateTime? expires}) =>
+      OsWork._('hos_staff_save', {
+        'p_member': member,
+        'p_unit': unit,
+        'p_council': council,
+        'p_registration': registration,
+        'p_expires': expires == null ? null : _day(expires),
+      }, org: true);
+  factory OsWork.roster(String member, DateTime day, Shift? shift) =>
+      OsWork._('hos_roster_set', {'p_member': member, 'p_day': _day(day), 'p_shift': shift?.name}, org: true);
+  factory OsWork.cover(String ward, int perNurse) =>
+      OsWork._('hos_cover_set', {'p_ward': ward, 'p_per_nurse': perNurse});
+  factory OsWork.complaint(String patient, String words) =>
+      OsWork._('hos_complaint_add', {'p_patient': patient, 'p_words': words}, org: true);
+  factory OsWork.complaintAck(String id) => OsWork._('hos_complaint_ack', {'p_complaint': id});
+  factory OsWork.estimate({
+    required String patient,
+    required String procedure,
+    required Payer payer,
+    required List<OsBillLine> lines,
+    required int daysLow,
+    required int daysHigh,
+  }) => OsWork._('hos_estimate_save', {
+    'p_patient': patient,
+    'p_procedure': procedure,
+    'p_payer': payer.name,
+    'p_lines': [
+      for (final l in lines) {'name': l.name, 'paise': l.paise},
+    ],
+    'p_low': daysLow,
+    'p_high': daysHigh,
+  }, org: true);
+  factory OsWork.estimateYes(String id) => OsWork._('hos_estimate_yes', {'p_estimate': id});
+  factory OsWork.enquiry(String name, EnquiryWay way, String words, {String? dept}) => OsWork._('hos_enquiry_add', {
+    'p_name': name,
+    'p_way': switch (way) {
+      EnquiryWay.app => 'app',
+      EnquiryWay.call => 'call',
+      EnquiryWay.walkIn => 'walk_in',
+      EnquiryWay.whatsapp => 'whatsapp',
+    },
+    'p_words': words,
+    'p_dept': dept,
+  }, org: true);
+}
+
+/// A sample's state as the server says it, in words.
+String sampleStateLabel(String s) => switch (s) {
+  'ordered' => 'Asked for',
+  'collected' => 'Collected',
+  'received' => 'At the lab',
+  'resulted' => 'Result in',
+  _ => s,
+};

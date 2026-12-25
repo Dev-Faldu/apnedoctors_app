@@ -512,7 +512,9 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
       rolling: hs == null
           ? null
           : Text(
-              '${hs.tokens.length} tokens today · desk code ${hs.deskCode}',
+              hs.live
+                  ? '${hs.admissions.length} in beds · desk code ${hs.deskCode}'
+                  : '${hs.tokens.length} tokens today · desk code ${hs.deskCode}',
               style: PorcelainText.body.copyWith(color: p.colors.muted),
             ),
       stack:
@@ -524,8 +526,10 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
               KindPill(label: 'Desk code', palette: p.palette),
               const SizedBox(height: 8),
               Txt.display(hs!.deskCode, tabular: true),
-              const Txt.sub(
-                'Patients type it, or scan it on the desk’s poster, to check in from their phone.',
+              Txt.sub(
+                hs.live
+                    ? 'Your team types it to start a shift. Patients checking in with it switches on with OPD tokens.'
+                    : 'Patients type it, or scan it on the desk’s poster, to check in from their phone.',
                 muted: true,
               ),
             ],
@@ -536,6 +540,12 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
               Section(
                 'Tokens and walk-ins',
                 child: Stacked([
+                  if (hs.live)
+                    osSoon(
+                      'OPD tokens at your desk',
+                      'Patients book your doctors’ tokens in the app once your OPD is on ApneDoctors. Admissions, beds '
+                          'and the help desk work now.',
+                    ),
                   for (final t in hs.tokens)
                     ListRow(
                       leading: const OsCircle(RisoGlyph.ticket),
@@ -547,6 +557,18 @@ class _OsReceptionPageState extends State<OsReceptionPage> with OsRead {
               Section(
                 'More at the desk',
                 child: Stacked([
+                  ListRow(
+                    leading: const OsCircle(RisoGlyph.patients),
+                    title: 'Admit someone',
+                    subtitle: 'To a free bed',
+                    onTap: () => to(context, 'OS7'),
+                  ),
+                  ListRow(
+                    leading: const OsCircle(RisoGlyph.chat),
+                    title: 'Help desk',
+                    subtitle: 'Complaints on your hospital’s clock',
+                    onTap: () => to(context, 'OS23'),
+                  ),
                   ListRow(
                     leading: const OsCircle(RisoGlyph.chat),
                     title: OsModule.enquiries.title,
@@ -616,7 +638,12 @@ class _OsQueuesPageState extends State<OsQueuesPage> with OsRead {
       ),
       sections: [
         ?waiting(),
-        if (hs != null) ...[
+        if (hs != null && hs.live)
+          osSoon(
+            'OPD queues and moves',
+            'They switch on with OPD tokens at your hospital, so a patient’s yes comes from their own phone.',
+          ),
+        if (hs != null && !hs.live) ...[
           for (final q in queues)
             ListRow(
               leading: const OsCircle(RisoGlyph.patients),
@@ -682,6 +709,46 @@ class _OsBedsPageState extends State<OsBedsPage> with OsRead {
     startOs(widget.role, every: const Duration(seconds: 20));
   }
 
+  bool _admits(OsHospital hs) =>
+      !hs.live || {OsRole.admin, OsRole.reception, OsRole.er, OsRole.doctor}.contains(hs.role);
+
+  /// An admission to this free bed: the name and age as they give them, why in the doctor's words, who pays.
+  Future<void> _admit(OsHospital hs, OsBed b) async {
+    final f = await osForm(
+      context,
+      'Admit to bed ${b.label}',
+      '${b.ward}. As they give it; why in the doctor’s words.',
+      [
+        const OsField('Their name'),
+        const OsField('Age', number: true),
+        const OsField('Why, as the doctor wrote it', long: true),
+        OsField('Under', initial: hs.role == OsRole.doctor ? hs.me : null, hint: 'Dr …'),
+        OsField('Department', hint: hs.departments.firstOrNull ?? 'General medicine'),
+        const OsField('Who pays', initial: 'Self', hint: 'Self, an insurer’s name, PM-JAY'),
+        const OsField('Expected home in (days)', initial: '2', number: true),
+      ],
+      'Admit',
+    );
+    if (f == null) return;
+    final age = osInt(f[1]), days = osInt(f[6]);
+    await act(
+      () async => age == null || days == null || days < 0
+          ? const OsAnswer.no('field_invalid')
+          : svc.work(
+              OsWork.admit(
+                bed: b.id,
+                name: f[0],
+                age: age,
+                reason: f[2],
+                doctor: f[3],
+                dept: f[4].isEmpty ? null : f[4],
+                payer: f[5].isEmpty ? 'Self' : f[5],
+                expected: hs.today.add(Duration(days: days)),
+              ),
+            ),
+    );
+  }
+
   Tone _tone(BedState s) => switch (s) {
     BedState.free => Tone.done,
     BedState.occupied => Tone.info,
@@ -710,6 +777,20 @@ class _OsBedsPageState extends State<OsBedsPage> with OsRead {
           ? const []
           : [
               Padding(padding: const EdgeInsets.only(top: 12), child: refusalLine()),
+              if (hs.beds.isEmpty)
+                Txt.sub(
+                  hs.role == OsRole.admin
+                      ? 'No beds yet. Add your wards and beds in settings.'
+                      : 'No beds yet. Your admin adds wards and beds.',
+                  muted: true,
+                ),
+              if (hs.beds.isEmpty && hs.role == OsRole.admin)
+                CapsuleButton(
+                  label: 'Open settings',
+                  tone: CapsuleTone.white,
+                  expand: true,
+                  onPressed: () => to(context, 'OS20'),
+                ),
               for (final w in wards)
                 Section(
                   w,
@@ -724,11 +805,23 @@ class _OsBedsPageState extends State<OsBedsPage> with OsRead {
                           subtitle: a == null
                               ? b.state.label
                               : 'Likely free ${OsWords.dayTime(free!, hs.now)}${a.readyToGo ? '' : ' · held by ${a.blockers.length}'}',
+                          onTap: a == null
+                              ? null
+                              : () {
+                                  svc.open = a.id;
+                                  to(context, 'OS12');
+                                },
                           trailing: b.state == BedState.cleaning
                               ? CapsuleButton(
                                   label: 'Cleaned',
                                   tone: CapsuleTone.white,
                                   onPressed: busy ? null : () => unawaited(act(() => svc.bedCleaned(b.id))),
+                                )
+                              : b.state == BedState.free && _admits(hs)
+                              ? CapsuleButton(
+                                  label: 'Admit',
+                                  tone: CapsuleTone.white,
+                                  onPressed: busy ? null : () => unawaited(_admit(hs, b)),
                                 )
                               : StatePill(b.state.label, tone: _tone(b.state)),
                         );
@@ -746,8 +839,10 @@ class _OsBedsPageState extends State<OsBedsPage> with OsRead {
 
 /// One patient's way home: every step with whose it is; only that role ticks it (the server checks).
 class OsDischargePage extends StatefulWidget {
-  const OsDischargePage({super.key, this.admission = 'a1', this.role = OsRole.billing});
-  final String admission;
+  const OsDischargePage({super.key, this.admission, this.role = OsRole.billing});
+
+  /// The patient; null opens the one tapped (the sample's own otherwise).
+  final String? admission;
   final OsRole role;
 
   @override
@@ -763,7 +858,9 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
 
   @override
   Widget build(BuildContext context) {
-    final a = h?.admission(widget.admission);
+    final hs = h;
+    final a = hs?.admission(widget.admission ?? svc.open ?? 'a1');
+    final role = hs != null && hs.live ? hs.role : widget.role;
     return DetailScaffold(
       title: a == null ? 'Discharge' : a.name,
       hero: a == null
@@ -771,7 +868,12 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
           : Stacked([
               Txt.sub('${a.ward}, bed ${a.bed} · ${a.doctor} · ${a.payer}', muted: true),
               Txt.sub('“${a.reason}”', muted: true),
-              Txt.sub('They and their fam see these steps in their app as they’re ticked.', muted: true),
+              Txt.sub(
+                hs!.live
+                    ? 'These steps reach their app once their stay is linked to their own account.'
+                    : 'They and their fam see these steps in their app as they’re ticked.',
+                muted: true,
+              ),
             ], gap: 4),
       sections: [
         ?waiting(),
@@ -784,7 +886,7 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
                 subtitle: a.done[b] == null
                     ? 'Waiting for ${b.owner.label.toLowerCase()}'
                     : 'Done at ${OsWords.time(a.done[b]!)}',
-                trailing: a.done[b] == null && (widget.role == b.owner || widget.role == OsRole.admin)
+                trailing: a.done[b] == null && (role == b.owner || role == OsRole.admin)
                     ? CapsuleButton(
                         label: 'Done',
                         tone: CapsuleTone.white,
@@ -797,7 +899,20 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
           if (a.readyToGo) const Txt.row('Ready to go home.'),
         ],
       ],
-      action: a == null || a.done[Blocker.bill] != null || widget.role != OsRole.billing
+      action: a == null
+          ? null
+          : a.readyToGo && (role == OsRole.doctor || role == OsRole.admin)
+          ? dock('Discharge them', () async {
+              if (await osAsk(
+                context,
+                'Discharge ${a.name}?',
+                'Nothing holds them now. Their bed goes to be cleaned.',
+                'Discharge',
+              )) {
+                await act(() => svc.work(OsWork.discharge(a.id)));
+              }
+            })
+          : a.done[Blocker.bill] != null || role != OsRole.billing
           ? null
           : dock('Open the bill', () => to(context, 'OS13')),
     );
@@ -820,19 +935,73 @@ class _OsBillingPageState extends State<OsBillingPage> with OsRead {
     startOs(OsRole.billing);
   }
 
+  bool _bills(OsHospital hs) => !hs.live || hs.role == OsRole.billing || hs.role == OsRole.admin;
+
+  Future<void> _add(String admission) async {
+    final kind = await osPick(context, 'Add', [('A line on the bill', 'line'), ('A deposit they paid', 'deposit')]);
+    if (kind == null || !mounted) return;
+    final f = await osForm(
+      context,
+      kind == 'line' ? 'A line' : 'A deposit',
+      kind == 'line' ? 'From your own rate plan, in rupees.' : 'As they paid it, in rupees.',
+      [
+        if (kind == 'line') const OsField('What it is', hint: 'General ward, a day'),
+        const OsField('Amount', number: true),
+      ],
+      'Add it',
+    );
+    if (f == null) return;
+    final v = osPaise(f.last);
+    await act(
+      () async => v == null || v == 0
+          ? const OsAnswer.no('field_invalid')
+          : svc.work(kind == 'line' ? OsWork.billLine(admission, f[0], v) : OsWork.deposit(admission, v)),
+    );
+  }
+
+  Future<void> _remove(OsBill b) async {
+    final id = await osPick(context, 'Take which line off', [
+      for (final l in b.lines)
+        if (l.id != null) ('${l.name} · ${rupees(l.paise)}', l.id!),
+    ]);
+    if (id == null) return;
+    await act(() => svc.work(OsWork.billLineRemove(id)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final hs = h;
     return DetailScaffold(
       title: 'Billing',
-      hero: const Txt.sub(
-        'One bill a patient sees in their app as it runs. Most care is exempt from GST; it’s added only '
-        'where the law says.',
+      hero: Txt.sub(
+        hs != null && hs.live
+            ? 'One running bill for each stay, line by line as your desk adds it. Most care is exempt from GST; add '
+                  'it only where the law says.'
+            : 'One bill a patient sees in their app as it runs. Most care is exempt from GST; it’s added only '
+                  'where the law says.',
         muted: true,
       ),
+      action: hs == null || !_bills(hs)
+          ? null
+          : () {
+              final open = [
+                for (final a in hs.admissions)
+                  if (hs.bills[a.id] == null) a,
+              ];
+              return open.isEmpty
+                  ? null
+                  : dock('Start a bill', () async {
+                      final a = await osPick(context, 'Whose stay', [
+                        for (final a in open) ('${a.name} · ${a.ward}, bed ${a.bed}', a.id),
+                      ]);
+                      if (a != null) await _add(a);
+                    });
+            }(),
       sections: [
         ?waiting(),
         refusalLine(),
+        if (hs != null && hs.live && hs.bills.isEmpty)
+          const Txt.sub('No bills yet. Add a stay’s first line below.', muted: true),
         if (hs != null)
           for (final b in hs.bills.values)
             Padding(
@@ -853,7 +1022,48 @@ class _OsBillingPageState extends State<OsBillingPage> with OsRead {
                   if (b.insurerPaise > 0) OsLine('The insurer’s share', '− ${rupees(b.insurerPaise)}'),
                   OsLine('Deposit paid', '− ${rupees(b.depositPaise)}'),
                   OsLine(b.patientPaise >= 0 ? 'They pay' : 'Refund to them', rupees(b.patientPaise.abs()), bold: true),
-                  if (!b.finalised)
+                  if (!b.finalised && _bills(hs)) ...[
+                    CapsuleButton(
+                      label: 'Add a line or a deposit',
+                      tone: CapsuleTone.white,
+                      expand: true,
+                      onPressed: busy ? null : () => unawaited(_add(b.admission)),
+                    ),
+                    if (b.lines.any((l) => l.id != null))
+                      CapsuleButton(
+                        label: 'Take a line off',
+                        tone: CapsuleTone.white,
+                        expand: true,
+                        onPressed: busy ? null : () => unawaited(_remove(b)),
+                      ),
+                  ],
+                  if (!b.finalised &&
+                      (hs.role == OsRole.insurance || !hs.live) &&
+                      (hs.admission(b.admission)?.insured ?? false))
+                    CapsuleButton(
+                      label: 'The insurer’s share',
+                      tone: CapsuleTone.white,
+                      expand: true,
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final f = await osForm(
+                                context,
+                                'The insurer’s share',
+                                'As the insurer approved it, in rupees.',
+                                const [OsField('Amount', number: true)],
+                                'Save',
+                              );
+                              final v = f == null ? null : osPaise(f[0]);
+                              if (f == null) return;
+                              await act(
+                                () async => v == null
+                                    ? const OsAnswer.no('field_invalid')
+                                    : svc.work(OsWork.insurerShare(b.admission, v)),
+                              );
+                            },
+                    ),
+                  if (!b.finalised && _bills(hs))
                     CapsuleButton(
                       label: 'Make it final',
                       expand: true,
@@ -884,11 +1094,69 @@ class _OsClaimsPageState extends State<OsClaimsPage> with OsRead {
     startOs(OsRole.insurance);
   }
 
+  /// The policy's facts as the insurer's papers say them; the flags are worked out from these.
+  Future<void> _details(String admission, OsClaim? c) async {
+    final hs = h;
+    if (hs == null) return;
+    String r(int p) => p == 0 ? '' : (p / 100).toStringAsFixed(0);
+    final start = hs.today.subtract(Duration(days: c?.policyDays ?? 0));
+    final f = await osForm(context, 'The claim', 'As the policy and the bill say them, in rupees.', [
+      OsField(
+        'Policy started (day/month/year)',
+        initial: c == null ? null : '${start.day}/${start.month}/${start.year}',
+      ),
+      OsField('Room, a day', initial: c == null ? null : r(c.roomPaise), number: true),
+      OsField('The policy’s room limit, a day', initial: c == null ? null : r(c.roomLimitPaise), number: true),
+      OsField('Sum insured left', initial: c == null ? null : r(c.sumLeftPaise), number: true),
+      OsField('Their co-payment %', initial: '${c?.copayPct ?? 0}', number: true),
+      OsField('An accident? (yes or no)', initial: (c?.accident ?? false) ? 'yes' : 'no'),
+      OsField('A second policy, claimed after', initial: c?.second),
+    ], 'Save');
+    if (f == null) return;
+    final day = osDate(f[0]);
+    final room = osPaise(f[1]), limit = osPaise(f[2]), left = osPaise(f[3]), copay = osInt(f[4]);
+    await act(
+      () async => day == null || room == null || limit == null || left == null || copay == null
+          ? const OsAnswer.no('field_invalid')
+          : svc.work(
+              OsWork.claim(
+                admission: admission,
+                policyStart: day,
+                roomPaise: room,
+                roomLimitPaise: limit,
+                sumLeftPaise: left,
+                accident: f[5].toLowerCase().startsWith('y'),
+                copayPct: copay,
+                second: f[6].isEmpty ? null : f[6],
+              ),
+            ),
+    );
+  }
+
+  Future<void> _papers(OsClaim c) async {
+    final paper = await osPick(context, 'Tap a paper to tick or untick it', [
+      for (final p in claimPapers) ('${c.papers.contains(p) ? '✓ ' : ''}$p', p),
+    ]);
+    if (paper == null) return;
+    await act(() => svc.work(OsWork.paper(c.id, paper, !c.papers.contains(paper))));
+  }
+
   Future<void> _send(OsClaim c) async {
     final flags = claimFlags(c);
     if (flags.isNotEmpty &&
         !await osAsk(context, 'Send it with these noted?', flags.join('\n'), 'Send with these noted')) {
       return;
+    }
+    if (h?.live ?? false) {
+      if (!mounted ||
+          !await osAsk(
+            context,
+            'Sent the pack yourself?',
+            'Until NHCX, your desk sends the pack to the insurer. Mark it sent once it has gone; it can’t change after.',
+            'It’s sent',
+          )) {
+        return;
+      }
     }
     await act(() => svc.sendClaim(c.id));
   }
@@ -903,9 +1171,27 @@ class _OsClaimsPageState extends State<OsClaimsPage> with OsRead {
         'Claims go through NHCX once your hospital is registered; until then, the pack you send.',
         muted: true,
       ),
+      action: hs == null || (hs.live && hs.role != OsRole.insurance && hs.role != OsRole.admin)
+          ? null
+          : () {
+              final open = [
+                for (final a in hs.admissions)
+                  if (a.insured && !hs.claims.any((c) => c.admission == a.id)) a,
+              ];
+              return open.isEmpty
+                  ? null
+                  : dock('Start a claim', () async {
+                      final a = await osPick(context, 'Whose stay', [
+                        for (final a in open) ('${a.name} · ${a.payer}', a.id),
+                      ]);
+                      if (a != null) await _details(a, null);
+                    });
+            }(),
       sections: [
         ?waiting(),
         refusalLine(),
+        if (hs != null && hs.live && hs.claims.isEmpty)
+          const Txt.sub('No claims yet. Start one for a stay an insurer pays for.', muted: true),
         if (hs != null)
           for (final c in hs.claims)
             Padding(
@@ -920,15 +1206,29 @@ class _OsClaimsPageState extends State<OsClaimsPage> with OsRead {
                   OsLine('Claimed', rupees(c.amountPaise)),
                   if (c.copayPct > 0) OsLine('Their co-payment, ${c.copayPct}%', rupees(c.copayPaise)),
                   if (c.second case final s?) OsLine('Then claimed from', s),
+                  OsLine('Papers', '${c.papers.length} of ${claimPapers.length}'),
                   for (final f in claimFlags(c)) Txt.sub(f),
                   if (claimFlags(c).isEmpty) const Txt.sub('Nothing flagged.', muted: true),
-                  if (c.sent == null)
+                  if (c.sent == null) ...[
                     CapsuleButton(
-                      label: 'Send the claim',
+                      label: 'Papers in the pack',
+                      tone: CapsuleTone.white,
+                      expand: true,
+                      onPressed: busy ? null : () => unawaited(_papers(c)),
+                    ),
+                    CapsuleButton(
+                      label: 'Change the details',
+                      tone: CapsuleTone.white,
+                      expand: true,
+                      onPressed: busy ? null : () => unawaited(_details(c.admission, c)),
+                    ),
+                    CapsuleButton(
+                      label: hs.live ? 'Mark it sent' : 'Send the claim',
                       expand: true,
                       busy: busy,
                       onPressed: () => unawaited(_send(c)),
                     ),
+                  ],
                 ], gap: 6),
               ),
             ),
@@ -968,8 +1268,35 @@ class _OsErPageState extends State<OsErPage> with OsRead {
           ),
       ], gap: 8),
     );
-    if (bed == null) return;
-    await act(() => svc.erToBed(e.id, bed));
+    if (bed == null || !mounted) return;
+    if (!hs.live) {
+      await act(() => svc.erToBed(e.id, bed));
+      return;
+    }
+    final f = await osForm(context, 'To a bed', 'The admission is made with these; why in the doctor’s words.', [
+      OsField('Under', initial: hs.role == OsRole.doctor ? hs.me : null, hint: 'Dr …'),
+      OsField('Why, as the doctor wrote it', initial: e.words, long: true),
+      const OsField('Who pays', initial: 'Self'),
+    ], 'Move them');
+    if (f == null) return;
+    await act(() => svc.erToBed(e.id, bed, doctor: f[0], reason: f[1], payer: f[2].isEmpty ? 'Self' : f[2]));
+  }
+
+  Future<void> _arrived() async {
+    final level = await osPick(context, 'Triage level, your hospital’s scale', [
+      for (var i = 1; i <= 5; i++) ('Level $i${i == 1 ? ', most urgent' : ''}', i),
+    ]);
+    if (level == null || !mounted) return;
+    final f = await osForm(context, 'Arrived', 'As they or their people give it.', const [
+      OsField('Their name'),
+      OsField('Age', number: true),
+      OsField('What brought them, in their words', long: true),
+    ], 'Add them');
+    if (f == null) return;
+    final age = osInt(f[1]);
+    await act(
+      () async => age == null ? const OsAnswer.no('field_invalid') : svc.work(OsWork.erAdd(f[0], age, level, f[2])),
+    );
   }
 
   @override
@@ -982,14 +1309,24 @@ class _OsErPageState extends State<OsErPage> with OsRead {
       hero: hs == null
           ? null
           : Txt.sub(
-              '${er.length} here · ${hs.ambulances.length} ambulance on the way · ${hs.bedsIn(BedState.free)} beds free. '
-              'Triage uses your hospital’s own scale, 1 most urgent.',
+              '${er.length} here${hs.live ? '' : ' · ${hs.ambulances.length} ambulance on the way'} · '
+              '${hs.bedsIn(BedState.free)} beds free. Triage uses your hospital’s own scale, 1 most urgent.',
               muted: true,
             ),
+      action:
+          hs == null ||
+              (hs.live && !{OsRole.admin, OsRole.er, OsRole.doctor, OsRole.nurse, OsRole.reception}.contains(hs.role))
+          ? null
+          : dock('Someone arrived', _arrived),
       sections: [
         ?waiting(),
         refusalLine(),
         if (hs != null) ...[
+          if (hs.live)
+            osSoon(
+              'Ambulances telling you ahead',
+              'An ApneDoctors ambulance crew’s note reaches your ER before they arrive once that link switches on.',
+            ),
           for (final a in hs.ambulances)
             PorcelainCard(
               child: Stacked([
@@ -1013,6 +1350,18 @@ class _OsErPageState extends State<OsErPage> with OsRead {
                       onPressed: busy ? null : () => unawaited(_bed(e, hs)),
                     )
                   : null,
+              onTap: !hs.live || busy
+                  ? null
+                  : () async {
+                      if (await osAsk(
+                        context,
+                        '${e.name} left?',
+                        'Home, another hospital, or they chose to go.',
+                        'They left',
+                      )) {
+                        await act(() => svc.work(OsWork.erLeft(e.id)));
+                      }
+                    },
             ),
         ],
       ],

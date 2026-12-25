@@ -120,6 +120,34 @@ abstract final class OsWords {
     'already_in' => 'You’ve already started your shift today.',
     'field_invalid:recommendation' => 'Write your recommendation first.',
     'field_invalid:answer' => 'Write the answer first.',
+    'field_invalid' => 'Something there isn’t filled in right. Check each line and try again.',
+    'not_found' => 'That’s gone or moved. Pull to read again.',
+    'not_in_org' => 'You’re not in this hospital’s team.',
+    'ward_exists' => 'There’s already a ward with that name.',
+    'bed_exists' => 'That ward already has a bed with that label.',
+    'dept_exists' => 'That department is already there.',
+    'not_admitted' => 'They’re not in a bed any more.',
+    'too_early' => 'That dose isn’t due for more than an hour. Tick it once you give it.',
+    'nothing_planned' => 'Add a case to that day first.',
+    'case_state' => 'That case has already moved on.',
+    'sample_state' => 'That sample isn’t at that step yet.',
+    'already_seen' => 'A doctor has already seen it.',
+    'already_reported' => 'That study is already reported.',
+    'already_issued' => 'That indent is already issued.',
+    'already_opened' => 'That medicine already has its opening balance.',
+    'ndps_short' => 'The register doesn’t hold that many. Check the count.',
+    'bill_final' => 'The bill is final; it can’t change now.',
+    'bill_empty' => 'Add the bill’s lines first.',
+    'paper_unknown' => 'That isn’t one of the papers the insurer asks for.',
+    'not_enough' => 'The shelf doesn’t hold that many. Count it first.',
+    'item_exists' => 'That item is already in your stores.',
+    'already_moved' => 'They’ve already moved on from the ER.',
+    'not_member' => 'They’re not in your hospital’s team.',
+    'already_acknowledged' => 'It’s already acknowledged.',
+    'already_answered' => 'It’s already answered.',
+    'not_given' => 'Give them the estimate first.',
+    'already_yes' => 'They already said yes to it.',
+    'still_held_discharge' => 'Something still holds them going home.',
     _ => 'That didn’t go through. Try again.',
   };
 
@@ -147,6 +175,19 @@ abstract final class OsWords {
 }
 
 /// Reads the hospital once a screen opens and every [every]; keeps the last good read (cache-first).
+/// Hands OS pages one hospital service directly (a hospital's own tablet view, a screen test); without it they read the
+/// live hospital open in the real app, or the sample hospital.
+class OsServiceScope extends InheritedWidget {
+  const OsServiceScope({super.key, required this.service, required super.child});
+  final ApneDoctorsOsService service;
+
+  static ApneDoctorsOsService? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<OsServiceScope>()?.service;
+
+  @override
+  bool updateShouldNotify(OsServiceScope oldWidget) => service != oldWidget.service;
+}
+
 mixin OsRead<T extends StatefulWidget> on State<T> {
   late ApneDoctorsOsService svc;
   OsHospital? h;
@@ -157,7 +198,10 @@ mixin OsRead<T extends StatefulWidget> on State<T> {
 
   void startOs(OsRole role, {Duration every = const Duration(seconds: 30)}) {
     // the real app: the hospital open on the live server, as this person's own role; the atlas: the sample hospital
-    svc = LiveWorld.read(context)?.pro?.partners.os ?? MemoryApneDoctorsOsService(role: role);
+    svc =
+        OsServiceScope.maybeOf(context) ??
+        LiveWorld.read(context)?.pro?.partners.os ??
+        MemoryApneDoctorsOsService(role: role);
     unawaited(read());
     _tick = Timer.periodic(every, (_) => unawaited(read()));
   }
@@ -321,3 +365,96 @@ class OsLine extends StatelessWidget {
     ),
   );
 }
+
+/// One line of a form sheet.
+class OsField {
+  const OsField(this.label, {this.hint, this.initial, this.number = false, this.long = false});
+  final String label;
+  final String? hint;
+  final String? initial;
+  final bool number;
+  final bool long;
+}
+
+/// A sheet with several fields; what was typed, line by line, or null if closed.
+Future<List<String>?> osForm(BuildContext context, String title, String line, List<OsField> fields, String yes) =>
+    showPorcelainSheet<List<String>>(
+      context,
+      title: title,
+      builder: (c) => _FormSheet(line: line, fields: fields, yes: yes),
+    );
+
+class _FormSheet extends StatefulWidget {
+  const _FormSheet({required this.line, required this.fields, required this.yes});
+  final String line;
+  final List<OsField> fields;
+  final String yes;
+
+  @override
+  State<_FormSheet> createState() => _FormSheetState();
+}
+
+class _FormSheetState extends State<_FormSheet> {
+  late final _c = [for (final f in widget.fields) TextEditingController(text: f.initial)];
+
+  @override
+  void dispose() {
+    for (final c in _c) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stacked([
+    Txt.sub(widget.line, muted: true),
+    for (var i = 0; i < widget.fields.length; i++) ...[
+      Txt.row(widget.fields[i].label),
+      PzInput(
+        controller: _c[i],
+        hint: widget.fields[i].hint,
+        lines: widget.fields[i].long ? 3 : 1,
+        keyboardType: widget.fields[i].number ? const TextInputType.numberWithOptions(decimal: true) : null,
+      ),
+    ],
+    CapsuleButton(
+      label: widget.yes,
+      expand: true,
+      onPressed: () => Navigator.of(context).pop([for (final c in _c) c.text.trim()]),
+    ),
+  ], gap: 8);
+}
+
+/// A sheet of choices; the one tapped, or null.
+Future<T?> osPick<T>(BuildContext context, String title, List<(String, T)> options, {String? line}) =>
+    showPorcelainSheet<T>(
+      context,
+      title: title,
+      builder: (c) => Stacked([
+        if (line != null) Txt.sub(line, muted: true),
+        for (final o in options)
+          CapsuleButton(label: o.$1, tone: CapsuleTone.white, expand: true, onPressed: () => Navigator.of(c).pop(o.$2)),
+      ], gap: 8),
+    );
+
+/// Rupees as typed ("2,500", "₹ 2500.50") to paise; null when it isn't a sum.
+int? osPaise(String s) {
+  final t = s.replaceAll(RegExp(r'[₹,\s]'), '');
+  final v = double.tryParse(t);
+  if (v == null || v < 0 || v > 1e9) return null;
+  return (v * 100).round();
+}
+
+/// A whole number as typed, or null.
+int? osInt(String s) => int.tryParse(s.replaceAll(RegExp(r'[,\s]'), ''));
+
+/// A day typed as 25/12/2026 (or 25-12-2026), or null.
+DateTime? osDate(String s) {
+  final m = RegExp(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$').firstMatch(s.trim());
+  if (m == null) return null;
+  final d = DateTime(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
+  return d.day == int.parse(m[1]!) && d.month == int.parse(m[2]!) ? d : null;
+}
+
+/// Says that a part of the live hospital switches on soon (OPD queues, the patient's phone, referrals).
+Widget osSoon(String title, String line) => SoonCard(title: title, line: line);

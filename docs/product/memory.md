@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,47 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## THE TRUST CONSOLE ON THE LIVE SERVER, ON THE PHONE (founder: "Trust console next", 2026-12-25, newest)
+## APNEDOCTORS OS'S WHOLE DAY ON THE LIVE SERVER (founder: "ApneDoctors OS next", 2026-12-25, newest)
+- **`20261225120000_hospital_os_work`** (deployed; 498 database tests; HOS-14–HOS-27; every live check passes, one new:
+  the public reads no hospital's day). Each part is the hospital's own record, checked by role on the server; the
+  admin (the owner) may do every part. **Kept, never changed:** the NDPS register, store moves and signed handovers.
+- **What it keeps:** departments and **rate plans** (cash, insurer, corporate, scheme) by the admin; **medicine orders
+  exactly as the doctor writes them** and each dose ticked once by the nurse (never more than an hour early); fluids
+  in and out; the **SBAR handover** signed with the nurse's own recommendation; **the OT list** (each case's length
+  from that surgeon's own past cases of it; adding a case asks the OT manager to approve that day again; in theatre,
+  done, cancelled); **ward samples** one step at a time (collected by the lab or a nurse), **a critical value as
+  printed** shown to doctors until one marks it seen; scans by urgency, reported by radiology; **indents** issued by
+  pharmacy; **the NDPS register** (opening once, received, given only to a named patient, destroyed; never below
+  zero); **one running bill** a stay (lines, deposits, the insurer's share only where an insurer pays, final clears
+  the bill blocker); **claims** with the insurer's six papers and the policy's facts, **marked sent** by the desk (the
+  desk sends the pack until NHCX); **stores** with days left from the median of 28 days' use, reorders approved only
+  by the admin; **the ER board** (level 1–5 on the hospital's own scale, to a bed as an admission, or left);
+  **staff** units and registrations as printed, today's shift, **cover** per ward; **complaints** acknowledged, then
+  answered, on the hospital's own days (7 unless set); **estimates** written from the rate plan, given at the desk,
+  the patient's yes recorded there; enquiries written down at the desk; the weekdays' history for the forecast and
+  30 days billed by department for the admin.
+- **In the real app** (`OsWork`, one typed call per server function; `SupabaseApneDoctorsOsService.hospital()` reads
+  `hos_board` and `hos_work` together; `MemoryApneDoctorsOsService` keeps the same rules for the atlas): OS5 orders,
+  tests, scans, the day home and discharge from the ward round; OS6 vitals as taken (oxygen and AVPU by tap), fluids,
+  indents and the handover of the patient tapped; OS7 admit to a free bed; OS8 today's and tomorrow's lists with their
+  approvals; OS9–OS11 sample steps, critical values, reports, issuing and the NDPS register; OS12 the stay tapped,
+  with Discharge once nothing holds it; OS13–OS15 bills, claims and the ER; OS17–OS24 staff, stores, management,
+  settings (wards, beds, departments, rates; the team by phone through PT3), enquiries, the help desk and estimates.
+  A refusal is said in words where it was asked; a half-filled form saves nothing. **Said soon on a live hospital,
+  never a sample:** OPD tokens at the desk (OS3) and OPD queues and moves (OS4), referrals between hospitals (OS16),
+  consent signed on the patient's phone (OS22), ambulances telling the ER ahead (OS15), a suggested roster, NABH's
+  indicators, the voice agent.
+- **Said honestly:** none of it reaches a patient's own account yet (that link comes later, with their yes); claims
+  and estimates aren't sent from the app; 0 hospitals live. Copy changed to match: estimates say "Given to them" (not
+  "sent to their phone"), the help desk's answer is "kept with the complaint; tell them too".
+- **Checked:** `test/features/apnedoctors_os_work_test.dart` (HOS-L14 the day mapped; HOS-L15 **every `OsWork` names a
+  deployed function with exactly its arguments**, read from the migrations; HOS-L16–HOS-L24 the sample's rules) and
+  `test/screens/os_live_test.dart` (HOS-L25–HOS-L31: the soon cards, a ward and bed, an admission and a half-filled
+  one, an ER arrival, a sample and a critical value, a complaint acknowledged, every live page at both sizes, 200%
+  text, day and night); every OS screen, smooth and the monkey (3 × 40); live on test number 3 (a new account opens no
+  hospital and every change of the day is refused `not_in_org`), the account deleted.
+
+## THE TRUST CONSOLE ON THE LIVE SERVER, ON THE PHONE (founder: "Trust console next", 2026-12-25)
 - **`20261225110000_trust_console`** (deployed; 484 database tests; TR-01–TR-12; every live check passes, two new: the
   public reads no grievance and opens no console). **The team is the reviewers** (`private.reviewers`, added by SQL
   only; no roles yet); anyone else, and a reviewer whose own account isn't active, gets `not_a_reviewer`. **Every action

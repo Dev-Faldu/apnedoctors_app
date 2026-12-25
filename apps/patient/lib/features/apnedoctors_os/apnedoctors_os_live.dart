@@ -1,7 +1,8 @@
-// ApneDoctors OS on the live server (`20261225090000_hospital_os`, `20261225100000_hospital_os_vitals`): the hospital as
-// the reader's role sees it (`hos_board`), who looked for the admin (`hos_audit_list`), and the changes the server
-// keeps today: a blocker cleared by whose it is, a bed cleaned, an enquiry answered, a shift started by the desk code.
-// Every other part of OS answers `soon`: the screens say it switches on soon, never a sample number.
+// ApneDoctors OS on the live server (`20261225090000_hospital_os`, `20261225100000_hospital_os_vitals`,
+// `20261225120000_hospital_os_work`): the hospital as the reader's role sees it (`hos_board` and `hos_work`), who looked
+// for the admin (`hos_audit_list`), and every change the server keeps, each through its own checked function
+// (`OsWork`). What has no server part yet (OPD queues and moves, consent on the patient's phone, referrals, the
+// ambulances telling the ER ahead) answers `soon`: the screens say it switches on soon, never a sample number.
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -41,13 +42,43 @@ BedState _bed(Object? v) => switch (v) {
   _ => BedState.free,
 };
 
-/// The board as the app's hospital: what the server keeps filled in, every other part empty (said as "soon" on its
-/// screen).
-OsHospital osHospitalFrom(Map<String, dynamic> j, {List<dynamic> audit = const [], DateTime? now}) {
+DateTime? _day(Object? v) {
+  final d = v is String ? DateTime.tryParse(v) : null;
+  return d == null ? null : DateTime(d.year, d.month, d.day);
+}
+
+int _int(Object? v) => (v as num?)?.toInt() ?? 0;
+
+List<Map<String, dynamic>> _list(Object? v) => [for (final x in (v as List? ?? const [])) (x as Map).cast()];
+
+Urgency _urgency(Object? v) => Urgency.values.where((u) => u.name == v).firstOrNull ?? Urgency.routine;
+
+CaseState _case(Object? v) => switch (v) {
+  'in_theatre' => CaseState.inTheatre,
+  'done' => CaseState.done,
+  _ => CaseState.planned,
+};
+
+Shift? _shift(Object? v) => Shift.values.where((x) => x.name == v).firstOrNull;
+
+Payer _payer(Object? v) => Payer.values.where((x) => x.name == v).firstOrNull ?? Payer.cash;
+
+/// The board and the day as the app's hospital: what the server keeps filled in; parts with no server part yet are
+/// empty and said as "soon" on their screens.
+OsHospital osHospitalFrom(
+  Map<String, dynamic> j, {
+  Map<String, dynamic> work = const {},
+  List<dynamic> audit = const [],
+  DateTime? now,
+}) {
   final role = osRoleOf(j['role'] as String?);
+  final t = now ?? DateTime.now();
+  final today = DateTime(t.year, t.month, t.day);
+  final wards = <OsWard>[];
   final beds = <OsBed>[];
   for (final w in (j['wards'] as List? ?? const [])) {
     final ward = (w as Map).cast<String, dynamic>();
+    wards.add(OsWard('${ward['id']}', '${ward['name']}'));
     for (final b in (ward['beds'] as List? ?? const [])) {
       final bed = (b as Map).cast<String, dynamic>();
       beds.add(
@@ -62,6 +93,7 @@ OsHospital osHospitalFrom(Map<String, dynamic> j, {List<dynamic> audit = const [
     }
   }
   final admissions = <OsAdmission>[];
+  final admitted = <String>{};
   final vitals = <String, List<OsVitals>>{};
   for (final a in (j['admissions'] as List? ?? const [])) {
     final m = (a as Map).cast<String, dynamic>();
@@ -88,6 +120,7 @@ OsHospital osHospitalFrom(Map<String, dynamic> j, {List<dynamic> audit = const [
         done: done,
       ),
     );
+    admitted.add(id);
     if (m['news2'] case final Map<String, dynamic> n when n['resp'] != null) {
       vitals[id] = [
         OsVitals(
@@ -103,34 +136,156 @@ OsHospital osHospitalFrom(Map<String, dynamic> j, {List<dynamic> audit = const [
       ];
     }
   }
+  final bills = <String, OsBill>{};
+  for (final b in _list(work['bills'])) {
+    final id = '${b['admission']}';
+    bills[id] = OsBill(
+      id,
+      [for (final l in _list(b['lines'])) OsBillLine('${l['name']}', _int(l['paise']), id: '${l['id']}')],
+      _int(b['deposit']),
+      insurerPaise: _int(b['insurer']),
+    )..finalised = b['finalised_at'] != null;
+  }
   final h = OsHospital(
     name: '${j['name'] ?? ''}',
     city: '${j['city'] ?? ''}',
     deskCode: (j['desk_code'] as String?) ?? '',
     role: role,
     me: '${j['me'] ?? ''}',
-    departments: const [],
+    departments: [for (final d in (work['departments'] as List? ?? const [])) '$d'],
     beds: beds,
     admissions: admissions,
     queues: [],
     moves: [],
     tokens: [],
-    cases: [],
-    er: [],
+    cases: [
+      for (final c in _list(work['ot']))
+        OsCase('${c['id']}', '${c['room']}', '${c['surgeon']}', '${c['procedure']}', '${c['patient']}', [
+            for (final m in (c['past'] as List? ?? const [])) (m as num).toInt(),
+          ], _case(c['state']))
+          ..day = _day(c['day'])
+          ..start = _at(c['started_at'])
+          ..ended = _at(c['ended_at']),
+    ],
+    er: [
+      for (final e in _list(work['er']))
+        OsErPatient(
+          '${e['id']}',
+          '${e['name']}',
+          _int(e['age']),
+          _int(e['level']),
+          _at(e['since']) ?? t,
+          (e['words'] as String?) ?? '',
+        ),
+    ],
     ambulances: [],
     vitals: vitals,
-    doses: [],
-    handovers: {},
-    samples: [],
-    studies: [],
-    indents: [],
-    ndps: [],
-    bills: {},
-    claims: [],
+    doses: [
+      for (final d in _list(work['doses']))
+        OsDose('${d['id']}', '${d['admission']}', '${d['order']}', _at(d['due']) ?? t)
+          ..given = _at(d['given_at'])
+          ..givenBy = d['given_by'] as String?,
+    ],
+    handovers: {
+      for (final x in _list(work['handovers']))
+        '${x['admission']}': OsHandover('${x['admission']}', '${x['recommendation']}')
+          ..signed = _at(x['at'])
+          ..signedBy = x['by'] as String?,
+    },
+    samples: [
+      for (final x in _list(work['samples']))
+        OsSample(
+          '${x['id']}',
+          '${x['ward']}',
+          '${x['patient']}',
+          '${x['test']}',
+          '${x['state']}',
+          critical: x['critical'] as String?,
+          admission: '${x['admission']}',
+          seenBy: x['seen_by'] as String?,
+        ),
+    ],
+    studies: [
+      for (final x in _list(work['studies']))
+        OsStudy(
+          '${x['id']}',
+          '${x['patient']}',
+          '${x['study']}',
+          _urgency(x['urgency']),
+          _at(x['asked_at']) ?? t,
+          '${x['by']}',
+          reported: x['reported_at'] != null,
+          admission: '${x['admission']}',
+        ),
+    ],
+    indents: [
+      for (final x in _list(work['indents']))
+        OsIndent(
+          '${x['id']}',
+          '${x['ward']}',
+          [for (final i in (x['items'] as List? ?? const [])) '$i'],
+          issued: x['issued_at'] != null,
+          issuedBy: x['issued_by'] as String?,
+        ),
+    ],
+    ndps: [
+      for (final x in _list(work['ndps']))
+        OsNdps(
+          '${x['medicine']}',
+          _int(x['opening']),
+          _int(x['received']),
+          _int(x['given']),
+          destroyed: _int(x['destroyed']),
+        ),
+    ],
+    bills: bills,
+    claims: [
+      for (final x in _list(work['claims']))
+        OsClaim(
+          id: '${x['id']}',
+          admission: '${x['admission']}',
+          insurer: '${x['insurer']}',
+          amountPaise: _int(x['amount']),
+          papers: {for (final p in (x['papers'] as List? ?? const [])) '$p'},
+          policyDays: today.difference(_day(x['policy_start']) ?? today).inDays,
+          roomPaise: _int(x['room']),
+          roomLimitPaise: _int(x['room_limit']),
+          sumLeftPaise: _int(x['sum_left']),
+          accident: x['accident'] == true,
+          copayPct: _int(x['copay']),
+          second: x['second'] as String?,
+        )..sent = _at(x['sent_at']),
+    ],
     referrals: [],
-    staff: [],
-    cover: [],
-    stock: [],
+    staff: [
+      for (final x in _list(work['staff']))
+        OsStaff(
+          '${x['name']}',
+          osRoleOf(x['role'] as String?),
+          (x['unit'] as String?) ?? '',
+          _shift(x['shift']),
+          council: x['council'] as String?,
+          registration: x['registration'] as String?,
+          expires: _day(x['expires']),
+          id: '${x['id']}',
+        ),
+    ],
+    cover: [
+      for (final x in _list(work['cover']))
+        OsCover('${x['unit']}', _int(x['per_nurse']), _int(x['patients']), ward: '${x['ward']}'),
+    ],
+    stock: [
+      for (final x in _list(work['stock']))
+        OsStock(
+          '${x['name']}',
+          '${x['unit']}',
+          _int(x['stock']),
+          (x['per_day'] as num?)?.toDouble() ?? 0,
+          0,
+          id: '${x['id']}',
+          approvedQty: (x['approved'] as Map?)?['qty'] as int?,
+        )..approved = x['approved'] != null,
+    ],
     enquiries: [
       for (final e in (j['enquiries'] as List? ?? const []))
         () {
@@ -148,11 +303,46 @@ OsHospital osHospitalFrom(Map<String, dynamic> j, {List<dynamic> audit = const [
         }(),
     ],
     consents: [],
-    complaints: [],
-    history: List.generate(7, (_) => <int>[]),
+    complaints: [
+      for (final x in _list(work['complaints']))
+        OsComplaint(
+          '${x['id']}',
+          '${x['patient']}',
+          '${x['words']}',
+          _at(x['at']) ?? t,
+          acknowledged: _at(x['ack_at']),
+          answered: _at(x['answered_at']),
+          answer: x['answer'] as String?,
+        ),
+    ],
+    history: [
+      for (var d = 0; d < 7; d++)
+        [for (final n in ((work['history'] as List?)?.elementAtOrNull(d) as List? ?? const [])) (n as num).toInt()],
+    ],
     tariffs: [],
-    rates: [],
-    estimates: [],
+    rates: [
+      for (final x in _list(work['rates']))
+        OsRate('${x['name']}', {
+          Payer.cash: _int(x['cash']),
+          Payer.insurer: _int(x['insurer']),
+          Payer.corporate: _int(x['corporate']),
+          Payer.scheme: _int(x['scheme']),
+        }),
+    ],
+    estimates: [
+      for (final x in _list(work['estimates']))
+        OsEstimate(
+            '${x['id']}',
+            '${x['patient']}',
+            '${x['procedure']}',
+            _payer(x['payer']),
+            [for (final l in _list(x['lines'])) OsBillLine('${l['name']}', _int(l['paise']))],
+            daysLow: _int(x['low']),
+            daysHigh: _int(x['high']),
+          )
+          ..sent = _at(x['given_at'])
+          ..patientYes = _at(x['yes_at']),
+    ],
     attendance: [
       for (final t in (j['attendance'] as List? ?? const []))
         () {
@@ -173,12 +363,17 @@ OsHospital osHospitalFrom(Map<String, dynamic> j, {List<dynamic> audit = const [
           );
         }(),
     ],
-    fluids: [],
+    fluids: [for (final x in _list(work['fluids'])) OsFluids('${x['admission']}', _int(x['in']), _int(x['out']))],
   );
-  final t = now ?? DateTime.now();
   h
     ..now = t
-    ..today = DateTime(t.year, t.month, t.day);
+    ..today = today
+    ..live = true
+    ..wards = wards
+    ..myUnit = work['my_unit'] as String?
+    ..otApproved = {for (final x in _list(work['ot_approved'])) ?_day(x['day']): '${x['by']}'}
+    ..complaintDays = _int(work['complaint_days'] ?? 7)
+    ..billed = {for (final x in _list(work['billed'])) '${x['dept']}': _int(x['paise'])};
   return h;
 }
 
@@ -201,17 +396,26 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
   }
 
   @override
+  String? open;
+
+  @override
   Future<OsAnswer<OsHospital>> hospital() async {
-    final board = await _call<Map<String, dynamic>>('hos_board', {'p_org': org}, (r) => (r as Map).cast());
-    final j = board.value;
-    if (j == null) return OsAnswer.no(board.word ?? 'failed');
+    final results = await Future.wait([
+      _call<Map<String, dynamic>>('hos_board', {'p_org': org}, (r) => (r as Map).cast()),
+      _call<Map<String, dynamic>>('hos_work', {'p_org': org}, (r) => (r as Map).cast()),
+    ]);
+    final j = results[0].value;
+    if (j == null) return OsAnswer.no(results[0].word ?? 'failed');
     var audit = const <dynamic>[];
     if (j['role'] == 'admin') {
       final a = await _call<List<dynamic>>('hos_audit_list', {'p_org': org}, (r) => r as List?);
       audit = a.value ?? const [];
     }
-    return OsAnswer.ok(osHospitalFrom(j, audit: audit));
+    return OsAnswer.ok(osHospitalFrom(j, work: results[1].value ?? const {}, audit: audit));
   }
+
+  @override
+  Future<OsAnswer<bool>> work(OsWork w) => _call(w.fn, {if (w.org) 'p_org': org, ...w.params}, (_) => true);
 
   @override
   Future<OsAnswer<bool>> clearBlocker(String admission, Blocker b) =>
@@ -235,34 +439,60 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
     return OsAnswer.no(r.word ?? 'failed');
   }
 
-  // The parts of OS with no server part yet.
+  @override
+  Future<OsAnswer<bool>> giveDose(String dose) => _call('hos_dose_give', {'p_dose': dose}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> signHandover(String admission, String recommendation) =>
+      _call('hos_handover_sign', {'p_admission': admission, 'p_recommendation': recommendation}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> approveOt([DateTime? day]) {
+    final d = day ?? DateTime.now();
+    return _call('hos_ot_approve', {
+      'p_org': org,
+      'p_day': '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+    }, (_) => true);
+  }
+
+  @override
+  Future<OsAnswer<bool>> issueIndent(String indent) => _call('hos_indent_issue', {'p_indent': indent}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> finaliseBill(String admission) =>
+      _call('hos_bill_finalise', {'p_admission': admission}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> sendClaim(String claim) => _call('hos_claim_send', {'p_claim': claim}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> approveReorder(String item, [int? qty]) =>
+      _call('hos_reorder_approve', {'p_item': item, 'p_qty': qty ?? 1}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> erToBed(String patient, String bed, {String? doctor, String? reason, String? payer}) => _call(
+    'hos_er_to_bed',
+    {'p_er': patient, 'p_bed': bed, 'p_doctor': doctor, 'p_reason': reason, 'p_dept': null, 'p_payer': payer},
+    (_) => true,
+  );
+
+  @override
+  Future<OsAnswer<bool>> answerComplaint(String complaint, String words) =>
+      _call('hos_complaint_answer', {'p_complaint': complaint, 'p_answer': words}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> reportStudy(String study) => _call('hos_study_report', {'p_study': study}, (_) => true);
+
+  @override
+  Future<OsAnswer<bool>> sendEstimate(String estimate) =>
+      _call('hos_estimate_give', {'p_estimate': estimate}, (_) => true);
+
+  // OPD moves and consent on the patient's phone have no server part yet.
   static const _soon = OsAnswer<bool>.no('soon');
   @override
   Future<OsAnswer<bool>> askMove(String move) async => _soon;
   @override
   Future<OsAnswer<bool>> acceptMove(String move) async => _soon;
   @override
-  Future<OsAnswer<bool>> giveDose(String dose) async => _soon;
-  @override
-  Future<OsAnswer<bool>> signHandover(String admission, String recommendation) async => _soon;
-  @override
-  Future<OsAnswer<bool>> approveOt() async => _soon;
-  @override
-  Future<OsAnswer<bool>> issueIndent(String indent) async => _soon;
-  @override
-  Future<OsAnswer<bool>> finaliseBill(String admission) async => _soon;
-  @override
-  Future<OsAnswer<bool>> sendClaim(String claim) async => _soon;
-  @override
-  Future<OsAnswer<bool>> approveReorder(String item) async => _soon;
-  @override
-  Future<OsAnswer<bool>> erToBed(String patient, String bed) async => _soon;
-  @override
   Future<OsAnswer<bool>> sendConsent(String consent) async => _soon;
-  @override
-  Future<OsAnswer<bool>> answerComplaint(String complaint, String words) async => _soon;
-  @override
-  Future<OsAnswer<bool>> reportStudy(String study) async => _soon;
-  @override
-  Future<OsAnswer<bool>> sendEstimate(String estimate) async => _soon;
 }
