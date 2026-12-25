@@ -393,6 +393,84 @@ CodeLookup codeLookupFrom(Object? raw) {
   };
 }
 
+/// X5: how far behind the doctor is running for this token, in about-five-minute steps: the turn the live queue works
+/// out against the token's own time, once it's 20 minutes or more and the token is still to come. Null otherwise.
+int? doctorLateBy(Visit v, QueueLive live) {
+  if (v.status != VisitStatus.booked && v.status != VisitStatus.checkedIn) return null;
+  final m = live.turnAt.difference(v.startsAt).inMinutes;
+  return m >= 20 ? (m / 5).round() * 5 : null;
+}
+
+/// A doctor this person can save a question for (READY, `my_questions`): one with a visit for them, and its next.
+@immutable
+class AskDoctor {
+  const AskDoctor({required this.id, required this.name, this.next});
+  final String id;
+  final String name;
+
+  /// Their next visit still to come, or null.
+  final DateTime? next;
+}
+
+/// A question saved for the doctor's brief, as typed; asked once a visit with that doctor is seen after it.
+@immutable
+class SavedQuestion {
+  const SavedQuestion({
+    required this.id,
+    required this.doctorId,
+    required this.doctor,
+    required this.text,
+    required this.at,
+    this.askedAt,
+  });
+  final String id;
+  final String doctorId;
+  final String doctor;
+  final String text;
+  final DateTime at;
+  final DateTime? askedAt;
+}
+
+@immutable
+class QuestionsView {
+  const QuestionsView({this.doctors = const [], this.questions = const []});
+  final List<AskDoctor> doctors;
+
+  /// Newest first.
+  final List<SavedQuestion> questions;
+}
+
+/// `my_questions` as the server sends it; a row it can't read is left out.
+QuestionsView questionsFrom(Object? raw) {
+  if (raw is! Map) return const QuestionsView();
+  final ds = raw['doctors'], qs = raw['questions'];
+  return QuestionsView(
+    doctors: [
+      if (ds is List)
+        for (final d in ds)
+          if (d is Map && d['id'] is String && d['name'] is String)
+            AskDoctor(id: d['id'] as String, name: d['name'] as String, next: _time(d['next'])),
+    ],
+    questions: [
+      if (qs is List)
+        for (final q in qs)
+          if (q is Map &&
+              q['id'] is String &&
+              q['doctor_id'] is String &&
+              _text(q['text']) != null &&
+              _time(q['at']) != null)
+            SavedQuestion(
+              id: q['id'] as String,
+              doctorId: q['doctor_id'] as String,
+              doctor: _text(q['doctor']) ?? '',
+              text: q['text'] as String,
+              at: _time(q['at'])!,
+              askedAt: _time(q['asked_at']),
+            ),
+    ],
+  );
+}
+
 /// One doctor's page (BK-02).
 @immutable
 class DoctorProfile {
@@ -1101,6 +1179,48 @@ abstract final class BookCopy {
     _ => 'That didn’t go through. Check your connection, then try again.',
   };
 
+  // READY getting ready for the next visit
+  static const readyTitle = 'Getting ready';
+  static const readyLine = 'Save questions for your doctor. They read them in your brief.';
+  static String readyFor(String doctor, String day, String time) => 'For your visit with $doctor, $day at $time.';
+  static String noNext(String doctor) => 'No visit with $doctor booked yet. Your questions wait for the next one.';
+  static const you = 'You';
+  static const reading = 'Reading…';
+  static const cantReach = 'Can’t reach ApneDoctors. Check your connection.';
+  static const noDoctors = 'Questions go to a doctor you’ve seen or booked.';
+  static const findDoctor = 'Find a doctor';
+  static String yourQuestions(String doctor) => 'Your questions for $doctor';
+  static const noQuestions = 'None yet. Anything you want to remember to ask.';
+  static const questionHint = 'Write a question for the visit';
+  static const saveQuestion = 'Save question';
+  static const deleteQuestion = 'Delete';
+  static String questionRule(String doctor) =>
+      '$doctor sees these in your brief for the visit. For anything urgent, call 112 or 108.';
+  static String savedOn(DateTime t) => 'Saved ${date(t)}';
+  static String askedOn(DateTime t) => 'Asked at your visit on ${date(t)}';
+  static const askedBefore = 'Asked before';
+  static const bringToVisit = 'Bring to the visit';
+  static const doses = 'Your doses, two weeks';
+  static const dosesLine = 'As you marked them';
+  static const readings = 'Your readings';
+  static const readingsLine = 'As you typed them';
+  static String saveFor(String doctor) => 'Save a question for $doctor';
+  static String questionRefused(String word) => switch (word) {
+    'field_invalid' => 'A question needs 3 to 300 letters.',
+    'too_many' => 'Ten questions are waiting for this doctor. Delete one first.',
+    'not_your_doctor' => noDoctors,
+    'already_asked' => 'That one was asked at your visit already.',
+    'not_found' => 'That’s gone already.',
+    'parent_needed' => 'A parent’s okay comes first for messages to doctors.',
+    'consent_needed' => 'Agree to your rules in You first; care needs your yes.',
+    _ => 'That didn’t go through. Check your connection, then try again.',
+  };
+
+  // X5 the doctor is running late, X7 a code from another place's desk
+  static String doctorLate(String doctor, int minutes) => '$doctor is running about $minutes min late.';
+  static const doctorLateLine = 'Your turn moves with them. Change your token if that doesn’t suit you.';
+  static String otherDesk(String there, String yours) => 'This is $there’s desk. Your token is at $yours.';
+
   // BK-06 your token
   static const youreIn = 'you’re in.';
   static const tokenLabel = 'TOKEN';
@@ -1206,6 +1326,13 @@ abstract class BookService {
 
   /// The place a desk or poster code belongs to, read the way it was meant (V4, G18).
   Future<CodeLookup> lookupCode(String code);
+
+  /// READY: the doctors this person can save a question for, and their questions (null: the person on this phone).
+  Future<QuestionsView> questions({String? person});
+
+  /// Null when saved; otherwise the refusal's word.
+  Future<String?> saveQuestion(String doctorId, String text, {String? person});
+  Future<String?> deleteQuestion(String id);
   Future<DoctorProfile?> doctor(String id);
   Future<List<TokenTime>> tokens(String doctorId, DateTime day);
   Future<List<Person>> people();
@@ -1257,6 +1384,17 @@ class SupabaseBookService implements BookService {
 
   @override
   Future<CodeLookup> lookupCode(String code) async => codeLookupFrom(await _rpc('place_lookup', {'p_code': code}));
+
+  @override
+  Future<QuestionsView> questions({String? person}) async =>
+      questionsFrom(await _rpc('my_questions', {'p_person': person}));
+
+  @override
+  Future<String?> saveQuestion(String doctorId, String text, {String? person}) =>
+      _word('save_question', {'p_doctor': doctorId, 'p_text': text, 'p_person': person});
+
+  @override
+  Future<String?> deleteQuestion(String id) => _word('delete_question', {'p_id': id});
 
   @override
   Future<DoctorProfile?> doctor(String id) async => doctorFrom(await _rpc('doctor_page', {'doctor_id': id}));

@@ -1081,6 +1081,7 @@ class PlainPage extends StatelessWidget {
     this.band,
     this.back = true,
     this.ground,
+    this.controller,
   });
 
   final String? title;
@@ -1090,6 +1091,9 @@ class PlainPage extends StatelessWidget {
   final Widget? band;
   final bool back;
   final Color? ground;
+
+  /// For a page that brings what it just said back into view (V6 after a step).
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -1101,6 +1105,7 @@ class PlainPage extends StatelessWidget {
           ?band,
           Expanded(
             child: ListView(
+              controller: controller,
               padding: EdgeInsets.fromLTRB(
                 PorcelainSpace.s5,
                 (band == null ? math.max(mq.padding.top, 16) : 12) + 4,

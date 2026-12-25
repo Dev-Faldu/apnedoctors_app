@@ -52,8 +52,23 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
   @override
   void dispose() {
     _tick?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
+
+  /// What a step just said sits at the top of the page: bring it back into view, wherever the step was tapped.
+  final _scroll = ScrollController();
+
+  void _toTop() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_scroll.hasClients) return;
+    if (MediaQuery.of(context).disableAnimations) {
+      for (final p in _scroll.positions) {
+        p.jumpTo(0);
+      }
+    } else {
+      unawaited(_scroll.animateTo(0, duration: PorcelainTimes.glide, curve: Curves.easeOutCubic));
+    }
+  });
 
   /// Read while it's today and still moving: open, or seen with the plan still to come.
   bool _moving(Visit v, DateTime now) =>
@@ -94,11 +109,13 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
           _note = good;
           _refused = null;
         });
+        _toTop();
       case BookRefused(:final word):
         setState(() {
           _note = null;
           _refused = BookCopy.refused(word);
         });
+        _toTop();
     }
   }
 
@@ -270,6 +287,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
     final rx = v.plan == null ? null : _draft;
     final signed = v.plan == 'signed';
     return PlainPage(
+      controller: _scroll,
       title: 'With ${v.doctor.fullName}',
       action: signed ? dock(RxCopy.seePlan, () => to(context, 'V13')) : null,
       children: [
@@ -351,6 +369,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
     final signed = v.plan == 'signed';
     final again = v.doctor.followUpDays > 0 ? BookCopy.bookAgainFree(v.doctor.followUpDays) : BookCopy.bookAgain;
     return PlainPage(
+      controller: _scroll,
       title: 'All done. Go rest.',
       action: signed ? dock(RxCopy.seePlan, () => to(context, 'V13')) : dock(again, () => _bookAgain(v)),
       children: [
@@ -379,6 +398,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
   Widget _ended(Visit v, DateTime now) {
     final missed = v.status == VisitStatus.missed;
     return PlainPage(
+      controller: _scroll,
       title: missed ? 'Your turn went by' : 'Cancelled',
       action: dock(BookCopy.bookAgain, () => _bookAgain(v)),
       children: [
@@ -410,6 +430,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
       title = live.ahead == 1 ? '1 ahead of you' : '${live.ahead} ahead of you';
     }
     return PlainPage(
+      controller: _scroll,
       title: title,
       action: v.status == VisitStatus.booked && today ? dock(BookCopy.imHere, _busy ? null : () => _checkIn(v)) : null,
       children: [
@@ -459,6 +480,13 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
                 kind: PorcelainKind.later,
                 onTap: _busy ? null : () => _late(v),
               ),
+            if (v.status == VisitStatus.booked || v.status == VisitStatus.checkedIn)
+              kindRow(
+                BookCopy.saveFor(v.doctor.fullName),
+                glyph: RisoGlyph.chat,
+                kind: PorcelainKind.later,
+                onTap: () => to(context, 'READY'),
+              ),
             if (v.canMove(now))
               kindRow(BookCopy.change, glyph: RisoGlyph.calendar, kind: PorcelainKind.visit, onTap: _move),
             if (v.canCancel(now))
@@ -499,6 +527,10 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
             muted: true,
           ),
           _LiveBeads(live.beads, mine: v.token),
+          if (doctorLateBy(v, live) case final m?) ...[
+            Txt.row(BookCopy.doctorLate(v.doctor.fullName, m)),
+            Txt.sub(BookCopy.doctorLateLine, muted: true),
+          ],
           Wrapped([
             if (v.status == VisitStatus.checkedIn) const StatePill('Checked in', tone: Tone.done),
             if (v.runningLate) const StatePill('The doctor knows you’re late', tone: Tone.waiting),
@@ -658,9 +690,22 @@ class _CheckInSheetState extends State<_CheckInSheet> {
       case BookDone():
         Navigator.pop(context, r);
       case BookRefused(:final word):
+        var says = BookCopy.refused(word);
+        // X7: a code from another place's desk says whose desk it is, and where the token is
+        if (word == 'wrong_code') {
+          try {
+            if (await widget.service.lookupCode(code) case CodeFound(:final place)
+                when place.id != widget.visit.place.id) {
+              says = BookCopy.otherDesk(place.name, widget.visit.place.name);
+            }
+          } catch (_) {
+            // can't ask: the plain refusal stands
+          }
+          if (!mounted) return;
+        }
         setState(() {
           _busy = false;
-          _wrong = BookCopy.refused(word);
+          _wrong = says;
         });
     }
   }
@@ -1418,6 +1463,21 @@ class LiveCare extends StatelessWidget {
                   onTap: () => _openReferral(context, f),
                 ),
             ],
+          ),
+        ),
+      // READY: questions saved for your doctor, read in your brief at the next visit
+      if (doctors.isNotEmpty)
+        PorcelainCard(
+          child: kindRow(
+            BookCopy.readyTitle,
+            sub: BookCopy.readyLine,
+            glyph: RisoGlyph.chat,
+            kind: PorcelainKind.later,
+            onTap: () {
+              final next = upcoming.isEmpty ? null : upcoming.first;
+              if (next == null) return to(context, 'READY');
+              _follow(context, next, 'READY');
+            },
           ),
         ),
       if (doctors.isNotEmpty)

@@ -179,6 +179,7 @@ class MemoryPadService implements PadService {
       lastMedicines: v.lastMedicines,
       lastCheckin: v.lastCheckin,
       taking: v.taking,
+      questions: v.questions,
     );
   }
 
@@ -505,6 +506,7 @@ class PadVisit {
     this.lastMedicines = const [],
     this.lastCheckin,
     this.taking,
+    this.questions = const [],
     String? patientKey,
   }) : patientKey = patientKey ?? name;
 
@@ -525,6 +527,9 @@ class PadVisit {
   final List<String> lastMedicines;
   final String? lastCheckin;
   final Taking? taking;
+
+  /// Questions they saved for this doctor (READY), as typed.
+  final List<String> questions;
 
   /// The same person across visits (the server matches the patient or the person they manage).
   final String patientKey;
@@ -578,6 +583,7 @@ abstract final class PadSample {
       lastMedicines: const ['ORS'],
       lastCheckin: 'better',
       taking: const Taking(due: 9, taken: 9),
+      questions: const ['Can I keep going to the gym?'],
     ),
     ananya: PadVisit(
       token: 15,

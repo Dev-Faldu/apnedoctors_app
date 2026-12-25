@@ -7,6 +7,7 @@ import '../kit.dart';
 import '../sample.dart';
 import 'p2_book_live.dart' show LiveCare, LiveMove, LiveNextMorning, LivePlan, LiveVisitDay;
 import 'p2_find_book.dart' show Slots;
+import 'p2_ready_live.dart' show LiveReady;
 
 const _part = 'The visit day and Care';
 
@@ -47,7 +48,7 @@ final List<ScreenEntry> visitCareScreens = [
   _e('V21', 'Next morning', _live(const LiveNextMorning(), const _NextMorning())),
   _e('CARE', 'Care', _live(const LiveCare(), const _CareHome())),
   _e('MSG', 'Messages with your doctor', (c) => const _Messages()),
-  _e('READY', 'Getting ready for the follow-up', (c) => const _Ready()),
+  _e('READY', 'Getting ready for the follow-up', _live(const LiveReady(), const _Ready())),
   _e('THREAD', 'A past visit, as a thread', (c) => const _Thread()),
   _e('VWAIT', 'Video waiting room', (c) => const _VideoWait()),
   _e('VCALL', 'In the video call', (c) => const _VideoCall()),

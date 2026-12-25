@@ -247,6 +247,64 @@ class FakeBookService implements BookService {
     return ds.isEmpty ? null : Place(ds.first.place, [for (final d in ds) _row(d)]);
   }
 
+  /// READY: questions saved for a doctor, kept as the server keeps them.
+  final savedQuestions = <SavedQuestion>[];
+  final _questionPerson = <String, String?>{};
+  var _q = 0;
+
+  bool _forPerson(Visit v, String? person) => person == null ? v.forSelf : v.personId == person;
+
+  @override
+  Future<QuestionsView> questions({String? person}) async {
+    _check();
+    final next = <String, DateTime?>{};
+    final names = <String, String>{};
+    for (final v in visits_) {
+      if (!_forPerson(v, person) || v.status == VisitStatus.cancelled) continue;
+      names[v.doctor.id] = v.doctor.fullName;
+      final open = (v.status == VisitStatus.booked || v.status == VisitStatus.checkedIn) && v.endsAt.isAfter(_now);
+      final was = next[v.doctor.id];
+      next[v.doctor.id] = open && (was == null || v.startsAt.isBefore(was)) ? v.startsAt : was;
+    }
+    final doctors = [for (final e in names.entries) AskDoctor(id: e.key, name: e.value, next: next[e.key])]
+      ..sort((a, b) => a.next == null ? 1 : (b.next == null ? -1 : a.next!.compareTo(b.next!)));
+    return QuestionsView(
+      doctors: doctors,
+      questions: [
+        for (final q in savedQuestions.reversed)
+          if (_questionPerson[q.id] == person) q,
+      ],
+    );
+  }
+
+  @override
+  Future<String?> saveQuestion(String doctorId, String text, {String? person}) async {
+    if (unreachable) return 'failed';
+    final t = text.trim();
+    if (!visits_.any((v) => _forPerson(v, person) && v.doctor.id == doctorId && v.status != VisitStatus.cancelled)) {
+      return 'not_your_doctor';
+    }
+    if (t.length < 3 || t.length > 300) return 'field_invalid';
+    bool waiting(SavedQuestion q) => q.doctorId == doctorId && _questionPerson[q.id] == person && q.askedAt == null;
+    if (savedQuestions.any((q) => waiting(q) && q.text.toLowerCase() == t.toLowerCase())) return null;
+    if (savedQuestions.where(waiting).length >= 10) return 'too_many';
+    final name = visits_.firstWhere((v) => v.doctor.id == doctorId).doctor.fullName;
+    final q = SavedQuestion(id: 'q-${++_q}', doctorId: doctorId, doctor: name, text: t, at: _now);
+    savedQuestions.add(q);
+    _questionPerson[q.id] = person;
+    return null;
+  }
+
+  @override
+  Future<String?> deleteQuestion(String id) async {
+    if (unreachable) return 'failed';
+    final q = savedQuestions.where((x) => x.id == id).firstOrNull;
+    if (q == null) return 'not_found';
+    if (q.askedAt != null) return 'already_asked';
+    savedQuestions.remove(q);
+    return null;
+  }
+
   @override
   Future<CodeLookup> lookupCode(String code) async {
     _check();

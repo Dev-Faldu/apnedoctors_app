@@ -209,6 +209,7 @@ const liveDrawn = {
   ...liveCode,
   ...liveWhere,
   ...liveHome,
+  ...liveReady,
   ...liveVisit,
   ...liveMeds,
   ...liveRecords,
@@ -268,7 +269,12 @@ const liveOs = [
 ];
 
 /// The visit day's states, each a state of the one live visit page (V6): opening one opens the token as it stands.
-const liveVisitStates = ['V3', 'X4', 'V5', 'V10', 'V11', 'V12', 'X6', 'V20', 'DESK', 'F12', 'SUM', 'V18b', 'V16'];
+const liveVisitStates = [
+  'V3', 'X4', 'V5', 'V10', 'V11', 'V12', 'X6', 'V20', 'DESK', 'F12', 'SUM', 'V18b', 'V16', 'X5', 'X7', //
+];
+
+/// READY, the next visit's pack: questions saved for the doctor's brief, the doses and readings to bring.
+const liveReady = ['READY'];
 
 /// Plan IDs whose job a live screen already does, opened there (`_go`): Taken, Later, someone's day and a missed one on
 /// your day (MD1); the plan's medicines in your day (V14 → MD1); a past visit on the thread (THREAD → R1); who looked
@@ -1150,7 +1156,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
           'V20' ||
           'DESK' ||
           'F12' ||
-          'SUM':
+          'SUM' ||
+          'X5' ||
+          'X7':
         // states of the one live visit page (check in, running late, sharing, your turn, in the room, the plan arriving,
         // missed, seen): they open the token as it stands
         _book.following ??= _book.booked;

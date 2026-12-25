@@ -61,6 +61,11 @@ It shows as a **live activity** on the lock screen.
 - **an old code:** "This code has changed. Scan the one on the desk now."
 - **a code for a different doctor's desk** in the same hospital: "Your token is with Dr Mehta, desk 2, first floor."
 
+**Live (2026-12-25):** in the real app X7 is a state of the live visit page (V6). A wrong code at check-in is asked of
+`place_lookup`: a code from another place's desk says "This is Desai Skin Care’s desk. Your token is at Rao Clinic." and
+nothing changes; anything else keeps the plain refusal. An old code can't happen (desk codes never change today), and a
+place has one desk code, so a different doctor's desk in the same place can't either. J-178.
+
 ---
 
 ## V5. The hospital asks to see your history
@@ -157,6 +162,11 @@ or the earliest tomorrow. With "Book visits: Allowed" it moves at once with Undo
 **wait** (your leave-by moves), **move** (next slots) or **switch to video** (if the doctor allows it).
 
 **Trigger:** the doctor's start is later than planned, or the predicted time moves more than 20 minutes.
+
+**Live (2026-12-25):** on the live visit page, from the queue (`doctorLateBy`): when your turn, worked out from how fast
+the doctor is seeing people today, is 20 minutes or more after your token's own time, it says "Asha Rao is running about
+45 min late." and "Your turn moves with them. Change your token if that doesn’t suit you." (Change is on the same
+page). Before you leave waits for the map service's leave-by (V1); switch to video waits for video. VQF-03, J-178.
 
 ---
 
@@ -405,6 +415,13 @@ and what you've tried (three short prompts, all optional). **The doctor also get
 - **your saved questions**: save a question for Dr Mehta any time
 
 The doctor sees it in the brief.
+
+**Live (2026-12-25)** (`20261225170000_visit_questions`, VQ-01–VQ-07; `p2_ready_live.dart`): questions are saved for a
+doctor you've seen or booked, for you or someone you manage, as typed (3–300 letters, the same words kept once, ten
+waiting at most), and that doctor reads them in your brief (P15, "Their questions for you", `brief_questions`). A
+question counts as asked once a visit with that doctor is seen after it; it can be deleted only while it waits. Crisis
+words typed get the numbers first. Opens from Care ("Getting ready") and from the live visit page ("Save a question for
+Asha Rao"). Doses (two weeks, MD15) and readings (M9) are one tap each. VQF-01–VQF-07, J-176–J-179, VQ-L01.
 
 ---
 

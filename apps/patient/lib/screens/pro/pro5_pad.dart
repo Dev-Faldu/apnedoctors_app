@@ -151,6 +151,7 @@ abstract final class PadWords {
   // P15
   static const theirWords = 'In their words';
   static const lastVisit = 'Last visit with you';
+  static const questions = 'Their questions for you';
   static const firstVisit = 'Their first visit with you.';
   static String dayAfter(String a) =>
       'The morning after, they said: ${switch (a) {
@@ -2596,6 +2597,11 @@ class _BriefBody extends StatelessWidget {
           child: Txt(b.reason == null ? PadWords.noWords : '“${b.reason}”', muted: b.reason == null),
         ),
       ),
+      if (b.questions.isNotEmpty)
+        Section(
+          PadWords.questions,
+          child: PorcelainCard(child: Stacked([for (final q in b.questions) Txt('“$q”')], gap: 8)),
+        ),
       _AllergyLine(patient, shared: b.shared),
       if (b.shared && b.conditions.isNotEmpty) PorcelainCard(child: Txt.sub(PadWords.doctorTold(b.conditions))),
       Section(

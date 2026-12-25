@@ -369,6 +369,7 @@ class Brief {
     this.lastMedicines = const [],
     this.lastCheckin,
     this.taking,
+    this.questions = const [],
   });
   final String visitId;
   final int token;
@@ -391,6 +392,9 @@ class Brief {
 
   /// Their medicines from you over the last two weeks, as they logged them (MD-12). Null: none to show.
   final Taking? taking;
+
+  /// Questions they saved for you for this visit, as typed, oldest first (READY, `brief_questions`).
+  final List<String> questions;
 }
 
 /// How someone took a doctor's medicines over two weeks: counts and their own words, nothing added.
@@ -410,7 +414,7 @@ class Taking {
   final List<(String, String)> notes;
 }
 
-Brief? briefFrom(Object? raw) {
+Brief? briefFrom(Object? raw, {List<String> questions = const []}) {
   if (raw is! Map || raw['id'] is! String) return null;
   final card = raw['card'];
   final last = raw['last'];
@@ -432,8 +436,16 @@ Brief? briefFrom(Object? raw) {
     lastMedicines: last is Map ? _texts(last['medicines']) : const [],
     lastCheckin: last is Map ? _text(last['checkin']) : null,
     taking: _taking(raw['medicines']),
+    questions: questions,
   );
 }
+
+/// `brief_questions` as the server sends it: each question's words, as typed.
+List<String> briefQuestionsFrom(Object? raw) => [
+  if (raw is List)
+    for (final q in raw)
+      if (q is Map && _text(q['text']) != null) q['text'] as String,
+];
 
 Taking? _taking(Object? m) {
   if (m is! Map || _int(m['due']) == null) return null;
@@ -667,7 +679,11 @@ class SupabasePadService implements PadService {
   }
 
   @override
-  Future<Brief?> brief(String visitId) async => briefFrom(await _rpc('visit_brief', {'visit_id': visitId}));
+  Future<Brief?> brief(String visitId) async {
+    final raw = await _rpc('visit_brief', {'visit_id': visitId});
+    if (raw is! Map) return null;
+    return briefFrom(raw, questions: briefQuestionsFrom(await _rpc('brief_questions', {'visit_id': visitId})));
+  }
 
   @override
   Future<PadResult> open(String visitId) => _rx('pad_open', {'visit_id': visitId});
