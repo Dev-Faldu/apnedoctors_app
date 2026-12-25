@@ -59,6 +59,9 @@ lib/
                        `place_lookup`) when a LiveWorld carries `book`, and Yes opens that place's F2; G18 opens V4;
                        `patient/p1_location.dart` (LP) comes before the phone's own ask for Nearest on F1-list (Allow
                        asks `LiveBook.where` once; an area typed from the places' own PIN codes sets `LiveBook.area`);
+                       `patient/p1_home_live.dart`: Home and Ask on the account (T3 updates as threads from
+                       `my_companion`, `updateThreads`; T4 one search from Today's pill: crisis first, kinds in our words,
+                       places from `find_places`, your records on the phone; W6 simple home from PF5, never under 150%);
                        `patient/p3_meds_live.dart`:
                        medicines (MD1 your day on the arc, MD4, MD5, MD6 in your doctor's words, MD10, MD13, MD15,
                        MD16) on the live `MedsService` (when a LiveWorld carries `meds`, `LiveMeds`: whose day, the

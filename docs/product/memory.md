@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (location in the real app: LP before the phone's ask, nothing about where you are sent, an area typed from the places' own PIN codes; before that, a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (Home and Ask on the account: T3 updates as threads, T4 one search from Today's pill, W6 simple home from Appearance, BAR Today's own bar; before that, location in the real app: LP before the phone's ask, nothing about where you are sent, an area typed from the places' own PIN codes; before that, a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,30 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## LOCATION IN THE REAL APP: LP (founder: "Patient screens left", 2026-12-25, newest)
+## HOME AND ASK ON THE ACCOUNT: T3, T4, W6, BAR (founder: "Patient screens left", 2026-12-25, newest)
+- **T3 updates as threads** (`p1_home_live.dart`, `LiveUpdates`): the account's notes (`my_companion`), cache-first,
+  grouped by what they're about (a visit, a prescription, a medicine, a fam link, one day's doses). The newest words lead
+  each thread, and the same words twice count once. Someone you manage keeps their own thread with their name. A thread
+  opens your day, Fam or Care. Opening T3 marks the notes seen. T3 no longer opens the Ask sheet in the real app.
+- **T4 one search, from Today's search pill** (`LiveSearchAll`): crisis and emergency words first, with the numbers
+  one tap away. Then kinds of doctor from our own words only (→ places of that kind), places from the server's own words
+  search (`find_places`: name, city, doctor, speciality; → the place), and your records and visits searched on the phone
+  the way R3 does. Nothing found says what was searched and offers Find care. Medicines (no catalogue), Discover (no
+  posts) and meaning search (the private AI) wait.
+- **W6 simple home, from Appearance (PF5)** (`LiveSimpleHome`): three big cards from the account, text never under
+  150%: the next dose with I took it (all or none, `log_dose`; a missed dose gets the doctor's own note or the
+  pharmacist line), the next visit (→ its live place) or Book a doctor, and call the first person on your card. Read it
+  to me says soon (text-to-speech isn't added yet).
+- **BAR** is Today's own bar; opening it opens Today. No migration.
+- **Found and fixed:** the booking stand-in ignored the words a search sends (the server matches a place, city, doctor
+  or speciality); it follows the server now.
+- **Checked:** `test/features/home_live_test.dart` (UPD-01–UPD-04); journeys J-172–J-175 (a kind and a place by name
+  open their pages; crisis words get 14416 first, nothing found offers Find care; one visit is one thread, a medicine
+  opens your day, seen once; simple home from Appearance, Taken for the moment, call Mumma, both phone sizes at 200%);
+  every screen, smooth and the monkey (3 × 40) on T3, T4, W6, BAR, PF5 and Today.
+- **Count:** 289 of 477 screens open on the live server (patient 161 of 270); 188 left.
+
+## LOCATION IN THE REAL APP: LP (founder: "Patient screens left", 2026-12-25)
 - **LP comes before the phone's own ask** when places near you are sorted by Nearest: location only sorts places,
   roughly, and **nothing about where you are is sent** (`find_places` takes no location; distances are worked out on
   the phone). Allow asks the phone once and the place stays on this phone; refused or off, never asked again on our own,

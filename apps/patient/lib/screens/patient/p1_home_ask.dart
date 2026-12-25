@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../../agent/agent.dart';
 import '../../features/her/her.dart' show HerRhythm;
 import '../atlas.dart';
+import 'p1_home_live.dart' show t3, t4, w6;
 import '../kit.dart';
 import '../sample.dart';
 import '../sample_agent.dart';
@@ -32,11 +33,11 @@ final List<ScreenEntry> homeAskScreens = [
       child: TodayHome(mode: TodayMode.night),
     ),
   ),
-  _e('W6', 'Simple home', (c) => const _SimpleHome()),
+  _e('W6', 'Simple home', w6),
   _e('DID', 'What I did for you', (c) => const _DidForYou()),
   _e('APPROVE', 'Approve', (c) => const _Approve()),
-  _e('T3', 'Updates', (c) => const _Updates()),
-  _e('T4', 'Search', (c) => const _Search()),
+  _e('T3', 'Updates', t3),
+  _e('T4', 'Search', t4),
   _e('T14', 'Snap', (c) => const _Snap()),
   _e('T15', 'Read back', (c) => const _ReadBack()),
   _e('T16', 'Speak instead', (c) => const _Speak()),
@@ -822,8 +823,8 @@ class _BriefCard extends StatelessWidget {
 
 // ------------------------------------------------------------------------------------------------------- simple home
 
-class _SimpleHome extends StatelessWidget {
-  const _SimpleHome();
+class SimpleHomeSample extends StatelessWidget {
+  const SimpleHomeSample({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -957,8 +958,8 @@ class _Approve extends StatelessWidget {
 
 // ------------------------------------------------------------------------------------------------ updates, search
 
-class _Updates extends StatelessWidget {
-  const _Updates();
+class UpdatesSample extends StatelessWidget {
+  const UpdatesSample({super.key});
 
   @override
   Widget build(BuildContext context) => PlainPage(
@@ -994,8 +995,8 @@ class _Updates extends StatelessWidget {
   );
 }
 
-class _Search extends StatelessWidget {
-  const _Search();
+class SearchSample extends StatelessWidget {
+  const SearchSample({super.key});
 
   @override
   Widget build(BuildContext context) => PlainPage(

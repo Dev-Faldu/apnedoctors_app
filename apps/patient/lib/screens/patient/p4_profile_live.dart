@@ -438,6 +438,12 @@ class _LiveProfileLookPageState extends State<LiveProfileLookPage> {
         const Txt.sub('Auto follows your phone. Kept on this phone.', muted: true),
         const SizedBox(height: 12),
         const ListRow(title: 'Large text', subtitle: 'Follows your phone’s text size', chevron: false),
+        // W6: three big cards and nothing else, for someone who wants it simple
+        ListRow(
+          title: 'Simple home',
+          subtitle: 'Your next medicine, your next visit and who to call, in big type',
+          onTap: () => to(context, 'W6'),
+        ),
         ToggleRow(
           'Reduce motion',
           subtitle: 'Stops every moving part. Your phone’s own setting does too.',

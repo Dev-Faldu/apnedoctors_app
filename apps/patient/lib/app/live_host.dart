@@ -152,6 +152,10 @@ const liveCode = ['V4', 'G18'];
 /// area typed instead filters places by their own city and PIN code.
 const liveWhere = ['LP'];
 
+/// Home and Ask on the account: T3 the inbox as threads, T4 one search (Today's search pill), W6 simple home (from
+/// PF5); BAR is Today's own bar.
+const liveHome = ['T3', 'T4', 'W6', 'BAR'];
+
 /// The visit day and Care, drawn and on the live booking and plan services: your place live (V6, with its check-in,
 /// your turn, the room and the plan arriving), moving a token, your plan, the next morning's question, and Care.
 const liveVisit = ['V6', 'MOVE', 'V13', 'V21', 'CARE'];
@@ -204,6 +208,7 @@ const liveDrawn = {
   ...liveBooking,
   ...liveCode,
   ...liveWhere,
+  ...liveHome,
   ...liveVisit,
   ...liveMeds,
   ...liveRecords,
@@ -331,7 +336,7 @@ const liveImaging = [
 ];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
-const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'T3', 'T15'};
+const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'T15'};
 
 /// Where setup resumes when the app opens again, from the server's step and the screen this phone reached.
 String liveResume(String? step, String? at) => switch (step) {
@@ -1118,6 +1123,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         // back to their own health: the patient path, where it stands (setup, or Today); the application stays
         unawaited(_store.setProKind(null));
         context.go(Routes.opening);
+        return true;
+      case 'BAR':
+        context.go('/s/TODAY');
         return true;
       case 'LP-near' || 'LP-area' || 'LP-off':
         context.push('/s/LP');

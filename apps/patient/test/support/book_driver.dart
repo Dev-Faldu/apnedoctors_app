@@ -223,8 +223,17 @@ class FakeBookService implements BookService {
   Future<List<Place>> places({Department? department, String? query}) async {
     _check();
     final byPlace = <String, List<FakeDoctor>>{};
+    // the words match a place's name or city, or a doctor's name, as find_places does
+    final q = query?.trim().toLowerCase() ?? '';
+    bool says(FakeDoctor d) =>
+        q.isEmpty ||
+        d.place.name.toLowerCase().contains(q) ||
+        d.place.city.toLowerCase().contains(q) ||
+        d.name.toLowerCase().contains(q);
     for (final d in doctors) {
-      if (department == null || d.department == department) byPlace.putIfAbsent(d.place.id, () => []).add(d);
+      if ((department == null || d.department == department) && says(d)) {
+        byPlace.putIfAbsent(d.place.id, () => []).add(d);
+      }
     }
     return [
       for (final e in byPlace.entries) Place(e.value.first.place, [for (final d in e.value) _row(d)]),

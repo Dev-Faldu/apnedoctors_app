@@ -21,6 +21,9 @@ button. Discover says what it will hold.
 - BAR-02: a screen reader. "Ask. 2 things waiting for your yes."
 - BAR-03: 0 waiting. No pulse at all.
 
+**Live (2026-12-25):** BAR is Today's own bar in the real app (`liveHome`): opening BAR opens Today. Badges stay off
+until there are real counts to show (unread messages wait for push).
+
 ---
 
 ## TODAY. Today (final): your daily brief
@@ -146,6 +149,13 @@ same) shows once.
 - T3-01: a thread about Ba. Shown with Ba's name.
 - T3-02: a thread about something deleted. Kept, with "This was removed".
 
+**Live (2026-12-25)** (`p1_home_live.dart`, `LiveUpdates`): T3 reads the account's notes (`my_companion`) cache-first
+and groups them by what they're about (`updateThreads`: a visit's id, a prescription's, a medicine's key, a fam link,
+or one day's doses). The newest words lead each thread, and the same words twice count once. Someone you manage keeps
+their own thread, in the server's words with their name (T3-01). A thread opens your day (stock, doses), Fam (a fam
+note) or Care (a visit or plan). Opening T3 marks the notes seen. T3-02 waits: the server keeps no note about anything
+removed yet. UPD-01–UPD-03, J-174.
+
 ---
 
 ## T4. Search
@@ -173,6 +183,14 @@ and offers to remember it (memory, with a yes).
 - T4-02: a symptom typed ("chest pain"). The crisis and emergency screen first (112 or 108); then Find care, never a
   diagnosis.
 - T4-03: a teen's search never shows adult results.
+
+**Live (2026-12-25)** (`LiveSearchAll`): Today's search pill opens T4. Kinds of doctor come from our own words only
+(`kindsFor`, three letters or more) and open places of that kind (F1-list). Places come from the server's own words
+search (`find_places`: a place's name or city, a doctor's name or speciality) and open the place (F2). Your records and
+visits are searched on the phone the way R3 does, and open R2, the paper or vaccines. Crisis and emergency words come
+first, with the numbers one tap away (T4-02, `screenText`, which catches "chest pain"). Nothing found says what was
+searched and offers Find care (T4-01). Nothing in it is adult (T4-03). Medicines (no catalogue), Discover (no posts),
+meaning search (the private AI) and life events wait. UPD-04, J-172, J-173.
 
 ---
 
@@ -287,6 +305,13 @@ A **Read it to me** button uses the phone's own text-to-speech in Indian English
 **Edge cases:**
 - W6-01: nothing today. "Nothing today" and call family.
 - W6-02: a dose missed. Shown kindly, with the doctor's own missed-dose note only.
+
+**Live (2026-12-25)** (`LiveSimpleHome`): Appearance (PF5) has "Simple home". The three cards come from the account,
+with text never under 150%. The next dose comes from your day, and I took it marks every medicine of that moment, all
+or none (`log_dose`). A missed dose gets the doctor's own note or "your pharmacist can tell you" (W6-02). The next visit
+opens its live place (V6), or offers Book a doctor (W6-01). Call rings the first person on your card, or offers to add
+one. Read it to me switches on soon (text-to-speech isn't added yet). Turning it on for Ba on her phone waits for
+her own phone's account. J-175.
 
 ---
 
