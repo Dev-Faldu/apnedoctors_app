@@ -530,10 +530,13 @@ void main() {
     await restOfSetup(tester, f, notifications: false);
     await enterToday(tester, f);
 
-    // your photo → You → Sign out
+    // your photo → Profile → Switch account → Sign out
     await go(tester, find.bySemanticsLabel('You'));
     await play(tester, 2);
-    expect(where(f), Routes.you);
+    expect(where(f), '/s/PF1');
+    await go(tester, find.text('Switch account'));
+    await play(tester, 2);
+    expect(where(f), '/s/PS2');
     await go(tester, find.text(YouCopy.signOut));
     await play(tester, 3);
     expect(server.signedIn, isFalse);

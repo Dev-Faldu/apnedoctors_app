@@ -45,7 +45,8 @@ import '../features/pro/practice.dart' show MyPractice, PracticeService;
 import '../features/pro/pro.dart' show DocPicker, ProApplication, ProKind, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
-import '../features/you/you.dart' show YouService;
+import '../features/companion/companion.dart' show CompanionService, CompanionView;
+import '../features/you/you.dart' show YouData, YouService;
 
 /// Who is using the app, as the screens need them.
 @immutable
@@ -1362,6 +1363,7 @@ class LiveWorld extends InheritedWidget {
     this.equipment,
     this.pro,
     this.net,
+    this.you,
     this.hello,
     this.offline,
     this.helloSeen,
@@ -1429,6 +1431,10 @@ class LiveWorld extends InheritedWidget {
   /// The network (doctors and partners) and referrals (both sides); null in the atlas, whose screens bring a sample.
   final LiveNet? net;
 
+  /// Profile on the account (PF1 →): your rules, notifications, the assistant and what it remembers, your card on this
+  /// phone, the look, download, delete and sign out; null in the atlas, which keeps the sample person.
+  final LiveYou? you;
+
   /// A line Today says once, as it opens (GI-33: "You already had an account, so we signed you in."); null for none.
   final String? hello;
 
@@ -1446,6 +1452,55 @@ class LiveWorld extends InheritedWidget {
   @override
   bool updateShouldNotify(LiveWorld old) =>
       me != old.me || setup != old.setup || agent != old.agent || hello != old.hello || offline != old.offline;
+}
+
+/// Profile on the account (PF1 →). The account's own answers (`YouService`, `CompanionService`) and what this phone
+/// keeps (the card, the look, the assistant switch); the last good read is kept, shown at once the next time.
+class LiveYou {
+  LiveYou({
+    required this._you,
+    required this._companion,
+    required this.card,
+    required this.share,
+    required this.signOut,
+    required this.assistantOff,
+    required this.setAssistantOff,
+    required this.look,
+    required this.setLook,
+    required this.reduceMotion,
+    required this.setReduceMotion,
+    required this.reviewer,
+  });
+
+  final YouService Function() _you;
+  final CompanionService Function() _companion;
+  YouService get service => _you();
+  CompanionService get companion => _companion();
+
+  /// The medical ID as kept on this phone (it works without the network); null when there's none.
+  final EmergencyCard? Function() card;
+
+  /// Offers a file to the phone's share sheet (Download it all); false when it couldn't.
+  final Future<bool> Function(String name, List<int> bytes) share;
+
+  /// Signs out on this phone (GI-50); [forget] also forgets the remembered account (GI-52). Then Welcome back.
+  final Future<void> Function(BuildContext context, {bool forget}) signOut;
+
+  final bool Function() assistantOff;
+  final Future<void> Function(bool off) setAssistantOff;
+
+  /// 'day', 'night' or 'auto'.
+  final String Function() look;
+  final Future<void> Function(String look) setLook;
+  final bool Function() reduceMotion;
+  final Future<void> Function(bool on) setReduceMotion;
+
+  /// Whether this person reviews partners for ApneDoctors (the server decides, PR6); false when it can't be asked.
+  final Future<bool> Function() reviewer;
+
+  /// The last good reads, shown at once the next time (cache-first); gone with the session.
+  YouData? kept;
+  CompanionView? companionKept;
 }
 
 /// India's wall clock at a moment, read with .hour and .day (UTC-flagged, so nothing shifts it): how Today and the agent

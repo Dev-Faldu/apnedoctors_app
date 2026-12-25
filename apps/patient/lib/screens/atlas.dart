@@ -144,6 +144,12 @@ ScreenEntry? screenById(String id) {
 /// The atlas's day / night.
 final atlasNight = ValueNotifier(false);
 
+/// How the real app looks (PF5): day, night or auto (follows the phone). Null in the atlas, which has its own switch.
+final appLook = ValueNotifier<PorcelainMode?>(null);
+
+/// Motion stopped in the real app even when the phone's own setting leaves it on (PF5).
+final appReduceMotion = ValueNotifier(false);
+
 /// The routes: the atlas and each screen.
 List<RouteBase> atlasRoutes() => [
   GoRoute(path: '/atlas', builder: (context, state) => const AtlasHome()),
@@ -158,12 +164,17 @@ List<RouteBase> atlasRoutes() => [
         transitionDuration: PorcelainTimes.glide,
         reverseTransitionDuration: PorcelainTimes.quick,
         transitionsBuilder: (context, a, _, child) => FadeTransition(opacity: a, child: child),
-        child: ValueListenableBuilder(
-          valueListenable: atlasNight,
-          builder: (context, night, _) => PorcelainScope(
-            mode: night ? PorcelainMode.night : PorcelainMode.day,
-            child: entry == null ? _Missing(id) : Builder(builder: entry.build),
-          ),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([atlasNight, appLook, appReduceMotion]),
+          builder: (context, _) {
+            final page = PorcelainScope(
+              mode: appLook.value ?? (atlasNight.value ? PorcelainMode.night : PorcelainMode.day),
+              child: entry == null ? _Missing(id) : Builder(builder: entry.build),
+            );
+            if (!appReduceMotion.value) return page;
+            final mq = MediaQuery.of(context);
+            return MediaQuery(data: mq.copyWith(disableAnimations: true), child: page);
+          },
         ),
       );
     },

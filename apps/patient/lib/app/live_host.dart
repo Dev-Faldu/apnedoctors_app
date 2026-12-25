@@ -58,10 +58,12 @@ import '../features/reminders/reminders.dart' show reminderSyncProvider;
 import '../features/space/space.dart';
 import '../features/today/ask_sheet.dart';
 import '../features/today/today.dart' show TodayCopy;
-import '../features/you/you.dart' show youServiceProvider;
+import '../features/review/review.dart' show reviewServiceProvider;
+import '../features/you/you.dart' show fileSharerProvider, youServiceProvider;
+import '../screens/atlas.dart' show appLook, appReduceMotion;
 import '../screens/kit.dart';
 import '../shared/indian_phone.dart';
-import 'account_flow.dart' show takeAccount;
+import 'account_flow.dart' show signOutHere, takeAccount;
 import 'app.dart' show Routes;
 import 'live_agent.dart';
 
@@ -75,8 +77,11 @@ const liveSetupChain = ['G8', 'G9', 'G9-read', 'G9-call', 'MD17', 'G13', 'HT', '
 /// Where the plan's IDs live in the real app while their Porcelain screen isn't on the account yet: the working screen
 /// that does the same job for real. Anything not here and not drawn live opens "switches on soon", never a sample.
 const liveRealRoutes = {
-  'YOU': Routes.you,
-  'R11': Routes.you,
+  'YOU': '/s/PF1',
+  'R11': '/s/PF3',
+  // the reminders this phone has set, and reviewing partners (reviewers only), on their working screens
+  'REMINDERS': Routes.reminders,
+  'REVIEW': Routes.review,
   'ID': Routes.cardView,
   'HIS': Routes.spaceHome,
   // a doctor's practice, fee and hours, on the live practice service until Porcelain's SCHED-hours replaces it
@@ -203,6 +208,8 @@ const liveDrawn = {
   ...liveBlood,
   ...liveEquipment,
   ...liveOs,
+  ...liveVisitStates,
+  ...liveYou,
   ...liveNet,
 };
 
@@ -232,6 +239,16 @@ const liveOs = [
   'OS1', 'OS-all', 'OS-ask', 'OS2', 'OS3', 'OS4', 'OS5', 'OS6', 'OS6-handover', 'OS7', 'OS8', 'OS9', 'OS10', //
   'OS11', 'OS12', 'OS13', 'OS14', 'OS15', 'OS16', 'OS17', 'OS18', 'OS19', 'OS20', 'OS21', 'OS22', 'OS23', //
   'OS24', 'OS25', 'OS26', 'B2',
+];
+
+/// The visit day's states, each a state of the one live visit page (V6): opening one opens the token as it stands.
+const liveVisitStates = ['V3', 'X4', 'V5', 'V10', 'V11', 'V12', 'X6', 'V20'];
+
+/// Profile on the account (PF1 →), SOS on your own card, Plans as they stand (Free; paying switches on soon), and
+/// Discover (it fills as verified doctors post).
+const liveYou = [
+  'PF1', 'PF1b', 'PF2', 'PF3', 'PF4', 'PF5', 'PF6', 'REMEMBER', 'HOWAI', 'PF7', 'PF8', 'PS2', 'PS7', 'PS8', //
+  'SOS1', 'SOS1-calling', 'SOS2', 'SOS5', 'SOS6', 'SOS8', 'PL1', 'PL2', 'PL5', 'DISCOVER',
 ];
 
 /// Renting equipment (EQUIP, EQUIP-mine) and the shop's side (E1, E1-req, E1-one), on `20261224220000_equipment`.
@@ -293,6 +310,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   @override
   void initState() {
     super.initState();
+    // how the app looks on this phone (PF5): auto (follows the phone) until they choose
+    appLook.value = _lookOf(_store.look);
+    appReduceMotion.value = _store.reduceMotion;
     widget.router?.routerDelegate.addListener(_moved);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _readAgent());
@@ -558,6 +578,46 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     },
     onChanged: () => unawaited(_readAgent(force: true)),
   );
+
+  // ---- Profile ------------------------------------------------------------------------------------------------------
+
+  late final LiveYou _you = LiveYou(
+    you: () => ref.read(youServiceProvider),
+    companion: () => ref.read(companionServiceProvider),
+    card: () => EmergencyCard.decode(_store.emergencyCard),
+    share: (name, bytes) => ref.read(fileSharerProvider)(name, bytes),
+    signOut: (context, {forget = false}) async {
+      _you
+        ..kept = null
+        ..companionKept = null;
+      await signOutHere(context, forget: forget);
+    },
+    assistantOff: () => _store.assistantOff,
+    setAssistantOff: _store.setAssistantOff,
+    look: () => _store.look ?? 'auto',
+    setLook: (look) async {
+      appLook.value = _lookOf(look);
+      await _store.setLook(look);
+    },
+    reduceMotion: () => _store.reduceMotion,
+    setReduceMotion: (on) async {
+      appReduceMotion.value = on;
+      await _store.setReduceMotion(on);
+    },
+    reviewer: () async {
+      try {
+        return await ref.read(reviewServiceProvider).amReviewer();
+      } catch (_) {
+        return false;
+      }
+    },
+  );
+
+  static PorcelainMode _lookOf(String? look) => switch (look) {
+    'day' => PorcelainMode.day,
+    'night' => PorcelainMode.night,
+    _ => PorcelainMode.auto,
+  };
 
   // ---- Pro ------------------------------------------------------------------------------------------------------
 
@@ -981,6 +1041,12 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         unawaited(_store.setProKind(null));
         context.go(Routes.opening);
         return true;
+      case 'V3' || 'X4' || 'V5' || 'V10' || 'V11' || 'V12' || 'X6' || 'V20':
+        // states of the one live visit page (check in, running late, sharing, your turn, in the room, the plan arriving,
+        // missed, seen): they open the token as it stands
+        _book.following ??= _book.booked;
+        context.push(_book.following == null ? '/s/CARE' : '/s/V6');
+        return true;
       case 'V6' || 'V13' || 'MOVE':
         // the visit followed, else the token just taken; with neither, Care shows them all
         _book.following ??= _book.booked;
@@ -1094,6 +1160,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     equipment: _equipment,
     pro: _pro,
     net: _net,
+    you: _you,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
     offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),

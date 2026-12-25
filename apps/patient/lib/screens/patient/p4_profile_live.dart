@@ -1,0 +1,873 @@
+// Profile on the account (PF1 →, when a LiveWorld carries `you`): the person as the account knows them, the medical ID
+// kept on this phone, your rules and the two optional uses, which nudges may come, the look, the assistant and what it
+// remembers, download it all, delete, and sign out. Nothing here is a sample: what isn't known is said so.
+
+part of 'p4_profile.dart';
+
+/// Picks the live page in the real app, the drawn one in the atlas.
+Widget _you(BuildContext context, Widget live, Widget drawn) => LiveWorld.maybeOf(context)?.you != null ? live : drawn;
+
+const _months = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// "21 December 2026", India's calendar.
+String _day(DateTime t) {
+  final d = indiaTime(t);
+  return '${d.day} ${_months[d.month - 1]} ${d.year}';
+}
+
+/// "November 2026", India's calendar.
+String _month(DateTime t) {
+  final d = indiaTime(t);
+  return '${_months[d.month - 1]} ${d.year}';
+}
+
+/// The gender as the server keeps it, in the words people chose it by.
+String genderWords(String g) => switch (g) {
+  'woman' => 'Woman',
+  'man' => 'Man',
+  'another' => 'Transgender',
+  'undisclosed' => 'I’d rather not say',
+  _ => 'Not set',
+};
+
+/// Reads the account for a page and keeps the last good read (cache-first): shown at once, read again behind it.
+mixin _YouRead<T extends StatefulWidget> on State<T> {
+  YouData? data;
+  var unreachable = false;
+
+  LiveYou get live => LiveWorld.read(context)!.you!;
+
+  void startRead() {
+    data = live.kept;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(read()));
+  }
+
+  Future<void> read() async {
+    final d = await live.service.load();
+    if (!mounted) return;
+    setState(() {
+      if (d != null) {
+        data = d;
+        live.kept = d;
+      }
+      unreachable = d == null;
+    });
+  }
+}
+
+const _cantReach = 'Can’t reach ApneDoctors. Showing what was read last.';
+const _neverRead = 'Can’t reach ApneDoctors right now. Try again in a moment.';
+
+// -------------------------------------------------------------------------------------------------------------- PF1
+
+class LiveProfilePage extends StatefulWidget {
+  const LiveProfilePage({super.key});
+
+  @override
+  State<LiveProfilePage> createState() => _LiveProfilePageState();
+}
+
+class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
+  var _reviewer = false;
+
+  @override
+  void initState() {
+    super.initState();
+    startRead();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final yes = await live.reviewer();
+      if (mounted && yes) setState(() => _reviewer = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final world = LiveWorld.maybeOf(context)!;
+    final me = world.me;
+    final card = world.you!.card();
+    final since = data?.since;
+    final line = [if (me.phone.isNotEmpty) me.phone, if (since != null) 'here since ${_month(since)}'].join(' · ');
+    final name = me.name.trim().isEmpty ? 'You' : me.name.trim();
+    return DetailScaffold(
+      title: name,
+      hero: Row(
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [PorcelainKind.fam.palette(c).fill, PorcelainKind.later.palette(c).fill],
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(name.characters.first.toUpperCase(), style: PorcelainText.display.copyWith(color: c.ink)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(child: Txt.sub(line.isEmpty ? 'Signed in on this phone' : line, muted: true)),
+        ],
+      ),
+      sections: [
+        PorcelainCard(
+          onTap: () => to(context, 'PF7'),
+          child: Row(
+            children: [
+              const IconCircle(glyph: RisoGlyph.drop, kind: PorcelainKind.now),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Txt.row(
+                  card == null
+                      ? 'Your medical ID · not on this phone yet'
+                      : 'Your medical ID${card.blood == null ? '' : ' · ${card.blood!.server}'}',
+                ),
+              ),
+            ],
+          ),
+        ),
+        _group('You', [
+          (RisoGlyph.idcard, 'Personal and health details', null, 'PF2'),
+          (RisoGlyph.patients, 'Switch account', 'Sign out, or another account', 'PS2'),
+        ], context),
+        _group('Privacy', [
+          (RisoGlyph.lock, 'Privacy and data', null, 'PF3'),
+          (RisoGlyph.lock, 'App lock', 'Switches on soon', 'PS5'),
+          (RisoGlyph.records, 'Export and delete', null, 'PF8'),
+        ], context),
+        _group('The app', [
+          (RisoGlyph.bell, 'Notifications', null, 'PF4'),
+          (RisoGlyph.bell, YouCopy.remindersLink, 'What this phone will remind you of', 'REMINDERS'),
+          (RisoGlyph.sun, 'Appearance and accessibility', null, 'PF5'),
+          (RisoGlyph.chat, 'AI settings', null, 'PF6'),
+        ], context),
+        if (_reviewer)
+          _group('For the team', [
+            (RisoGlyph.patients, 'Review partners', 'Doctors and partners waiting to be checked', 'REVIEW'),
+          ], context),
+        _group('Plan and money', [
+          (RisoGlyph.rupee, 'Money, connected, help', null, 'PF1b'),
+          (RisoGlyph.ticket, 'Plans', 'Free', 'PL1'),
+        ], context),
+        _group('Help', [
+          (RisoGlyph.chat, 'Help from a person', 'Switches on soon', 'PS6'),
+          (RisoGlyph.records, 'Grievance officer', null, 'PS7'),
+          (RisoGlyph.records, 'Terms and privacy', null, 'PS8'),
+        ], context),
+        if (unreachable) Txt.sub(data == null ? _neverRead : _cantReach, muted: true),
+      ],
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PF2
+
+class LiveProfileDetailsPage extends StatelessWidget {
+  const LiveProfileDetailsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final me = LiveWorld.maybeOf(context)!.me;
+    final (space, spaceId) = switch (me.gender) {
+      'woman' => ('Her space', 'H1'),
+      'man' => ('His space', 'HIS'),
+      _ => ('Your space', 'HIS'),
+    };
+    return DetailScaffold(
+      title: 'Personal and health details',
+      sections: [
+        ListRow(title: 'Name', subtitle: me.name.trim().isEmpty ? 'Not set' : me.name.trim(), chevron: false),
+        ListRow(title: 'Greeted as', subtitle: me.first.isEmpty ? 'Not set' : me.first, chevron: false),
+        ListRow(
+          leading: const IconCircle(glyph: RisoGlyph.lock),
+          title: 'Born',
+          subtitle: me.born.isEmpty ? 'Not on this phone' : '${me.born} · it can’t change here; wrong? Write to us',
+          onTap: () => to(context, 'PS7'),
+        ),
+        ListRow(title: 'Gender', subtitle: genderWords(me.gender), chevron: false),
+        ListRow(title: 'Your space', subtitle: space, onTap: () => to(context, spaceId)),
+        ListRow(
+          title: 'Your medical ID',
+          subtitle: 'Blood group, allergies, what a doctor told you, who to call',
+          onTap: () => to(context, 'PF7'),
+        ),
+      ],
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PF3
+
+class LiveProfilePrivacyPage extends StatefulWidget {
+  const LiveProfilePrivacyPage({super.key});
+
+  @override
+  State<LiveProfilePrivacyPage> createState() => _LiveProfilePrivacyPageState();
+}
+
+class _LiveProfilePrivacyPageState extends State<LiveProfilePrivacyPage> with _YouRead {
+  final _saving = <String>{};
+  String? _note;
+
+  @override
+  void initState() {
+    super.initState();
+    startRead();
+  }
+
+  Future<void> _set(String purpose, bool on) async {
+    final d = data;
+    if (d == null || _saving.contains(purpose)) return; // one save at a time (YOU-12)
+    if (on && d.teenWaiting) {
+      setState(() => _note = YouCopy.parentFirst); // YOU-05
+      return;
+    }
+    setState(() {
+      _saving.add(purpose);
+      _note = null;
+      data = purpose == 'improve' ? d.copyWith(improve: on) : d.copyWith(research: on);
+    });
+    final r = await live.service.setUse(purpose, on);
+    if (!mounted) return;
+    setState(() {
+      _saving.remove(purpose);
+      if (r == YouSave.saved) {
+        live.kept = data;
+      } else {
+        data = d; // back as it was (YOU-04)
+        _note = r == YouSave.parentFirst ? YouCopy.parentFirst : YouCopy.notSaved;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    final care = d?.careSince;
+    return DetailScaffold(
+      title: 'Privacy and data',
+      hero: const Txt.sub('Your data is never sold or used for ads.', muted: true),
+      sections: [
+        ListRow(
+          leading: const IconCircle(glyph: RisoGlyph.records),
+          title: YouCopy.rules,
+          subtitle: care == null ? YouCopy.careUnknown : 'You agreed on ${_day(care)}',
+          onTap: () => to(context, 'PS8'),
+        ),
+        if (d != null) ...[
+          ToggleRow(
+            YouCopy.improve,
+            subtitle: YouCopy.improveSub,
+            on: d.improve,
+            onChanged: _saving.contains('improve') ? null : (v) => unawaited(_set('improve', v)),
+          ),
+          ToggleRow(
+            YouCopy.research,
+            subtitle: YouCopy.researchSub,
+            on: d.research,
+            onChanged: _saving.contains('research') ? null : (v) => unawaited(_set('research', v)),
+          ),
+        ],
+        if (_note case final n?) Txt.sub(n),
+        ListRow(
+          leading: const IconCircle(glyph: RisoGlyph.search),
+          title: YouCopy.whoLooked,
+          subtitle: 'Each look at what you share in fam is in Fam’s who looked',
+          onTap: () => to(context, 'FAMHOME'),
+        ),
+        ListRow(
+          leading: const IconCircle(glyph: RisoGlyph.idcard),
+          title: 'Your data rights',
+          subtitle: 'See it, correct it, download it, erase it',
+          onTap: () => to(context, 'PF8'),
+        ),
+        if (unreachable) Txt.sub(d == null ? _neverRead : _cantReach, muted: true),
+      ],
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PF4
+
+class LiveProfileNotifyPage extends StatefulWidget {
+  const LiveProfileNotifyPage({super.key});
+
+  @override
+  State<LiveProfileNotifyPage> createState() => _LiveProfileNotifyPageState();
+}
+
+class _LiveProfileNotifyPageState extends State<LiveProfileNotifyPage> with _YouRead {
+  var _saving = false;
+  String? _note;
+
+  @override
+  void initState() {
+    super.initState();
+    startRead();
+  }
+
+  Future<void> _save(NotifyChoices next) async {
+    final d = data;
+    if (d == null || _saving) return;
+    setState(() {
+      _saving = true;
+      _note = null;
+      data = d.copyWith(notify: next);
+    });
+    final r = await live.service.saveNotify(next, osAllowed: d.osAllowed);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (r == YouSave.saved) {
+        live.kept = data;
+      } else {
+        data = d;
+        _note = YouCopy.notSaved;
+      }
+    });
+  }
+
+  NotifyChoices _with(NotifyChoices n, NotifyKind k, bool on) => NotifyChoices(
+    visits: k == NotifyKind.visits ? on : n.visits,
+    medicines: k == NotifyKind.medicines ? on : n.medicines,
+    family: k == NotifyKind.family ? on : n.family,
+    handled: k == NotifyKind.handled ? on : n.handled,
+    quietNights: n.quietNights,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    final n = d?.notify ?? const NotifyChoices();
+    return DetailScaffold(
+      title: 'Notifications',
+      hero: const Txt.sub(
+        'The lock screen never says what’s private: no medicine, doctor or place by name.',
+        muted: true,
+      ),
+      sections: [
+        const ToggleRow(
+          'SOS and safety',
+          subtitle: 'Calling 112 and your people never waits on a setting.',
+          on: true,
+          glyph: RisoGlyph.bell,
+        ),
+        if (d != null) ...[
+          for (final k in NotifyKind.values)
+            ToggleRow(k.label, on: n.allows(k), onChanged: _saving ? null : (v) => unawaited(_save(_with(n, k, v)))),
+          ToggleRow(
+            YouCopy.quiet,
+            subtitle: YouCopy.quietWhy,
+            on: n.quietNights,
+            onChanged: _saving
+                ? null
+                : (v) => unawaited(
+                    _save(
+                      NotifyChoices(
+                        visits: n.visits,
+                        medicines: n.medicines,
+                        family: n.family,
+                        handled: n.handled,
+                        quietNights: v,
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+        if (_note case final note?) Txt.sub(note),
+        const Txt.sub(YouCopy.phoneDecides, muted: true),
+        if (unreachable) Txt.sub(d == null ? _neverRead : _cantReach, muted: true),
+      ],
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PF5
+
+class LiveProfileLookPage extends StatefulWidget {
+  const LiveProfileLookPage({super.key});
+
+  @override
+  State<LiveProfileLookPage> createState() => _LiveProfileLookPageState();
+}
+
+class _LiveProfileLookPageState extends State<LiveProfileLookPage> {
+  LiveYou get _live => LiveWorld.read(context)!.you!;
+
+  @override
+  Widget build(BuildContext context) {
+    final you = LiveWorld.maybeOf(context)!.you!;
+    final mode = you.look();
+    return DetailScaffold(
+      title: 'Appearance and accessibility',
+      sections: [
+        Section(
+          'Look',
+          child: Row(
+            children: [
+              for (final (m, label) in const [('day', 'Day'), ('night', 'Night'), ('auto', 'Auto')]) ...[
+                Expanded(
+                  child: CapsuleButton(
+                    label: label,
+                    tone: mode == m ? CapsuleTone.ink : CapsuleTone.white,
+                    expand: true,
+                    onPressed: () async {
+                      await _live.setLook(m);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ),
+                if (m != 'auto') const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ),
+        const Txt.sub('Auto follows your phone. Kept on this phone.', muted: true),
+        const SizedBox(height: 12),
+        const ListRow(title: 'Large text', subtitle: 'Follows your phone’s text size', chevron: false),
+        ToggleRow(
+          'Reduce motion',
+          subtitle: 'Stops every moving part. Your phone’s own setting does too.',
+          on: you.reduceMotion(),
+          onChanged: (v) async {
+            await _live.setReduceMotion(v);
+            if (mounted) setState(() {});
+          },
+        ),
+        const ListRow(
+          title: 'Screen reader',
+          subtitle: 'Every screen is labelled for TalkBack and VoiceOver',
+          chevron: false,
+        ),
+      ],
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------- PF6, REMEMBER
+
+/// Reads the assistant's settings and memory, keeping the last good read.
+mixin _CompanionRead<T extends StatefulWidget> on State<T> {
+  CompanionView? view;
+  var unreachable = false;
+
+  LiveYou get live => LiveWorld.read(context)!.you!;
+
+  void startRead() {
+    view = live.companionKept;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(read()));
+  }
+
+  Future<void> read() async {
+    try {
+      final v = await live.companion.view();
+      if (!mounted) return;
+      setState(() {
+        view = v;
+        live.companionKept = v;
+        unreachable = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => unreachable = true);
+    }
+  }
+}
+
+class LiveProfileAiPage extends StatefulWidget {
+  const LiveProfileAiPage({super.key});
+
+  @override
+  State<LiveProfileAiPage> createState() => _LiveProfileAiPageState();
+}
+
+class _LiveProfileAiPageState extends State<LiveProfileAiPage> with _CompanionRead {
+  var _saving = false;
+  String? _note;
+
+  @override
+  void initState() {
+    super.initState();
+    startRead();
+  }
+
+  Future<void> _save(AiSettings next) async {
+    final v = view;
+    if (v == null || _saving) return;
+    setState(() {
+      _saving = true;
+      _note = null;
+    });
+    final wrong = await live.companion.saveSettings(next);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (wrong != null) {
+      setState(() => _note = YouCopy.notSaved);
+      return;
+    }
+    await read();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final you = LiveWorld.maybeOf(context)!.you!;
+    final s = view?.settings;
+    return DetailScaffold(
+      title: 'AI settings',
+      sections: [
+        ToggleRow(
+          YouCopy.useIt,
+          subtitle: YouCopy.useItWhy,
+          on: !you.assistantOff(),
+          onChanged: (v) async {
+            await live.setAssistantOff(!v);
+            if (mounted) setState(() {});
+          },
+        ),
+        if (s != null) ...[
+          ToggleRow(
+            CompanionCopy.readCare,
+            subtitle: CompanionCopy.readCareLine,
+            on: s.readCare,
+            onChanged: _saving ? null : (v) => unawaited(_save(s.copyWith(readCare: v))),
+          ),
+          ToggleRow(
+            CompanionCopy.useMemory,
+            subtitle: CompanionCopy.useMemoryLine,
+            on: s.useMemory,
+            onChanged: _saving ? null : (v) => unawaited(_save(s.copyWith(useMemory: v))),
+          ),
+        ],
+        const ListRow(
+          title: 'Her space',
+          subtitle: 'The assistant never reads it. Only you can open it.',
+          chevron: false,
+        ),
+        if (_note case final n?) Txt.sub(n),
+        ListRow(title: 'What it remembers', onTap: () => to(context, 'REMEMBER')),
+        ListRow(title: 'How our AI works', onTap: () => to(context, 'HOWAI')),
+        if (unreachable) Txt.sub(view == null ? _neverRead : _cantReach, muted: true),
+      ],
+    );
+  }
+}
+
+class LiveRememberPage extends StatefulWidget {
+  const LiveRememberPage({super.key});
+
+  @override
+  State<LiveRememberPage> createState() => _LiveRememberPageState();
+}
+
+class _LiveRememberPageState extends State<LiveRememberPage> with _CompanionRead {
+  final _forgetting = <String>{};
+  String? _note;
+
+  @override
+  void initState() {
+    super.initState();
+    startRead();
+  }
+
+  Future<void> _forget([String? id]) async {
+    final key = id ?? '*';
+    if (_forgetting.contains(key)) return;
+    setState(() {
+      _forgetting.add(key);
+      _note = null;
+    });
+    final wrong = await live.companion.forget(id);
+    if (!mounted) return;
+    setState(() {
+      _forgetting.remove(key);
+      if (wrong != null) _note = YouCopy.notSaved;
+    });
+    if (wrong == null) await read();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final facts = view?.memory ?? const <MemoryFact>[];
+    return DetailScaffold(
+      title: 'What ApneDoctors remembers',
+      hero: const Txt.sub('Only what you asked it to remember, with when. Forget any of it.', muted: true),
+      sections: [
+        if (view != null && facts.isEmpty) const Txt.sub(CompanionCopy.memoryNone, muted: true),
+        for (final f in facts)
+          ListRow(
+            title: f.text,
+            subtitle: 'You asked on ${_day(f.at)}',
+            trailing: CapsuleButton(
+              label: CompanionCopy.forget,
+              tone: CapsuleTone.white,
+              onPressed: _forgetting.contains(f.id) ? null : () => unawaited(_forget(f.id)),
+            ),
+            chevron: false,
+          ),
+        if (_note case final n?) Txt.sub(n),
+        if (unreachable) Txt.sub(view == null ? _neverRead : _cantReach, muted: true),
+      ],
+      action: facts.length > 1
+          ? CapsuleButton(
+              label: CompanionCopy.forgetAll,
+              tone: CapsuleTone.white,
+              large: true,
+              onPressed: _forgetting.contains('*') ? null : () => unawaited(_forget()),
+            )
+          : null,
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PF7
+
+class LiveMedicalIdPage extends StatelessWidget {
+  const LiveMedicalIdPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final card = LiveWorld.maybeOf(context)!.you!.card();
+    if (card == null) {
+      return DetailScaffold(
+        title: 'Medical ID',
+        hero: const Txt.sub(YouCopy.noCardWhy, muted: true),
+        sections: const [Txt.sub('Nothing on this phone yet.', muted: true)],
+        action: dock(YouCopy.makeCard, () => to(context, 'ID')),
+      );
+    }
+    final first = card.contacts.isEmpty ? null : card.contacts.first;
+    return DetailScaffold(
+      title: 'Medical ID',
+      hero: const Txt.sub(YouCopy.cardWhy, muted: true),
+      sections: [
+        PorcelainCard(
+          child: Stacked([
+            Text(card.blood?.server ?? 'Not sure', style: PorcelainText.display.copyWith(color: c.ink)),
+            const Txt.caption('Blood group'),
+            if (card.allergies.isEmpty)
+              const Txt.sub('No allergies on the card', muted: true)
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [for (final a in card.allergies) KindPill(label: a, palette: PorcelainKind.now.palette(c))],
+              ),
+            for (final w in card.conditions) Txt.sub('“$w”'),
+            Txt.sub(
+              first == null ? 'Nobody to call on the card yet' : 'Call first: ${first.relation.label} (${first.name})',
+              muted: true,
+            ),
+          ], gap: 8),
+        ),
+      ],
+      action: dock(YouCopy.changeCard, () => to(context, 'ID')),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PF8
+
+class LiveExportDeletePage extends StatefulWidget {
+  const LiveExportDeletePage({super.key});
+
+  @override
+  State<LiveExportDeletePage> createState() => _LiveExportDeletePageState();
+}
+
+class _LiveExportDeletePageState extends State<LiveExportDeletePage> {
+  final _confirm = TextEditingController();
+  var _asked = false;
+  var _exporting = false;
+  var _deleting = false;
+  DateTime? _deletedOn;
+  String? _note;
+
+  LiveYou get _live => LiveWorld.read(context)!.you!;
+
+  @override
+  void initState() {
+    super.initState();
+    _confirm.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _download() async {
+    if (_exporting) return;
+    setState(() {
+      _exporting = true;
+      _note = null;
+    });
+    final doc = await _live.service.export();
+    var offered = false;
+    if (doc != null) offered = await _live.share(exportFileName(clock.now()), exportBytes(doc));
+    if (!mounted) return;
+    setState(() {
+      _exporting = false;
+      if (!offered) _note = YouCopy.downloadFailed;
+    });
+  }
+
+  Future<void> _delete() async {
+    if (_deleting) return;
+    setState(() {
+      _deleting = true;
+      _note = null;
+    });
+    final r = await _live.service.requestDeletion();
+    if (!mounted) return;
+    setState(() {
+      _deleting = false;
+      switch (r) {
+        case DeletionSet(:final on):
+          _deletedOn = on;
+        case DeletionRefused(:final word):
+          _note = switch (word) {
+            'not_ready' => YouCopy.deleteNotReady,
+            'on_hold' => YouCopy.deleteOnHold,
+            _ => YouCopy.notSaved,
+          };
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final on = _deletedOn;
+    if (on != null) {
+      return DetailScaffold(
+        title: 'Set to be deleted',
+        hero: Txt.sub('Locked now. Erased on ${_day(on)}.'),
+        sections: const [Txt.sub(YouCopy.lockedNow), Txt.sub(YouCopy.changeMind, muted: true)],
+        action: dock(YouCopy.okay, () => unawaited(_live.signOut(context))),
+      );
+    }
+    return DetailScaffold(
+      title: 'Export and delete',
+      sections: [
+        ListRow(
+          leading: const IconCircle(glyph: RisoGlyph.records),
+          title: YouCopy.download,
+          subtitle: _exporting ? YouCopy.preparing : YouCopy.downloadWhy,
+          onTap: _exporting ? null : () => unawaited(_download()),
+        ),
+        const SizedBox(height: 16),
+        Text(YouCopy.deleteAccount, style: PorcelainText.title.copyWith(color: c.errorDeep)),
+        const Txt.sub('${YouCopy.lockedNow} ${YouCopy.erasedIn30}', muted: true),
+        const Txt.sub(YouCopy.copyFirst, muted: true),
+        if (_asked) ...[
+          const SizedBox(height: 12),
+          const Txt.sub('Type DELETE to confirm.'),
+          PzInput(controller: _confirm, hint: 'DELETE'),
+        ],
+        if (_note case final n?) Txt.sub(n),
+      ],
+      action: _asked
+          ? dock(
+              _deleting ? YouCopy.deleting : YouCopy.confirmDelete,
+              _confirm.text.trim().toUpperCase() == 'DELETE' && !_deleting ? () => unawaited(_delete()) : null,
+            )
+          : CapsuleButton(
+              label: YouCopy.deleteAccount,
+              tone: CapsuleTone.white,
+              large: true,
+              onPressed: () => setState(() => _asked = true),
+            ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PS2
+
+class LiveSwitchAccountPage extends StatefulWidget {
+  const LiveSwitchAccountPage({super.key});
+
+  @override
+  State<LiveSwitchAccountPage> createState() => _LiveSwitchAccountPageState();
+}
+
+class _LiveSwitchAccountPageState extends State<LiveSwitchAccountPage> {
+  var _busy = false;
+
+  Future<void> _out({bool forget = false}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await LiveWorld.read(context)!.you!.signOut(context, forget: forget);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final me = LiveWorld.maybeOf(context)!.me;
+    return DetailScaffold(
+      title: 'Switch account',
+      hero: const Txt.sub(YouCopy.signOutWhy, muted: true),
+      sections: [
+        ListRow(
+          title: me.name.trim().isEmpty ? 'This account' : me.name.trim(),
+          subtitle: me.phone.isEmpty ? 'This account' : 'This account · ${me.phone}',
+          chevron: false,
+        ),
+        const SoonCard(
+          title: 'Two accounts on one phone',
+          line: 'Switching between accounts behind their own unlock switches on soon. Sign out to use another.',
+        ),
+        const SizedBox(height: 12),
+        CapsuleButton(
+          label: YouCopy.signOutForget,
+          tone: CapsuleTone.white,
+          onPressed: _busy ? null : () => unawaited(_out(forget: true)),
+        ),
+      ],
+      action: dock(YouCopy.signOut, _busy ? null : () => unawaited(_out())),
+    );
+  }
+}
+
+// -------------------------------------------------------------------------------------------------------------- PS7
+
+class LiveGrievancePage extends StatelessWidget {
+  const LiveGrievancePage({super.key});
+
+  static bool get _blank => Legal.grievanceEmail.startsWith('[');
+
+  @override
+  Widget build(BuildContext context) => DetailScaffold(
+    title: 'Grievance officer',
+    hero: const Txt.sub('Acknowledged within 24 hours, resolved within 15 days (IT Rules, 2021).', muted: true),
+    sections: [
+      if (_blank)
+        const SoonCard(
+          title: 'Waiting on the company’s details',
+          line: 'The officer’s name and email go here once the company is registered. In an emergency, call 112.',
+        )
+      else ...[
+        const ListRow(title: Legal.grievanceOfficer, subtitle: Legal.grievanceEmail, chevron: false),
+        const SizedBox(height: 12),
+        CapsuleButton(
+          label: 'Copy the email',
+          tone: CapsuleTone.white,
+          onPressed: () => unawaited(Clipboard.setData(const ClipboardData(text: Legal.grievanceEmail))),
+        ),
+      ],
+    ],
+  );
+}

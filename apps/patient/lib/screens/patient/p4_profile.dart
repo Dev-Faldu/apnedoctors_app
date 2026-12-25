@@ -4,33 +4,41 @@
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../features/companion/companion.dart' show AiSettings, CompanionCopy, CompanionView, MemoryFact;
+import '../../features/notify/notify.dart' show NotifyChoices, NotifyKind;
+import '../../features/you/you.dart'
+    show DeletionRefused, DeletionSet, YouCopy, YouData, YouSave, exportBytes, exportFileName;
+import '../../shared/legal.dart';
 import '../../shared/safety_screen.dart';
 import '../atlas.dart';
 import '../kit.dart';
+
+part 'p4_profile_live.dart';
 
 const _part = 'Profile';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
 final List<ScreenEntry> profileScreens = [
-  _e('PF1', 'Profile', (c) => const ProfilePage()),
+  _e('PF1', 'Profile', (c) => _you(c, const LiveProfilePage(), const ProfilePage())),
   _e('PF1b', 'Money, connected, help', (c) => const ProfileMoneyPage()),
-  _e('PF2', 'Personal and health details', (c) => const ProfileDetailsPage()),
-  _e('PF3', 'Privacy and data', (c) => const ProfilePrivacyPage()),
-  _e('PF4', 'Notifications', (c) => const ProfileNotifyPage()),
-  _e('PF5', 'Appearance and accessibility', (c) => const ProfileLookPage()),
-  _e('PF6', 'AI settings', (c) => const ProfileAiPage()),
-  _e('REMEMBER', 'What ApneDoctors remembers', (c) => const RememberPage()),
+  _e('PF2', 'Personal and health details', (c) => _you(c, const LiveProfileDetailsPage(), const ProfileDetailsPage())),
+  _e('PF3', 'Privacy and data', (c) => _you(c, const LiveProfilePrivacyPage(), const ProfilePrivacyPage())),
+  _e('PF4', 'Notifications', (c) => _you(c, const LiveProfileNotifyPage(), const ProfileNotifyPage())),
+  _e('PF5', 'Appearance and accessibility', (c) => _you(c, const LiveProfileLookPage(), const ProfileLookPage())),
+  _e('PF6', 'AI settings', (c) => _you(c, const LiveProfileAiPage(), const ProfileAiPage())),
+  _e('REMEMBER', 'What ApneDoctors remembers', (c) => _you(c, const LiveRememberPage(), const RememberPage())),
   _e('HOWAI', 'How our AI works', (c) => const HowAiPage()),
-  _e('PF7', 'Medical ID', (c) => const MedicalIdPage()),
-  _e('PF8', 'Export and delete', (c) => const ExportDeletePage()),
-  _e('PS2', 'Switch account', (c) => const SwitchAccountPage()),
+  _e('PF7', 'Medical ID', (c) => _you(c, const LiveMedicalIdPage(), const MedicalIdPage())),
+  _e('PF8', 'Export and delete', (c) => _you(c, const LiveExportDeletePage(), const ExportDeletePage())),
+  _e('PS2', 'Switch account', (c) => _you(c, const LiveSwitchAccountPage(), const SwitchAccountPage())),
   _e('PS5', 'App lock', (c) => const AppLockPage()),
   _e('PS6', 'Help from a person', (c) => const HelpPersonPage()),
-  _e('PS7', 'Grievance officer', (c) => const GrievancePage()),
+  _e('PS7', 'Grievance officer', (c) => _you(c, const LiveGrievancePage(), const GrievancePage())),
   _e('PS8', 'Terms and privacy', (c) => const TermsPage()),
 ];
 
@@ -128,7 +136,18 @@ class ProfileMoneyPage extends StatelessWidget {
         (RisoGlyph.ticket, 'Your plan', 'Free', 'PL5'),
         (RisoGlyph.idcard, 'Your insurance card', null, 'F15'),
       ], context),
-      _group('Connected', [(RisoGlyph.watch, 'Connected apps', 'Health Connect soon', 'G15')], context),
+      if (LiveWorld.maybeOf(context) == null)
+        _group('Connected', [(RisoGlyph.watch, 'Connected apps', 'Health Connect soon', 'G15')], context)
+      else
+        const Section(
+          'Connected',
+          child: ListRow(
+            leading: IconCircle(glyph: RisoGlyph.watch),
+            title: 'Connected apps',
+            subtitle: 'Health Connect and Apple Health switch on soon',
+            chevron: false,
+          ),
+        ),
       _group('Help', [(RisoGlyph.chat, 'Help from a person', null, 'PS6')], context),
     ],
   );

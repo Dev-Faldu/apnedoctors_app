@@ -17,10 +17,10 @@ ScreenEntry _s(String id, String name, WidgetBuilder b) => ScreenEntry(id, name,
 
 final List<ScreenEntry> plansSystemScreens = [
   _p('PL1', 'Plans: Free, Plus, Family', (c) => const PlansPage()),
-  _p('PL2', 'Start your free week', (c) => const TrialPage()),
+  _p('PL2', 'Start your free week', (c) => LiveWorld.maybeOf(c) != null ? const LiveTrialPage() : const TrialPage()),
   _p('PL3', 'Subscribe on your phone’s store', (c) => const StorePage()),
   _p('PL4', 'Welcome to Plus', (c) => const WelcomePlusPage()),
-  _p('PL5', 'Your plan', (c) => const YourPlanPage()),
+  _p('PL5', 'Your plan', (c) => LiveWorld.maybeOf(c) != null ? const LiveYourPlanPage() : const YourPlanPage()),
   _p('PL6', 'Family members', (c) => const FamilyPlanPage()),
   _p('PL7', 'Trial ends soon', (c) => const PlanNoticePage(kind: PlanNotice.trialEnds)),
   _p('PL8', 'Cancel', (c) => const PlanNoticePage(kind: PlanNotice.cancelled)),
@@ -125,6 +125,50 @@ class TrialPage extends StatelessWidget {
       SoonCard(title: 'Paying switches on soon', line: 'Through your phone’s store. Nothing is charged until then.'),
     ],
     action: dock('Start free week', () => to(context, 'PL3')),
+  );
+}
+
+/// PL2 in the real app: what Plus has, and that paying switches on soon. Nothing starts, nothing is charged, and you stay
+/// on Free (no made-up end date).
+class LiveTrialPage extends StatelessWidget {
+  const LiveTrialPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => DetailScaffold(
+    title: 'Plus, free for a week',
+    hero: const Txt.sub('₹99 a month or ₹999 a year after 7 free days, once paying switches on.', muted: true),
+    sections: const [
+      ListRow(title: 'No booking fees', chevron: false),
+      ListRow(title: 'Free delivery on medicines', chevron: false),
+      ListRow(title: 'Your whole shared history in one place', chevron: false),
+      SizedBox(height: 12),
+      SoonCard(
+        title: 'Paying switches on soon',
+        line: 'Through your phone’s store. Until then you’re on Free and nothing is charged.',
+      ),
+    ],
+    action: dock('Back to plans', () => back(context)),
+  );
+}
+
+/// PL5 in the real app: everyone is on Free until paying switches on.
+class LiveYourPlanPage extends StatelessWidget {
+  const LiveYourPlanPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => DetailScaffold(
+    title: 'Your plan',
+    sections: const [
+      PorcelainCard(
+        child: Stacked([
+          Txt.title('Free'),
+          Txt.sub('Find, book, your visit day, medicines, records, fam and SOS. Care and safety are always free.'),
+        ], gap: 6),
+      ),
+      SizedBox(height: 12),
+      SoonCard(title: 'Plus and Family', line: 'Paying switches on soon, through your phone’s store.'),
+    ],
+    action: dock('See plans', () => to(context, 'PL1')),
   );
 }
 

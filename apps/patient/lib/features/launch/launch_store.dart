@@ -90,6 +90,15 @@ abstract class LaunchStore {
   /// the screen they were on, so closing the app loses nothing. Cleared on sign out.
   String? get setupDraft;
   Future<void> setSetupDraft(String? json);
+
+  /// How the app looks on this phone (PF5): 'day', 'night' or 'auto' (follows the phone); null: never chosen (auto).
+  /// A choice about the phone, not the person: kept on sign out.
+  String? get look;
+  Future<void> setLook(String? look);
+
+  /// Motion stopped in the app even when the phone's own setting leaves it on (PF5). Kept on sign out.
+  bool get reduceMotion;
+  Future<void> setReduceMotion(bool on);
 }
 
 class PrefsLaunchStore implements LaunchStore {
@@ -193,6 +202,21 @@ class PrefsLaunchStore implements LaunchStore {
 
   @override
   Future<void> setSetupDraft(String? json) => json == null ? _prefs.remove(setupKey) : _prefs.setString(setupKey, json);
+
+  static const lookKey = 'apnedoctors.look';
+  static const motionKey = 'apnedoctors.reduce-motion';
+
+  @override
+  String? get look => _prefs.getString(lookKey);
+
+  @override
+  Future<void> setLook(String? look) => look == null ? _prefs.remove(lookKey) : _prefs.setString(lookKey, look);
+
+  @override
+  bool get reduceMotion => _prefs.getBool(motionKey) ?? false;
+
+  @override
+  Future<void> setReduceMotion(bool on) => _prefs.setBool(motionKey, on);
 }
 
 class MemoryLaunchStore implements LaunchStore {
@@ -263,6 +287,18 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setSetupDraft(String? json) async => setupDraft = json;
+
+  @override
+  String? look;
+
+  @override
+  Future<void> setLook(String? look) async => this.look = look;
+
+  @override
+  bool reduceMotion = false;
+
+  @override
+  Future<void> setReduceMotion(bool on) async => reduceMotion = on;
 }
 
 final launchStoreProvider = Provider<LaunchStore>((ref) => MemoryLaunchStore());

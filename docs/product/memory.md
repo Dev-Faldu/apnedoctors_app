@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,39 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## APNEDOCTORS OS ON THE PHONE; EVERY NAME IS APNEDOCTORS (founder, 2026-12-25, newest; wins over below)
+## THE PATIENT SIDE CONNECTED: PROFILE, SOS, PLANS, DISCOVER, THE VISIT'S STATES (founder: "Patient side first", 2026-12-25, newest)
+- **Counted from the code, states folded into their screen:** 479 screens drawn; 238 open on the live server now (was
+  207). Nothing is left to draw; what's left is connecting, and about 130 of the rest wait on outside services
+  (payments, video, push, the private AI, ABHA and NHCX, maps, Health Connect).
+- **Profile on the account** (`p4_profile_live.dart`, `LiveYou` in `live.dart`; Today's photo opens PF1, `YOU` and
+  `R11` now open the Porcelain pages): PF1 the person (name, number, here since, the medical ID's blood group from the
+  card on this phone; a reviewer also sees For the team), PF2 as the account knows them (born can't change here), PF3 your
+  rules' date and the two optional uses saved for real (a teen waiting for a parent can't turn one on, YOU-05), PF4 the
+  account's notification kinds and quiet nights, PF5 **Day, Night or Auto and reduce motion, kept on this phone and
+  applied to every drawn screen** (`appLook`, `appReduceMotion`; the real app follows the phone by default now, as
+  Porcelain decided, where it was day only), PF6 the assistant on this phone, what it may use and its memory on the
+  account (her space is never read), REMEMBER the account's own memory with Forget, PF7 the card word for word, PF8
+  download it all and delete (type DELETE, then signed out), PS2 sign out or forget this phone (two accounts on one phone
+  soon), PS7 the grievance officer (the legal blanks say they wait), PF1b, HOWAI and PS8 as drawn. App lock (PS5) and help
+  from a person (PS6) say soon.
+- **SOS on your own card** (`p4_sos_live.dart`): SOS2 what to say from your card, your spot read only when you tap
+  (numbers until a map service gives a street), 112 one tap; SOS5 tell the people on your card you're safe in a text from
+  your own phone (we send nothing); SOS6 your card's words for the phone's own Medical ID (`cardWords`); SOS1 and SOS8 as
+  drawn. A fall (SOS3, a watch), what your people see (SOS4, a link domain) and ER load (SOS7, hospitals on ApneDoctors
+  OS) say soon. The older SOS sheet on Today still holds 112, tell my people and the ambulance.
+- **Plans honest:** PL1 as drawn (Free is right: no fees to save), PL2 Plus's week says paying switches on soon and keeps
+  you on Free (no made-up end date, no "Welcome to Plus"), PL5 you're on Free. **Discover** opens its real empty state.
+- **The visit's states open the live visit page:** V3, X4, V5, V10, V11, V12, X6 and V20 are states of V6, so opening
+  any of them opens the token as it stands (`liveVisitStates`).
+- **Not connected, said honestly:** the body's chat (GANG1–GANG6) opens with step, sleep and screen numbers, so it waits
+  for Health Connect and the phone's sleep; System X12–X16 and OFF are shown by the older account screens (signed out,
+  on hold, offline) until they're moved over.
+- **Checked:** `test/screens/p4_profile_live_test.dart` (PF-L01–PF-L13, SOS-L01–SOS-L03: every live page at both sizes,
+  200% text, day and night); J-11 now signs out through Profile; live on test number 3
+  (`test/live/profile_live_test.dart`, PF-L14: rules, a notification kind, download, the assistant's settings, remember
+  and forget, delete asked), the account deleted (0 left, 0 memory rows); all app tests pass.
+
+## APNEDOCTORS OS ON THE PHONE; EVERY NAME IS APNEDOCTORS (founder, 2026-12-25; wins over below)
 - Founder: "draw all the 124 and then connetex whole app do it but please do fast … make sure that apneos is not
   required its there in the phone itself make it handy for all the people … no need of laptop or pc", then "make the
   name apnedoctorsOs and change everywhere kts writeen just apne and all change it to apnedoctors and then anything".

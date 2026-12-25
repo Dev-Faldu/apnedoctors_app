@@ -11,8 +11,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/about_you/helpline.dart';
+import '../../features/book/book.dart' show locationSourceProvider;
+import '../../features/card/card.dart' show EmergencyCard;
+import '../../features/companion/companion.dart' show CompanionCopy;
+import '../../features/parent/parent.dart' show openerProvider;
 import '../atlas.dart';
 import '../kit.dart';
+
+part 'p4_sos_live.dart';
 
 const _part = 'SOS';
 
@@ -21,11 +27,11 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name,
 final List<ScreenEntry> sosScreens = [
   _e('SOS1', 'Hold to call', (c) => const SosHoldPage()),
   _e('SOS1-calling', 'Calling 112', (c) => const SosHoldPage(calling: true)),
-  _e('SOS2', 'What to say while calling', (c) => const SosWhatToSayPage()),
+  _e('SOS2', 'What to say while calling', (c) => _sos(c, const LiveSosWhatToSayPage(), const SosWhatToSayPage())),
   _e('SOS3', 'A fall or crash was detected', (c) => const SosFallPage()),
   _e('SOS4', 'What your people see', (c) => const SosContactPage()),
-  _e('SOS5', 'I’m safe now', (c) => const SosSafePage()),
-  _e('SOS6', 'Your card on the lock screen', (c) => const SosLockCardPage()),
+  _e('SOS5', 'I’m safe now', (c) => _sos(c, const LiveSosSafePage(), const SosSafePage())),
+  _e('SOS6', 'Your card on the lock screen', (c) => _sos(c, const LiveSosLockCardPage(), const SosLockCardPage())),
   _e('SOS7', 'Nearest emergency rooms', (c) => const SosRoomsPage()),
   _e('SOS8', 'Tele-MANAS 14416', (c) => const SosTeleManasPage()),
 ];
