@@ -182,8 +182,10 @@ void main() {
     expect(find.text(SystemWords.offTitle), findsOneWidget);
     expect(find.text(SystemWords.offNow), findsOneWidget);
     for (final w in [SystemWords.calls, SystemWords.card, SystemWords.reminders, SystemWords.opened]) {
+      await tester.scrollUntilVisible(find.text(w), 120, scrollable: find.byType(Scrollable).last);
       expect(find.text(w), findsOneWidget, reason: w);
     }
+    await tester.scrollUntilVisible(find.text(SystemWords.needsNet), 120, scrollable: find.byType(Scrollable).last);
     expect(find.text(SystemWords.needsNet), findsOneWidget);
     await _tapText(tester, SystemWords.toToday);
     expect(where(f), '/s/TODAY');

@@ -648,6 +648,8 @@ class DetailScaffold extends StatelessWidget {
     final a = action;
     final tr = topRight;
     final b = band;
+    // The back circle whenever there's somewhere to go back to, as the Detail pattern draws it.
+    final back = onBack ?? ((ModalRoute.of(context)?.canPop ?? false) ? () => Navigator.of(context).maybePop() : null);
     return PorcelainPage(
       body: Column(
         children: [
@@ -663,7 +665,7 @@ class DetailScaffold extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    if (onBack != null) ...[BackCircle(onPressed: onBack), const SizedBox(width: 12)],
+                    if (back != null) ...[BackCircle(onPressed: back), const SizedBox(width: 12)],
                     Expanded(
                       child: Align(alignment: Alignment.centerRight, child: tr ?? const SizedBox.shrink()),
                     ),
@@ -686,8 +688,10 @@ class DetailScaffold extends StatelessWidget {
                     },
                   ),
                 ),
-                if (h != null) ...[const SizedBox(height: 18), PorcelainCard(hero: true, child: h)],
-                for (final s in sections) ...[const SizedBox(height: 18), s],
+                // words alone are the page's line under the title; anything else is the hero card
+                if (h is PlainWords) ...[const SizedBox(height: 10), h!],
+                if (h != null && h is! PlainWords) ...[const SizedBox(height: 18), PorcelainCard(hero: true, child: h)],
+                for (final s in groupRows(sections)) ...[const SizedBox(height: 18), s],
               ],
             ),
           ),

@@ -287,6 +287,9 @@ class PorcelainCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Muted words alone are a line on the page, never a pale card that reads as switched off.
+    final words = child;
+    if (onTap == null && color == null && words is PlainWords && (words as PlainWords).quiet) return words;
     final p = Porcelain.of(context);
     final r = hero ? PorcelainRadius.hero : PorcelainRadius.card;
     final card = Container(
@@ -334,8 +337,41 @@ class IconCircle extends StatelessWidget {
   }
 }
 
+/// Words alone (the screens' `Txt`): a page sets them as a line, never as a card of their own (6, "never filler
+/// cards").
+abstract interface class PlainWords {
+  /// Muted words: a lede or an empty line, never content someone wrote.
+  bool get quiet;
+}
+
+/// A row that sits in a list card ([ListRow], the screens' `ToggleRow`): a page groups neighbouring ones into one card.
+abstract interface class CardRow {
+  bool get hasLeading;
+}
+
+/// Neighbouring [CardRow]s in one [ListCard], as Porcelain's Detail draws sections; everything else as it is.
+List<Widget> groupRows(List<Widget> children) {
+  final out = <Widget>[];
+  var run = <Widget>[];
+  void flush() {
+    if (run.isNotEmpty) out.add(ListCard(children: run));
+    run = <Widget>[];
+  }
+
+  for (final w in children) {
+    if (w is CardRow) {
+      run.add(w);
+    } else {
+      flush();
+      out.add(w);
+    }
+  }
+  flush();
+  return out;
+}
+
 /// One row of a list card (components/ListCard).
-class ListRow extends StatelessWidget {
+class ListRow extends StatelessWidget implements CardRow {
   const ListRow({
     super.key,
     required this.title,
@@ -360,6 +396,9 @@ class ListRow extends StatelessWidget {
 
   /// A live green dot before the subtitle (a queue, a delivery).
   final bool live;
+
+  @override
+  bool get hasLeading => leading != null;
 
   @override
   Widget build(BuildContext context) {
@@ -404,28 +443,28 @@ class ListRow extends StatelessWidget {
   }
 }
 
-/// Rows in one white card, hairline dividers indented to the text: 70 px past an icon, or the row's own 16 px when
-/// none of its rows has an icon (a divider never starts in the middle of a row's words).
+/// Rows in one white card, each hairline divider indented to the words of the row under it: 70 px past an icon, the
+/// row's own 16 px at a row without one (a divider never starts in the middle of a row's words).
 class ListCard extends StatelessWidget {
   const ListCard({super.key, required this.children, this.indent});
 
   final List<Widget> children;
+
+  /// One indent for every divider; left out, each follows the row under it.
   final double? indent;
 
-  /// No row has an icon: every child is a plain [ListRow].
-  bool get _plain => children.every((w) => w is ListRow && w.leading == null);
+  static double _to(Widget below) => below is CardRow && !(below as CardRow).hasLeading ? PorcelainSpace.s4 : 70.0;
 
   @override
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
-    final indent = this.indent ?? (_plain ? PorcelainSpace.s4 : 70.0);
     final items = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       if (i > 0) {
         items.add(
           Container(
             height: 1,
-            margin: EdgeInsets.only(left: indent),
+            margin: EdgeInsets.only(left: indent ?? _to(children[i])),
             color: c.hairline,
           ),
         );

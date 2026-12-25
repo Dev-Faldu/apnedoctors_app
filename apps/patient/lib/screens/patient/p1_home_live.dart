@@ -56,8 +56,8 @@ abstract final class HomeCopy {
   static const tookIt = 'I took it';
   static const seeIt = 'See it';
   static const nothingToday = 'Nothing today';
-  static const noMedicines = 'No medicines today.';
-  static const noVisit = 'No visit coming up.';
+  static const noMedicines = 'No medicines today';
+  static const noVisit = 'No visit coming up';
   static const book = 'Book a doctor';
   static String call(String name) => 'Call $name';
   static const addSomeone = 'Add someone to call';
@@ -521,16 +521,24 @@ class _LiveSimpleHomeState extends State<LiveSimpleHome> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Widget _big(String label, String title, String line, PorcelainKind kind, String? action, VoidCallback? onTap) =>
-      PorcelainCard(
-        hero: true,
-        child: Stacked([
-          KindPill(label: label, palette: kind.palette(Porcelain.of(context).colors)),
-          Txt.display(title),
-          Txt.title(line, muted: true),
-          if (action != null) CapsuleButton(label: action, large: true, expand: true, onPressed: onTap),
-        ], gap: 10),
-      );
+  /// One big card; an empty one ([empty]) says so in its own words at title size, never in display type.
+  Widget _big(
+    String label,
+    String title,
+    String line,
+    PorcelainKind kind,
+    String? action,
+    VoidCallback? onTap, {
+    bool empty = false,
+  }) => PorcelainCard(
+    hero: true,
+    child: Stacked([
+      KindPill(label: label, palette: kind.palette(Porcelain.of(context).colors)),
+      if (empty) Txt.title(title) else Txt.display(title),
+      if (line.isNotEmpty) Txt.title(line, muted: true),
+      if (action != null) CapsuleButton(label: action, large: true, expand: true, onPressed: onTap),
+    ], gap: 10),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -548,13 +556,15 @@ class _LiveSimpleHomeState extends State<LiveSimpleHome> {
 
     final Widget dose;
     if (focus == null) {
+      // nothing due says it once, in the card's own words (never "Nothing today" twice over)
       dose = _big(
         HomeCopy.nextDose,
-        moments.isEmpty ? HomeCopy.nothingToday : HomeCopy.done,
-        moments.isEmpty ? HomeCopy.noMedicines : MedCopy.doseRule,
+        moments.isEmpty ? HomeCopy.noMedicines : HomeCopy.done,
+        moments.isEmpty ? '' : MedCopy.doseRule,
         PorcelainKind.now,
         null,
         null,
+        empty: moments.isEmpty,
       );
     } else {
       final missed = focus.state == MomentState.missed;
@@ -578,7 +588,7 @@ class _LiveSimpleHomeState extends State<LiveSimpleHome> {
       data: MediaQuery.of(context).copyWith(textScaler: MediaQuery.textScalerOf(context).clamp(minScaleFactor: 1.5)),
       child: PlainPage(
         children: [
-          // W6-01: nothing today says so, and calling family stays
+          // W6-01: nothing today says so, once, and calling family stays
           if (nothing) ...[const Txt.title(HomeCopy.nothingToday), const SizedBox(height: 16)],
           dose,
           if (_said case final s?) ...[const SizedBox(height: 8), Txt.sub(s)],
@@ -596,9 +606,9 @@ class _LiveSimpleHomeState extends State<LiveSimpleHome> {
               },
             )
           else
-            _big(HomeCopy.nextVisit, HomeCopy.nothingToday, HomeCopy.noVisit, PorcelainKind.visit, HomeCopy.book, () {
+            _big(HomeCopy.nextVisit, HomeCopy.noVisit, '', PorcelainKind.visit, HomeCopy.book, () {
               to(context, 'F3');
-            }),
+            }, empty: true),
           const SizedBox(height: 16),
           if (call != null)
             _big(
@@ -612,7 +622,7 @@ class _LiveSimpleHomeState extends State<LiveSimpleHome> {
           else
             _big(HomeCopy.family, HomeCopy.noOne, '', PorcelainKind.fam, HomeCopy.addSomeone, () {
               to(context, 'PF7');
-            }),
+            }, empty: true),
           const SizedBox(height: 16),
           const Txt.caption(HomeCopy.readSoon),
         ],

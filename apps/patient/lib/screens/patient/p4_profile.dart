@@ -49,8 +49,9 @@ final List<ScreenEntry> profileScreens = [
 
 Widget _group(String title, List<(RisoGlyph, String, String?, String)> rows, BuildContext context) => Section(
   title,
-  child: PorcelainCard(
-    child: Stacked([
+  // one list card, its rows at the card's own edge (never a card's padding around rows that have their own)
+  child: ListCard(
+    children: [
       for (final (g, t, s, id) in rows)
         ListRow(
           leading: IconCircle(glyph: g),
@@ -58,7 +59,7 @@ Widget _group(String title, List<(RisoGlyph, String, String?, String)> rows, Bui
           subtitle: s,
           onTap: () => to(context, id),
         ),
-    ], gap: 0),
+    ],
   ),
 );
 

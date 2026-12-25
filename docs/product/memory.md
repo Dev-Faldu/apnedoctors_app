@@ -32,14 +32,23 @@ the whole app; ApneDoctors Mind is coming soon)
   (112 and the helplines, your medical ID, reminders), Check again, 112 one tap. **X15** the a looking down on peach
   rings, "That didn't open", Go to Today, Go back. **OFF** opens from Today's offline capsule itself (tapped); Today
   looks exactly as it did (its goldens match the earlier ones pixel for pixel); OFF's rows have their icons.
-- **Kit:** `ListCard` indents its dividers to 16 px when none of its rows has an icon (70 past an icon, as before);
-  no golden changed, the live lists without icons (her space, the stay, profile) line up now.
+- **Kit:** `ListCard` indents each divider to the words of the row under it (70 past an icon, 16 at a row without one).
+- **Then the same faults across the live patient screens, found by rendering about 45 of them and looking, fixed in the
+  kit so every screen built on it follows:** (1) a Detail page (`DetailScaffold`) always shows its back circle when
+  there's somewhere to go back to (Profile and its pages, SOS2, SOS6 and Plans had none); (2) **words alone are never a
+  card**: a muted `Txt` in a `PorcelainCard` is a line on the page, and a word-only hero is the line under the title
+  (`PlainWords`; 6's "Never filler cards"); (3) rows (`ListRow`, `ToggleRow`, `CardRow`) on a Detail page or a
+  `PlainPage` are grouped into one list card (`groupRows`), never floating on the ground; PF1's groups are list cards;
+  W6 says nothing-due once at title size (it said "Nothing today" three times in display type). No golden changed.
 - **Rule from now on:** every live screen is built from its 6a–6f section (and its board where drawn), and rendered and
   looked at with soft shadows before it's committed; a designed screen is never replaced by a plainer one.
 - **Checked:** J-185–J-189 (X12 is Welcome back with the masked number and nothing about health; Not you forgets the
   number; X13's Update opens Google Play, SOS and Medical ID there; X14's rows and 112; OFF from the capsule); the
   returning goldens for X12 with soft shadows (`signed_out_x12_*`); every screen, smooth and the monkey on X12–X16, OFF,
-  TODAY, G5 and its states.
+  TODAY, G5 and its states; the live patient screens rendered again after the kit rules and looked at; all goldens
+  unchanged; the whole app suite.
+- **Still plain, said honestly:** empty states are a line and an action, not yet 6's full moment with a 60 px riso
+  drawing; READY's, MSG's and G19's empty pages and the code fields (G19, Y7-join) are next in this pass.
 
 ## SYSTEM IN THE REAL APP: X12, X13, X14, X15, OFF, DONE (founder: "Continue patient screens", 2026-12-25; the look redone, see above)
 - **`20261225190000_app_maintenance`** (deployed; 562 database tests; MT-01–MT-04; every live check passes, one new: anyone

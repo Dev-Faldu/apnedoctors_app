@@ -97,7 +97,7 @@ class _SampleArrivalState extends State<SampleArrival> with SingleTickerProvider
 enum _K { display, greeting, title, headline, row, body, sub, label, caption }
 
 /// Words in Porcelain's type: `Txt.body('…')`, `Txt.label('…', muted: true)`.
-class Txt extends StatelessWidget {
+class Txt extends StatelessWidget implements PlainWords {
   const Txt(
     this.text, {
     super.key,
@@ -154,6 +154,9 @@ class Txt extends StatelessWidget {
   final String text;
   final _K _k;
   final bool muted;
+
+  @override
+  bool get quiet => muted;
   final bool center;
   final Color? color;
   final bool bold;
@@ -423,7 +426,7 @@ class _PzToggleState extends State<PzToggle> {
 }
 
 /// A list row with a switch.
-class ToggleRow extends StatelessWidget {
+class ToggleRow extends StatelessWidget implements CardRow {
   const ToggleRow(this.title, {super.key, this.subtitle, this.on = false, this.glyph, this.kind, this.onChanged});
 
   final String title;
@@ -434,6 +437,9 @@ class ToggleRow extends StatelessWidget {
 
   /// Flipped by the person; without it the switch only shows its state.
   final ValueChanged<bool>? onChanged;
+
+  @override
+  bool get hasLeading => glyph != null;
 
   @override
   Widget build(BuildContext context) {
@@ -1123,7 +1129,7 @@ class PlainPage extends StatelessWidget {
                   ),
                 if (title case final t?) ...[const SizedBox(height: 22), Txt.greeting(t)],
                 const SizedBox(height: 18),
-                ...children,
+                ...groupRows(children),
               ],
             ),
           ),

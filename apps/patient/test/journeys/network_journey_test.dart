@@ -277,7 +277,9 @@ void main() {
     await _tap(tester, find.text('See what goes'));
     expect(where(f), '/s/REFYES');
     await play(tester, 1);
-    expect(find.text(NetWords.patientShare[RefShare.reason]!), findsOneWidget);
+    final reason = find.text(NetWords.patientShare[RefShare.reason]!);
+    await tester.scrollUntilVisible(reason, 120, scrollable: find.byType(Scrollable).first, maxScrolls: 20);
+    expect(reason, findsOneWidget);
     expect(find.text(NetWords.patientShare[RefShare.plan]!), findsNothing);
     final never = find.text(NetWords.never(const RefDoctor(id: 'doc-asha', name: 'Asha Rao')));
     await tester.scrollUntilVisible(never, 200, scrollable: find.byType(Scrollable).first, maxScrolls: 20);
