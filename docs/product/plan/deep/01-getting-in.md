@@ -852,6 +852,9 @@ emergency desk open day and night, Find care open now and Book for tomorrow. Mov
 a doctor's wait sits under their name. The same for women and men. Tests: `test/screens/p1_hospital_test.dart`.
 **Waits:** the poster's signed link (each place's code in a QR), the live queue from the place's server, and iOS
 deferred links for G18-03.
+**Live (2026-12-25):** in the real app G18 (and its states) opens V4, "Type the hospital code", as G18-03 says, until
+posters carry a signed link; the code found opens the place's live page (F2): its doctors in today, shortest wait first,
+and their tokens, read from the booking service.
 
 ---
 
@@ -917,6 +920,19 @@ the name, the address, open till when and doctors in today, "Yes, this one" (to 
 rings lilac. Opened from the desk (V3, "Type the desk code"), the same screen says "Check me in here" (V3-done). The
 same for women and men. Tests: `test/screens/p1_hospital_code_test.dart` (the reading rules on their own, then the
 screen). **Waits:** the places' codes from the server, and the server's rate limit per number and device.
+
+**Live (2026-12-25)** (`20261225160000_place_code`, `place_lookup`; PC-01–PC-06): in the real app the server reads the
+code: any case, spaces, dashes and dots dropped, 0 as O and 1 as I; found gives the place's name, address and city and
+how many of its doctors can be booked in the app; one character off exactly one place's code is offered with that
+place ("Did you mean …", the character marked), never taken; two off or two equally close, nothing guessed; five codes
+in a row that match nothing, then a minute between tries, counted per account on the server (the misses go with the
+account, kept a day at most), the wait said in seconds. "Yes, this one" opens that place's live page with its doctors
+and their tokens (F2), which is what the hospital landing shows; a place where nobody can be booked yet says "Nobody
+here takes bookings in the app yet. Ask at the desk." with nothing to tap; offline says to check the connection and type
+the last character again. Places near you (F1-list) has "Have a place’s code? Type it". The desk's check-in (V4-desk)
+opens the live visit page, which checks in by the same code. Desk codes never change today, so V4-05 can't happen yet.
+Tests: `test/features/place_code_test.dart` (PCF-01–PCF-03), `test/journeys/place_code_journey_test.dart`
+(J-165–J-168), `supabase/tests/test_place_code.py`, live `test/live/place_code_live_test.dart`.
 
 ---
 

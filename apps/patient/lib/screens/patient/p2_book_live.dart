@@ -348,6 +348,9 @@ class _LivePlacesState extends State<LivePlaces> {
         const Txt.caption(
           'Sorted by wait and distance only. Never by who pays us. Distance is worked out on your phone.',
         ),
+        const SizedBox(height: 14),
+        // a code from a place's desk or poster finds it directly (V4)
+        CapsuleButton(label: BookCopy.typeCode, tone: CapsuleTone.white, onPressed: () => to(context, 'V4')),
       ],
     );
   }

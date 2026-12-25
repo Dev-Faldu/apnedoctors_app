@@ -112,6 +112,11 @@ class FakeBookService implements BookService {
   BookRefused? refuse;
   String? refuseAdvance;
   String deskCode = 'RAOC4K';
+
+  /// The places' desk codes, read as the server reads them (`place_lookup`, PC-01–PC-04), and every code looked up.
+  final codes = <String, PlaceInfo>{'RAOC4K': raoClinic, 'DESA7M': desaiSkin};
+  final codeLooks = <String>[];
+  var _misses = 0;
   final booked = <({String doctor, DateTime at, String? person, String? reason})>[];
   final advanced = <(String, VisitStatus)>[];
   final paused = <DateTime?>[];
@@ -231,6 +236,41 @@ class FakeBookService implements BookService {
     _check();
     final ds = doctors.where((d) => d.place.id == id).toList();
     return ds.isEmpty ? null : Place(ds.first.place, [for (final d in ds) _row(d)]);
+  }
+
+  @override
+  Future<CodeLookup> lookupCode(String code) async {
+    _check();
+    codeLooks.add(code);
+    if (_misses >= 5) return const CodeWait(60);
+    final c = code.toUpperCase().replaceAll(RegExp(r'[\s.\-]'), '').replaceAll('0', 'O').replaceAll('1', 'I');
+    CodePlace card(PlaceInfo p) => CodePlace(
+      id: p.id,
+      name: p.name,
+      address: p.address,
+      city: p.city,
+      doctors: doctors.where((d) => d.place.id == p.id).length,
+    );
+    if (codes[c] case final p?) {
+      _misses = 0;
+      return CodeFound(card(p));
+    }
+    int? off(String a, String b) {
+      if (a.length != b.length) return null;
+      final at = [
+        for (var i = 0; i < a.length; i++)
+          if (a[i] != b[i]) i,
+      ];
+      return at.length == 1 ? at.single : null;
+    }
+
+    _misses++;
+    final close = [
+      for (final e in codes.entries)
+        if (off(e.key, c) != null) e,
+    ];
+    if (close.length == 1) return CodeNear(card(close.single.value), close.single.key, off(close.single.key, c)!);
+    return const CodeNone();
   }
 
   @override

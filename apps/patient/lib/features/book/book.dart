@@ -325,6 +325,74 @@ List<Place> placesFrom(Object? raw) => [for (final r in (raw is List ? raw : con
 /// Reads `place_page()`; null when nobody there can be booked.
 Place? placeFrom(Object? raw) => _place(raw);
 
+/// A place the code on its desk or poster found (V4, G18; `place_lookup`): its name and address, and how many of its
+/// doctors can be booked in the app.
+@immutable
+class CodePlace {
+  const CodePlace({required this.id, required this.name, required this.address, required this.city, this.doctors = 0});
+  final String id;
+  final String name;
+  final String address;
+  final String city;
+  final int doctors;
+}
+
+/// What a code turned out to be, as the server read it (PC-01–PC-05).
+sealed class CodeLookup {
+  const CodeLookup();
+}
+
+class CodeFound extends CodeLookup {
+  const CodeFound(this.place);
+  final CodePlace place;
+}
+
+/// One character off exactly one place's code: offered with the place, never taken without a yes (PC-02).
+class CodeNear extends CodeLookup {
+  const CodeNear(this.place, this.code, this.at);
+  final CodePlace place;
+
+  /// The place's own code, and where it differs from what was typed.
+  final String code;
+  final int at;
+}
+
+class CodeNone extends CodeLookup {
+  const CodeNone();
+}
+
+/// Five codes in a row matched nothing: a wait before the next try (PC-04).
+class CodeWait extends CodeLookup {
+  const CodeWait(this.seconds);
+  final int seconds;
+}
+
+CodePlace? _codePlace(Object? r) => r is Map && r['id'] is String
+    ? CodePlace(
+        id: r['id'] as String,
+        name: '${r['name'] ?? ''}',
+        address: '${r['address'] ?? ''}',
+        city: '${r['city'] ?? ''}',
+        doctors: _int(r['doctors']) ?? 0,
+      )
+    : null;
+
+/// The server's answer to `place_lookup`, read as it sends it; anything it doesn't recognise matches nothing.
+CodeLookup codeLookupFrom(Object? raw) {
+  if (raw is! Map) return const CodeNone();
+  final place = _codePlace(raw['place']);
+  return switch (raw['kind']) {
+    'found' when place != null => CodeFound(place),
+    'near' when place != null && raw['code'] is String && _int(raw['at']) != null => CodeNear(
+      place,
+      raw['code'] as String,
+      _int(raw['at'])!,
+    ),
+    'wait' => CodeWait(_int(raw['seconds']) ?? 60),
+    _ => const CodeNone(),
+  };
+}
+
 /// One doctor's page (BK-02).
 @immutable
 class DoctorProfile {
@@ -892,6 +960,7 @@ abstract final class BookCopy {
   static const labOnSite = 'Lab on site';
   static const speaks = 'Speaks';
   static const clearFilters = 'Clear the filters';
+  static const typeCode = 'Have a place’s code? Type it';
   static const nothingMatches = 'Nothing matches those filters.';
   static const nobodyYet = 'no doctors\nhere yet.';
   static const nobodyYetWhy =
@@ -1120,6 +1189,9 @@ abstract class BookService {
   Future<List<DepartmentCount>> departments();
   Future<List<Place>> places({Department? department, String? query});
   Future<Place?> place(String id);
+
+  /// The place a desk or poster code belongs to, read the way it was meant (V4, G18).
+  Future<CodeLookup> lookupCode(String code);
   Future<DoctorProfile?> doctor(String id);
   Future<List<TokenTime>> tokens(String doctorId, DateTime day);
   Future<List<Person>> people();
@@ -1143,14 +1215,21 @@ abstract class BookService {
 }
 
 class SupabaseBookService implements BookService {
-  SupabaseBookService(this._client);
-  final SupabaseClient _client;
+  SupabaseBookService(SupabaseClient this._client) : _call = null;
+
+  /// Every call through [call] instead of a client (tests check each against the deployed functions).
+  SupabaseBookService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call)
+    : _client = null,
+      _call = call;
+
+  final SupabaseClient? _client;
+  final Future<Object?> Function(String fn, Map<String, Object?> params)? _call;
 
   static const _read = Duration(seconds: 10);
   static const _write = Duration(seconds: 15);
 
   Future<Object?> _rpc(String fn, Map<String, Object?> params, [Duration limit = _read]) =>
-      _client.rpc<dynamic>(fn, params: params).timeout(limit);
+      (_call?.call(fn, params) ?? _client!.rpc<dynamic>(fn, params: params)).timeout(limit);
 
   @override
   Future<List<DepartmentCount>> departments() async => departmentsFrom(await _rpc('care_departments', const {}));
@@ -1161,6 +1240,9 @@ class SupabaseBookService implements BookService {
 
   @override
   Future<Place?> place(String id) async => placeFrom(await _rpc('place_page', {'place_id': id}));
+
+  @override
+  Future<CodeLookup> lookupCode(String code) async => codeLookupFrom(await _rpc('place_lookup', {'p_code': code}));
 
   @override
   Future<DoctorProfile?> doctor(String id) async => doctorFrom(await _rpc('doctor_page', {'doctor_id': id}));

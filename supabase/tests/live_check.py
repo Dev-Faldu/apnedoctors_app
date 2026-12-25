@@ -154,6 +154,8 @@ status, body = public('POST', '/rest/v1/rpc/ambulance_to_er', {'p_request': '000
                       'p_hospital': '00000000-0000-0000-0000-000000000000', 'p_note': 'test', 'p_age': 40,
                       'p_minutes': 10})
 check('the public cannot tell an ER an ambulance is coming', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/place_lookup', {'p_code': 'RAOC7K'})
+check('the public cannot look up a place by its desk code', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/blood_units?select=*')
 check('the public cannot read a blood centre’s bags', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/blood_banks', {})

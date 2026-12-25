@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,31 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## AN AMBULANCE TELLS THE ER, LIVE (founder: "Ambulance tells the ER", 2026-12-25, newest)
+## A PLACE'S CODE, LIVE: V4 AND G18 (founder: "Patient screens left", 2026-12-25, newest)
+- **`20261225160000_place_code`** (deployed; 544 database tests; PC-01–PC-06; every live check passes, one new: the
+  public looks up no place by its desk code). `place_lookup` reads the code from a place's desk or poster **the way it
+  was meant** (any case, spaces, dashes and dots; 0 as O and 1 as I) and gives the place's name, address and city and
+  **how many of its doctors can be booked in the app**. **One character off exactly one place's code is offered** with
+  that place, never taken; two off or two equally close, nothing is guessed. **Five codes in a row that match nothing,
+  then a minute between tries**, counted per account on the server (each miss kept a day at most, gone with the
+  account); a code that matches ends the run. The old `place_by_code` is left as it was (unused).
+- **In the real app:** V4 asks the server (`BookService.lookupCode`, `CodeLookup`); "Yes, this one" opens the place's
+  live page (F2, its doctors and their tokens), which is what the hospital landing shows; a place nobody can book in
+  the app yet says so with nothing to tap; offline says what to do. **G18 opens V4** until posters carry a signed link
+  (G18-03); V4-desk opens the live visit page, which checks in by the same code. Places near you (F1-list) has "Have a
+  place’s code? Type it".
+- **Said honestly:** 0 places live, so every code finds nothing yet; desk codes never change today, so "this code has
+  changed" (V4-05) can't happen; the poster's QR and iOS deferred links wait. ApneDoctors OS hospitals aren't found by
+  code (their desk code is the staff's attendance code); their OPD tokens come from the desk (G19).
+- **Checked:** `test/features/place_code_test.dart` (PCF-01–PCF-03: mapped as the server sends it, **the call names a
+  deployed function with exactly its arguments**, what V4 draws); journeys J-165–J-168 (from places near you, typed in
+  lower case with a dash, found, Yes opens Rao Clinic's doctors; one character off offered, never opened without a yes;
+  five misses wait; G18 opens V4; nobody bookable; offline, both phone sizes at 200%); every screen, smooth and the
+  monkey (3 × 40) on V4 and its states, G18, F1-list, F2; live on test number 3 (signed out nothing is looked up; five
+  codes matching nothing, then a wait), the account deleted (0 left, 0 misses).
+- **Count:** 284 of 477 screens open on the live server (patient 156 of 270); 193 left.
+
+## AN AMBULANCE TELLS THE ER, LIVE (founder: "Ambulance tells the ER", 2026-12-25)
 - **`20261225150000_ambulance_er_ahead`** (deployed; 538 database tests; AE-01–AE-10; every live check passes, two new:
   the public sees no ambulance coming to an ER and tells no ER one is). **When a crew leaves with someone for a
   hospital on ApneDoctors OS** they pick it by name (the service's own city first, then by name; never by who pays) and

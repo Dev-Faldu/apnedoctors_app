@@ -5,6 +5,10 @@
 // to confirm. One letter off: never changed quietly; "Did you mean SHAL7K?" with the letter it changed marked and the
 // one you typed struck above it, and the place's name and address to confirm. An old code says it changed (X7). Too
 // many codes that match nothing in a row: a minute's wait, so codes can't be guessed through the app.
+//
+// In the real app (a LiveWorld with booking) the server reads the code (`place_lookup`, PC-01–PC-05) and keeps the
+// count of misses; "Yes, this one" opens that place's live page with its doctors and their tokens (F2), which is what
+// the hospital landing (G18) shows.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -13,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Material, MaterialType, TextField, InputDecoration;
 
+import '../../features/book/book.dart' show CodeFound, CodeLookup, CodeNear, CodeNone, CodePlace, CodeWait;
 import '../kit.dart';
 
 /// Which moment the atlas opens on.
@@ -34,11 +39,35 @@ abstract final class HcWords {
   static String yesPlace(String name) => 'Yes, $name';
   static const checkIn = 'Check me in here';
   static const again = 'No, type it again';
+  static String bookable(int n) => n == 1 ? '1 doctor you can book' : '$n doctors you can book';
+  static const nobody = 'Nobody here takes bookings in the app yet. Ask at the desk.';
+  static const offline = 'Can’t reach ApneDoctors. Check your connection, then type the last character again.';
 }
 
 /// A place a code belongs to (the sample world's).
 class HcPlace {
-  const HcPlace(this.code, this.name, this.address, this.open, this.doctorsIn, {this.open24 = false});
+  const HcPlace(
+    this.code,
+    this.name,
+    this.address,
+    this.open,
+    this.doctorsIn, {
+    this.open24 = false,
+    this.id,
+    this.bookable,
+  });
+
+  /// A place the server found: its id, and how many of its doctors can be booked in the app (no opening hours of its
+  /// own; each doctor's hours are on their page).
+  factory HcPlace.live(CodePlace p, String code) => HcPlace(
+    code,
+    p.name,
+    [p.address, p.city].where((x) => x.trim().isNotEmpty).join(', '),
+    '',
+    0,
+    id: p.id,
+    bookable: p.doctors,
+  );
 
   final String code;
   final String name;
@@ -46,6 +75,8 @@ class HcPlace {
   final String open;
   final int doctorsIn;
   final bool open24;
+  final String? id;
+  final int? bookable;
 }
 
 /// The sample world's desk codes: four letters of the place's name and two characters, never 0, O, 1 or I in those two.
@@ -117,6 +148,22 @@ class HcOld extends HcResult {
 class HcNone extends HcResult {
   const HcNone();
 }
+
+/// The server's answer could not be read: nothing found, nothing counted on this phone.
+class HcOffline extends HcResult {
+  const HcOffline();
+}
+
+/// The server's answer as this screen draws it; a wait locks the field for its seconds.
+HcResult hcFromServer(CodeLookup r, String typed) => switch (r) {
+  CodeFound(:final place) => HcFound(HcPlace.live(place, typed)),
+  CodeNear(:final place, :final code, :final at) => HcFix(
+    HcPlace.live(place, code),
+    at,
+    at < typed.length ? typed[at] : '',
+  ),
+  CodeWait() || CodeNone() => const HcNone(),
+};
 
 /// Looks a code up. One wrong character is forgiven only when exactly one place is that close (V4-04).
 HcResult lookUpHospitalCode(String code) {
@@ -249,15 +296,41 @@ class _HospitalCodeState extends State<HospitalCode> with TickerProviderStateMix
     }
   }
 
-  void _land() {
+  Future<void> _land() async {
     if (!mounted) return;
-    final r = lookUpHospitalCode(_read.code);
+    final code = _read.code;
+    final book = LiveWorld.read(context)?.book;
+    final HcResult r;
+    if (book == null) {
+      r = lookUpHospitalCode(code);
+    } else {
+      // the server reads it and counts the misses (PC-04); its wait locks the field here
+      CodeLookup? answer;
+      try {
+        answer = await book.service.lookupCode(code);
+      } catch (_) {
+        answer = null;
+      }
+      if (!mounted || _read.code != code) return;
+      if (answer case CodeWait(:final seconds)) {
+        setState(() {
+          _checking = false;
+          _result = null;
+          _missed = null;
+          _lockFor(seconds);
+        });
+        return;
+      }
+      r = answer == null ? const HcOffline() : hcFromServer(answer, code);
+    }
     setState(() {
       _checking = false;
       if (r is HcNone || r is HcOld) {
-        _misses++;
         _missed = _read.code;
-        if (r is HcNone && _misses >= _tries) _lockFor(60);
+        if (book == null) {
+          _misses++;
+          if (r is HcNone && _misses >= _tries) _lockFor(60);
+        }
       }
       _result = r;
     });
@@ -279,7 +352,22 @@ class _HospitalCodeState extends State<HospitalCode> with TickerProviderStateMix
     _focus.requestFocus();
   }
 
-  void _yes() => to(context, widget.checkIn ? 'V3-done' : 'G18');
+  void _yes() {
+    final book = LiveWorld.read(context)?.book;
+    final place = switch (_result) {
+      HcFound(:final place) => place,
+      HcFix(:final place) => place,
+      _ => null,
+    };
+    if (book != null && !widget.checkIn && place?.id != null) {
+      // the place's live page: its doctors and their tokens, as the hospital landing shows it (G18)
+      book.startOver();
+      book.placeId = place!.id;
+      to(context, 'F2');
+      return;
+    }
+    to(context, widget.checkIn ? 'V3-done' : 'G18');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -291,20 +379,24 @@ class _HospitalCodeState extends State<HospitalCode> with TickerProviderStateMix
     final top = math.max(mq.padding.top, 16.0) + 4;
     final r = _result;
 
-    final (line, warn) = _locked
-        ? (HcWords.wait(_waitLeft), true)
-        : switch (r) {
-            HcNone() => (HcWords.none(_missed ?? _read.code), true),
-            HcOld() => (HcWords.old, true),
-            _ => (HcWords.line, false),
-          };
-
     final place = switch (r) {
       HcFound(:final place) => place,
       HcFix(:final place) => place,
       _ => null,
     };
+    // a place on ApneDoctors where nobody can be booked in the app yet: said, with nothing to tap but the desk
+    final nobody = place != null && place.bookable == 0 && !widget.checkIn;
+    final (line, warn) = _locked
+        ? (HcWords.wait(_waitLeft), true)
+        : switch (r) {
+            _ when nobody && r is HcFound => (HcWords.nobody, true),
+            HcNone() => (HcWords.none(_missed ?? _read.code), true),
+            HcOld() => (HcWords.old, true),
+            HcOffline() => (HcWords.offline, true),
+            _ => (HcWords.line, false),
+          };
     final Widget? action = switch (r) {
+      _ when nobody => r is HcFix ? dock(HcWords.again, _again) : null,
       HcFound() => dock(widget.checkIn ? HcWords.checkIn : HcWords.yes, _yes),
       HcFix(:final place) => dock2(
         widget.checkIn ? HcWords.checkIn : HcWords.yesPlace(place.name),
@@ -725,31 +817,34 @@ class _PlaceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-                decoration: ShapeDecoration(color: c.mint, shape: const StadiumBorder()),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const LiveDot(),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        place.open,
-                        style: PorcelainText.label.copyWith(color: c.mintDeep, fontWeight: FontWeight.w600),
+          if (place.bookable case final n?)
+            Text(HcWords.bookable(n), style: PorcelainText.label.copyWith(color: c.muted))
+          else
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                  decoration: ShapeDecoration(color: c.mint, shape: const StadiumBorder()),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LiveDot(),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          place.open,
+                          style: PorcelainText.label.copyWith(color: c.mintDeep, fontWeight: FontWeight.w600),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Text('${place.doctorsIn} doctors in today', style: PorcelainText.label.copyWith(color: c.muted)),
-            ],
-          ),
+                Text('${place.doctorsIn} doctors in today', style: PorcelainText.label.copyWith(color: c.muted)),
+              ],
+            ),
         ],
       ),
     );
