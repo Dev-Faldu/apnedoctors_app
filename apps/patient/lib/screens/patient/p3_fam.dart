@@ -27,10 +27,6 @@ final List<ScreenEntry> famScreens = [
   _e('FAMSCAN', 'Scan an old paper', (c) => const _FamScan()),
   _e('WEEKLY', 'The weekly fam brief', (c) => const _Weekly()),
   _e('MISSED', 'A dose not taken', (c) => const _DoseNotTaken()),
-  _e('Y7', 'In hospital', (c) => const _InHospital()),
-  _e('Y8a', 'The discharge summary', (c) => const _Discharge()),
-  _e('Y8b', 'Home medicines', (c) => const _HomeMeds()),
-  _e('HOME', 'Home again', (c) => const _HomeAgain()),
   _e('Y6', 'Pregnancy visits', (c) => const _PregnancyVisits()),
   _e('Y5a', 'Act for someone', (c) => const _ActFor()),
   _e('Y5a-wait', 'Act for someone: waiting for her yes', (c) => const _ActForWait()),
@@ -483,124 +479,6 @@ class _DoseNotTaken extends StatelessWidget {
       const Txt.caption('You’re told an hour after her moment, as you both set. Never for a “when needed” medicine.'),
     ],
   );
-}
-
-class _InHospital extends StatelessWidget {
-  const _InHospital();
-
-  @override
-  Widget build(BuildContext context) => DetailScaffold(
-    title: 'Ba, at City Hospital',
-    onBack: () => back(context),
-    band: const _SharedBy(Sample.ba),
-    hero: const Stacked([
-      Txt.title('In the ward'),
-      Txt.sub('Ward 4B · from City Hospital’s own system', muted: true),
-    ], gap: 4),
-    sections: const [
-      StatusLine(
-        steps: [
-          ('Admitted', 'Mon 8:10 am'),
-          ('In theatre', 'Mon 11:30 am'),
-          ('Out of theatre', 'Mon 2:05 pm'),
-          ('In the ward', 'Mon 4:20 pm'),
-          ('Ready to go home', null),
-        ],
-        current: 3,
-      ),
-      SizedBox(height: 14),
-      Txt.caption('Only the steps Ba allowed you to see. Never clinical detail.'),
-    ],
-  );
-}
-
-class _Discharge extends StatelessWidget {
-  const _Discharge();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Porcelain.of(context).colors;
-    Widget part(String t, String l) => Stacked([Txt.label(t, bold: true), Txt.sub(l, muted: true)], gap: 2);
-    return DetailScaffold(
-      title: 'Discharge summary',
-      onBack: () => back(context),
-      hero: Stacked([
-        const Txt.caption('As City Hospital signed it'),
-        const Txt.title('Kamla Sharma, 74'),
-        Container(height: 1, color: c.hairline),
-        part('Admitted', '8 Dec 2026, Ward 4B'),
-        part('Procedure', 'Right knee replacement, 8 Dec'),
-        part('Medicines at home', '3 medicines, each with its dose, as listed'),
-        part('Follow-up', 'Dr Kapoor, Monday 15 Dec, 11:00'),
-        const Txt.caption('Signed by Dr R. Kapoor, 12 Dec 2026'),
-      ], gap: 10),
-      sections: [
-        CapsuleButton(
-          label: 'Explain it, out loud',
-          icon: RisoGlyph.mic,
-          onPressed: () => to(context, 'EXPLAIN'),
-          expand: true,
-        ),
-        const SizedBox(height: 10),
-        const Txt.caption('Plain words using only what the summary says. Nothing added.'),
-      ],
-    );
-  }
-}
-
-class _HomeMeds extends StatelessWidget {
-  const _HomeMeds();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    title: 'Ba’s home medicines',
-    action: dock('Looks right', () => to(context, 'HOME')),
-    children: [
-      const DayArc(
-        moments: [
-          ArcMoment(.1, '8:00', Bead.open),
-          ArcMoment(.45, '2:00', Bead.open),
-          ArcMoment(.85, '9:00', Bead.open),
-        ],
-        now: .02,
-        showA: false,
-        wake: 'Wake 6:00',
-        sleep: 'Sleep 10:00',
-      ),
-      const SizedBox(height: 18),
-      const Txt(
-        'From the discharge summary, placed by her meal times. Reminders start once you say they look right.',
-        muted: true,
-      ),
-      const SizedBox(height: 12),
-      ListCard(
-        children: [
-          for (final (n, w) in const [
-            ('Tablet 1', '1 tablet after breakfast, 14 days, as Dr Kapoor wrote'),
-            ('Tablet 2', '1 tablet after lunch and dinner, 5 days'),
-            ('Tablet 3', '1 tablet at night, 30 days'),
-          ])
-            ListRow(title: n, subtitle: w, leading: const BeadDot(Bead.open)),
-        ],
-      ),
-    ],
-  );
-}
-
-class _HomeAgain extends StatelessWidget {
-  const _HomeAgain();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Porcelain.of(context).colors;
-    return FullMoment(
-      hero: ACircle(size: 150, ring: c.mint, child: const AMark(size: 64, asleep: true)),
-      title: 'Ba is home.',
-      line: 'Her medicines start on her arc tonight. Her follow-up with Dr Kapoor is booked for Monday, 11:00.',
-      actions: [CapsuleButton(label: 'Her day', onPressed: () => to(context, 'MEMBER'), expand: true)],
-      onClose: () => back(context),
-    );
-  }
 }
 
 class _PregnancyVisits extends StatelessWidget {

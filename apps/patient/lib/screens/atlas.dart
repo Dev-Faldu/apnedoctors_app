@@ -43,6 +43,7 @@ import 'patient/p3_records.dart';
 import 'patient/p3_lab_live.dart';
 import 'patient/p3_ambulance_live.dart';
 import 'patient/p3_equipment_live.dart';
+import 'patient/p3_stay_live.dart';
 import 'patient/p3_homecare_live.dart';
 import 'patient/p3_scan_live.dart';
 import 'patient/p3_fam.dart';
@@ -92,6 +93,7 @@ final List<ScreenEntry> allScreens = [
   ...ambulancePatientScreens,
   ...recordsScreens,
   ...famScreens,
+  ...stayScreens,
   ...herScreens,
   ...insuranceScreens,
   ...mindScreens,

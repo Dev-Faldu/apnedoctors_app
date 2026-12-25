@@ -25,6 +25,7 @@ import '../features/partners/bloodbank.dart';
 import '../features/partners/bloodbank_memory.dart';
 import '../features/partners/equipment.dart';
 import '../features/partners/equipment_memory.dart';
+import '../features/stay/stay.dart';
 import '../features/partners/homecare.dart';
 import '../features/partners/homecare_memory.dart';
 import '../features/partners/imaging.dart';
@@ -1079,6 +1080,40 @@ class LiveEquipment {
   }
 }
 
+/// A hospital stay as this phone holds it (Y7-join → Y7, Y8a, Y8b, HOME, Y7-form, Y7-referral): the patient's linked
+/// stays, the last read kept, and the stay and form open.
+class LiveStays {
+  LiveStays(this._service);
+
+  /// Ba's stay at Sahyog Hospital in memory; with [home], she's home again.
+  factory LiveStays.sample({bool home = false, bool waiting = true, bool none = false}) {
+    final s = none ? MemoryStayService() : MemoryStayService.sample(home: home, waiting: waiting);
+    final l = LiveStays(() => s);
+    if (!none) l.open = 'stay-1';
+    return l;
+  }
+
+  final StayService Function() _service;
+  StayService get service => _service();
+
+  /// The last read of `my_stays`.
+  List<Stay>? kept;
+
+  /// The stay a screen shows, and the form or referral open on it.
+  String? open;
+  String? form;
+  String? referral;
+
+  Stay? get openStay => kept?.where((s) => s.id == open).firstOrNull ?? kept?.firstOrNull;
+
+  void clear() {
+    kept = null;
+    open = null;
+    form = null;
+    referral = null;
+  }
+}
+
 /// A partner's businesses as this phone holds them: the one open, and each read kept until the next one lands
 /// (cache-first: a read that can't reach the server keeps the last).
 class LivePartners {
@@ -1363,6 +1398,7 @@ class LiveWorld extends InheritedWidget {
     this.homeCare,
     this.ambulance,
     this.equipment,
+    this.stays,
     this.pro,
     this.net,
     this.you,
@@ -1427,6 +1463,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Renting equipment from one shop, and the rental as it moves (EQUIP, EQUIP-mine).
   final LiveEquipment? equipment;
+
+  /// A hospital stay linked with the patient's yes (Y7-join, Y7, Y8a, Y8b, HOME, Y7-form, Y7-referral).
+  final LiveStays? stays;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

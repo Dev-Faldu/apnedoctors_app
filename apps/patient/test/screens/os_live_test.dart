@@ -1,6 +1,6 @@
-// ApneDoctors OS's pages on a live hospital (HOS-L25 … HOS-L31): what has no server part yet says so (OPD tokens,
-// queues and moves, referrals, consent on the patient's phone, ambulances telling the ER ahead), never a sample, and
-// the forms save through the hospital's own functions (`OsWork`) and read back.
+// ApneDoctors OS's pages on a live hospital (HOS-L25 … HOS-L31, HOS-L32 … HOS-L34): what has no server part yet says so
+// (OPD tokens, queues and moves, ambulances telling the ER ahead), never a sample; referrals and forms go only to a stay
+// linked to the patient's app; and the forms save through the hospital's own functions (`OsWork`) and read back.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,16 +16,39 @@ import '../support/harness.dart';
 /// The sample hospital with the server's rules, read as the live server reads it: no OPD tokens, queues, moves,
 /// referrals, consents or ambulances (none of those has a server part yet).
 class _Live extends MemoryApneDoctorsOsService {
-  _Live({super.role});
+  _Live({super.role, this.incoming = false});
   final sent = <String>[];
+
+  /// A referral to this hospital that its patient already said yes to (HOS-L34).
+  final bool incoming;
+  var _first = true;
 
   @override
   Future<OsAnswer<OsHospital>> hospital() async {
     final r = await super.hospital();
     final h = r.value!;
     h.live = true;
-    for (final l in <List<Object>>[h.tokens, h.queues, h.moves, h.referrals, h.consents, h.ambulances]) {
-      l.clear();
+    if (_first) {
+      _first = false;
+      for (final l in <List<Object>>[h.tokens, h.queues, h.moves, h.referrals, h.consents, h.ambulances]) {
+        l.clear();
+      }
+      if (incoming) {
+        h.referrals.add(
+          OsReferral(
+            'in-1',
+            true,
+            'Meera Joshi',
+            'Sahyog Hospital',
+            'A heart rhythm check before she goes home',
+            true,
+            const ['summary'],
+            'sent',
+            city: 'Ahmedabad',
+            summary: 'Admitted after a fall; operated on the right hip; recovering well.',
+          ),
+        );
+      }
     }
     return r;
   }
@@ -53,8 +76,14 @@ Widget _at(String id, ApneDoctorsOsService s, {double textScale = 1, PorcelainMo
   textScale: textScale,
 );
 
-Future<_Live> _open(WidgetTester tester, String id, {OsRole role = OsRole.admin}) async {
-  final s = _Live(role: role);
+Future<_Live> _open(
+  WidgetTester tester,
+  String id, {
+  OsRole role = OsRole.admin,
+  String? open,
+  bool incoming = false,
+}) async {
+  final s = _Live(role: role, incoming: incoming)..open = open;
   setPhone(tester, const Size(390, 844));
   await tester.pumpWidget(_at(id, s));
   await tester.pump();
@@ -97,9 +126,9 @@ void main() {
     expect(find.text('OPD queues and moves'), findsOneWidget);
     expect(find.textContaining('accepts'), findsNothing);
     await _open(tester, 'OS16');
-    expect(find.text('Referrals between hospitals'), findsOneWidget);
+    expect(find.textContaining('No referrals yet'), findsOneWidget);
     await _open(tester, 'OS22', role: OsRole.reception);
-    expect(find.text('Consent signed on the patient’s phone'), findsOneWidget);
+    expect(find.textContaining('No forms sent yet'), findsOneWidget);
     await _open(tester, 'OS15', role: OsRole.er);
     expect(find.text('Ambulances telling you ahead'), findsOneWidget);
     expect(find.textContaining('ambulance on the way'), findsNothing);
@@ -202,6 +231,63 @@ void main() {
         }
       }
     }
+    await _done(tester);
+  });
+
+  testWidgets('HOS-L32 the desk gives a stay its code; nothing reaches the patient before they say yes', (
+    tester,
+  ) async {
+    final s = await _open(tester, 'OS12', role: OsRole.reception, open: 'a2');
+    await _see(tester, find.text('Give them a code'));
+    expect(find.textContaining('Not linked.'), findsOneWidget);
+    await _tap(tester, find.text('Give them a code'));
+    expect(find.text('Their code'), findsOneWidget);
+    final code = s.h.links['a2']!.code!;
+    expect(find.text('${code.substring(0, 4)}-${code.substring(4)}'), findsOneWidget);
+    await _tap(tester, find.text('Done'));
+    await _see(tester, find.textContaining('Waiting for them to type it'));
+    expect(find.text('A new code'), findsOneWidget);
+    await _done(tester);
+  });
+
+  testWidgets('HOS-L33 a linked stay: the summary as signed, a medicine for home, a form and a referral', (
+    tester,
+  ) async {
+    final s = await _open(tester, 'OS12', role: OsRole.doctor, open: 'a1');
+    await _see(tester, find.textContaining('Linked with their yes'));
+    expect(find.textContaining('Signed by Dr Anjali Mehta'), findsOneWidget);
+    await _see(tester, find.text('Add a medicine for home'));
+    await _tap(tester, find.text('Add a medicine for home'));
+    await _type(tester, ['Tab. Calcium 500 mg, once a day after lunch, 30 days']);
+    await _tap(tester, find.text('Add it'));
+    expect(s.sent, ['hos_home_med_add']);
+    await _see(tester, find.text('Send a form to their phone'));
+    await _tap(tester, find.text('Send a form to their phone'));
+    await _type(tester, ['X-ray consent', 'I agree to an X-ray of my chest; the risks were explained to me.']);
+    await _tap(tester, find.text('Send it'));
+    expect(s.sent.last, 'hos_form_send');
+    await _see(tester, find.text('Refer to another hospital'));
+    await _tap(tester, find.text('Refer to another hospital'));
+    await _tap(tester, find.text('Narmada Heart Institute, Vadodara'));
+    await _type(tester, ['A heart rhythm check']);
+    await _tap(tester, find.text('Next'));
+    await _tap(tester, find.text('The summary, as signed'));
+    expect(s.sent.last, 'hos_referral_add');
+    await _see(tester, find.text('To Narmada Heart Institute'));
+    expect(find.textContaining('Waiting for the patient’s yes'), findsOneWidget);
+    await _done(tester);
+  });
+
+  testWidgets('HOS-L34 a referral to you arrives once the patient said yes; accepted in your words', (tester) async {
+    final s = await _open(tester, 'OS16', role: OsRole.doctor, incoming: true);
+    expect(find.textContaining('Meera Joshi · from Sahyog Hospital'), findsOneWidget);
+    expect(find.textContaining('operated on the right hip'), findsOneWidget, reason: 'only what they said yes to');
+    await _tap(tester, find.text('Accept'));
+    await _type(tester, ['Monday 10 am, cardiology OPD']);
+    await _tap(tester, find.text('Accept').last);
+    expect(s.sent, ['hos_referral_answer']);
+    expect(find.text('Accepted'), findsOneWidget);
+    expect(find.textContaining('Monday 10 am'), findsOneWidget);
     await _done(tester);
   });
 }

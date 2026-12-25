@@ -276,6 +276,11 @@ lib/
                        who looked, every word, `FamService` over `my_fam` / `fam_invite` / `fam_join` …) and
                        `fam_screens.dart` (your fam, add, join with a code, someone in your fam, who looked, Today's
                        "I'm okay" card)
+    stay/              a hospital stay, the patient's side (`stay.dart`: the stay as `my_stays` sends it, the code typed any
+                       way, `StayService` over `stay_preview` … `stay_referral_answer`, `MemoryStayService` with the
+                       server's rules); its screens are `screens/patient/p3_stay_live.dart` (Y7 and its pages, Y8a, Y8b,
+                       HOME) through `LiveWorld.stays` (`LiveStays`); the hospital's side is ApneDoctors OS's OS12, OS16
+                       and OS22. Linked only with the patient's yes and only what they tick
     network/           the network (plan/deep/20-network-machines-ai.md): `network.dart` (people, conversations,
                        messages, groups, referrals and their steps as the server sends them, `looksLikePatient` (NET-03
                        on the phone), every word, `NetworkService` over `net_people` … `refer` … `my_referrals`) and

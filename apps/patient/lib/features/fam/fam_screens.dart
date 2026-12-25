@@ -277,7 +277,8 @@ class _ShareSwitches extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, s) in FamShare.values.indexed) ...[
+          // the older screens (kept for their goldens) never had a hospital stay
+          for (final (i, s) in FamShare.values.where((x) => x != FamShare.hospital).indexed) ...[
             if (i > 0) const SizedBox(height: 14),
             MergeSemantics(
               child: GestureDetector(

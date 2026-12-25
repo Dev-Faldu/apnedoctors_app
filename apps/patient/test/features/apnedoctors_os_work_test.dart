@@ -327,6 +327,14 @@ void main() {
       OsWork.estimate(patient: 'p', procedure: 'x', payer: Payer.cash, lines: const [], daysLow: 1, daysHigh: 2),
       OsWork.estimateYes('x'),
       OsWork.enquiry('n', EnquiryWay.walkIn, 'w'),
+      OsWork.summary('a', 'words'),
+      OsWork.homeMed('a', 'Tab. X'),
+      OsWork.homeMedRemove('m'),
+      OsWork.form('a', 't', 'words'),
+      OsWork.referral('a', 'o', 'why', const ['summary']),
+      OsWork.referralAnswer('r', accept: true),
+      OsWork.referralWithdraw('r'),
+      OsWork.otBook('a', d, 'OT 1', 'Dr', 'p'),
     ];
     for (final w in all) {
       final sent = {if (w.org) 'p_org', ...w.params.keys};

@@ -43,6 +43,7 @@ import '../features/partners/bloodbank.dart' show bloodBankServiceProvider;
 import '../core/backend/backend.dart' show supabaseProvider;
 import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDoctorsOsService;
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
+import '../features/stay/stay.dart' show stayServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
 import '../features/partners/lab.dart' show labServiceProvider;
@@ -211,6 +212,7 @@ const liveDrawn = {
   ...liveAmbulance,
   ...liveBlood,
   ...liveEquipment,
+  ...liveStay,
   ...liveOs,
   ...liveVisitStates,
   ...liveElsewhere,
@@ -294,6 +296,9 @@ const liveYou = [
 
 /// Renting equipment (EQUIP, EQUIP-mine) and the shop's side (E1, E1-req, E1-one), on `20261224220000_equipment`.
 const liveEquipment = ['EQUIP', 'EQUIP-mine', 'E1', 'E1-req', 'E1-one'];
+
+/// A hospital stay linked with the patient's yes (Y7 …, HOME), on `20261225130000_hospital_stay`.
+const liveStay = ['Y7', 'Y7-join', 'Y7-form', 'Y7-referral', 'Y7-bill', 'Y7-looked', 'Y7-shares', 'Y8a', 'Y8b', 'HOME'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -422,6 +427,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _homeCare.clear();
       _ambulance.clear();
       _equipment.clear();
+      _stays.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
     if (path == '/s/TODAY' || path == '/s/NIGHT') _readAgent();
@@ -599,6 +605,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
 
   late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
   late final LiveEquipment _equipment = LiveEquipment(() => ref.read(equipmentServiceProvider));
+  late final LiveStays _stays = LiveStays(() => ref.read(stayServiceProvider));
   late final LiveAmbulance _ambulance = LiveAmbulance(
     () => ref.read(ambulanceServiceProvider),
     where: () => ref.read(locationSourceProvider),
@@ -1235,6 +1242,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     homeCare: _homeCare,
     ambulance: _ambulance,
     equipment: _equipment,
+    stays: _stays,
     pro: _pro,
     net: _net,
     you: _you,

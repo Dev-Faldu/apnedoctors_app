@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,50 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## APNEDOCTORS OS'S WHOLE DAY ON THE LIVE SERVER (founder: "ApneDoctors OS next", 2026-12-25, newest)
+## A HOSPITAL STAY, THE PATIENT'S SIDE, LIVE (founder: "Patient hospital stay", 2026-12-25, newest)
+- **`20261225130000_hospital_stay`** (deployed; 512 database tests; HST-01–HST-14; every live check passes, two new: the
+  public looks up no stay by its code and reads no link). **An admission reaches a patient's account only with their
+  yes:** the desk (reception, a doctor, a nurse, the ER or billing; the admin always) gives a **code of 8 letters and
+  numbers** (no 0/O/1/I, 24 hours, a new one replaces a waiting one, refused once linked); the patient types it any way
+  (case, spaces, dashes) and sees which hospital asks before anything links; they pick **whose stay** (themselves, or
+  someone they manage) and **what they see: where things are, the bill, the discharge summary, medicines for home,
+  nothing ticked**; changed or stopped at any time, at once. A teen needs their parent's yes first; care consent first.
+- **The hospital writes, the patient reads:** the **discharge summary** signed once by a doctor, as written (it clears
+  the summary step); **medicines for home** line by line as the doctor writes them (at most 30; one the patient has
+  seen can't be taken off); **consent forms** in the hospital's own words, sent only to a linked stay (5 unsigned at
+  most), **signed with the name the patient types or declined**, kept as answered and never changed or deleted while
+  the stay exists; **referrals to another approved hospital** (by name, never by who pays) with why in the doctor's
+  words and what goes (the summary, the latest vitals; nothing else), **going only after the patient's yes**, then
+  accepted (when to come, in the receiving hospital's words) or declined (with words), or taken back before it's
+  answered; **theatre booked for someone in a bed** shows in their steps; **who in the hospital looked**, every open kept.
+- **Fam:** a new share, **a hospital stay** (where and the steps home, only for a stay the person linked with "where
+  things are" ticked, admitted or home in the last 14 days; never the bill, the papers or what the doctors wrote). The
+  older fam screens never list it.
+- **In the real app** (`features/stay/stay.dart`: `SupabaseStayService`, `MemoryStayService` with the server's rules;
+  `screens/patient/p3_stay_live.dart`, `LiveStays` on `LiveWorld`): **Y7** the stay (where, the doctor, home expected;
+  what needs you first; the steps as a status line; the summary, medicines, bill, forms, referrals, who looked and what
+  you see), **Y7-join** the code, **Y7-form** sign or say no (no asks first), **Y7-referral** yes or "no, keep it here"
+  ("Saying no never changes your care at this hospital."), **Y7-bill** as the hospital keeps it, **Y7-looked**,
+  **Y7-shares**, **Y8a** the summary as signed ("Explain it" switches on with the private AI; a doctor can tell you what
+  it means → F3), **Y8b** medicines for home as written, Looks right once, then add them to your day in the doctor's
+  words (MD6), **HOME** home again (the follow-up to book, the summary, 108). Care has "A hospital stay"; MEMBER shows a
+  shared stay. ApneDoctors OS: OS12 gives the code and shows what their app sees, signs the summary, adds medicines for
+  home, sends a form and refers; **OS16 referrals and OS22 consent forms are live now** (were "switches on soon"); OS8
+  books a case for someone in a bed. A refusal sits just above the button tapped.
+- **Said honestly:** 0 hospitals live, so nobody can link a stay yet; paying the bill in the app waits for payments; the
+  summary is the doctor's words, never explained by us; a referral's patient isn't booked into the other hospital's OPD
+  (OPD tokens on ApneDoctors OS come later); consent forms are the hospital's own, ApneDoctors writes none.
+- **Checked:** `test/features/stay_test.dart` (HST-L01–HST-L06: mapped as the server sends it, **every call names a
+  deployed function with exactly its arguments**, the steps in order with no condition named, both sides' rules);
+  `test/screens/stay_live_test.dart` (HST-L07–HST-L13: linked with only what's ticked for someone you manage, the stay,
+  a form signed, a referral declined, medicines and the summary, stopping, every page at both sizes, 200% text, day and
+  night); `test/screens/os_live_test.dart` (HOS-L32–HOS-L34: the code, a linked stay's summary, medicine, form and
+  referral, an incoming referral accepted); HOS-L15 with the new calls; every screen, smooth and the monkey (3 × 40) on
+  the stay, OS, fam and Care pages; live on test number 3 (`test/live/stay_live_test.dart`, HST-L14: signed out nothing
+  opens, a new account links and reads nothing before care, makes no hospital's code and writes nothing), the account
+  deleted (0 left, 0 links).
+
+## APNEDOCTORS OS'S WHOLE DAY ON THE LIVE SERVER (founder: "ApneDoctors OS next", 2026-12-25)
 - **`20261225120000_hospital_os_work`** (deployed; 498 database tests; HOS-14–HOS-27; every live check passes, one new:
   the public reads no hospital's day). Each part is the hospital's own record, checked by role on the server; the
   admin (the owner) may do every part. **Kept, never changed:** the NDPS register, store moves and signed handovers.
@@ -45,8 +88,7 @@ the whole app; ApneDoctors Mind is coming soon)
   with Discharge once nothing holds it; OS13–OS15 bills, claims and the ER; OS17–OS24 staff, stores, management,
   settings (wards, beds, departments, rates; the team by phone through PT3), enquiries, the help desk and estimates.
   A refusal is said in words where it was asked; a half-filled form saves nothing. **Said soon on a live hospital,
-  never a sample:** OPD tokens at the desk (OS3) and OPD queues and moves (OS4), referrals between hospitals (OS16),
-  consent signed on the patient's phone (OS22), ambulances telling the ER ahead (OS15), a suggested roster, NABH's
+  never a sample:** OPD tokens at the desk (OS3) and OPD queues and moves (OS4), ambulances telling the ER ahead (OS15), a suggested roster, NABH's
   indicators, the voice agent.
 - **Said honestly:** none of it reaches a patient's own account yet (that link comes later, with their yes); claims
   and estimates aren't sent from the app; 0 hospitals live. Copy changed to match: estimates say "Given to them" (not

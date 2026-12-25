@@ -8,6 +8,18 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
     h.wards = [
       for (final w in {for (final b in h.beds) b.ward}) OsWard('w-$w', w),
     ];
+    // Kamla Ben linked her stay to her own account on her phone; her summary is signed and one medicine written.
+    h.links['a1'] = OsStayLink('a1', 'linked', shares: const ['steps', 'summary', 'medicines']);
+    h.summaries['a1'] = (
+      words:
+          'Admitted with fever and weakness for 5 days. Given fluids and watched; settled. Home with rest and fluids. '
+          'Review in the clinic after a week.',
+      by: 'Dr Anjali Mehta',
+      at: DateTime(2026, 12, 24, 9, 40),
+    );
+    h.homeMeds.add(
+      OsHomeMed('m-a1', 'a1', 'Tab. Paracetamol 500 mg, when feverish, at most 3 a day, 3 days', 'Dr Anjali Mehta'),
+    );
   }
 
   @override
@@ -642,10 +654,121 @@ class MemoryApneDoctorsOsService implements ApneDoctorsOsService {
             dept: p['p_dept'] as String?,
           ),
         );
+      // ---- the patient's stay (20261225130000_hospital_stay)
+      case 'hos_summary_sign':
+        _may({OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        final words = '${p['p_words'] ?? ''}'.trim();
+        if (words.length < 10 || words.length > 8000) throw const _No('field_invalid');
+        if (h.summaries.containsKey(a.id)) throw const _No('already_signed');
+        h.summaries[a.id] = (words: words, by: h.me, at: DateTime.now());
+        a.done[Blocker.summary] ??= DateTime.now();
+      case 'hos_home_med_add':
+        _may({OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        final line = _w(p['p_line'], 2, 300);
+        if (h.homeMeds.where((m) => m.admission == a.id).length >= 30) throw const _No('too_many');
+        h.homeMeds.add(OsHomeMed(_id('m'), a.id, line, h.me));
+      case 'hos_home_med_remove':
+        _may({OsRole.doctor});
+        final m = h.homeMeds.where((x) => x.id == p['p_med']).firstOrNull ?? (throw const _No('not_found'));
+        if (m.seen != null) throw const _No('already_seen');
+        h.homeMeds.remove(m);
+      case 'hos_form_send':
+        _may({OsRole.reception, OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        final title = _w(p['p_title'], 2, 120);
+        final words = '${p['p_words'] ?? ''}'.trim();
+        if (words.length < 20 || words.length > 8000) throw const _No('field_invalid');
+        if (h.links[a.id]?.status != 'linked') throw const _No('not_linked');
+        if (h.forms.where((f) => f.admission == a.id && f.signed == null && f.declined == null).length >= 5) {
+          throw const _No('too_many');
+        }
+        h.forms.add(OsForm(_id('f'), a.id, a.name, title, h.me, DateTime.now()));
+      case 'hos_referral_add':
+        _may({OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        final why = _w(p['p_why'], 2, 300);
+        final shares = [for (final x in (p['p_shares'] as List? ?? const [])) '$x'];
+        if (!shares.every((x) => x == 'summary' || x == 'vitals')) throw const _No('field_invalid');
+        if (h.links[a.id]?.status != 'linked') throw const _No('not_linked');
+        final to = _places.where((x) => x.id == p['p_to']).firstOrNull ?? (throw const _No('hospital_unavailable'));
+        if (h.referrals.any(
+          (r) => !r.incoming && r.admission == a.id && r.other == to.name && (r.state == 'asked' || r.state == 'sent'),
+        )) {
+          throw const _No('already_asked');
+        }
+        h.referrals.add(
+          OsReferral(_id('r'), false, a.name, to.name, why, false, shares, 'asked', admission: a.id, city: to.city),
+        );
+      case 'hos_referral_answer':
+        _may({OsRole.doctor, OsRole.reception});
+        final r =
+            h.referrals.where((x) => x.id == p['p_referral'] && x.incoming).firstOrNull ??
+            (throw const _No('not_found'));
+        if (r.state != 'sent') throw const _No('referral_state');
+        final accept = p['p_accept'] == true;
+        final words = '${p['p_words'] ?? ''}'.trim().replaceAll(RegExp(r'\s+'), ' ');
+        if (!accept && (words.length < 2 || words.length > 500)) throw const _No('field_invalid:answer');
+        r
+          ..state = accept ? 'accepted' : 'declined'
+          ..answer = words.isEmpty ? null : words;
+      case 'hos_referral_withdraw':
+        _may({OsRole.doctor});
+        final r =
+            h.referrals.where((x) => x.id == p['p_referral'] && !x.incoming).firstOrNull ??
+            (throw const _No('not_found'));
+        if (r.state != 'asked' && r.state != 'sent') throw const _No('referral_state');
+        r.state = 'withdrawn';
+      case 'hos_ot_book':
+        _may({OsRole.ot, OsRole.doctor});
+        final a = _adm(p['p_admission']);
+        final day = _d(p['p_day']);
+        h.cases.add(
+          OsCase(
+              _id('c'),
+              _w(p['p_room'], 1, 40),
+              _w(p['p_surgeon'], 2, 80),
+              _w(p['p_procedure'], 2, 120),
+              a.name,
+              const [],
+              CaseState.planned,
+            )
+            ..day = day
+            ..admission = a.id,
+        );
+        h.otApproved.remove(DateTime(day.year, day.month, day.day));
+        otApproved = false;
       default:
         throw const _No('soon');
     }
     return true;
+  });
+
+  /// Other hospitals on ApneDoctors OS in the sample, by name.
+  static const _places = [
+    (id: 'h-narmada', name: 'Narmada Heart Institute', city: 'Vadodara'),
+    (id: 'h-sterling', name: 'Sterling Hospital', city: 'Ahmedabad'),
+  ];
+
+  @override
+  Future<OsAnswer<({String code, DateTime expires})>> stayCode(String admission) => _do(() {
+    _may({OsRole.reception, OsRole.doctor, OsRole.nurse, OsRole.er, OsRole.billing});
+    final a = _adm(admission);
+    final l = h.links[a.id];
+    if (l?.status == 'linked') throw const _No('already_linked');
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final seed = DateTime.now().microsecondsSinceEpoch + ++_n;
+    final code = [for (var i = 0; i < 8; i++) alphabet[(seed ~/ (i + 1) * 7 + i * 13) % 32]].join();
+    final expires = DateTime.now().add(const Duration(hours: 24));
+    h.links[a.id] = OsStayLink(a.id, 'waiting', code: code, expires: expires);
+    return (code: code, expires: expires);
+  });
+
+  @override
+  Future<OsAnswer<List<({String id, String name, String city})>>> referralPlaces() => _do(() {
+    _may({OsRole.doctor, OsRole.reception});
+    return [..._places];
   });
 
   @override

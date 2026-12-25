@@ -68,6 +68,7 @@ Payer _payer(Object? v) => Payer.values.where((x) => x.name == v).firstOrNull ??
 OsHospital osHospitalFrom(
   Map<String, dynamic> j, {
   Map<String, dynamic> work = const {},
+  Map<String, dynamic> stay = const {},
   List<dynamic> audit = const [],
   DateTime? now,
 }) {
@@ -256,7 +257,36 @@ OsHospital osHospitalFrom(
           second: x['second'] as String?,
         )..sent = _at(x['sent_at']),
     ],
-    referrals: [],
+    referrals: [
+      for (final x in _list(stay['referrals_out']))
+        OsReferral(
+          '${x['id']}',
+          false,
+          '${x['patient']}',
+          '${x['to']}',
+          '${x['why']}',
+          !{'asked', 'patient_no', 'withdrawn'}.contains(x['state']),
+          [for (final s in (x['shares'] as List? ?? const [])) '$s'],
+          '${x['state']}',
+          admission: x['admission'] as String?,
+          city: x['city'] as String?,
+          answer: x['answer'] as String?,
+        ),
+      for (final x in _list(stay['referrals_in']))
+        OsReferral(
+          '${x['id']}',
+          true,
+          '${x['patient']}',
+          '${x['from']}',
+          '${x['why']}',
+          true,
+          [for (final s in (x['shares'] as List? ?? const [])) '$s'],
+          '${x['state']}',
+          city: x['city'] as String?,
+          answer: x['answer'] as String?,
+          summary: x['summary'] as String?,
+        ),
+    ],
     staff: [
       for (final x in _list(work['staff']))
         OsStaff(
@@ -373,7 +403,39 @@ OsHospital osHospitalFrom(
     ..myUnit = work['my_unit'] as String?
     ..otApproved = {for (final x in _list(work['ot_approved'])) ?_day(x['day']): '${x['by']}'}
     ..complaintDays = _int(work['complaint_days'] ?? 7)
-    ..billed = {for (final x in _list(work['billed'])) '${x['dept']}': _int(x['paise'])};
+    ..billed = {for (final x in _list(work['billed'])) '${x['dept']}': _int(x['paise'])}
+    ..links = {
+      for (final x in _list(stay['links']))
+        '${x['admission']}': OsStayLink(
+          '${x['admission']}',
+          '${x['status']}',
+          shares: [for (final s in (x['shares'] as List? ?? const [])) '$s'],
+          code: x['code'] as String?,
+          expires: _at(x['expires_at']),
+        ),
+    }
+    ..summaries = {
+      for (final x in _list(stay['summaries']))
+        '${x['admission']}': (words: '${x['words']}', by: '${x['by']}', at: _at(x['at']) ?? t),
+    }
+    ..homeMeds = [
+      for (final x in _list(stay['home_meds']))
+        OsHomeMed('${x['id']}', '${x['admission']}', '${x['line']}', '${x['by']}', seen: _at(x['seen_at'])),
+    ]
+    ..forms = [
+      for (final x in _list(stay['forms']))
+        OsForm(
+          '${x['id']}',
+          '${x['admission']}',
+          '${x['patient']}',
+          '${x['title']}',
+          '${x['by']}',
+          _at(x['at']) ?? t,
+          signed: _at(x['signed_at']),
+          signedName: x['signed_name'] as String?,
+          declined: _at(x['declined_at']),
+        ),
+    ];
   return h;
 }
 
@@ -403,6 +465,7 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
     final results = await Future.wait([
       _call<Map<String, dynamic>>('hos_board', {'p_org': org}, (r) => (r as Map).cast()),
       _call<Map<String, dynamic>>('hos_work', {'p_org': org}, (r) => (r as Map).cast()),
+      _call<Map<String, dynamic>>('hos_stay_work', {'p_org': org}, (r) => (r as Map).cast()),
     ]);
     final j = results[0].value;
     if (j == null) return OsAnswer.no(results[0].word ?? 'failed');
@@ -411,11 +474,30 @@ class SupabaseApneDoctorsOsService implements ApneDoctorsOsService {
       final a = await _call<List<dynamic>>('hos_audit_list', {'p_org': org}, (r) => r as List?);
       audit = a.value ?? const [];
     }
-    return OsAnswer.ok(osHospitalFrom(j, work: results[1].value ?? const {}, audit: audit));
+    return OsAnswer.ok(
+      osHospitalFrom(j, work: results[1].value ?? const {}, stay: results[2].value ?? const {}, audit: audit),
+    );
   }
 
   @override
   Future<OsAnswer<bool>> work(OsWork w) => _call(w.fn, {if (w.org) 'p_org': org, ...w.params}, (_) => true);
+
+  @override
+  Future<OsAnswer<({String code, DateTime expires})>> stayCode(String admission) =>
+      _call('hos_stay_code', {'p_admission': admission}, (r) {
+        if (r is! Map || r['code'] is! String) return null;
+        return (code: r['code'] as String, expires: _at(r['expires_at']) ?? DateTime.now());
+      });
+
+  @override
+  Future<OsAnswer<List<({String id, String name, String city})>>> referralPlaces() => _call(
+    'hos_referral_places',
+    {'p_org': org},
+    (r) => [
+      for (final x in (r as List? ?? const []))
+        (id: '${(x as Map)['id']}', name: '${x['name']}', city: '${x['city'] ?? ''}'),
+    ],
+  );
 
   @override
   Future<OsAnswer<bool>> clearBlocker(String admission, Blocker b) =>

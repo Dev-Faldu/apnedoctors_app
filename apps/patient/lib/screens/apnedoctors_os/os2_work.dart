@@ -554,16 +554,28 @@ class _OsOtPageState extends State<OsOtPage> with OsRead {
               expand: true,
               busy: busy,
               onPressed: () async {
+                // someone in a bed: their theatre steps reach their app once their stay is linked
+                final who = await osPick(context, 'Who is it for?', [
+                  for (final a in hs.admissions) ('${a.name} · ${a.ward}, bed ${a.bed}', a.id),
+                  ('Someone not in a bed', ''),
+                ]);
+                if (who == null || !context.mounted) return;
                 final f = await osForm(context, 'A case', 'Adding one asks the OT manager to approve that day again.', [
                   const OsField('Today or tomorrow', initial: 'today'),
                   const OsField('Theatre', hint: 'OT 1'),
                   OsField('Surgeon', initial: hs.role == OsRole.doctor ? hs.me : null),
                   const OsField('Procedure', hint: 'As the surgeon writes it'),
-                  const OsField('Patient', hint: 'Their name'),
+                  if (who.isEmpty) const OsField('Patient', hint: 'Their name'),
                 ], 'Add it');
                 if (f == null) return;
                 final day = f[0].toLowerCase().startsWith('tom') ? today.add(const Duration(days: 1)) : today;
-                await act(() => svc.work(OsWork.otCase(day, f[1], f[2], f[3], f[4])));
+                await act(
+                  () => svc.work(
+                    who.isEmpty
+                        ? OsWork.otCase(day, f[1], f[2], f[3], f[4])
+                        : OsWork.otBook(who, day, f[1], f[2], f[3]),
+                  ),
+                );
               },
             ),
     );
@@ -792,36 +804,96 @@ class OsReferralsPage extends OsPage {
   @override
   String get hero => 'In and out. Nothing about a patient goes until they say yes on their phone.';
 
+  Future<void> _decline(BuildContext context, OsPageState s, OsReferral r) async {
+    final w = await osForm(
+      context,
+      'Decline this referral',
+      'They and the hospital that sent it read your words.',
+      const [OsField('Why', hint: 'No bed in cardiology this week; try Sterling')],
+      'Decline',
+    );
+    if (w != null) s.run(() => s.svc.work(OsWork.referralAnswer(r.id, accept: false, words: w[0])));
+  }
+
+  Future<void> _accept(BuildContext context, OsPageState s, OsReferral r) async {
+    final w = await osForm(
+      context,
+      'Accept this referral',
+      'Say when to come, in your words. They read it in their app.',
+      const [OsField('When to come', hint: 'Monday 10 am, cardiology OPD')],
+      'Accept',
+    );
+    if (w != null) s.run(() => s.svc.work(OsWork.referralAnswer(r.id, accept: true, words: w[0])));
+  }
+
   @override
-  List<Widget> body(BuildContext context, OsHospital h, OsPageState s) => [
-    if (h.live)
-      osSoon(
-        'Referrals between hospitals',
-        'They switch on with the link to the patient’s own account, so their yes comes from their phone. Doctors refer '
-            'through the network now.',
-      ),
-    for (final r in h.referrals)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: PorcelainCard(
-          child: Stacked([
-            Wrap(
-              spacing: 8,
-              children: [
-                KindPill(label: r.incoming ? 'To you' : 'From you', palette: Porcelain.of(context).palette),
-                StatePill(r.state, tone: r.consent ? Tone.done : Tone.waiting),
-              ],
-            ),
-            Txt.row('${r.patient} · ${r.incoming ? 'from' : 'to'} ${r.other}'),
-            Txt.sub('“${r.why}”', muted: true),
-            Txt.sub(
-              r.consent ? 'They said yes to: ${r.shared.join(', ')}' : 'Waiting for their yes. Nothing has gone.',
-              muted: true,
-            ),
-          ], gap: 4),
+  List<Widget> body(BuildContext context, OsHospital h, OsPageState s) {
+    final role = h.live ? h.role : this.role;
+    final answers = role == OsRole.admin || role == OsRole.doctor || role == OsRole.reception;
+    final doctor = role == OsRole.admin || role == OsRole.doctor;
+    return [
+      if (h.live && h.referrals.isEmpty)
+        const Txt.sub(
+          'No referrals yet. Refer someone from their page once their stay is linked to their app; referrals to you '
+          'arrive here once the patient says yes.',
+          muted: true,
         ),
-      ),
-  ];
+      for (final r in h.referrals)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: PorcelainCard(
+            child: Stacked([
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  KindPill(label: r.incoming ? 'To you' : 'From you', palette: Porcelain.of(context).palette),
+                  StatePill(osReferralState(r.state), tone: r.consent ? Tone.done : Tone.waiting),
+                ],
+              ),
+              Txt.row('${r.patient} · ${r.incoming ? 'from' : 'to'} ${r.other}${r.city == null ? '' : ', ${r.city}'}'),
+              Txt.sub('“${r.why}”', muted: true),
+              Txt.sub(
+                r.consent
+                    ? (r.shared.isEmpty
+                          ? 'They said yes. Only their name and age go.'
+                          : 'They said yes to: ${r.shared.map((x) => switch (x) {
+                              'summary' => 'the summary',
+                              'vitals' => 'the latest vitals',
+                              _ => x,
+                            }).join(', ')}')
+                    : 'Waiting for their yes. Nothing has gone.',
+                muted: true,
+              ),
+              if (r.summary case final w? when r.incoming && doctor) PorcelainCard(child: Txt.sub(w)),
+              if (r.answer case final w?) Txt.sub('Answer: $w', muted: true),
+              if (r.incoming && r.state == 'sent' && answers)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    CapsuleButton(label: 'Accept', onPressed: s.busy ? null : () => unawaited(_accept(context, s, r))),
+                    CapsuleButton(
+                      label: 'Decline',
+                      tone: CapsuleTone.white,
+                      onPressed: s.busy ? null : () => unawaited(_decline(context, s, r)),
+                    ),
+                  ],
+                ),
+              if (!r.incoming && (r.state == 'asked' || r.state == 'sent') && doctor && h.live)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CapsuleButton(
+                    label: 'Take it back',
+                    tone: CapsuleTone.white,
+                    onPressed: s.busy ? null : () => s.run(() => s.svc.work(OsWork.referralWithdraw(r.id))),
+                  ),
+                ),
+            ], gap: 6),
+          ),
+        ),
+    ];
+  }
 }
 
 // ------------------------------------------------------------------------------------------------------------ OS17
@@ -1327,32 +1399,80 @@ class OsConsentPage extends OsPage {
       'Your hospital’s own words, sent to the patient’s phone. They read it there and sign it themselves; '
       'the signed copy is in their records and yours.';
 
+  Future<void> _send(BuildContext context, OsHospital h, OsPageState s) async {
+    final linked = [
+      for (final a in h.admissions)
+        if (h.links[a.id]?.status == 'linked') a,
+    ];
+    final a = await osPick(context, 'Send to whom?', [
+      for (final x in linked) ('${x.name} · ${x.ward}, bed ${x.bed}', x.id),
+    ], line: 'Only stays linked to the patient’s app.');
+    if (a == null || !context.mounted) return;
+    final got = await osForm(
+      context,
+      'The form',
+      'Your hospital’s own words. They sign with their name, or say no.',
+      const [OsField('Title', hint: 'Consent for an X-ray'), OsField('The form, in full', long: true)],
+      'Send it',
+    );
+    if (got != null) s.run(() => s.svc.work(OsWork.form(a, got[0], got[1])));
+  }
+
   @override
-  List<Widget> body(BuildContext context, OsHospital h, OsPageState s) => [
-    if (h.live)
-      osSoon(
-        'Consent signed on the patient’s phone',
-        'It switches on with the link to the patient’s own account. Until then, consent is signed on paper at your '
-            'desk.',
-      ),
-    for (final k in h.consents)
-      ListRow(
-        leading: OsCircle(k.signed == null ? RisoGlyph.clock : RisoGlyph.check),
-        title: '${k.patient} · ${k.form}',
-        subtitle: k.signed != null
-            ? 'Signed on their phone at ${OsWords.time(k.signed!)}'
-            : k.sent != null
-            ? 'Sent ${OsWords.time(k.sent!)}; waiting for them'
-            : '${k.doctor} · not sent yet',
-        trailing: k.sent == null
-            ? CapsuleButton(
-                label: 'Send',
-                tone: CapsuleTone.white,
-                onPressed: s.busy ? null : () => s.run(() => s.svc.sendConsent(k.id)),
-              )
-            : null,
-      ),
-  ];
+  List<Widget> body(BuildContext context, OsHospital h, OsPageState s) {
+    if (h.live) {
+      final role = h.role;
+      final may = role == OsRole.admin || role == OsRole.reception || role == OsRole.doctor;
+      final linked = h.admissions.any((a) => h.links[a.id]?.status == 'linked');
+      return [
+        if (h.forms.isEmpty)
+          const Txt.sub(
+            'No forms sent yet. Until a stay is linked to the patient’s app, sign on paper at your desk.',
+            muted: true,
+          ),
+        for (final f in h.forms)
+          ListRow(
+            leading: OsCircle(f.signed != null ? RisoGlyph.check : RisoGlyph.clock),
+            title: '${f.patient} · ${f.title}',
+            subtitle: f.signed != null
+                ? 'Signed by ${f.signedName} at ${OsWords.time(f.signed!)}'
+                : f.declined != null
+                ? 'They said no at ${OsWords.time(f.declined!)}'
+                : 'Sent by ${f.by} at ${OsWords.time(f.at)}; waiting for them',
+          ),
+        if (may && linked)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: 'Send a form',
+              tone: CapsuleTone.white,
+              onPressed: s.busy ? null : () => unawaited(_send(context, h, s)),
+            ),
+          )
+        else if (may)
+          const Txt.caption('Forms go only to a stay linked to the patient’s app: give them a code from their page.'),
+      ];
+    }
+    return [
+      for (final k in h.consents)
+        ListRow(
+          leading: OsCircle(k.signed == null ? RisoGlyph.clock : RisoGlyph.check),
+          title: '${k.patient} · ${k.form}',
+          subtitle: k.signed != null
+              ? 'Signed on their phone at ${OsWords.time(k.signed!)}'
+              : k.sent != null
+              ? 'Sent ${OsWords.time(k.sent!)}; waiting for them'
+              : '${k.doctor} · not sent yet',
+          trailing: k.sent == null
+              ? CapsuleButton(
+                  label: 'Send',
+                  tone: CapsuleTone.white,
+                  onPressed: s.busy ? null : () => s.run(() => s.svc.sendConsent(k.id)),
+                )
+              : null,
+        ),
+    ];
+  }
 }
 
 // ------------------------------------------------------------------------------------------------------------ OS23

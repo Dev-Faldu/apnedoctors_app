@@ -17,6 +17,7 @@ import '../../features/fam/fam.dart';
 import '../../features/meds/meds.dart' show MedCopy, MedsView, Moment, MomentState, momentsOn;
 import '../../features/records/records.dart' show PaperRecord, RecordKind, RecordsCopy;
 import '../kit.dart';
+import 'p3_stay_live.dart' show stayLine;
 
 /// The fam holder of the real app; these screens are only built inside one.
 LiveFam _famOf(BuildContext context) => LiveWorld.read(context)!.fam!;
@@ -826,6 +827,30 @@ class _LiveMemberState extends State<LiveMember> {
                         ),
                     ],
                   ),
+          ),
+        if (s.contains(FamShare.hospital))
+          Section(
+            'In hospital',
+            child: (m.stays ?? const <FamStay>[]).isEmpty
+                ? const PorcelainCard(child: Txt.sub(FamCopy.noStay, muted: true))
+                : Stacked([
+                    for (final x in m.stays!)
+                      PorcelainCard(
+                        child: Stacked([
+                          Txt.row(FamCopy.stayAt(x)),
+                          Txt.sub(FamCopy.stayLine(x, now), muted: true),
+                          if (x.steps case final st?) ...[
+                            const SizedBox(height: 6),
+                            Builder(
+                              builder: (context) {
+                                final l = stayLine(st, home: x.home, now: now);
+                                return StatusLine(steps: l.steps, current: l.current);
+                              },
+                            ),
+                          ],
+                        ], gap: 4),
+                      ),
+                  ], gap: 12),
           ),
         if (s.contains(FamShare.records))
           Section(

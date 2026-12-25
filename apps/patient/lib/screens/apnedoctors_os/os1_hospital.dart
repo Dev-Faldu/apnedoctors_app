@@ -856,6 +856,228 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
     startOs(widget.role);
   }
 
+  static String _code(String c) => c.length == 8 ? '${c.substring(0, 4)}-${c.substring(4)}' : c;
+
+  static const _shareWords = {
+    'steps': 'where things are',
+    'bill': 'the bill',
+    'summary': 'the summary',
+    'medicines': 'medicines for home',
+  };
+
+  /// HST-01: the desk's one-time code, shown big to read out or show; a new one replaces a waiting one.
+  Future<void> _giveCode(OsAdmission a) async {
+    if (busy) return;
+    setState(() => busy = true);
+    final r = await svc.stayCode(a.id);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      word = r.ok ? null : r.word;
+    });
+    final got = r.value;
+    if (got == null) return;
+    await showPorcelainSheet<void>(
+      context,
+      title: 'Their code',
+      builder: (c) => Stacked([
+        Txt.display(_code(got.code), tabular: true),
+        Txt.sub(
+          'They open ApneDoctors, then In hospital, Link a stay, and type it. It works once, until '
+          '${OsWords.time(got.expires)} tomorrow. Nothing reaches them until they say yes.',
+          muted: true,
+        ),
+        CapsuleButton(label: 'Done', expand: true, onPressed: () => Navigator.of(c).pop()),
+      ]),
+    );
+    await read();
+  }
+
+  Future<void> _summary(OsAdmission a) async {
+    final got = await osForm(
+      context,
+      'The discharge summary',
+      'Exactly what they read, signed by you once. It can’t change after.',
+      const [OsField('The summary', long: true)],
+      'Sign it',
+    );
+    if (got != null) await act(() => svc.work(OsWork.summary(a.id, got[0])));
+  }
+
+  Future<void> _homeMed(OsAdmission a) async {
+    final got = await osForm(
+      context,
+      'A medicine for home',
+      'As you’d write it: name, strength, how much, when, for how long.',
+      const [OsField('The medicine', hint: 'Tab. Paracetamol 500 mg, when feverish, at most 3 a day, 3 days')],
+      'Add it',
+    );
+    if (got != null) await act(() => svc.work(OsWork.homeMed(a.id, got[0])));
+  }
+
+  Future<void> _form(OsAdmission a) async {
+    final got = await osForm(
+      context,
+      'Send a form to their phone',
+      'Your hospital’s own words. They read it on their phone and sign with their name, or say no.',
+      const [OsField('Title', hint: 'Consent for an X-ray'), OsField('The form, in full', long: true)],
+      'Send it',
+    );
+    if (got != null) await act(() => svc.work(OsWork.form(a.id, got[0], got[1])));
+  }
+
+  Future<void> _refer(OsAdmission a) async {
+    final places = await svc.referralPlaces();
+    if (!mounted) return;
+    final list = places.value;
+    if (list == null) {
+      setState(() => word = places.word);
+      return;
+    }
+    if (list.isEmpty) {
+      setState(() => word = 'hospital_unavailable');
+      return;
+    }
+    final to = await osPick(context, 'Refer to which hospital?', [
+      for (final x in list) (x.city.isEmpty ? x.name : '${x.name}, ${x.city}', x.id),
+    ], line: 'By name. Nothing goes until ${a.name} says yes on their phone.');
+    if (to == null || !mounted) return;
+    final why = await osForm(context, 'Why', 'In your words; they read it.', const [OsField('Why')], 'Next');
+    if (why == null || !mounted) return;
+    final shares = await osPick<List<String>>(context, 'What goes if they say yes?', const [
+      ('The summary, as signed', ['summary']),
+      ('The latest vitals, as taken', ['vitals']),
+      ('Both', ['summary', 'vitals']),
+      ('Neither: just the name and age', <String>[]),
+    ]);
+    if (shares == null) return;
+    await act(() => svc.work(OsWork.referral(a.id, to, why[0], shares)));
+  }
+
+  List<Widget> _stay(BuildContext context, OsHospital hs, OsAdmission a, OsRole role) {
+    final link = hs.links[a.id];
+    final linked = link?.status == 'linked';
+    final doctor = role == OsRole.doctor || role == OsRole.admin;
+    final desk = {
+      OsRole.reception,
+      OsRole.doctor,
+      OsRole.nurse,
+      OsRole.er,
+      OsRole.billing,
+      OsRole.admin,
+    }.contains(role);
+    final summary = hs.summaries[a.id];
+    final meds = hs.homeMeds.where((m) => m.admission == a.id).toList();
+    final forms = hs.forms.where((f) => f.admission == a.id).toList();
+    final refs = hs.referrals.where((r) => !r.incoming && r.admission == a.id).toList();
+    return [
+      const SizedBox(height: 18),
+      const Txt.label('Their app', bold: true),
+      if (linked)
+        Txt.sub(
+          'Linked with their yes. They see '
+          '${link!.shares.isEmpty ? 'only forms and referrals' : [for (final x in link.shares) _shareWords[x] ?? x].join(', ')}.',
+          muted: true,
+        )
+      else if (link?.code != null)
+        Txt.sub(
+          'Code ${_code(link!.code!)} given, until ${OsWords.time(link.expires ?? hs.now)}. Waiting for them to type it.',
+          muted: true,
+        )
+      else
+        const Txt.sub(
+          'Not linked. Give them a code to type in ApneDoctors; nothing reaches them until they say yes.',
+          muted: true,
+        ),
+      if (!linked && desk)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: link?.code == null ? 'Give them a code' : 'A new code',
+            tone: CapsuleTone.white,
+            onPressed: busy ? null : () => unawaited(_giveCode(a)),
+          ),
+        ),
+      if (doctor || summary != null) ...[
+        const SizedBox(height: 14),
+        const Txt.label('The discharge summary', bold: true),
+        if (summary != null) ...[
+          PorcelainCard(child: Txt.sub(summary.words)),
+          Txt.caption('Signed by ${summary.by}, ${OsWords.time(summary.at)}'),
+        ] else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: 'Write and sign it',
+              tone: CapsuleTone.white,
+              onPressed: busy ? null : () => unawaited(_summary(a)),
+            ),
+          ),
+      ],
+      if (doctor || meds.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        const Txt.label('Medicines for home', bold: true),
+        for (final m in meds)
+          ListRow(
+            leading: OsCircle(m.seen == null ? RisoGlyph.capsule : RisoGlyph.check),
+            title: m.line,
+            subtitle: m.seen == null ? 'As ${m.by} wrote it' : 'They said it looks right',
+            trailing: doctor && m.seen == null
+                ? CapsuleButton(
+                    label: 'Take off',
+                    tone: CapsuleTone.white,
+                    onPressed: busy ? null : () => unawaited(act(() => svc.work(OsWork.homeMedRemove(m.id)))),
+                  )
+                : null,
+          ),
+        if (doctor)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CapsuleButton(
+              label: 'Add a medicine for home',
+              tone: CapsuleTone.white,
+              onPressed: busy ? null : () => unawaited(_homeMed(a)),
+            ),
+          ),
+      ],
+      if (forms.isNotEmpty || refs.isNotEmpty) const SizedBox(height: 14),
+      for (final f in forms)
+        ListRow(
+          leading: OsCircle(f.signed != null ? RisoGlyph.check : RisoGlyph.clock),
+          title: f.title,
+          subtitle: f.signed != null
+              ? 'Signed by ${f.signedName} at ${OsWords.time(f.signed!)}'
+              : f.declined != null
+              ? 'They said no at ${OsWords.time(f.declined!)}'
+              : 'Sent ${OsWords.time(f.at)}; waiting for them',
+        ),
+      for (final r in refs)
+        ListRow(
+          leading: const OsCircle(RisoGlyph.forward),
+          title: 'To ${r.other}',
+          subtitle: [osReferralState(r.state), ?r.answer].join(' · '),
+        ),
+      if (linked && (role == OsRole.reception || doctor))
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: 'Send a form to their phone',
+            tone: CapsuleTone.white,
+            onPressed: busy ? null : () => unawaited(_form(a)),
+          ),
+        ),
+      if (linked && doctor)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CapsuleButton(
+            label: 'Refer to another hospital',
+            tone: CapsuleTone.white,
+            onPressed: busy ? null : () => unawaited(_refer(a)),
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final hs = h;
@@ -869,9 +1091,9 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
               Txt.sub('${a.ward}, bed ${a.bed} · ${a.doctor} · ${a.payer}', muted: true),
               Txt.sub('“${a.reason}”', muted: true),
               Txt.sub(
-                hs!.live
-                    ? 'These steps reach their app once their stay is linked to their own account.'
-                    : 'They and their fam see these steps in their app as they’re ticked.',
+                hs!.links[a.id]?.status == 'linked'
+                    ? 'They see these steps in their app as they’re ticked.'
+                    : 'These steps reach their app once they link their stay with a code from the desk.',
                 muted: true,
               ),
             ], gap: 4),
@@ -897,6 +1119,7 @@ class _OsDischargePageState extends State<OsDischargePage> with OsRead {
           const SizedBox(height: 12),
           refusalLine(),
           if (a.readyToGo) const Txt.row('Ready to go home.'),
+          ..._stay(context, hs!, a, role),
         ],
       ],
       action: a == null

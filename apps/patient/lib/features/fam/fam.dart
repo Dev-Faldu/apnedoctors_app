@@ -6,6 +6,7 @@ import '../../core/backend/backend.dart';
 import '../her/her.dart' show herToday, parseDay;
 import '../meds/meds.dart' show MedsView, medsViewFrom;
 import '../records/records.dart' show PaperRecord;
+import '../stay/stay.dart' show StaySteps;
 
 /// Fam (wave G, part 2; docs/product/specs/fam.md: FM), from the canvas's fam boards: looking out for an adult in your
 /// family. They say yes on their own phone and choose what you see; they can change it or stop any time; everything you
@@ -16,7 +17,13 @@ enum FamShare {
   visits('visits', 'Appointments', 'Where and when', 'appointments'),
   medicines('medicines', 'Medicines today', 'What’s taken and what’s still due', 'medicines today'),
   records('records', 'Reports and prescriptions', 'The papers you keep in your records', 'reports'),
-  okay('okay', 'I’m okay, once a day', 'One tap a day. If it hasn’t come by 11, they get a note', 'I’m okay');
+  okay('okay', 'I’m okay, once a day', 'One tap a day. If it hasn’t come by 11, they get a note', 'I’m okay'),
+  hospital(
+    'hospital',
+    'A hospital stay',
+    'Where you are and the steps home, only for a stay you linked. Never the bill or what the doctors wrote',
+    'a hospital stay',
+  );
 
   const FamShare(this.server, this.label, this.line, this.short);
   final String server;
@@ -163,6 +170,7 @@ class FamMember {
     this.visits,
     this.meds,
     this.records,
+    this.stays,
   });
   final String id;
   final String name;
@@ -173,6 +181,9 @@ class FamMember {
   final List<FamVisit>? visits;
   final MedsView? meds;
   final List<PaperRecord>? records;
+
+  /// Their own hospital stays linked to their account, admitted or home in the last 14 days: where, and the steps.
+  final List<FamStay>? stays;
 
   static FamMember? fromReply(Object? r, {required DateTime fallbackToday}) {
     if (r is! Map || r['id'] is! String) return null;
@@ -198,8 +209,41 @@ class FamMember {
           : null,
       meds: r['medicines'] is Map ? medsViewFrom(r['medicines'], today) : null,
       records: r['records'] is List ? [for (final x in r['records'] as List) ?PaperRecord.fromJson(x)] : null,
+      stays: r['hospital'] is List
+          ? [
+              for (final x in r['hospital'] as List)
+                if (x is Map && _at(x['admitted_at']) != null)
+                  FamStay(
+                    hospital: '${x['hospital']}',
+                    city: x['city'] as String?,
+                    home: x['status'] == 'discharged',
+                    admittedAt: _at(x['admitted_at'])!,
+                    expectedHome: parseDay(x['expected_home']),
+                    steps: x['steps'] is Map ? StaySteps.from((x['steps'] as Map).cast()) : null,
+                  ),
+            ]
+          : null,
     );
   }
+}
+
+/// Someone's hospital stay as fam sees it: never the bill, the papers or what the doctors wrote.
+@immutable
+class FamStay {
+  const FamStay({
+    required this.hospital,
+    this.city,
+    this.home = false,
+    required this.admittedAt,
+    this.expectedHome,
+    this.steps,
+  });
+  final String hospital;
+  final String? city;
+  final bool home;
+  final DateTime admittedAt;
+  final DateTime? expectedHome;
+  final StaySteps? steps;
 }
 
 @immutable
@@ -229,6 +273,19 @@ abstract final class FamCopy {
   static const couldNotLoad = 'Your fam couldn’t load. Check your connection, then try again.';
   static const notSaved = 'That didn’t go through. Check your connection, then try again.';
   static const tryAgain = 'Try again';
+
+  // a hospital stay they linked and share: where and the steps home, nothing else
+  static const noStay = 'Not in a hospital that uses ApneDoctors right now.';
+  static String stayAt(FamStay x) => x.city == null ? x.hospital : '${x.hospital}, ${x.city}';
+  static String stayLine(FamStay x, DateTime now) {
+    final d = now.difference(x.admittedAt).inDays;
+    if (x.home) return 'Home again. The steps stay here for 14 days.';
+    final since = d <= 0 ? 'Admitted today' : 'Admitted $d day${d == 1 ? '' : 's'} ago';
+    return x.expectedHome == null ? since : '$since · home expected ${_dayShort(x.expectedHome!)}';
+  }
+
+  static String _dayShort(DateTime d) =>
+      '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}';
 
   // FM-01 home
   static const title = 'your\nfam.';

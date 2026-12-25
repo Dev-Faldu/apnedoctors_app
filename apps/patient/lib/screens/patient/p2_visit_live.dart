@@ -1480,6 +1480,18 @@ class LiveCare extends StatelessWidget {
               to(context, 'EQUIP');
             },
           ),
+          // a stay already read says whether it needs them; nothing is read from here
+          kindRow(
+            'A hospital stay',
+            sub: switch (LiveWorld.maybeOf(context)?.stays?.kept) {
+              final k? when k.any((x) => x.needsYou) => 'Something needs you',
+              final k? when k.any((x) => !x.home) => 'Where things are, step by step',
+              _ => 'Link one with the code from the desk',
+            },
+            glyph: RisoGlyph.care,
+            kind: PorcelainKind.later,
+            onTap: () => to(context, 'Y7'),
+          ),
         ],
       ),
     ];

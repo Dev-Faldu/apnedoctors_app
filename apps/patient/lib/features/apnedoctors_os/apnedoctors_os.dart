@@ -239,6 +239,9 @@ class OsCase {
   DateTime? ended;
   DateTime? day;
 
+  /// The admission it's for (a case booked for someone in a bed), whose theatre steps reach their app.
+  String? admission;
+
   int get minutes {
     final s = [...past]..sort();
     return s.isEmpty ? 60 : s[s.length ~/ 2];
@@ -565,7 +568,20 @@ List<String> claimFlags(OsClaim c) => [
 // ---------------------------------------------------------------------------------------------- referrals and staff
 
 class OsReferral {
-  OsReferral(this.id, this.incoming, this.patient, this.other, this.why, this.consent, this.shared, this.state);
+  OsReferral(
+    this.id,
+    this.incoming,
+    this.patient,
+    this.other,
+    this.why,
+    this.consent,
+    this.shared,
+    this.state, {
+    this.admission,
+    this.city,
+    this.answer,
+    this.summary,
+  });
   final String id;
   final bool incoming;
   final String patient;
@@ -573,9 +589,77 @@ class OsReferral {
   /// The doctor or hospital at the other end.
   final String other;
   final String why;
-  final bool consent;
+  bool consent;
   final List<String> shared;
+
+  /// The server's own state on the live hospital (asked, sent, patient_no, accepted, declined, withdrawn); words in
+  /// the sample.
   String state;
+
+  /// The admission it's for (from you), the other hospital's city, the answer in their words, and the summary as
+  /// signed when the patient said yes to it (to you; never for the desk).
+  final String? admission;
+  final String? city;
+  String? answer;
+  final String? summary;
+}
+
+/// A referral's state in words.
+String osReferralState(String s) => switch (s) {
+  'asked' => 'Waiting for the patient’s yes',
+  'sent' => 'Sent with their yes',
+  'patient_no' => 'The patient said no',
+  'accepted' => 'Accepted',
+  'declined' => 'Declined',
+  'withdrawn' => 'Taken back',
+  _ => s,
+};
+
+/// The link from a stay to the patient's own ApneDoctors account (HST-01): waiting with a code, or linked with what
+/// they chose to see. Nothing about the stay reaches them before it's linked.
+class OsStayLink {
+  OsStayLink(this.admission, this.status, {this.shares = const [], this.code, this.expires});
+  final String admission;
+
+  /// waiting or linked.
+  String status;
+  List<String> shares;
+  String? code;
+  DateTime? expires;
+}
+
+/// A medicine for home, exactly as the doctor wrote it; the patient marks it seen.
+class OsHomeMed {
+  OsHomeMed(this.id, this.admission, this.line, this.by, {this.seen});
+  final String id;
+  final String admission;
+  final String line;
+  final String by;
+  DateTime? seen;
+}
+
+/// The hospital's own consent form, sent to a linked stay and signed or declined on the patient's phone (OS22).
+class OsForm {
+  OsForm(
+    this.id,
+    this.admission,
+    this.patient,
+    this.title,
+    this.by,
+    this.at, {
+    this.signed,
+    this.signedName,
+    this.declined,
+  });
+  final String id;
+  final String admission;
+  final String patient;
+  final String title;
+  final String by;
+  final DateTime at;
+  DateTime? signed;
+  String? signedName;
+  DateTime? declined;
 }
 
 enum Shift {
@@ -862,6 +946,13 @@ class OsHospital {
   Map<DateTime, String> otApproved = {};
   int complaintDays = 7;
   Map<String, int> billed = {};
+
+  /// Each stay's link to the patient's own account, the summaries as signed, medicines for home, the forms sent to
+  /// patients' phones, and the hospitals a referral can go to (HST-01 … HST-09).
+  Map<String, OsStayLink> links = {};
+  Map<String, ({String words, String by, DateTime at})> summaries = {};
+  List<OsHomeMed> homeMeds = [];
+  List<OsForm> forms = [];
 }
 
 class OsWard {
@@ -923,6 +1014,12 @@ abstract class ApneDoctorsOsService {
   Future<OsAnswer<bool>> reportStudy(String study);
   Future<OsAnswer<bool>> sendEstimate(String estimate);
   Future<OsAnswer<bool>> checkIn(String deskCode);
+
+  /// The desk's one-time code linking a stay to the patient's own account (8 characters, a day).
+  Future<OsAnswer<({String code, DateTime expires})>> stayCode(String admission);
+
+  /// The hospitals a referral can go to, by name.
+  Future<OsAnswer<List<({String id, String name, String city})>>> referralPlaces();
 }
 
 String _day(DateTime d) =>
@@ -1086,6 +1183,24 @@ class OsWork {
     'p_words': words,
     'p_dept': dept,
   }, org: true);
+
+  // ---- the patient's stay (20261225130000_hospital_stay)
+  factory OsWork.summary(String admission, String words) =>
+      OsWork._('hos_summary_sign', {'p_admission': admission, 'p_words': words});
+  factory OsWork.homeMed(String admission, String line) =>
+      OsWork._('hos_home_med_add', {'p_admission': admission, 'p_line': line});
+  factory OsWork.homeMedRemove(String med) => OsWork._('hos_home_med_remove', {'p_med': med});
+  factory OsWork.form(String admission, String title, String words) =>
+      OsWork._('hos_form_send', {'p_admission': admission, 'p_title': title, 'p_words': words});
+  factory OsWork.referral(String admission, String to, String why, List<String> shares) =>
+      OsWork._('hos_referral_add', {'p_admission': admission, 'p_to': to, 'p_why': why, 'p_shares': shares});
+  factory OsWork.referralAnswer(String referral, {required bool accept, String? words}) =>
+      OsWork._('hos_referral_answer', {'p_referral': referral, 'p_accept': accept, 'p_words': words});
+  factory OsWork.referralWithdraw(String referral) => OsWork._('hos_referral_withdraw', {'p_referral': referral});
+  factory OsWork.otBook(String admission, DateTime day, String room, String surgeon, String procedure) => OsWork._(
+    'hos_ot_book',
+    {'p_admission': admission, 'p_day': _day(day), 'p_room': room, 'p_surgeon': surgeon, 'p_procedure': procedure},
+  );
 }
 
 /// A sample's state as the server says it, in words.
