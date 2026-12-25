@@ -136,7 +136,7 @@ abstract final class ScanWords {
   static const drag = 'Drag up or down on a scan to move through it.';
   static const oneLine = 'Only one study so far. The side by side opens when there are two.';
   static const fullTitle = 'The full viewer switches on soon';
-  static const fullLine = 'OHIF opens every series from the hospital’s PACS once ApneOS connects it.';
+  static const fullLine = 'OHIF opens every series from the hospital’s PACS once ApneDoctors OS connects it.';
   static const rule = 'Images as the scanners made them. Nothing here reads them; the reports are the radiologists’.';
 
   /// Where slice [i] of [n] sits in the head, 0 (top) to 1 (base).
@@ -2121,7 +2121,7 @@ abstract final class IcuWords {
   static const quietLine = 'No open alerts. 14 today, every one taken.';
   static const offTitle = 'Monitors aren’t connected yet';
   static const offLine =
-      'Alerts show here once the hospital’s device gateway sends them to ApneOS. Nothing is shown until then.';
+      'Alerts show here once the hospital’s device gateway sends them to ApneDoctors OS. Nothing is shown until then.';
   static const bedsTitle = 'Beds';
   static const handover = 'Write the handover';
   static const rule = 'Key lines as charted, with their times. Nothing here reads or grades them.';
@@ -5777,8 +5777,8 @@ typedef Ambulance = ({String unit, String eta, String sent, String words, bool f
 abstract final class TriageWords {
   static const title = 'Emergency';
   static const now = '10:14';
-  static const place = 'Shalby ER · from ApneOS · 10:14';
-  static const stalePlace = 'Shalby ER · from ApneOS';
+  static const place = 'Shalby ER · from ApneDoctors OS · 10:14';
+  static const stalePlace = 'Shalby ER · from ApneDoctors OS';
   static const stale = 'Can’t reach the ER board. Showing it as read at 10:12; nothing new is made up.';
   static const away =
       'While you were away: ambulance 2 sent its crew’s words at 10:12. Fatima Khan was re-triaged at '
@@ -5921,7 +5921,7 @@ abstract final class TriageWords {
   };
 }
 
-/// S30. The triage board in the hospital's own scale, linked to the ApneOS ER, with ambulances on the way.
+/// S30. The triage board in the hospital's own scale, linked to the ApneDoctors OS ER, with ambulances on the way.
 class ProTriage extends StatefulWidget {
   const ProTriage({super.key, this.stale = false});
 

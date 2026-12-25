@@ -110,7 +110,7 @@ against them.
 ## Y7. In hospital
 
 **You see:** **live updates from the hospital system, with her permission**: admitted, in theatre, out of theatre, in
-the ward, ready to go home. Each comes from ApneOS when the hospital uses it.
+the ward, ready to go home. Each comes from ApneDoctors OS when the hospital uses it.
 
 **Rules:** only the updates she (or her guardian) allowed, and never clinical detail beyond the step.
 
@@ -181,7 +181,7 @@ once (built for fam), and the other person is told kindly.
 | FAMSCAN | new | for people you manage |
 | WEEKLY brief | new | Sunday card |
 | MISSED dose | built | the window, Ba's arc, a voice call first |
-| Y7 In hospital | new | from ApneOS |
+| Y7 In hospital | new | from ApneDoctors OS |
 | Y8a Discharge summary | new | explained from the summary only |
 | Y8b Home medicines | new | onto her arc |
 | HOME again | new | |

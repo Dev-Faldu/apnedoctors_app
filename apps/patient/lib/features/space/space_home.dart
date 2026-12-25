@@ -8,7 +8,7 @@ import 'space.dart';
 
 /// His space (and your space), wave F part 2 (docs/product/specs/mind-and-his-space.md: HM), from the blueprint: sleep,
 /// stress and moving without weight targets or calories, a plan to quit tobacco with the national quit line, a door to
-/// Apne Mind that doesn't feel like one, and yours only yours. Private: never in the family view, never for ads.
+/// ApneDoctors Mind that doesn't feel like one, and yours only yours. Private: never in the family view, never for ads.
 
 enum SleepWord {
   rested('rested', 'Rested'),

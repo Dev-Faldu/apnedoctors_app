@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-24 (equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -16,9 +16,46 @@ on the live service (J-32–J-41); the visit day and Care (J-25–J-31); Today r
 screens in the plan's order, getting in from Welcome to the first Today (J-01–J-17). Before that, 2026-12-16: the whole
 app is one AI agent, like Claude Duet, and its core is built; care in India from abroad added to the plan; women and men
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
-the whole app; ApneMind is coming soon)
+the whole app; ApneDoctors Mind is coming soon)
 
-## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24, newest; the run's seventeenth step)
+## APNEDOCTORS OS ON THE PHONE; EVERY NAME IS APNEDOCTORS (founder, 2026-12-25, newest; wins over below)
+- Founder: "draw all the 124 and then connetex whole app do it but please do fast … make sure that apneos is not
+  required its there in the phone itself make it handy for all the people … no need of laptop or pc", then "make the
+  name apnedoctorsOs and change everywhere kts writeen just apne and all change it to apnedoctors and then anything".
+- **Decided: the hospital system is ApneDoctors OS and runs in the same app on the phone** (a tablet works too). No web
+  app, no laptop, no PC. Every hospital, nursing home and clinic signs staff in by phone number with one role that sees
+  only its part (admin, doctor, nurse, reception, lab, radiology, pharmacy, billing, insurance desk, OT manager,
+  emergency). **The trust console goes on the phone too.**
+- **Every name that started with just "Apne" now starts with ApneDoctors:** ApneDoctors OS, ApneDoctors Mind (the older
+  mind screens), the bridge's Python package `apnedoctors_bridge` (`python3 -m apnedoctors_bridge`), deep 15 is
+  `15-apnedoctors-os.md`. Left as they were: comments inside two shipped migrations (never edited) and the founder's own
+  quoted words.
+- **What hospitals buy today, read first** (the founder sent LeadSquared, Zoho for Healthcare and MocDoc's brochure;
+  their own sites are blocked from this container, so read through search and the brochure): CRM (enquiries answered on
+  a clock, WhatsApp and calls, HIS links), digital consent with e-sign, OPD/IPD, lab with barcodes and delta checks,
+  pharmacy and stores with purchase and GRN, rate plans, cost estimates, attendance by QR, audit logs, co-pays and a
+  second insurer, the bill crossing the deposit. Published prices are indicative only (LeadSquared about ₹2,500 a user a
+  month; HMS from ₹599–₹999 a facility a month to ₹500–₹1,500 a bed a month plus AMC); no public contract terms.
+  **ApneDoctors OS's price is the founder's call.** Never built: referral payments to doctors (NMC forbids commissions).
+- **Built (drawn on a sample hospital in memory, `features/apnedoctors_os/`, `screens/apnedoctors_os/`):** OS1 command
+  centre (alerts ranked safety first: NEWS2 high, a critical value, an ambulance coming, then discharges held, a bill
+  past its deposit, claims that would be refused, enquiries waiting), Everything by role, asking about the hospital
+  (fixed rules over its own records, no model reads a patient), OS2 discharge by noon with every blocker's owner and the
+  admissions forecast as a range, OS3 reception and the desk code (the voice agent soon), OS4 OPD moves only with the
+  patient's yes and the other doctor's, OS5 the doctor's round (the pad is Pro's), OS6 nursing (NEWS2 as published, RCP
+  2017, the nurse and doctor decide; doses ticked as given; fluids; SBAR handover drafted, the nurse writes the
+  recommendation and signs), OS7 beds and when each frees, OS8 the OT day from each surgeon's own middle time (the OT
+  manager approves), OS9–OS11 lab, radiology by urgency against its target, pharmacy (indents, NDPS, H1, expiry), OS12
+  one patient's way home, OS13 billing (GST only where the law says), OS14 claims flagged with reasons, co-pay, a second
+  policy, OS15 the ER board, OS16 referrals with the patient's yes, OS17 cover rules and registrations running out, OS18
+  stores with drafts the admin approves, OS19 counts and rates only, OS20 settings with rate plans, OS21 enquiries,
+  OS22 consent signed on the patient's phone, OS23 the help desk, OS24 cost estimates, OS25 attendance, OS26 who looked.
+- **Checked:** every screen at both sizes, 100% and 200%, day and night; smooth; the monkey (3 × 40); OSF-01–OSF-09.
+  Found and fixed in the 2x renders: "Ward 2 2-01" (now "Ward 2, bed 2-01"), a medicine order squeezed beside its
+  button, a status line overflowing at 200% (`OsLine` wraps).
+- **Said honestly:** drawn, not connected yet: its migration comes in the connect step; 0 hospitals live.
+
+## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)
 - **`20261224220000_equipment`** (deployed; 460 database tests; EQ-01–EQ-10; every live check passes, two new: the public
   reads no rental and lists no shop). **An item goes out only after a cleaning is recorded since it last came back**
   (a new one starts as to clean, a returned one goes back to it); the patient sees that record. **We never say which
@@ -74,7 +111,7 @@ the whole app; ApneMind is coming soon)
   a new account lists no centre, asks for nothing, reads no centre's shelf or requests), the account deleted (0 left,
   0 requests, 0 bags).
 - **Said honestly:** 0 blood centres are approved live; waiting: e-RaktKosh sync (a person updates it), hospitals asking
-  through ApneOS (doctors ask now), push to the centre (Firebase), paying in the app.
+  through ApneDoctors OS (doctors ask now), push to the centre (Firebase), paying in the app.
 
 ## AMBULANCES FROM SOS, BOTH SIDES, LIVE (2026-12-24; the run's fifteenth step)
 - **`20261224200000_ambulance`** (deployed; 439 database tests; AM-01–AM-10; every live check passes, two new: the public
@@ -100,7 +137,7 @@ the whole app; ApneMind is coming soon)
   a new account's request finds none near and makes nothing, it has no request, and it reads or changes no service's
   vehicles or jobs), the account deleted (0 left, 0 requests, 0 vehicles).
 - **Said honestly:** 0 ambulance services are approved live, so a request finds none near and says call 112 or 108;
-  waiting: a map service (road times, a live map), the hospital's ER told ahead (ApneOS), push to the crew (Firebase),
+  waiting: a map service (road times, a live map), the hospital's ER told ahead (ApneDoctors OS), push to the crew (Firebase),
   paying in the app.
 
 ## CARE AT HOME, ALL SIDES, LIVE (2026-12-24; the run's fourteenth step)
@@ -164,7 +201,7 @@ the whole app; ApneMind is coming soon)
   booking or Form F, and has no scan reports), the account deleted (0 left, 0 bookings, 0 Form F).
 - **Said honestly:** 0 scan centres are approved live, so nobody can book a scan yet; waiting: paying in the app, the
   state's online Form F filing (a person files it), push for a report, AERB and PCPNDT register lookups (a person
-  checks), the IM1 node in ApneOS (studies straight from the scanners).
+  checks), the IM1 node in ApneDoctors OS (studies straight from the scanners).
 
 ## TESTS FROM A LAB, ALL THREE SIDES, LIVE (2026-12-24; the run's twelfth step)
 - **`20261224170000_lab_orders`** (deployed; 409 database tests; LB-01–LB-12; every live check passes, two new: the
@@ -268,7 +305,7 @@ the whole app; ApneMind is coming soon)
   30 and 7 days before; a required one lapsed pauses new orders until the owner changes it. The application now takes
   all eight kinds (imaging, home care, ambulance, blood bank, equipment, optician) and the hospital.
 - **The app** (`lib/screens/partners/`): PT1 what you run (eight capsules in their own pairs; a hospital applies and
-  its home is ApneOS, soon; I have a team code; I'm a doctor), PT2 the kind's licences as typed, then P3c, P3d and P4
+  its home is ApneDoctors OS, soon; I have a team code; I'm a doctor), PT2 the kind's licences as typed, then P3c, P3d and P4
   shared with Pro (they read the kind applying), PT3 the team with the invite sheet and the code moment, joining with a
   code, Q1 the pharmacy's Today from board PartnerPharmacy, L1 the lab's, PTODAY every other kind's, Q2 licences, B1
   your businesses. **Only what's real on the homes:** a lapsed licence, one running out, someone invited not joined;
@@ -310,7 +347,7 @@ the whole app; ApneMind is coming soon)
   off screen.
 - **Also found today:** the referral test was built on a fixed 23 Dec and failed once the real day passed it (CI's one
   failure); its clock is pinned now.
-- **Said honestly:** IM1 and BR1 (ApneOS) and the lab's LM1/LM2 come with the Partners app; DEV (a patient's Bluetooth
+- **Said honestly:** IM1 and BR1 (ApneDoctors OS) and the lab's LM1/LM2 come with the Partners app; DEV (a patient's Bluetooth
   cuff, glucometer, oximeter) waits for a phone build with Bluetooth; matching a result to a patient waits for lab
   orders; the first real machine waits for the lab the founder brings.
 
@@ -461,7 +498,7 @@ the whole app; ApneMind is coming soon)
   referrals `consent_needed` until it agrees to care); the test account deleted (0 threads, messages, referrals). A
   test-number-1 account from 21 December, never signed in, is still on the live project (left by earlier work).
 - **Said honestly:** NET4 a case to discuss (the AI removing names, faces and numbers needs the private endpoint), NET7
-  transfer of care and NET8 shift handover (ApneOS wards, beds and shifts) wait; new messages and referrals arrive while
+  transfer of care and NET8 shift handover (ApneDoctors OS wards, beds and shifts) wait; new messages and referrals arrive while
   the screen is open, not as push (Firebase); 0 verified doctors are live, so the network is empty until the first are
   approved.
 
@@ -505,7 +542,7 @@ the whole app; ApneMind is coming soon)
 - **The founder's answers (asked first):**
   - **Deploys:** a migration or server function is deployed once its tests pass, without asking each time; said in the
     update. (Replaces "ask before each deploy".)
-  - **All five apps together:** patient, Pro, Partners, ApneOS, the trust console.
+  - **All five apps together:** patient, Pro, Partners, ApneDoctors OS, the trust console.
   - **The assistant stays on NVIDIA's trial for now;** a private paid endpoint (Claude's API proposed: Haiku 5.5 basic,
     Sonnet 5.6 or Opus 5.6 advanced) before real patients.
   - **The AI may suggest diagnoses and medicines to verified doctors only,** each line with its source, the doctor
@@ -526,7 +563,7 @@ the whole app; ApneMind is coming soon)
   deep 20 section 1; each step gets a test.
 - **Order of the run:** the decisions and the `ask` redeploy (AI-19); Pro's Porcelain screens wired to the live database
   (replacing the older doctor screens in the real app); the network; the rest of Pro (pad, studio, money, assistant,
-  account, CDS1, plans, the specialty tools saving); the machines; Partners, ApneOS and the trust console; the patient
+  account, CDS1, plans, the specialty tools saving); the machines; Partners, ApneDoctors OS and the trust console; the patient
   screens left. Still one screen at a time inside the run, without stopping between them.
 
 ## ALL OF PRO, THEN EVERY PATIENT SCREEN, ONE BY ONE (founder, 2026-12-22, newest; wins over the order below)
@@ -576,9 +613,9 @@ the whole app; ApneMind is coming soon)
   organ companion, Discover, Profile, Plans, System (the mind part waits). **INS1 cashless approval is drawn** (atlas,
   `p4_insurance.dart`; deep 09 INS1-01–INS1-04): the request as a ticket, one Send, the insurer's hour as a 60-tick dial
   (approved, past the hour, not approved, every reason in the insurer's words). The real app says it switches on soon
-  (it needs ApneOS admissions and NHCX). Shown to the founder before INS2. **INS2 your claim is drawn** (founder: "Start
+  (it needs ApneDoctors OS admissions and NHCX). Shown to the founder before INS2. **INS2 your claim is drawn** (founder: "Start
   INS2"; deep 09 INS2-01–INS2-05): the claim as a pack of six papers, each found or asked for (the hospital through
-  ApneOS, or you), three yeses never skipped (the papers, the form line by line with the amount exactly the bill's, the
+  ApneDoctors OS, or you), three yeses never skipped (the papers, the form line by line with the amount exactly the bill's, the
   send through NHCX or a pack you send), two policies chosen in order; no settlement deadline of ours. INS1's sample
   refusal now allows claiming back. Shown to the founder before INS3. **INS3 claim status is drawn** (founder: "Start
   INS3"; deep 09 INS3-01–INS3-06): the insurer's date on a tear-off calendar page (expected, may move, was due, paid,
@@ -586,8 +623,8 @@ the whole app; ApneMind is coming soon)
   to INS4, past their date, paid, paid less and not paid with every reason and clause in their words; anything to the
   insurer is a draft that goes only with your yes. Shown to the founder before INS4. **INS4 the insurer asks is drawn**
   (founder: "Start INS4"; deep 09 INS4-01–INS4-05): their question big in their words; Ba's reply as a letter with the
-  two papers clipped on (one found in Ba's records, one asked of Shalby through ApneOS while you were away, or where
-  the hospital isn't on ApneOS, its desk asked by you or the pages added by you); the words yours to change; Send waits
+  two papers clipped on (one found in Ba's records, one asked of Shalby through ApneDoctors OS while you were away, or where
+  the hospital isn't on ApneDoctors OS, its desk asked by you or the pages added by you); the words yours to change; Send waits
   for both papers and your yes, then the letter is stamped SENT. INS3's question now asks for those two papers. Shown to
   the founder before the organ companion (the next part in the plan's order).
 
@@ -963,7 +1000,7 @@ the whole app; ApneMind is coming soon)
   phone, medicines, SOS contacts, papers to the phone's store, Today's first read, nearest emergency rooms and
   helplines cached, SOS offline). Until then the steps run against the sample world (`enSampleSteps`).
 - Founder, the same day: "work on apnedoctors mind cause that we will do in future coming soon type of shit not now
-  cause i need to focus more on this". **Decided: all of ApneMind is coming soon, one screen (MN1)**, with 14416 and 112
+  cause i need to focus more on this". **Decided: all of ApneDoctors Mind is coming soon, one screen (MN1)**, with 14416 and 112
   on it; MN2 and MN3 wait. The wave F part 2 Mind screens (old look) stay parked, not built on. Help in a hard moment
   never waits: SOS, every crisis screen, MN1.
 
@@ -1005,7 +1042,7 @@ the whole app; ApneMind is coming soon)
 - **No LGBTQ+ sections, themes or flags; the app never asks about sexuality.**
 - **Nobody is turned away and nothing is hostile:** everyone gets the same care, safety rules and helplines. Why: the
   Transgender Persons (Protection of Rights) Act 2019 forbids denying or treating someone worse in healthcare; the
-  Mental Healthcare Act 2017 forbids discrimination by sexual orientation in mental care (Apne Mind); Google Play and
+  Mental Healthcare Act 2017 forbids discrimination by sexual orientation in mental care (ApneDoctors Mind); Google Play and
   the App Store remove hateful apps. A lawyer confirms the gender step before launch.
 - **Her space and his space get equal depth:** his space is rebuilt to match her space, after research, when its turn
   comes.
@@ -1186,7 +1223,7 @@ the whole app; ApneMind is coming soon)
   (EN-01); never a filler line (EN-02); the same work, still, with reduced motion or a screen reader, Open Today once
   ready (EN-04); no skip, it moves at the pace of the real work (EN-05, the newest section); a teen gets no fam or
   medicine line (EN-06); the same for women and men (EN-07); work kept for later is said so (EN-08; atlas EN-wait,
-  EN-later). G17's orb no longer pulses (nothing waits for a yes on day one). **MN1, ApneMind coming soon** (`p4_mind.dart`):
+  EN-later). G17's orb no longer pulses (nothing waits for a yes on day one). **MN1, ApneDoctors Mind coming soon** (`p4_mind.dart`):
   the a asleep in breathing lavender rings, Tell me when it opens, 14416 and 112 one tap each.
 - **G5, Welcome back, done this way** (`lib/screens/patient/p1_welcome_back.dart`; atlas G5, -unlock, -ended,
   -changed, -none, -hold, TODAY-back): your face or fingerprint is the key. The a in its white disc inside a ring of
@@ -1291,7 +1328,7 @@ the whole app; ApneMind is coming soon)
   someone, worth a doctor's look, ask anonymously with the stripped parts shown, where you are, fertile days only when
   turned on, after birth, quiet mode after a loss, your changes and a one-page summary, yours only yours, safe circle,
   the plain-box kit). H2 is drawn as the plan says (anyone, its own lock, on her phone); the built app keeps the
-  Aadhaar rule until the founder decides GN. Next: Part 4, then Pro, Partners, ApneOS and Trust.
+  Aadhaar rule until the founder decides GN. Next: Part 4, then Pro, Partners, ApneDoctors OS and Trust.
 
 ## PORCELAIN: the look of every app (founder approved 2026-12-01, shared 2026-12-02; wins over every older look)
 - The founder made it with the deep layers and shared two links: the design system **ApneDoctors Porcelain**
@@ -1306,8 +1343,8 @@ the whole app; ApneMind is coming soon)
   the a, the Now dot and the new dot**, never a button; small pastels say what kind of thing (visit sky, report mint,
   fam blush, now peach, later lilac), at most three above the fold, text on them in their `-deep` pair; Plus Jakarta Sans
   (display 40 … tab 11); radii chip 13, icon tile 15, card 24, hero 28, pill; 20 px margins; riso icons (ink line, a
-  pastel print offset); glass only on the Welcome sheet. Role pairs: Plus champagne, Pro indigo, each partner type, ApneOS
-  blue, trust graphite, her space rose, ApneMind lavender, SOS red only in emergencies.
+  pastel print offset); glass only on the Welcome sheet. Role pairs: Plus champagne, Pro indigo, each partner type, ApneDoctors OS
+  blue, trust graphite, her space rose, ApneDoctors Mind lavender, SOS red only in emergencies.
 - **Decided in it (founder):** the Ask orb is plain white with the a, a soft pulse only while something waits for a yes;
   **her space is a rhythm ring in rose, "This never leaves your phone."** (matches the plan: on her phone); **the body's
   chat: organs as small drawn marks in pastel circles, riso style, no faces** (answers that decision); Pro's bar Today,
@@ -1389,7 +1426,7 @@ the whole app; ApneMind is coming soon)
 
 ## THE PLAN OF RECORD: every screen, and the intelligence in each one (founder, 2026-12-02, newest; wins over everything below)
 - The founder's own plan: [`plan/every-screen.md`](plan/every-screen.md). 412 screens across five apps (patient 241,
-  Pro 100, Partners 36, ApneOS 20, Trust and safety console 15), each with what you see and what the AI or automation
+  Pro 100, Partners 36, ApneDoctors OS 20, Trust and safety console 15), each with what you see and what the AI or automation
   does behind it. Founder: "i want this all screens anyhow … with complete intelligence in everything possible, nothing
   should be left … this is just small 1% of the app". More will come: add it to the plan, word for word.
 - **Why it exists:** the founder read the code and found it "way too different" from their thinking. We had built to our
@@ -1412,7 +1449,7 @@ the whole app; ApneMind is coming soon)
   edge cases (screen-named IDs: G3-01 …), done when, and needs. Written in the plan's order before that part is built.
   **All parts written (founder: "yes go deeper for all parts", 2026-12-02):** the index
   [`plan/deep/README.md`](plan/deep/README.md) (files 00–16: the engine, the patient app's four parts, Pro, Partners,
-  ApneOS, the trust console), with the founder's five decisions, what only the founder can provide, and the build
+  ApneDoctors OS, the trust console), with the founder's five decisions, what only the founder can provide, and the build
   order (foundations and an Android build in CI first, then the plan's order in sprints).
 - **Where the plan differs from what's built (for the founder to confirm, then change the code):** her space (plan: runs
   on her phone, its own lock, anyone can turn it on; built: on the server, women-only with an Aadhaar check, founder
@@ -1454,11 +1491,11 @@ the whole app; ApneMind is coming soon)
   goldens looked at (fixed: the code wrapped its last letter; "Sees i'm okay"; a share's name broke beside its switch at
   200%, now the switch sits under; the first share was indented). **Not deployed: waits for the founder's yes.**
 
-## Wave F, part 2: Apne Mind and his space (founder: "okay deploy and move to next wave", 2026-12-01)
+## Wave F, part 2: ApneDoctors Mind and his space (founder: "okay deploy and move to next wave", 2026-12-01)
 - **Deployed first:** `20261204090000_her_space_deep` (21 of 21 live, every live check passes; two new: the public can't
   read anyone's her space or her logs).
 - The blueprint's wave F is her space, his space and Mind; only her space was done, so this finishes F before G. Spec and
-  cases: [`specs/mind-and-his-space.md`](specs/mind-and-his-space.md) (MN-00–MN-09, HM-00–HM-09). Apne Mind from the
+  cases: [`specs/mind-and-his-space.md`](specs/mind-and-his-space.md) (MN-00–MN-09, HM-00–HM-09). ApneDoctors Mind from the
   canvas rows MN0–MN3; his space from the blueprint (no canvas boards).
 - **Decided:** a check-in is one tap (a mood and up to four known words), never typed words, never a score or streak.
   The journal lives only on the phone (Keychain or Keystore), is screened on the phone with the server's own crisis
@@ -1467,9 +1504,9 @@ the whole app; ApneMind is coming soon)
   and see someone. His space: no calories, weight or targets; quitting has no "streak lost" ("Had one?" moves his quit
   day to today, nothing counted); the National Tobacco Quit Line 1800-11-2356. Download it all now carries her space in
   depth, the check-ins and his days, and says the journal never leaves the phone.
-- **Built:** Today's Apne Mind tile for everyone and his space's tile for him (your space in haldi); Apne Mind (check in,
+- **Built:** Today's ApneDoctors Mind tile for everyone and his space's tile for him (your space in haldi); ApneDoctors Mind (check in,
   what it's about, your week as drawn marks, heavy days, one slow minute, the journal, talk to someone, what's coming and
-  our promise, forget my check-ins); his space home (his week as dots, sleep / stress / moved, head full → Apne Mind,
+  our promise, forget my check-ins); his space home (his week as dots, sleep / stress / moved, head full → ApneDoctors Mind,
   his parts with your space's topics first, yours only yours, clear my space); quit tobacco (what he uses, his quit day,
   the quit line, a craving → one slow minute, had one?). Her space's icon row and date picker moved into the page kit
   (`CareRow`, `CareRound`, `CareDatePick`); her goldens stayed pixel-identical.
@@ -2139,13 +2176,13 @@ the whole app; ApneMind is coming soon)
     get a private route to a woman doctor instead of "pregnant now".
   - Pre-visit questions are a doctor-written question tree (data, not AI). AI only behind the safety screen, to
     route and summarise, output checked for diagnosis and medicine words.
-  - Architecture: Flutter for every app (patient + Pro in one app; Partners, ApneOS and Admin later), shared
+  - Architecture: Flutter for every app (patient + Pro in one app; Partners, ApneDoctors OS and Admin later), shared
     `packages/kp` and `packages/core`; Supabase (Auth, checked functions only, Realtime, Storage, Edge Functions for
     every outside service, pg_cron, Postgres with RLS); Razorpay (UPI), FCM/APNs, a free-tier map styled in paper
     colours; a free error tracker with no health data.
   - Build order: 1 finish getting in → 2 Today, the a, SOS → 3 her space core → 4 doctors become real (Pro
     verification, admin) → 5 find and book → 6 visit day and live queue → 7 consult and prescription → 8 medicines,
-    tests → 9 records and ABHA → 10 Fam → 11 Discover, organ companion, ApneMind → 12 his/your space in full, plans,
+    tests → 9 records and ABHA → 10 Fam → 11 Discover, organ companion, ApneDoctors Mind → 12 his/your space in full, plans,
     widgets, Hindi and Gujarati.
 
 ## Parent migration deployed; GS4 matched to the canvas; the whole canvas read (2026-11-29)
@@ -2288,7 +2325,7 @@ the whole app; ApneMind is coming soon)
   fails until the founder approves the deploy).
 
 ## Final screen list and the founder's answers (2026-11-24, from the old repo's memory)
-- The final screen list, built from all 24 artifacts: Claude Doc "ApneDoctors: the final screen list" (https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7). 150 patient screens + 36 pro/partner screens = 186. Every row names its source artifact. Hospital-side apps (ApneOS, ApneDoc, ApneMeds, HQ console, website) keep their own lists.
+- The final screen list, built from all 24 artifacts: Claude Doc "ApneDoctors: the final screen list" (https://claude.ai/artifact/LYyrcac8LcojBTMXrSQkd7). 150 patient screens + 36 pro/partner screens = 186. Every row names its source artifact. Hospital-side apps (ApneDoctors OS, ApneDoctors Doc, ApneDoctors Meds, HQ console, website) keep their own lists.
 - Founder's answers (2026-11-24):
   - **Marketplace stays:** find any hospital, doctors, medicine delivery and pharmacy orders (overrides the Build Blueprint's white-label, no-discovery, no-delivery rule).
   - **English only.** Hindi and Gujarati later; no language screen for now.
@@ -2409,7 +2446,7 @@ the whole app; ApneMind is coming soon)
 - UIDAI's offline e-KYC certificate (`UIDAI_OFFLINE_CERT`): fetched from UIDAI once its server answers.
 - A gynaecologist (name and registration) to approve her space's medical lists: every `gynaeReview` line in
   `her_deep.dart` (first period, what to use, worth a doctor's look, the fertile-day guess, PMSMA).
-- A doctor (a psychiatrist or psychologist) to read Apne Mind's replies and the heavy-days line before release.
+- A doctor (a psychiatrist or psychologist) to read ApneDoctors Mind's replies and the heavy-days line before release.
 - About you (BM-01): should a 13th birthday this month count from the 1st of the month, as the plan says? It needs a
   new migration changing `private.age_from` and its tests; the app follows whatever the server decides.
 - A lawyer: the gender step (Woman and Man first, Transgender and "I'd rather not say" under Other options) against

@@ -715,15 +715,15 @@ Lab, Dr Rao's prescription, Her yes). A report is quoted as printed with the lab
 dashed blank, "For you to write" ("Why I'm referring her", "Fit to return to work from", "Restrictions, if any"), filled
 in a sheet. "1 blank to fill before you sign" in warning, and the ink "Review and sign" waits until each is filled;
 signed: "Signed with your seal at 11:02. Sent to Dr Iyer, and to Priya's records." Discharge summaries: "They come with
-hospital stays, through ApneOS. Switches on soon." "A letter states only what you confirm. Nothing is filled in for you."
+hospital stays, through ApneDoctors OS. Switches on soon." "A letter states only what you confirm. Nothing is filled in for you."
 
 **Edge cases (as built):**
 - LETTERS-01: drafts on her letterhead, every line with its source; a report quoted as printed, never explained.
 - LETTERS-02: every judgement is a blank only she fills; signing waits for each one, per letter.
-- LETTERS-03: discharge summaries switch on soon (ApneOS); nothing waiting is said in words.
+- LETTERS-03: discharge summaries switch on soon (ApneDoctors OS); nothing waiting is said in words.
 
 **Waits:** the visit's record and her letterhead from the server, signing (Aadhaar eSign or a certificate, as SIGN),
-sending to another doctor through ApneDoctors, discharge summaries (ApneOS).
+sending to another doctor through ApneDoctors, discharge summaries (ApneDoctors OS).
 
 ---
 

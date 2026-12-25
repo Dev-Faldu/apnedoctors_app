@@ -25,10 +25,10 @@ It never fills the page, the bottom bar or a primary button. Primary buttons sta
 | Partners: blood bank | | `bloodbank` #FBE2E5 | `bloodbank-deep` #8C1F2E | |
 | Partners: equipment | | `equipment` #EEECE8 | `equipment-deep` #4D4842 | |
 | Partners: optician | | `optician` #E2F4F0 | `optician-deep` #1D6A5C | |
-| ApneOS (hospitals) | hospital staff, desktop and tablet | `hospital` #E3EEFF | `hospital-deep` #1C4F9C | same white and type; denser layout (see below) |
+| ApneDoctors OS (hospitals) | hospital staff, desktop and tablet | `hospital` #E3EEFF | `hospital-deep` #1C4F9C | same white and type; denser layout (see below) |
 | Trust and safety console | our own team, web | `trust` #ECECF0 | `trust-deep` #2B2B33 | graphite; the most neutral part |
 | Her space | girls and women, private | `her` #FCE6EA | `her-deep` #9A3550 | its tile, lock and pills; never visible from Fam; reminders never say "period" |
-| ApneMind | everyone | `mind` #ECE7FD | `mind-deep` #4F4680 | lavender; its breathing and journal screens may use the deep night ground `mind-night` #14162E |
+| ApneDoctors Mind | everyone | `mind` #ECE7FD | `mind-deep` #4F4680 | lavender; its breathing and journal screens may use the deep night ground `mind-night` #14162E |
 | Emergency | anyone in danger | `sos-soft` | `sos` #D92D20 | only on SOS, 112/108 calls and the crisis screen |
 
 Status colours for every part: success = mint pair, waiting = `warning` pair, failed = `error` pair, live = the `live` green dot.
@@ -54,7 +54,7 @@ Status colours for every part: success = mint pair, waiting = `warning` pair, fa
 - Counter tablets use the same components at 1.15× size.
 - Orders and samples use the float stack: the front card is the next order to pack or the next sample to receive.
 
-## ApneOS and the trust console (desktop)
+## ApneDoctors OS and the trust console (desktop)
 
 - Same white, type and capsules; layout is a 12-column grid at 1280–1440px, a left rail of capsule nav items (icon + label) instead of a bottom bar, and the Assistant orb at the bottom of the rail.
 - Tables: white card, hairline rows, 44px row height, tabular figures, sticky header with a soft shadow on scroll.

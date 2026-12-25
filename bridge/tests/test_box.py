@@ -13,9 +13,9 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from apnebridge import keys, send, sim  # noqa: E402
-from apnebridge.dicom import Receiver  # noqa: E402
-from apnebridge.outbox import Outbox  # noqa: E402
+from apnedoctors_bridge import keys, send, sim  # noqa: E402
+from apnedoctors_bridge.dicom import Receiver  # noqa: E402
+from apnedoctors_bridge.outbox import Outbox  # noqa: E402
 
 
 class Box(unittest.TestCase):

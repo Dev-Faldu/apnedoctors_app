@@ -43,7 +43,7 @@ Nothing is static, nothing is loud. Motion tells you something: the screen has o
 | Fam bow icon | sways ±4°, 4.5s |
 | Live dot | pulse ring |
 | Body's chat tile | three typing dots bounce |
-| ApneMind tile | breathing circle, 5s (the same rhythm as the one-slow-minute exercise) |
+| ApneDoctors Mind tile | breathing circle, 5s (the same rhythm as the one-slow-minute exercise) |
 | Ask orb | drifts 2px, 5s; while something waits for your yes, a slow soft ring pulse |
 | Mark as taken | press, then the mint Taken pill pops in and its check draws itself |
 | Bottom bar | glides up once on open |

@@ -280,7 +280,7 @@ lib/
                        messages, groups, referrals and their steps as the server sends them, `looksLikePatient` (NET-03
                        on the phone), every word, `NetworkService` over `net_people` … `refer` … `my_referrals`) and
                        `network_memory.dart` (`MemoryNetworkService`, the server's own rules in memory, and `NetSample`)
-    mind/              Apne Mind, wave F part 2 (docs/product/specs/mind-and-his-space.md): `mind.dart` (moods, what it's
+    mind/              ApneDoctors Mind, wave F part 2 (docs/product/specs/mind-and-his-space.md): `mind.dart` (moods, what it's
                        about, your week, heavy days, every word, `MindService` over `my_mind` / `mind_check_in` /
                        `mind_forget`, the journal kept only on the phone: `SecureJournalStore`, cleared on sign out) and
                        `mind_screens.dart` (the home, one slow minute, the journal, talk to someone)

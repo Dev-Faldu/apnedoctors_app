@@ -21,7 +21,7 @@ import 'space_home.dart';
 
 enum _Sheet { none, clear, hadOne }
 
-/// HM-01: his space (or your space). His week, today's three taps, a door to Apne Mind when his head is full, the
+/// HM-01: his space (or your space). His week, today's three taps, a door to ApneDoctors Mind when his head is full, the
 /// parts for him, and yours only yours.
 class SpaceHomeScreen extends ConsumerStatefulWidget {
   const SpaceHomeScreen({super.key, this.onBack, this.onQuit, this.onMind, this.onFind});

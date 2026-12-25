@@ -92,7 +92,7 @@ LivePartners _partners(BuildContext context, {String org = 'o-shree'}) =>
 
 // ---------------------------------------------------------------------------------------------------------------- PT1
 
-/// PT1: what do you run? Eight capsules in their own pairs, the hospital last (its home is ApneOS), and a way in for
+/// PT1: what do you run? Eight capsules in their own pairs, the hospital last (its home is ApneDoctors OS), and a way in for
 /// someone joining a team.
 class PartnerKindPick extends StatefulWidget {
   const PartnerKindPick({super.key, this.picked});

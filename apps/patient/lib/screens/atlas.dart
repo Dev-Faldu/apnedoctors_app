@@ -1,6 +1,9 @@
 // Every screen of the five apps, by its plan ID (docs/product/plan/every-screen.md and plan/deep), in one list you can
 // open: the test build starts here (--dart-define=ATLAS=true) so the founder can see every screen. Each screen fills
 // with sample people until its backend is wired.
+import 'apnedoctors_os/os1_hospital.dart';
+import 'apnedoctors_os/os2_work.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -105,6 +108,8 @@ final List<ScreenEntry> allScreens = [
   ...equipmentScreens,
   ...proLabInboxScreens,
   ...proBloodScreens,
+  ...osHospitalScreens,
+  ...osWorkScreens,
 ];
 
 ScreenEntry? screenById(String id) {

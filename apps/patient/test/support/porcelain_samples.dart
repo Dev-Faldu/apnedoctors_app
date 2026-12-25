@@ -200,7 +200,7 @@ class _SampleTodayState extends State<SampleToday> {
               child: Drift(
                 phase: .7,
                 child: PastelTile(
-                  label: 'ApneMind',
+                  label: 'ApneDoctors Mind',
                   body: 'One slow minute, whenever you need it',
                   palette: PorcelainRole.mind.palette(c),
                 ),

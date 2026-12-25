@@ -8,7 +8,7 @@
 // from them leading to INS4, past their date, paid, paid less what they cut, and not paid (INS-02), each reason in their
 // words; anything to the insurer only with your yes.
 // INS4, the insurer asks: their question in their words, the papers found (Ba's records) or asked for (the hospital
-// through ApneOS, its desk by you, or the pages added by you: INS-01), the reply drafted and yours to change, and
+// through ApneDoctors OS, its desk by you, or the pages added by you: INS-01), the reply drafted and yours to change, and
 // nothing sent without your yes.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -456,12 +456,12 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('INS4-02 (INS-01): a hospital not on ApneOS: ask its desk yourself, or add the pages', (tester) async {
+  testWidgets('INS4-02 (INS-01): a hospital not on ApneDoctors OS: ask its desk yourself, or add the pages', (tester) async {
     setPhone(tester, const Size(390, 2400));
     await tester.pumpWidget(_page(const InsurerAsks(reply: Reply.desk)));
     await tester.pumpAndSettle();
     expect(find.text(AskWords.title(Reply.desk)), findsOneWidget);
-    expect(find.text(AskWords.notOnApneOs), findsOneWidget);
+    expect(find.text(AskWords.notOnApneDoctorsOs), findsOneWidget);
     expect(enabled(tester, AskWords.send), isFalse);
 
     // asking their desk is yours to send; the paper still waits

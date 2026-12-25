@@ -1968,7 +1968,7 @@ class RailItem {
   final String? count;
 }
 
-/// The Board pattern (tablet and desktop: ApneOS, the trust console, partner desks): a white page, a left rail of capsule
+/// The Board pattern (tablet and desktop: ApneDoctors OS, the trust console, partner desks): a white page, a left rail of capsule
 /// items, a top bar with search and the role badge, content as white cards. On a phone-wide window the rail becomes a
 /// row of capsules under the top bar.
 class BoardScaffold extends StatelessWidget {

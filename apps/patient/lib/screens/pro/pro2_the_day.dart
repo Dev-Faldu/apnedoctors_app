@@ -3633,7 +3633,7 @@ abstract final class LettersWords {
   static const sign = 'Review and sign';
   static const save = 'Save';
   static const discharge = 'Discharge summaries';
-  static const dischargeLine = 'They come with hospital stays, through ApneOS. Switches on soon.';
+  static const dischargeLine = 'They come with hospital stays, through ApneDoctors OS. Switches on soon.';
   static const rule = 'A letter states only what you confirm. Nothing is filled in for you.';
   static const noneTitle = 'No letters waiting';
   static const noneLine = 'A draft lands here after a visit that needs a referral or a certificate.';

@@ -1,11 +1,11 @@
-"""python -m apnebridge <command>
+"""python -m apnedoctors_bridge <command>
 
   key                         make the box's key once (or read it) and print its public half
   pair CODE [NAME]            pair this box with the account that made CODE in the app (MC3)
   run CONFIG.json             listen to the machines in CONFIG and send what they send, every 30 s
   simulate astm|hl7|dicom HOST PORT   play a made-up machine against a bridge (for trying it, never real people)
 
-CONFIG.json: {"server": ".../functions/v1/bridge-ingest", "data": "/var/lib/apnebridge",
+CONFIG.json: {"server": ".../functions/v1/bridge-ingest", "data": "/var/lib/apnedoctors_bridge",
               "astm": [{"port": 5001, "machine": "optional name"}], "hl7": [{"port": 2575}],
               "dicom": {"port": 11112, "ae_title": "APNEBRIDGE"}}
 Only with the lab's or hospital's permission, through each machine's own interface; never around a maker's lock.
@@ -24,7 +24,7 @@ DEFAULT_SERVER = 'https://yljfnbudjdijwjshqaba.supabase.co/functions/v1/bridge-i
 
 
 def _data(cfg: dict) -> str:
-    return cfg.get('data') or os.path.expanduser('~/.apnebridge')
+    return cfg.get('data') or os.path.expanduser('~/.apnedoctors_bridge')
 
 
 async def _run(cfg: dict):

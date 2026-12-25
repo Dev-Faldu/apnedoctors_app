@@ -5,7 +5,7 @@ The whole application: the 186 screens of the final screen list
 built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting-in.md), [today](specs/today.md),
 [her space](specs/her-space.md), [you](specs/you.md), [partners](specs/pro.md), [find and book](specs/book.md),
 [in the room and after](specs/consult.md), [medicines](specs/medicines.md), [the companion](specs/companion.md), [reminders](specs/reminders.md),
-[her space in depth](specs/her-space-deep.md), [Apne Mind and his space](specs/mind-and-his-space.md), [your records](specs/records.md), [fam](specs/fam.md).
+[her space in depth](specs/her-space-deep.md), [ApneDoctors Mind and his space](specs/mind-and-his-space.md), [your records](specs/records.md), [fam](specs/fam.md).
 
 
 ## Opening and getting in (19 screens)
@@ -140,10 +140,10 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] **C3 Talk to a doctor**: The companion hands you to a real doctor
 
 ## Insurance ([plan](plan/deep/09-sos-insurance-mind-companion.md))
-- [~] **INS1 Cashless approval**: the request as a ticket, what goes and to whom, your yes, the insurer's hour as a dial, approved, past the hour, not approved *(atlas, sample world; the real app says it switches on soon until ApneOS admissions and NHCX; INS1-01–INS1-04)*
-- [~] **INS2 Your claim, in progress**: the claim as a pack, six papers found or asked for, three yeses (the papers, the form line by line with the amount exactly the bill's, the send through NHCX or a pack you send), filed, two policies *(atlas, sample world; the real app says it switches on soon until NHCX and ApneOS; INS2-01–INS2-05)*
+- [~] **INS1 Cashless approval**: the request as a ticket, what goes and to whom, your yes, the insurer's hour as a dial, approved, past the hour, not approved *(atlas, sample world; the real app says it switches on soon until ApneDoctors OS admissions and NHCX; INS1-01–INS1-04)*
+- [~] **INS2 Your claim, in progress**: the claim as a pack, six papers found or asked for, three yeses (the papers, the form line by line with the amount exactly the bill's, the send through NHCX or a pack you send), filed, two policies *(atlas, sample world; the real app says it switches on soon until NHCX and ApneDoctors OS; INS2-01–INS2-05)*
 - [~] **INS3 Claim status**: the insurer's date on a tear-off calendar page, the claim's line of stops with when and where each came from, asked, past their date, paid, paid less (their reasons in their words), not paid *(atlas, sample world; the real app says it switches on soon until NHCX; INS3-01–INS3-06)*
-- [~] **INS4 The insurer asks for something**: their question big in their words, Ba's reply as a letter with the papers clipped on (one from records, one asked of the hospital through ApneOS, or its desk asked by you, or the pages added by you), the words yours to change, stamped SENT only with your yes *(atlas, sample world; the real app says it switches on soon until NHCX; INS4-01–INS4-05)*
+- [~] **INS4 The insurer asks for something**: their question big in their words, Ba's reply as a letter with the papers clipped on (one from records, one asked of the hospital through ApneDoctors OS, or its desk asked by you, or the pages added by you), the words yours to change, stamped SENT only with your yes *(atlas, sample world; the real app says it switches on soon until NHCX; INS4-01–INS4-05)*
 
 ## You, settings, lock screen and widgets (18 screens)
 - [x] **S1 You and settings**: Profile, health ID, family, emergency card, privacy, help *(You)*
@@ -234,7 +234,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **S27 Plastic surgery: six guided angles, side by side**: in Porcelain: her yes for today first (asked on her phone, a no kept), the six angles as a grid, the camera with the last outline and a level line in degrees, side by side at one angle with two dates and no score *(atlas S27, S27-consent, S27-camera, S27-first; S27-01–S27-05)*
 - [~] **S28 Gastroenterology: the scope report in MST terms**: in Porcelain: each MST term with his words beside it, two fitting terms offered never chosen, a site not dictated said in warning never filled as normal, the scope's images placed by site, signing after every line, his conclusion his words, the dictation untouched *(atlas S28, S28-said, S28-signed; S28-01–S28-05)*
 - [~] **S29 Anaesthesia: the pre-anaesthetic check**: in Porcelain: her history with its sources, the airway only as entered (gaps in warning), results as printed with the lab's range and mark, the ECG hers to read, fasting clock times from her rule sent only with her yes, the ASA grade as capsules she chooses, never computed, signing after both *(atlas S29, S29-signed; S29-01–S29-05)*
-- [~] **S30 Emergency: the triage board**: in Porcelain: from the ApneOS ER in the hospital's own scale (ESI), each level the triage nurse's with who and when, a re-triage showing both, ambulances with the crew's words, a wait past the ER's own time in warning, I'll see them with Undo, the board as last read when the ER doesn't answer *(atlas S30, S30-stale; S30-01–S30-05)*
+- [~] **S30 Emergency: the triage board**: in Porcelain: from the ApneDoctors OS ER in the hospital's own scale (ESI), each level the triage nurse's with who and when, a re-triage showing both, ambulances with the crew's words, a wait past the ER's own time in warning, I'll see them with Undo, the board as last read when the ER doesn't answer *(atlas S30, S30-stale; S30-01–S30-05)*
 - [~] **S31 Dermatology: pins and their photo timeline**: in Porcelain: the body front and back with numbered pins in her words, each pin's photos in date order with how they were taken (dermoscopy marked), first and latest side by side (his phone's said so, no score), sizes only as she measured, a new pin where she taps *(atlas S31, S31-back, S31-none; S31-01–S31-05)*
 - [~] **S32 Psychiatry: questionnaires over time**: in Porcelain: PHQ-9 and GAD-7 he filled in, scored as the scales say over time (one left blank not scored), item 9 above zero at once in an SOS-soft band until marked seen, the scales' own cut-offs only in their sheets, private notes behind her own lock *(atlas S32, S32-item9, S32-notes; S32-01–S32-05)*
 - [~] **S33 Rehab: the Barthel Index over time**: in Porcelain: the ten items in the index's own words, each level chosen by the person who saw her do it (who and when), not scored yet in warning, the total only once all ten are in and added to her line, the FIM only with its licence *(atlas S33, S33-done; S33-01–S33-05)*
@@ -269,11 +269,11 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **P23 Sent**: Done, with what happens next
 - [x] **P24 Templates**: The doctor's own reusable advice
 - [x] **P25 History**: Past prescriptions *(opened or not)*
-- [x] **PT1 What do you run?**: Eight kinds, each in its own pair; a hospital applies and its home is ApneOS (soon); I have a team code; I'm a doctor *(Porcelain, live, 2026-12-24)*
+- [x] **PT1 What do you run?**: Eight kinds, each in its own pair; a hospital applies and its home is ApneDoctors OS (soon); I have a team code; I'm a doctor *(Porcelain, live, 2026-12-24)*
 - [x] **PT2 Let's verify you**: The kind's licences as typed, checked with the server's own patterns, a person approves; then P3c, P3d and P4 as for doctors *(live)*
 - [x] **PT3 Your team**: Invite by phone with one role (the code works only from that number, sent by the owner on WhatsApp or as a text), change a role, take someone off, cancel an invite, leave; what each role sees; join with a code *(live on `org_team` … `org_join`)*
 - [x] **B1 Switch between your businesses**: Every business you're in, its kind and your role *(live on `my_orgs`)*
-- [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneOS on the web
+- [ ] **B2 Business welcome**: Hospitals and clinics: run it on ApneDoctors OS on the web
 - [x] **Q1 Partner welcome**: The pharmacy's Today from board PartnerPharmacy: only what's real (a lapsed licence, one running out, someone invited); orders say they switch on soon *(live on `org_home`; L1 the lab's, PTODAY every other kind's)*
 - [x] **Q2 Store details and documents**: Licences with their expiry, amber 90, 30 and 7 days before, a required one lapsed pauses new orders; the owner changes number and date *(live on `org_licences`, `save_org_licence`)*
 - [x] **Q3 Orders**: Incoming prescription orders *(live on `org_orders`: what needs you, packing, ready, on its way, earlier; a rider sees only theirs, with the amount to collect)*
@@ -293,7 +293,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [x] **Partners' HC1 Home care: shifts**: Visits by window; the rules propose a nurse (her service, a woman when asked, free then, nearest, fewest visits), the coordinator confirms *(live on `org_homecare_day`, `homecare_assign`: HC-visit one visit, decline with a reason; a nurse sees only her own, I'm on my way, I'm here with the patient's code; HC-setup services and nurses in the agency's own words; patient HCARE → HCARE-mine)*
 - [x] **Partners' HC2 Home care: the visit note**: Vitals as the numbers she took, the care she gave, her notes; signed with her registration *(live; typed for now, the spoken note waits for the private AI; the counter never reads a note; the patient sees it exactly as written)*
 - [x] **Partners' A1 Ambulance: a request from SOS**: Requests within 30 km of a vehicle on duty, only how far and what's needed; the first to take it gives their own minutes *(live on `ambulance_board`, `ambulance_accept`, `ambulance_duty`: A-setup vehicles as registered; patient SOS → AMB, 112 and 108 first, the medical ID only if turned on; never instead of 112 or 108)*
-- [x] **Partners' A2 Ambulance: on the way**: Who, where, their number and words, the medical ID if sent; with them, to a hospital named by the crew, handed over or not taken anywhere *(live on `ambulance_job`, `ambulance_step`; patient AMB-mine: the service, vehicle, crew's first name, their estimate, how far as the crow flies and as of when, cancel before arrival; a map and road times wait for a map service, the ER told ahead for ApneOS)*
+- [x] **Partners' A2 Ambulance: on the way**: Who, where, their number and words, the medical ID if sent; with them, to a hospital named by the crew, handed over or not taken anywhere *(live on `ambulance_job`, `ambulance_step`; patient AMB-mine: the service, vehicle, crew's first name, their estimate, how far as the crow flies and as of when, cancel before arrival; a map and road times wait for a map service, the ER told ahead for ApneDoctors OS)*
 - [x] **Partners' BB1 Blood bank: stock and cross-match**: The shelf by group and component, bags as printed, those running out; cross-match requests from doctors, each step by the centre's staff, the bags they pick *(live on `blood_stock` … `blood_request_step`; the doctor's XM1, XM-new, XM-one from P5; never decides which blood suits whom; e-RaktKosh sync waits)*
 - [x] **Partners' E1 Equipment rentals**: What's free, rentals asked, handed over with the deposit and back with their condition, each item's cleaning record before it goes out again *(live on `equipment_board` … `equipment_step`; the patient's EQUIP and EQUIP-mine from Care; the rent and deposit at the door until payments switch on)*
 
@@ -329,7 +329,7 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] Ask anonymously and a woman doctor answering (needs verified women doctors), a plain-box period kit
   (pharmacies), lock with face or fingerprint
 
-## Apne Mind ([spec](specs/mind-and-his-space.md))
+## ApneDoctors Mind ([spec](specs/mind-and-his-space.md))
 - [x] **MN0 The tile on Today**: How are you, really? One tap
 - [x] **Check in**: one tap a day, what it's about, a calm reply, Tele-MANAS close when it's heavy (MN-01, MN-03)
 - [x] **Your week**: seven days of your own marks (MN-02)
@@ -340,10 +340,17 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] A therapist by video, sleep from a watch, calm sessions
 
 ## His space and your space ([spec](specs/mind-and-his-space.md))
-- [x] **His space home**: his week, today's three taps, head full → Apne Mind, his parts, yours only yours (HM-01, HM-02, HM-07)
+- [x] **His space home**: his week, today's three taps, head full → ApneDoctors Mind, his parts, yours only yours (HM-01, HM-02, HM-07)
 - [x] **Quit tobacco**: what he uses, his quit day, the national quit line, had one? (HM-04, HM-05)
 - [x] **Your space**: the same home in haldi, your topics first
 - [ ] Ask a verified doctor anonymously (needs doctors answering)
+
+## ApneDoctors OS, the hospital on the phone ([plan](plan/deep/15-apnedoctors-os.md), founder 2026-12-25: no laptop or PC)
+- [~] **OS1–OS26**: command centre, everything by role, ask about the hospital, discharge by noon and the forecast,
+  reception, OPD moves, doctor's round, nursing (NEWS2, rounds, fluids, SBAR handover), beds, OT day, lab, radiology,
+  pharmacy, discharge, billing, claims, ER, referrals, staff, stores, management, settings, enquiries, consent forms, help
+  desk, cost estimates, attendance, who looked *(drawn on a sample hospital in memory with the server's rules,
+  OSF-01–OSF-09; connected next)*
 
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved
@@ -352,12 +359,12 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 ## The network, the machines and the doctors' AI ([plan](plan/deep/20-network-machines-ai.md), founder 2026-12-23)
 - [x] NET1 The network · NET2 Messages (and one conversation) · NET3 Groups · NET5 Refer a patient · NET6 Referrals (Pro;
   everyone verified; live, `pro4_network.dart`, J-87–J-93)
-- [ ] NET4 A case to discuss (the private AI endpoint) · NET7 Transfer of care · NET8 Shift handover (ApneOS)
+- [ ] NET4 A case to discuss (the private AI endpoint) · NET7 Transfer of care · NET8 Shift handover (ApneDoctors OS)
 - [x] REFYES A doctor wants to refer you · REF Your referral (patient; live, `p2_referral.dart`, Care)
 - [ ] DEV Your devices (patient)
 - [ ] MC1 Your machines · MC2 A reading arrives · MC3 Connect a machine (Pro)
 - [ ] CDS1 Ask the evidence (verified doctors only) · AIPLAN The assistant's plan (Pro)
-- [ ] LM1 Lab machines · LM2 A result held (Partners) · IM1 Imaging node · BR1 The bridge (ApneOS)
+- [ ] LM1 Lab machines · LM2 A result held (Partners) · IM1 Imaging node · BR1 The bridge (ApneDoctors OS)
 - [ ] NETMOD The network's reports · CDSREV The doctors' AI review (trust console)
 
 ### Pro on the live services (2026-12-23)
@@ -380,4 +387,4 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [ ] The rest of Pro on the live services (#121): INBOX (patients' messages), PPAGE
 - [x] MC1 your machines, MC2 one machine (LM1 codes and LM2 held for a doctor's own), MC3 connect a machine: live on
   `20261224120000_machines` (2026-12-24); the box in `bridge/`; `bridge-ingest` deployed
-- [ ] IM1, BR1, the lab's LM1 and LM2 (Partners, ApneOS); DEV (a phone build with Bluetooth)
+- [ ] IM1, BR1, the lab's LM1 and LM2 (Partners, ApneDoctors OS); DEV (a phone build with Bluetooth)

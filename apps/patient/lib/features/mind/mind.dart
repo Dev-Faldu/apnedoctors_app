@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/backend/backend.dart';
 import '../her/her.dart' show daysBetween, herToday, parseDay;
 
-/// Apne Mind (wave F, part 2; docs/product/specs/mind-and-his-space.md: MN), from the canvas rows MN0–MN3 and the
+/// ApneDoctors Mind (wave F, part 2; docs/product/specs/mind-and-his-space.md: MN), from the canvas rows MN0–MN3 and the
 /// blueprint: a check-in in one tap a day (how you are and what it's about, never your words), your week, one slow
 /// minute, a journal that never leaves this phone (screened for crisis words on the phone itself), and a person to talk
 /// to. No scores, no streaks, no diagnosis, ever. Crisis help and booking a real professional are always free.

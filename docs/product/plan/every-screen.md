@@ -87,7 +87,7 @@ signed out, signed in, deep link, notification). Then it picks the right opening
   for your yes. Badges count only real items.
 - **Today (final).** Your daily brief, written each morning. Cards are ranked by urgency, timing and what you usually
   act on, and each has "why am I seeing this". The brief changes from dawn to night. It holds the gang tile and the
-  ApneMind tile, and nothing on it is endless.
+  ApneDoctors Mind tile, and nothing on it is endless.
 - **What I did for you (NEW).** Everything the AI did: waiting for your yes, done, and undo where possible. You can't
   edit this record.
 - **Approve (NEW).** One sheet showing exactly what will happen, who sees what, and what it costs. One tap with Face ID.
@@ -301,7 +301,7 @@ on, her name taken off), and Woman in About you opens it now, the Aadhaar check 
 - **Your safe circle (H14).**
 - **The period kit (H15).** Delivered in a plain box.
 
-## Part 4: SOS, insurance, ApneMind, companion, Discover, profile, plans, system
+## Part 4: SOS, insurance, ApneDoctors Mind, companion, Discover, profile, plans, system
 
 ### SOS
 - **Hold to call.** One press. It works when the phone is locked or offline, and falls back to the phone's own dialler.
@@ -311,7 +311,7 @@ on, her name taken off), and Woman in About you opens it now, the Aadhaar check 
 - **What your emergency contact sees.** Your live location.
 - **I'm safe now.**
 - **Emergency card.** Your medical ID on the lock screen.
-- **Nearest emergency rooms.** Open now, with ER load shown for hospitals on ApneOS.
+- **Nearest emergency rooms.** Open now, with ER load shown for hospitals on ApneDoctors OS.
 - **Tele-MANAS 14416.** No AI between you and the call.
 
 ### Insurance
@@ -320,7 +320,7 @@ on, her name taken off), and Woman in About you opens it now, the Aadhaar check 
 - **Claim status (NEW).** Live, with the expected date.
 - **The insurer asks for something (NEW).** A reply is drafted for your yes.
 
-### ApneMind
+### ApneDoctors Mind
 - **Coming soon (MN1).** Waitlist.
 - **One slow minute (MN2).** Breathing. Works offline.
 - **What's coming (MN3).** And our promise: crisis help is never paywalled.
@@ -485,7 +485,7 @@ judgements.
 - **Nephrology (S19).** Dialysis week and kidney test trends.
 - **Haematology (S20).** Blood count trends and transfusion planning.
 - **Oncology (S21).** The chemotherapy calendar, labs due before each cycle, and the patient's side-effect diary.
-- **Critical care (S22).** The bed board, with monitor alerts coming through ApneOS.
+- **Critical care (S22).** The bed board, with monitor alerts coming through ApneDoctors OS.
 - **General surgery (S23).** Pre-op checklist tracked automatically.
 - **Urology (S24).** A stent register with removal dates; overdue stents are chased automatically.
 - **ENT (S25).** Hearing tests imported and compared.
@@ -493,7 +493,7 @@ judgements.
 - **Plastic surgery (S27).** Guided photos at the same six angles every visit, compared side by side.
 - **Gastroenterology (S28).** Dictation becomes a structured scope report.
 - **Anaesthesia (S29).** The pre-anaesthetic check in a structured form; the risk grade is the doctor's.
-- **Emergency (S30).** The triage board, linked to the ApneOS ER.
+- **Emergency (S30).** The triage board, linked to the ApneDoctors OS ER.
 - **Dermatology (S31).** Body map pins and a photo timeline.
 - **Psychiatry (S32).** Questionnaires the patient filled in, scored over time; locked private notes.
 - **Rehab (S33).** Scores for what the patient can do.
@@ -602,7 +602,7 @@ judgements.
 
 ### Shared
 - **Switch between your businesses (B1).**
-- **Go to ApneOS (B2).**
+- **Go to ApneDoctors OS (B2).**
 - **Forecast and reorder (PAI4).** Drafts only; a person approves.
 - **Payouts, every partner type (NEW).**
 - **Settings (NEW).**
@@ -610,7 +610,16 @@ judgements.
 
 ---
 
-# ApneOS (hospital, desktop and tablet): 20 screens, all NEW
+# ApneDoctors OS (hospital, on the phone): 26 screens, all NEW
+
+**Founder, 2026-12-25:** "make sure that apneos is not required its there in the phone itself make it handy for all the
+people okay its easier for you to make also and make sure wverything is done perfectly no need of laptop or pc", and
+"make the name apnedoctorsOs and change everywhere kts writeen just apne and all change it to apnedoctors and then
+anything". **ApneDoctors OS runs in the same app, on the phone** (a tablet works too); every hospital, nursing home and
+clinic signs its staff in by phone number, each with one role that sees only its part. The founder shared what Indian
+hospitals buy today (LeadSquared, Zoho for Healthcare, MocDoc's brochure: OPD, IPD, lab, pharmacy, CRM, consents,
+estimates, attendance, audit logs, rate plans); OS21–OS26 cover what the 20 didn't.
+
 
 - **Command centre.** A live picture of the whole hospital: beds, OT, OPD, ER and staff.
 - **Admissions forecast and the discharge-by-noon board.**
@@ -632,6 +641,14 @@ judgements.
 - **Inventory forecast.**
 - **Management.** Revenue, quality and waiting times.
 - **Hospital settings.**
+- **Patient enquiries (OS21, NEW 2026-12-25).** Every question from the app, a call, WhatsApp or the desk, oldest first,
+  with the time to reply. Never ordered by what someone might spend.
+- **Consent forms (OS22, NEW).** The hospital's own words sent to the patient's phone, read and signed there.
+- **Help desk (OS23, NEW).** Complaints, each acknowledged within a day and answered on the hospital's own clock.
+- **Cost estimates (OS24, NEW).** Written before admission from the hospital's own rate plan; changes only with the
+  patient's yes.
+- **Attendance (OS25, NEW).** Staff start a shift by scanning the desk's code with their phone.
+- **Who looked (OS26, NEW).** Every open of a patient's record, kept; each patient sees their own.
 
 ---
 
@@ -686,7 +703,7 @@ In depth, with the founder's answers: [`deep/20-network-machines-ai.md`](deep/20
 - **Ask the evidence (CDS1).** Verified doctors only: what to consider, every line with its source; the doctor decides.
 - **The assistant's plan (AIPLAN).** Basic for every doctor; the advanced assistant on Pro.
 
-### Partners and ApneOS: machines
+### Partners and ApneDoctors OS: machines
 - **Lab machines (LM1).** Each analyser, its test codes mapped once by a person.
 - **A result held (LM2).** A value that jumps from the last is held for a person.
 - **Imaging node (IM1).** Studies in from the scanners, matched to the order.
@@ -705,7 +722,7 @@ In depth, with the founder's answers: [`deep/20-network-machines-ai.md`](deep/20
 | Patient | 241 |
 | Pro | 100 |
 | Partners | 36 |
-| ApneOS | 20 |
+| ApneDoctors OS (on the phone) | 26 |
 | Trust and safety console | 15 |
 | The network, the machines and the doctors' AI (NEW, 2026-12-23) | 24 |
-| **Total** | **436** |
+| **Total** | **442** |

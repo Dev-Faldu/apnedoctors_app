@@ -2,7 +2,7 @@
 //
 // INS2, your claim in progress (below INS1): the claim is a pack. A sky wallet with the six papers the insurer asks for
 // as tabs behind it; each one found rises into it and the count goes up, a missing one waits as a dashed place. The
-// agent finds them (the hospital's through ApneOS, Ba's records, her plan, her card) and asks the hospital or you for
+// agent finds them (the hospital's through ApneDoctors OS, Ba's records, her plan, her card) and asks the hospital or you for
 // what's missing. Three yeses, never skipped: the papers, the form (every line ticked against the paper it came from,
 // the amount exactly the bill's), then the send (through NHCX, or a pack you send yourself where NHCX can't take it).
 //
@@ -13,8 +13,8 @@
 //
 // INS4, the insurer asks for something (below INS3): their question big, in their words, with when and through what.
 // Under it Ba's reply, written for your yes, as a letter with the papers it needs clipped on: one found in Ba's
-// records at once, the other asked of the hospital through ApneOS while you were away (or, where the hospital isn't on
-// ApneOS, their desk asked by you or the pages added by you). Each paper says what it is in plain words and where it
+// records at once, the other asked of the hospital through ApneDoctors OS while you were away (or, where the hospital isn't on
+// ApneDoctors OS, their desk asked by you or the pages added by you). Each paper says what it is in plain words and where it
 // came from, and opens as printed. The words are yours to change; nothing sends mid-change, and nothing sends at all
 // without your yes. Sent, the letter is stamped.
 //
@@ -24,7 +24,7 @@
 // the Now dot on the minute it's in: IRDAI's master circular on health insurance (2024) asks insurers to decide a
 // cashless request within an hour, and the final bill at discharge within three. Then their answer, in their words.
 //
-// It needs a hospital admission (ApneOS, or a hospital that sends FHIR documents) and ApneDoctors registered on NHCX,
+// It needs a hospital admission (ApneDoctors OS, or a hospital that sends FHIR documents) and ApneDoctors registered on NHCX,
 // the national claims exchange (a registered company): so it lives in the atlas with the sample world, and the real
 // app says it switches on soon. Nothing here names a condition; the doctor's words are copied as written.
 
@@ -837,12 +837,12 @@ abstract final class ClaimSample {
   static const fromYou = 4;
 
   static const papers = [
-    ClaimPaper('Discharge summary', RisoGlyph.records, 'From Shalby, through ApneOS · 3 pages', [
+    ClaimPaper('Discharge summary', RisoGlyph.records, 'From Shalby, through ApneDoctors OS · 3 pages', [
       'Shalby Hospital · Discharge summary',
       '${Sample.baFull}, 74 · 18 to 21 Dec',
       InsSample.doctorWords,
     ]),
-    ClaimPaper('Final bill and receipts', RisoGlyph.rupee, 'From Shalby, through ApneOS · 6 pages', [
+    ClaimPaper('Final bill and receipts', RisoGlyph.rupee, 'From Shalby, through ApneDoctors OS · 6 pages', [
       'Shalby Hospital · Final bill',
       'Total $bill · paid 21 Dec',
     ]),
@@ -870,7 +870,7 @@ abstract final class ClaimWords {
   static const steps = ['Papers', 'The form', 'Send'];
   static const askedDesk = 'Asked Shalby’s desk at 10:40';
   static const waiting = 'Waiting';
-  static const justNow = 'From Shalby, through ApneOS · just now';
+  static const justNow = 'From Shalby, through ApneDoctors OS · just now';
   static const idNeeded = 'Only you have it. A photo of the front.';
   static const add = 'Add';
   static const addedNow = 'Added by you, just now';
@@ -965,7 +965,7 @@ class _ClaimInProgressState extends State<ClaimInProgress> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    // Shalby's desk answers while you look (in the real app, when ApneOS sends the bill)
+    // Shalby's desk answers while you look (in the real app, when ApneDoctors OS sends the bill)
     if (_stage == Claim.gathering) {
       _desk = Timer(const Duration(seconds: 4), () {
         if (!mounted) return;
@@ -2467,8 +2467,8 @@ class _Draft extends StatelessWidget {
 
 // ------------------------------------------------------------------------------------------------------------- INS4
 
-/// Where Ba's reply to the insurer stands: a paper still being found (asked of the hospital through ApneOS), both in,
-/// the hospital not on ApneOS (their desk asked by you, or the pages added by you: INS-01), or sent with your yes.
+/// Where Ba's reply to the insurer stands: a paper still being found (asked of the hospital through ApneDoctors OS), both in,
+/// the hospital not on ApneDoctors OS (their desk asked by you, or the pages added by you: INS-01), or sent with your yes.
 enum Reply { finding, ready, desk, sent }
 
 /// One paper the insurer asked for: their name for it, what it is in plain words, where it came from, and what it
@@ -2488,12 +2488,12 @@ abstract final class AskSample {
   static const askedShalby = '3:16 pm';
   static const sentAt = '3:41 pm';
 
-  /// The paper only Shalby has, asked of their desk through ApneOS.
+  /// The paper only Shalby has, asked of their desk through ApneDoctors OS.
   static const casePapers = AskedPaper(
     'Indoor case papers',
     'Shalby’s own notes from each day of Ba’s stay',
     RisoGlyph.records,
-    'From Shalby, through ApneOS · 14 pages · 18 to 21 Dec, as asked',
+    'From Shalby, through ApneDoctors OS · 14 pages · 18 to 21 Dec, as asked',
     [
       '${InsSample.hospital} · Indoor case papers',
       '${Sample.baFull} · 18 to 21 Dec',
@@ -2531,7 +2531,7 @@ abstract final class AskWords {
       'came.';
   static const readyLede = 'Both papers are in. Read the reply, then say yes.';
   static const deskLede =
-      'Shalby isn’t on ApneOS yet, so we can’t ask them from here. Ask their desk, or add the pages yourself.';
+      'Shalby isn’t on ApneDoctors OS yet, so we can’t ask them from here. Ask their desk, or add the pages yourself.';
   static String sentLede(String t) => 'Sent at $t through NHCX. Nothing else of Ba’s went.';
 
   static const draft = 'BA’S REPLY · DRAFT, GOES ONLY WITH YOUR YES';
@@ -2543,8 +2543,8 @@ abstract final class AskWords {
   static const keep = 'Keep these words';
   static const changing = 'Your words go as you leave them. The two papers stay attached.';
 
-  static const asking = 'Asked Shalby’s desk through ApneOS at ${AskSample.askedShalby}';
-  static const notOnApneOs = 'Shalby isn’t on ApneOS yet';
+  static const asking = 'Asked Shalby’s desk through ApneDoctors OS at ${AskSample.askedShalby}';
+  static const notOnApneDoctorsOs = 'Shalby isn’t on ApneDoctors OS yet';
   static const askDesk = 'Ask Shalby’s desk';
   static String askedDeskAt(String t) => 'You asked Shalby’s desk at $t. Add the pages once they send them.';
   static const addPages = 'Add the pages';
@@ -2575,7 +2575,7 @@ class InsurerAsks extends StatefulWidget {
 }
 
 class _InsurerAsksState extends State<InsurerAsks> {
-  /// The case papers: in from Shalby through ApneOS, or added by you; [_just] while one drops onto the letter.
+  /// The case papers: in from Shalby through ApneDoctors OS, or added by you; [_just] while one drops onto the letter.
   bool _arrived = false;
   bool _added = false;
   bool _just = false;
@@ -2597,7 +2597,7 @@ class _InsurerAsksState extends State<InsurerAsks> {
   void initState() {
     super.initState();
     if (widget.reply == Reply.sent) _sentAt = AskSample.sentAt;
-    // Shalby's desk sends the pages while you look (in the real app, when ApneOS sends them)
+    // Shalby's desk sends the pages while you look (in the real app, when ApneDoctors OS sends them)
     if (widget.reply == Reply.finding) {
       _desk = Timer(const Duration(seconds: 4), () {
         if (!mounted) return;
@@ -2656,7 +2656,7 @@ class _InsurerAsksState extends State<InsurerAsks> {
     final (String caseFrom, bool live) = switch (widget.reply) {
       _ when _caseIn && widget.reply == Reply.desk => (AskWords.addedByYou, false),
       _ when _caseIn => (AskSample.casePapers.from, false),
-      Reply.desk => (_deskAt == null ? AskWords.notOnApneOs : AskWords.askedDeskAt(_deskAt!), false),
+      Reply.desk => (_deskAt == null ? AskWords.notOnApneDoctorsOs : AskWords.askedDeskAt(_deskAt!), false),
       _ => (AskWords.asking, true),
     };
 

@@ -47,7 +47,7 @@ It shows as a **live activity** on the lock screen.
 
 **Change:**
 - The desk shows a **QR code that changes every 30 seconds** (like a one-time code), so a photo of it can't be reused
-  from home. Scanning it checks you in **with the hospital's system** (ApneOS, or their own system through our API) and
+  from home. Scanning it checks you in **with the hospital's system** (ApneDoctors OS, or their own system through our API) and
   confirms your token.
 - Where the hospital uses ABDM's Scan and Share, the same scan also shares your ABHA profile.
 - The typed code stays as the fallback.
@@ -109,7 +109,7 @@ them.
 **You see:** after a **red-flag answer**, a full screen: **Show this to the desk now**, with your token and the flag in
 plain words ("Chest pain now"). If the bank says so, also **Call 108**.
 
-**At the same moment:** the desk is alerted **in their system** (ApneOS's reception, or the doctor's Today) through
+**At the same moment:** the desk is alerted **in their system** (ApneDoctors OS's reception, or the doctor's Today) through
 Realtime and push, with a sound. The alert stays until a person at the desk taps "Seen". If nobody taps it in 2
 minutes, it goes to the doctor.
 

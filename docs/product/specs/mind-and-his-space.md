@@ -1,7 +1,7 @@
-# Apne Mind, and his space (wave F, part 2)
+# ApneDoctors Mind, and his space (wave F, part 2)
 
 The blueprint's wave F is her space, his space and Mind. Her space is in [her-space-deep.md](her-space-deep.md); this is
-the other two. Apne Mind follows the canvas rows MN0–MN3 (the tile on Today, one slow minute, talk to someone, what's
+the other two. ApneDoctors Mind follows the canvas rows MN0–MN3 (the tile on Today, one slow minute, talk to someone, what's
 coming and our promise) and the blueprint's line: "a daily check-in in one tap; talk to a person; crisis screen before
 everything; words stay private". His space has no canvas boards; it follows the blueprint: "sleep, stress and fitness
 without weight targets; quitting tobacco (the national quit line); a men's mental-health door that doesn't feel like one".
@@ -21,7 +21,7 @@ without weight targets; quitting tobacco (the national quit line); a men's menta
 
 | ID | Case | Handled |
 |---|---|---|
-| MN-00 | Where it lives | a tile on Today for everyone ("Apne Mind · How are you, really? One tap."); it never nags |
+| MN-00 | Where it lives | a tile on Today for everyone ("ApneDoctors Mind · How are you, really? One tap."); it never nags |
 | MN-01 | Check in | great, good, okay, low, really low (drawn marks, no faces); one tap saves, again replaces; then what it's about (work, studies, family, friends, love, money, health, sleep; up to four, or none); a reply for each, calm (never a green tick) for low and really low |
 | MN-02 | Your week | seven days, her mood's mark on the days she checked in, a faint ring on the others; the last 30 days kept on the server |
 | MN-03 | Heavy days | low brings one slow minute and talk to someone; really low brings Tele-MANAS (and Childline for a teen); three heavy days in her last seven: "3 heavy days this week, by your own check-ins. Talking to someone helps, and it's free." with talk and see someone |

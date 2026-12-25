@@ -16,7 +16,7 @@ and review for pharmacies, labs and hospitals (PR0–PR8, in the patient app). T
 
 ### PT1. What do you run?
 **You see:** pharmacy, lab, imaging centre, home care, ambulance, blood bank, equipment rentals, optician; **a
-hospital** goes to ApneOS onboarding (deep layer 15).
+hospital** goes to ApneDoctors OS onboarding (deep layer 15).
 
 ### PT2. Let's verify you
 **You see:** the licences each kind needs, **looked up where a public register exists** and **read** from the documents.
@@ -165,7 +165,7 @@ A patient's SOS can **also** request a partner ambulance, **never instead of 112
 location and, with the patient's yes, the medical ID. The nearest available crew accepts.
 
 ### A2. Ambulance: on the way
-**The route shown** to the patient and their people, and **the hospital alerted** (ApneOS's ER board) with the arrival
+**The route shown** to the patient and their people, and **the hospital alerted** (ApneDoctors OS's ER board) with the arrival
 time and a short summary.
 
 ### BB1. Blood bank: stock and cross-match
@@ -189,8 +189,8 @@ date, pickup code.
 ### B1. Switch between your businesses
 One person can run several (a pharmacy and a lab). Each is separate, with its own team and data.
 
-### B2. Go to ApneOS
-For a partner that is part of a hospital: opens the hospital's ApneOS with the same sign-in.
+### B2. Go to ApneDoctors OS
+For a partner that is part of a hospital: opens the hospital's ApneDoctors OS with the same sign-in.
 
 ### PAI4. Forecast and reorder
 **Drafts only; a person approves.** Reorders are drafted from the forecast and expiry radar, sent to the distributor
@@ -327,7 +327,7 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   (`lib/screens/partners/partners8_ambulance.dart`): PTODAY for a service (a job on the way, a request waiting); A1
   requests near you, on duty, the vehicles; A2 jobs; A2-one one job (call them, directions, the medical ID as sent,
   each step); A-setup vehicles (the owner). The patient's side (`patient/p3_ambulance_live.dart`): AMB → AMB-mine.
-  **Said honestly:** distance is as the crow flies (no map service yet), the hospital's ER isn't told ahead (ApneOS),
+  **Said honestly:** distance is as the crow flies (no map service yet), the hospital's ER isn't told ahead (ApneDoctors OS),
   push to the crew waits for Firebase, paying is with the crew. Checked: both sizes, 100% and 200%, day and night;
   smooth; the monkey; AMF-01–AMF-10; journeys J-147–J-151; live on test number 3, the account deleted (0 left, 0
   requests).
@@ -346,7 +346,7 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   account; an issued one stays with the centre (its record). The screens (`lib/screens/partners/partners9_bloodbank.dart`):
   PTODAY for a centre (urgent requests first, bags run out), BB1-req requests, BB1-one one request, BB1 the shelf;
   the doctor's (`pro/pro11_blood.dart`): XM1, XM-new, XM-one. **Said honestly:** e-RaktKosh sync waits (no public
-  API we can use; a person updates it), hospitals ask through ApneOS later (doctors now), push to the centre waits for
+  API we can use; a person updates it), hospitals ask through ApneDoctors OS later (doctors now), push to the centre waits for
   Firebase. Checked: both sizes, 100% and 200%, day and night; smooth; the monkey; BBF-01–BBF-09; journeys
   J-152–J-155; live on test number 3, the account deleted (0 left, 0 requests, 0 bags).
 - **Equipment rentals, end to end** (`20261224220000_equipment`, deployed; EQ-01–EQ-10; two live checks: the public
@@ -373,7 +373,7 @@ New orders, critical values (always, never quiet), licence expiries, stock alert
   camera into stock, a distributor's own app, the season in the guess, the collector's live map, push for a critical
   value, the state's online Form F filing (a person files it and types the reference), a radiology archive of our own
   (the centre's PACS keeps the images), the nurse's spoken note and a live map of who's on the way, a map and road times for ambulances and the ER told ahead
-  (ApneOS), e-RaktKosh sync for blood banks, every other kind's own work, the
+  (ApneDoctors OS), e-RaktKosh sync for blood banks, every other kind's own work, the
   register lookups (a person checks each licence).
 
 ## Where this part stands

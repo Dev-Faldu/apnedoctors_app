@@ -437,7 +437,7 @@ class ListCard extends StatelessWidget {
   }
 }
 
-/// A pastel tile (components/Tile): the body's chat, ApneMind, her space.
+/// A pastel tile (components/Tile): the body's chat, ApneDoctors Mind, her space.
 class PastelTile extends StatelessWidget {
   const PastelTile({super.key, required this.label, required this.body, required this.palette, this.mark, this.onTap});
 

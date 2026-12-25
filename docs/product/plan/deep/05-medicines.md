@@ -48,7 +48,7 @@ silently.
 **Now:** built. Medicines from our signed prescriptions are already placed in your day ("check they look right").
 
 **Change:** **e-prescriptions from other systems place themselves too**: those that arrive through ABHA (as FHIR
-medication requests) and from hospitals on ApneOS. Each shows where it came from and waits for "Looks right" before
+medication requests) and from hospitals on ApneDoctors OS. Each shows where it came from and waits for "Looks right" before
 reminders start.
 
 **Edge cases:**
@@ -236,7 +236,7 @@ commercial licence, or the National Formulary of India (its digital use to be ch
 | MD1 Sun arc | built | learn meal times, asking first; off for teens |
 | MD2 Taken | built | |
 | MD3 Later | built | nudge at your usual time |
-| MD4 From the doctor | built | ABHA and ApneOS prescriptions too |
+| MD4 From the doctor | built | ABHA and ApneDoctors OS prescriptions too |
 | MD5 One medicine | built | licensed info labelled |
 | MD6 Add by camera | partly | pack QR, Read; prescription-only check |
 | RIGHT Right strip | new | match or ask your pharmacist |

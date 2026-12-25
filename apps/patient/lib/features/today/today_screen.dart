@@ -77,7 +77,7 @@ class TodayScreen extends ConsumerStatefulWidget {
   /// His space or your space (HM-01); null keeps the older layout (your card and explain a report).
   final VoidCallback? onOpenSpace;
 
-  /// Apne Mind (MN-00): a tile under the cards, when given.
+  /// ApneDoctors Mind (MN-00): a tile under the cards, when given.
   final VoidCallback? onOpenMind;
   final VoidCallback? onOpenCard;
   final VoidCallback? onMakeCard;
@@ -900,7 +900,7 @@ class _SpaceWidget extends StatelessWidget {
   }
 }
 
-/// Apne Mind as a widget across the page: its mark in a soft round, how are you, really, one tap.
+/// ApneDoctors Mind as a widget across the page: its mark in a soft round, how are you, really, one tap.
 class _MindWidget extends StatelessWidget {
   const _MindWidget({required this.onTap});
   final VoidCallback onTap;

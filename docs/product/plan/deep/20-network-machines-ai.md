@@ -31,7 +31,7 @@ whole app at once".
 | Question | Answer |
 |---|---|
 | Deploy a migration or server function without asking each time? | **Yes, once its tests pass.** Said in the update. |
-| Which apps in this run? | **All five together:** patient, Pro, Partners, ApneOS, the trust console. |
+| Which apps in this run? | **All five together:** patient, Pro, Partners, ApneDoctors OS, the trust console. |
 | The assistant's model | **NVIDIA's trial for now.** Before real patients: a private paid endpoint (Claude's API proposed). |
 | May the AI suggest a diagnosis or a medicine to a verified doctor? | **Yes, for verified doctors only,** with sources; the doctor decides. Never to patients. A lawyer and a doctors' panel before launch (section 4). |
 | Fam | **Stays exactly as it is** ("its fucking most amazing feature for genz"). |
@@ -155,12 +155,12 @@ pick the machine from those found, a test reading, confirmed once by a person.
 (Blood Pressure 0x1810, Glucose 0x1808, Pulse Oximeter 0x1822, Weight Scale 0x181D, Health Thermometer 0x1809), or
 through Health Connect and Apple Health; readings saved as measured to M9, never judged.
 
-### Partners and ApneOS: machines
+### Partners and ApneDoctors OS: machines
 
 **LM1 Lab machines.** Each analyser: connected, last result, its test codes mapped to LOINC (a person confirms each
 mapping once). **LM2 A result held.** A value that jumps sharply from the patient's last is held for a person (the
 plan's machine quality flags). **IM1 Imaging node.** The DICOM receiver: studies in, matched to the order, the
-radiologist's worklist. **BR1 The bridge (ApneOS).** Every bridge box in the hospital, its machines, its health,
+radiologist's worklist. **BR1 The bridge (ApneDoctors OS).** Every bridge box in the hospital, its machines, its health,
 updates.
 
 ### Pro: the AI
@@ -207,7 +207,7 @@ they have decides the first mapping tables).
 CT room, all simulated); `20261224120000_machines` (deployed, MA-01–MA-08); `bridge-ingest` (MC-13–MC-19; deployed
 2026-12-24 and proved live); MC1–MC3 live in Pro, with LM1's code mapping and LM2's hold inside MC2 for a doctor's own
 machines. The hold line is always the person's own (deep 12's rule); nothing is held by ours. Results stay with the
-machine's owner until lab orders exist. IM1, BR1 and the lab's LM1/LM2 come with Partners and ApneOS; DEV with a
+machine's owner until lab orders exist. IM1, BR1 and the lab's LM1/LM2 come with Partners and ApneDoctors OS; DEV with a
 phone build that has Bluetooth.
 
 ## 4. The doctors' AI (decision support), and why it's careful

@@ -26,7 +26,7 @@ Recommended: Mappls, or MapLibre styled in our paper colours.
 **Ranking, in the open,** by:
 - **distance**
 - **real waiting time right now**: from our live queues (people ahead × that doctor's real pace today) and, for
-  hospitals on ApneOS, from their own queue
+  hospitals on ApneDoctors OS, from their own queue
 - **language and doctor gender you prefer**: from the doctor's profile, gender as on their verified ID
 - **price**
 - **whether your insurance is accepted**: the hospital is in your insurer's network list (F15)
@@ -70,7 +70,7 @@ in the score.
 
 **Edge cases:**
 - F3-01: two departments fit ("skin rash and fever"). Both are shown, general medicine first.
-- F3-02: a mental-health phrase. The crisis screen if it's a crisis; otherwise Apne Mind and a psychiatrist or
+- F3-02: a mental-health phrase. The crisis screen if it's a crisis; otherwise ApneDoctors Mind and a psychiatrist or
   psychologist.
 - F3-03: a teen, a private topic. A woman doctor offered privately, as in her space.
 
@@ -111,7 +111,7 @@ All of it comes from what your policy says (F15).
 room rent, it says plainly that **you may pay more** if you choose a bigger room. In many Indian policies a dearer room
 reduces what's paid for the whole bill.
 
-**Data:** packages are entered by the hospital (Partners or ApneOS) in a fixed structure of items, each in or out.
+**Data:** packages are entered by the hospital (Partners or ApneDoctors OS) in a fixed structure of items, each in or out.
 
 **Edge cases:**
 - F10-01: the policy isn't on file. "Add your insurance card to check".

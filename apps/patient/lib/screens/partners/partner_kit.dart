@@ -1,5 +1,5 @@
 // The Partners app's kit (look 6f): every partner wears its own pair (pharmacy pink, lab orange, imaging blue, home care
-// green, ambulance red-soft, blood bank wine, equipment stone, optician teal); a hospital wears ApneOS blue. Ink capsules
+// green, ambulance red-soft, blood bank wine, equipment stone, optician teal); a hospital wears ApneDoctors OS blue. Ink capsules
 // for the one main action; the kind's fill only on pills, badges and icon circles.
 
 import 'package:clock/clock.dart';
@@ -38,7 +38,7 @@ RisoGlyph partnerGlyph(ProKind k) => switch (k) {
   ProKind.hospital => RisoGlyph.care,
 };
 
-/// The partners PT1 offers, in the plan's order; a hospital comes last (its home is ApneOS).
+/// The partners PT1 offers, in the plan's order; a hospital comes last (its home is ApneDoctors OS).
 const partnerKinds = [
   ProKind.pharmacy,
   ProKind.lab,
@@ -166,7 +166,7 @@ abstract final class PartnerWords {
   static const whatTitle = 'What do you run?';
   static const whatLine = 'Pick one. A person at ApneDoctors checks it before anything goes live.';
   static const hospital = 'A hospital';
-  static const hospitalLine = 'Your hospital runs on ApneOS. Apply here; ApneOS switches on soon.';
+  static const hospitalLine = 'Your hospital runs on ApneDoctors OS. Apply here; ApneDoctors OS switches on soon.';
   static const haveCode = 'I have a team code';
   static const doctor = 'I’m a doctor';
   static const next = 'Continue';
@@ -180,7 +180,7 @@ abstract final class PartnerWords {
   static const saving = 'Saving';
   static const fixFirst = 'Fix the marked line first.';
   static const notSaved = 'That wasn’t saved. Check your connection and try again.';
-  static const hospitalNote = 'Your hospital’s home is ApneOS, on desktop and tablet. It switches on soon.';
+  static const hospitalNote = 'Your hospital’s home is ApneDoctors OS, right here on the phone. It switches on soon.';
 
   // PT3
   static const teamTitle = 'Your team';

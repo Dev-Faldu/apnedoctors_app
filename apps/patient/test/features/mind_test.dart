@@ -1,4 +1,4 @@
-// Apne Mind and his space (wave F, part 2; docs/product/specs/mind-and-his-space.md: MN, HM): the check-in, the week,
+// ApneDoctors Mind and his space (wave F, part 2; docs/product/specs/mind-and-his-space.md: MN, HM): the check-in, the week,
 // one slow minute, the journal that stays on the phone and its crisis screen (the same patterns as the server's), talk
 // to someone, his day, his quit plan, the tiles on Today, and where the data goes.
 import 'dart:io';
@@ -61,7 +61,7 @@ void main() {
     });
   });
 
-  // ---- MN · Apne Mind ---------------------------------------------------------------------------------------------
+  // ---- MN · ApneDoctors Mind ---------------------------------------------------------------------------------------------
   testWidgets('MN-01 one tap saves how she is; low brings a slow minute and someone to talk to; then what it’s about', (
     tester,
   ) async {

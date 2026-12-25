@@ -17,7 +17,7 @@ import '../launch/launch_store.dart';
 import '../parent/parent.dart' show openerProvider;
 import 'mind.dart';
 
-/// The parts of Apne Mind, each at `/mind/<path>` (the home at `/mind`).
+/// The parts of ApneDoctors Mind, each at `/mind/<path>` (the home at `/mind`).
 enum MindPart {
   home(''),
   breathe('breathe'),
@@ -40,7 +40,7 @@ AdGlyph moodGlyph(Mood m) => switch (m) {
 
 enum _Sheet { none, forget, clear }
 
-/// Apne Mind (MN): one screen per part, in the app's one system.
+/// ApneDoctors Mind (MN): one screen per part, in the app's one system.
 class MindScreen extends ConsumerStatefulWidget {
   const MindScreen({super.key, this.part = MindPart.home, this.onBack, this.onOpen, this.onFind});
   final MindPart part;

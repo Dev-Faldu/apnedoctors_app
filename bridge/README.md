@@ -16,10 +16,10 @@ hospital's permission, through each machine's own interface; never around a make
 
 ```bash
 pip install -r bridge/requirements.txt
-python -m apnebridge key                    # make the box's key once and print its public half
-python -m apnebridge pair KM7Q1H3P "Lab bench box"   # the one-time code from Your machines → Connect a machine
-python -m apnebridge run bridge.json        # listen and send every 30 s
-python -m apnebridge simulate astm 127.0.0.1 5001    # a made-up machine, for trying it (never real people)
+python -m apnedoctors_bridge key                    # make the box's key once and print its public half
+python -m apnedoctors_bridge pair KM7Q1H3P "Lab bench box"   # the one-time code from Your machines → Connect a machine
+python -m apnedoctors_bridge run bridge.json        # listen and send every 30 s
+python -m apnedoctors_bridge simulate astm 127.0.0.1 5001    # a made-up machine, for trying it (never real people)
 ```
 
 Tests against simulators of each machine (MC-01 … MC-13): `python3 -m unittest discover -s bridge/tests -v`.

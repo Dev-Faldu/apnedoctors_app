@@ -61,7 +61,7 @@
 //
 // S13, infectious disease (Dr Imran Qureshi, CIMS Hospital): a culture result as the lab printed it, the organism, the
 // count and every antibiotic with the lab's own S, I or R and MIC (S13-01); flags only from CIMS's own rules (its
-// stewardship policy and antibiogram, entered by CIMS in ApneOS), each labelled as CIMS's with its version, word for
+// stewardship policy and antibiogram, entered by CIMS in ApneDoctors OS), each labelled as CIMS's with its version, word for
 // word; a restricted start waits for his yes or his question (S13-02); none entered: nothing flagged, said so; still
 // growing: the lab's stage, nothing guessed (S13-03).
 //
@@ -77,7 +77,7 @@
 // the stent card from the implant scan, also on his medical ID, white with type, size, date and lot (S15-03). His watch
 // not shared: asked, it comes in only with his yes (S15-04).
 //
-// S16, cardiothoracic (Dr Rohit Bansal, CIMS Hospital): the ICU handover in SBAR, drafted from the chart in ApneOS while
+// S16, cardiothoracic (Dr Rohit Bansal, CIMS Hospital): the ICU handover in SBAR, drafted from the chart in ApneDoctors OS while
 // he was in OT; situation and background copied with the time of every line (S16-01); assessment and recommendation
 // left blank, written only by him, and the handover waits for both (S16-02); a newer chart value since the draft is
 // shown in `warning` with Use the newer, never swapped quietly (S16-03).
@@ -3134,7 +3134,7 @@ abstract final class CultureWords {
       'lab printed R. Dr Mehta was told at 6:11 am.';
   static const biogram = '“Urine E. coli, 2025: nitrofurantoin S in 91% of 412 isolates; fosfomycin S in 94% of 388.”';
   static const noRules =
-      'CIMS hasn’t entered its antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in ApneOS.';
+      'CIMS hasn’t entered its antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in ApneDoctors OS.';
   static const rule = 'Results as the lab printed them. Flags are CIMS’s own rules, word for word; we add none.';
   static const rows = <Susceptibility>[
     (drug: 'Ampicillin', letter: 'R', mic: '≥32'),
@@ -3211,7 +3211,7 @@ class _SusceptibilityRow extends StatelessWidget {
 class ProCulture extends StatefulWidget {
   const ProCulture({super.key, this.rules = true, this.growing = false});
 
-  /// Whether CIMS has entered its rules in ApneOS.
+  /// Whether CIMS has entered its rules in ApneDoctors OS.
   final bool rules;
   final bool growing;
 

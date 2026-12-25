@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from apnebridge import astm, hl7, sim  # noqa: E402
+from apnedoctors_bridge import astm, hl7, sim  # noqa: E402
 
 
 class Protocols(unittest.TestCase):

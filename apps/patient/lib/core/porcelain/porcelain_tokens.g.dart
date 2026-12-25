@@ -126,7 +126,7 @@ class PorcelainColors {
   /// The offset print inside icons: today's sun, pills.
   final Color peachPrint;
 
-  /// Later and other second actions shown as a soft fill; ApneMind tile.
+  /// Later and other second actions shown as a soft fill; ApneDoctors Mind tile.
   final Color lilac;
 
   /// Text on lilac.
@@ -234,10 +234,10 @@ class PorcelainColors {
   /// Text on optician.
   final Color opticianDeep;
 
-  /// ApneOS (hospitals): role pill, active nav print, focus.
+  /// ApneDoctors OS (hospitals): role pill, active nav print, focus.
   final Color hospital;
 
-  /// Text on hospital; ApneOS links.
+  /// Text on hospital; ApneDoctors OS links.
   final Color hospitalDeep;
 
   /// Trust and safety console (our own team).
@@ -252,13 +252,13 @@ class PorcelainColors {
   /// Text on her; the rhythm ring's logged days.
   final Color herDeep;
 
-  /// ApneMind: tile, breathing circle.
+  /// ApneDoctors Mind: tile, breathing circle.
   final Color mind;
 
   /// Text on mind.
   final Color mindDeep;
 
-  /// ApneMind's own night screens (breathing, journal). The one place a full dark ground is used by day.
+  /// ApneDoctors Mind's own night screens (breathing, journal). The one place a full dark ground is used by day.
   final Color mindNight;
 
   /// Emergencies only: SOS hold button, 112/108 calls, crisis screen actions. Never decoration.

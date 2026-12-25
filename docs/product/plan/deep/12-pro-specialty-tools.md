@@ -52,7 +52,7 @@ free to use).
 - S4-02: the WHO checklist waits until theatre (never "missing" before the case) and keeps each tick's time.
 - S4-03: no case today is said in words.
 
-**Waits:** the OT list and the OT store from ApneOS, consent forms signed in the patient's app, the anaesthetist's check
+**Waits:** the OT list and the OT store from ApneDoctors OS, consent forms signed in the patient's app, the anaesthetist's check
 (S29), a doctor in orthopaedics to read it, the CDSCO check.
 
 ### S5. Ortho surgeon: op note
@@ -135,7 +135,7 @@ in, time out and sign out happen in theatre, with the team." The beads grow with
 **Also changed:** the shared check bead's waiting ring is now `muted` (it was a hairline that vanished by night).
 
 **Waits:** the consent signed in the patient's app (not built yet), lab, radiology, blood bank and OT store events through
-ApneOS, the hospital's own checklist items from its settings, the ward nurse's ticks.
+ApneDoctors OS, the hospital's own checklist items from its settings, the ward nurse's ticks.
 
 ### S24. Urology
 - **A stent register** (the plan: "A stent register with removal dates; overdue stents are chased automatically"):
@@ -177,7 +177,7 @@ lands here with the date you set."
 - S24-04: removed stents leave the line with who removed them and when against their date; with none in, it says so.
 
 **Waits:** the op note's stent log (S5) through the live service, the patient's app for the reminders and its opened
-mark, the desk's call list in ApneOS, his chase rule in Pro's settings (PROSET).
+mark, the desk's call list in ApneDoctors OS, his chase rule in Pro's settings (PROSET).
 
 ### S27. Plastic surgery
 - **Guided photos at the same six angles every visit.** The camera shows a faint outline of the last photo to line up
@@ -238,7 +238,7 @@ Mehta, who sent him, can see it." As you said it: the dictation by the minute, u
 - S28-05: signing waits for every line to be checked; his conclusion is his words, never drafted.
 
 **Waits:** the dictation itself (a transcriber on a private endpoint), MST terms read from it (a model on a private
-endpoint, its output checked against the MST list), the scope's images through ApneOS, the samples' labels to the lab.
+endpoint, its output checked against the MST list), the scope's images through ApneDoctors OS, the samples' labels to the lab.
 
 ### S29. Anaesthesia
 - **The pre-anaesthetic check in a structured form**: history, airway (entered), investigations, fasting.
@@ -269,7 +269,7 @@ Verma. Ticked on her pre-op list." with See her pre-op list (S23).
   patient goes only when she sends it.
 - S29-05: the ASA grade is hers, from capsules, never computed or suggested; signing waits for it and the airway.
 
-**Waits:** her pre-op answers on her phone, the lab's results and the ECG trace through ApneOS, sending the note (push
+**Waits:** her pre-op answers on her phone, the lab's results and the ECG trace through ApneDoctors OS, sending the note (push
 or a text), the tick on S23's list from the signature.
 
 ---
@@ -389,7 +389,7 @@ with its tag ("CIMS rule · v3, 1 Nov", "CIMS antibiogram · 2025") and its word
 Mehta asked to start meropenem at 7:02 am. 'Carbapenems are restricted: the ID team approves each start.'") with
 Approve the start or Ask Dr Mehta (his draft, sent by him; the start waits); the rule that told the treating doctor when
 the lab printed R for a drug she's on; the antibiogram's own line. No rules entered: "CIMS hasn't entered its
-antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in ApneOS." Still growing: the lab's stage
+antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in ApneDoctors OS." Still growing: the lab's stage
 ("18 hours in; the lab reports at 48 hours or sooner"), nothing guessed.
 
 **Edge cases (as built):**
@@ -398,7 +398,7 @@ antibiotic rules yet, so nothing here is flagged. Only CIMS can add them, in Apn
   his question; no advice word of ours appears (a test checks).
 - S13-03: no rules entered flags nothing and says who can add them; still growing shows the lab's stage only.
 
-**Waits:** results from the lab through ApneOS (FHIR DiagnosticReport), the hospital's rules entered in ApneOS
+**Waits:** results from the lab through ApneDoctors OS (FHIR DiagnosticReport), the hospital's rules entered in ApneDoctors OS
 (stewardship policy and antibiogram), approvals recorded on the live service.
 
 ### S14. Rheumatology
@@ -425,7 +425,7 @@ scale's bands as stack-1 strips named at their right, and the formula with its s
 - S14-03: CDAI takes his own global on a stepper (0–10, one adjustable control for a screen reader); Save keeps today's
   point, and any change after it asks for Save again.
 
-**Waits:** ESR and CRP from the lab through ApneOS, her global from her own app (a patient screen, not built yet), the
+**Waits:** ESR and CRP from the lab through ApneDoctors OS, her global from her own app (a patient screen, not built yet), the
 count saved on the live record, a rheumatologist's review.
 
 ### S15. Cardiology
@@ -451,12 +451,12 @@ shows it in an emergency." His watch not shared: "His watch ECGs aren't shared w
 - S15-03: the stent card carries type, size, date, lot and where it came from, and says it's on his medical ID.
 - S15-04: his watch's ECGs come in only with his yes; asking says so and changes nothing until he says yes.
 
-**Waits:** ECG PDFs from machines through ApneOS, Apple Watch ECGs through HealthKit (an Apple developer account), his
+**Waits:** ECG PDFs from machines through ApneDoctors OS, Apple Watch ECGs through HealthKit (an Apple developer account), his
 M9 readings on the live service, the implant scan from the cath lab (S5-scan's barcode reading), his medical ID on the
 patient's phone.
 
 ### S16. Cardiothoracic
-- **The ICU handover drafted from the chart** (ApneOS) in SBAR (situation, background, assessment, recommendation).
+- **The ICU handover drafted from the chart** (ApneDoctors OS) in SBAR (situation, background, assessment, recommendation).
   The assessment and recommendation are left blank for the doctor.
 
 **Built (Porcelain, atlas S16):** Dr Rohit Bansal's "ICU handover" for Ramesh Shah, 67, ICU bed 3, to Dr Kavita Sen
@@ -474,7 +474,7 @@ over to Dr Kavita Sen ("Handed over at 7:52 pm. Dr Sen has it in her inbox; you'
   handover waits for both, and for any open edit.
 - S16-03: a chart value newer than the draft is shown beside it and used only when he says so.
 
-**Waits:** the chart from ApneOS (vitals, drains, the medicine chart), the receiving doctor's inbox and read receipt on
+**Waits:** the chart from ApneDoctors OS (vitals, drains, the medicine chart), the receiving doctor's inbox and read receipt on
 the live service.
 
 ### S17. Neurology
@@ -518,7 +518,7 @@ The slices here are drawn stand-ins until the PACS connects.
   each moves alone; re-locked, they line up.
 - S18-03: one study is shown alone, with no lock, and says the side by side needs two.
 
-**Waits:** the hospital's PACS through ApneOS (DICOMweb), OHIF for the full viewer, the radiologists' reports.
+**Waits:** the hospital's PACS through ApneDoctors OS (DICOMweb), OHIF for the full viewer, the radiologists' reports.
 
 ### S19. Nephrology
 - **The dialysis week**: sessions, as recorded by the unit.
@@ -546,7 +546,7 @@ test.
   not worked out for tests after dialysis started.
 - S19-04: weights and the dry weight stay doctor-side; the dry weight is the doctor's own.
 
-**Waits:** the dialysis unit's records through ApneOS, lab results through ABDM or the lab partner, sending the request
+**Waits:** the dialysis unit's records through ApneDoctors OS, lab results through ABDM or the lab partner, sending the request
 to the unit on the live service.
 
 ### S20. Haematology
@@ -573,7 +573,7 @@ cross-match request.
 - S20-03: the bank's steps show only as they report them; a shortfall is said in their words, and the plan moves only
   when she moves it.
 
-**Waits:** the lab's results, the blood bank's system (BB1 in Partners) and the day-care records through ApneOS.
+**Waits:** the lab's results, the blood bank's system (BB1 in Partners) and the day-care records through ApneDoctors OS.
 
 ### S21. Oncology
 - **The chemotherapy calendar**: the regimen's cycles as the doctor set them.
@@ -609,7 +609,7 @@ through the live service, her number from her account.
 
 ### S22. Critical care
 - **The bed board** with each patient's key lines.
-- **Monitor alerts coming through ApneOS** (monitors connected by the hospital's device gateway, HL7).
+- **Monitor alerts coming through ApneDoctors OS** (monitors connected by the hospital's device gateway, HL7).
 
 **Built (Porcelain, atlas S22, S22-quiet, S22-off):** Dr Priyanka Menon's "ICU bed board" for ICU 2, Apollo Hospitals,
 "8 beds · 6 in use"; the agent's line "While you were away: Nurse Ravi took 2 alerts. One is open." Alerts from the
@@ -623,7 +623,7 @@ open alert carries the live dot and a `warning` edge; a line past the ward's int
 4:10 pm, 3 hours ago") under "ICU 2 charts vitals every hour." Empty beds say how ("Cleaned 6:10 pm, ready"). A bed opens
 its lines and its alerts with Write the handover (S16). "Key lines as charted, with their times. Nothing here reads or
 grades them." No open alerts: "No open alerts. 14 today, every one taken." Monitors not connected: "Alerts show here once
-the hospital's device gateway sends them to ApneOS. Nothing is shown until then.", the board still from the chart.
+the hospital's device gateway sends them to ApneDoctors OS. Nothing is shown until then.", the board still from the chart.
 
 **Edge cases (as built):**
 - S22-01: every key line shows when it was charted; one older than two of the ward's charting intervals says how long
@@ -633,14 +633,14 @@ the hospital's device gateway sends them to ApneOS. Nothing is shown until then.
 - S22-03: with the gateway not connected nothing is shown as an alert (never made up from the chart); the board stays.
 - S22-04: a bed opens its lines, its alerts and the handover; an empty bed opens nothing.
 
-**Waits:** ApneOS and the hospital's device gateway (HL7 from the monitors), the chart from the hospital's EMR, the
+**Waits:** ApneDoctors OS and the hospital's device gateway (HL7 from the monitors), the chart from the hospital's EMR, the
 ward's own charting interval, an acknowledgement reaching the nurse at the bed.
 
 ### S30. Emergency
-- **The triage board** in the hospital's triage scale (for example ESI), **linked to the ApneOS ER**, with ambulances on
+- **The triage board** in the hospital's triage scale (for example ESI), **linked to the ApneDoctors OS ER**, with ambulances on
   the way and their summaries.
 
-**Built (Porcelain, atlas S30, S30-stale):** Dr Arjun Desai's "Emergency", "Shalby ER · from ApneOS · 10:14" with the live
+**Built (Porcelain, atlas S30, S30-stale):** Dr Arjun Desai's "Emergency", "Shalby ER · from ApneDoctors OS · 10:14" with the live
 dot, and the agent's line ("While you were away: ambulance 2 sent its crew's words at 10:12. Fatima Khan was re-triaged
 at 10:11."). On the way: each ambulance with its unit and time ("about 6 min"), the crew's words quoted with when they
 sent them, "Not triaged yet. The triage nurse decides at the door.", and Ask the desk to ready a bay ("Desk asked,
@@ -661,7 +661,7 @@ Showing it as read at 10:12; nothing new is made up.", no ambulances and nothing
 - S30-04: I'll see them takes a patient for you, with Undo.
 - S30-05: the ER not answering shows the board as last read with the time, and nothing to act on.
 
-**Waits:** the ApneOS ER (triage, beds, who's seen whom) and ambulance crews' messages (108 and the hospital's own),
+**Waits:** the ApneDoctors OS ER (triage, beds, who's seen whom) and ambulance crews' messages (108 and the hospital's own),
 "I'll see them" on everyone's board, the desk's bay request.
 
 ---
@@ -715,7 +715,7 @@ records or shows the baby's sex. There is no field for it, on any scan." Results
 - S9-02: a missed visit is flagged first, with what the agent already did and Remind or Book.
 - S9-03: no tool records or shows the baby's sex; the page says so and no field or word exists for it (a test checks).
 
-**Waits:** her plan from the pad (P12–P25), the ultrasound centre's report through ApneOS, Form F (I2), reminders by
+**Waits:** her plan from the pad (P12–P25), the ultrasound centre's report through ApneDoctors OS, Form F (I2), reminders by
 push, an obstetrician's review of the plan's stops before release.
 
 ---
@@ -746,7 +746,7 @@ One test: "One test so far. The next one lands over this one, so you can compare
   grade or band.
 - S25-05: with one test there is nothing to compare, and it says so.
 
-**Waits:** the audiometer's export through ApneOS (its file format per maker), bone conduction and speech scores drawn,
+**Waits:** the audiometer's export through ApneDoctors OS (its file format per maker), bone conduction and speech scores drawn,
 masking marks, the report itself to open.
 
 ### S26. Ophthalmology
@@ -773,7 +773,7 @@ visit: "First visit. Trends start with the next one.", the target in words, toda
 - S26-04: an image the device hasn't sent is said in `warning`; a sent one opens beside the earlier one of its kind.
 - S26-05: a first visit has no trend, and it says so.
 
-**Waits:** the devices' DICOM through ApneOS (fundus cameras, OCT, the tonometer), the real images in a viewer, visual
+**Waits:** the devices' DICOM through ApneDoctors OS (fundus cameras, OCT, the tonometer), the real images in a viewer, visual
 fields, refraction.
 
 ### S31. Dermatology
@@ -999,7 +999,7 @@ person.", and She read it back ("Read back by Dr Anjali Mehta, 10:14.").
 - S35-05: signing waits for every part checked and an impression said.
 
 **Waits:** the hospital's PACS and a DICOM viewer (OHIF), speech to text on a private endpoint, RadReport's templates
-loaded by their IDs, the critical chain's calls and read-backs through ApneOS.
+loaded by their IDs, the critical chain's calls and read-backs through ApneDoctors OS.
 
 ### S36. Pathology
 - **A sign-off queue.**
@@ -1162,6 +1162,6 @@ All 39 sets are **new**. Order of building, by how many doctors each serves firs
 - a drug database (S10)
 - device and lab integrations (S11, S12, S15, S22, S25, S26)
 - DICOM viewing (S18, S26, S35)
-- ApneOS (S16, S22, S30)
+- ApneDoctors OS (S16, S22, S30)
 - a regulatory check (CDSCO) of each calculator
 - a doctor from each specialty to review its tool before release

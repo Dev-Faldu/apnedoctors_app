@@ -109,7 +109,7 @@ refused, with the reason.
 **Change:**
 - **the patient's arc** (built)
 - **the pharmacy** the patient chooses, or her linked pharmacy with the patient's yes
-- **the record**: through ABDM to the patient's health locker when linked, and the hospital's system on ApneOS
+- **the record**: through ABDM to the patient's health locker when linked, and the hospital's system on ApneDoctors OS
 
 **It's the same signed document** to all three.
 

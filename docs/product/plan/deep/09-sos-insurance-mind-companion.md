@@ -1,4 +1,4 @@
-# Deep layer 9: SOS, insurance, ApneMind, the organ companion
+# Deep layer 9: SOS, insurance, ApneDoctors Mind, the organ companion
 
 Under the plan's Part 4 first half, 21 screens.
 
@@ -55,7 +55,7 @@ Android's Emergency Location Service also sends the location with the call where
 - a text to your people with your location
 - your medical ID on screen for the responders
 
-A **short summary goes to the emergency room** if it's on ApneOS (ER board) and you allowed it.
+A **short summary goes to the emergency room** if it's on ApneDoctors OS (ER board) and you allowed it.
 
 **Needs:** Apple's entitlement; an Apple developer account.
 
@@ -97,7 +97,7 @@ A **short summary goes to the emergency room** if it's on ApneOS (ER board) and 
 
 **Now:** built (our 24-hour emergency rooms with directions).
 
-**Change:** **ER load for hospitals on ApneOS** ("Busy now: about 40 minutes"), from the ER board. Without ApneOS:
+**Change:** **ER load for hospitals on ApneDoctors OS** ("Busy now: about 40 minutes"), from the ER board. Without ApneDoctors OS:
 "Load unknown".
 
 ---
@@ -118,7 +118,7 @@ asks insurers to decide cashless requests within 1 hour and the final discharge 
 
 ## INS1. Cashless approval (NEW)
 
-**You see:** at admission, **the cashless request built automatically from the admission details** (ApneOS: the
+**You see:** at admission, **the cashless request built automatically from the admission details** (ApneDoctors OS: the
 diagnosis written by the doctor, the planned procedure, the estimate, the policy). You see what's being sent and to
 whom. **Your yes.** Then the status, with the 1-hour clock.
 
@@ -143,7 +143,7 @@ amount is the insurer's, written as they wrote it.
 - INS1-03: past the hour, the desk chases it and the complaint route is plain; Done once both are on their way.
 - INS1-04 (INS-02): not approved shows their words, the clause, claiming it back and how to appeal.
 
-**In the real app:** INS1 says it switches on soon (it needs an admission from ApneOS and NHCX registration).
+**In the real app:** INS1 says it switches on soon (it needs an admission from ApneDoctors OS and NHCX registration).
 
 ## INS2. Your claim, in progress (NEW)
 
@@ -162,7 +162,7 @@ isn't live yet.
 INS2-sent, INS2-two):** the claim is a pack. A sky wallet, "BA'S CLAIM · STAR HEALTH", with the six papers standing up
 behind it as small sheets, each with its riso mark; a paper found rises into place, one still to come waits low as a
 dashed outline, and the wallet counts "4 of 6 papers in" with the final bill's amount. Under it, the three yeses as
-beads (Papers, The form, Send). Each paper is a row with where it came from (Shalby through ApneOS, Ba's records, the
+beads (Papers, The form, Send). Each paper is a row with where it came from (Shalby through ApneDoctors OS, Ba's records, the
 doctor's plan, Ba's card) and a mint check; tapped, it opens what it says as printed. Missing: the final bill "Asked
 Shalby's desk at 10:40" with a live dot (in the atlas the desk answers while you watch: the sheet rises, "just now", the
 new dot), and Ba's ID, which only you have, with Add. **The form** is filled from the papers, each line with the paper
@@ -180,14 +180,14 @@ INS1's sample refusal now leads here: their note says the claim may be filed for
 **Edge cases (INS2):**
 - INS2-01: nothing goes without each of the three yeses, in order: the papers' yes waits for all six, the form's for
   every line ticked, and the send is its own yes; Send moves on once, however many taps.
-- INS2-02 (INS-01): a missing paper is asked for from the hospital through ApneOS, with the time said, or from you
+- INS2-02 (INS-01): a missing paper is asked for from the hospital through ApneDoctors OS, with the time said, or from you
   (Add); the papers' yes still waits for every one.
 - INS2-03: the amount is the final bill's total, exactly; every line names the paper it came from.
 - INS2-04: where NHCX can't take a claim yet, it goes as one pack that you send, and it's marked sent only when you say.
 - INS2-05 (INS-03): two policies, nothing chosen until you choose; the second gets the same papers and claims only what
   the first didn't pay.
 
-**In the real app:** INS2 says it switches on soon (it needs NHCX registration and hospitals on ApneOS).
+**In the real app:** INS2 says it switches on soon (it needs NHCX registration and hospitals on ApneDoctors OS).
 
 ## INS3. Claim status (NEW)
 
@@ -236,8 +236,8 @@ question is the hero, big under a riso quote mark, in their words, with who aske
 papers it needs clipped on as small sheets: each with their name for it, what it is in plain words, and where it came
 from; tapped, it opens as printed. The agent worked while you were away: "One was in Ba's records. We asked Shalby for
 the other at 3:16 pm, a minute after the question came." The paper asked of the hospital waits as a dashed sheet with a
-live dot, then drops onto the letter when Shalby sends it through ApneOS, checked against what was asked ("18 to 21 Dec,
-as asked"), and the title turns to "Ba's reply is ready". Where the hospital isn't on ApneOS, you ask their desk (a
+live dot, then drops onto the letter when Shalby sends it through ApneDoctors OS, checked against what was asked ("18 to 21 Dec,
+as asked"), and the title turns to "Ba's reply is ready". Where the hospital isn't on ApneDoctors OS, you ask their desk (a
 message you send) or add the pages yourself. The words are yours to change; nothing sends mid-change, and left empty
 the drafted words come back. Send waits until both papers are in. Sent, the letter is stamped SENT with the time, the
 question reads "Answered", and Follow Ba's claim goes back to INS3. Only these two papers go, only to Star Health, for
@@ -245,9 +245,9 @@ this claim.
 
 **Edge cases (INS4):**
 - INS4-01: their question in their words, with when and through what; a paper in Ba's records is found at once, one
-  only the hospital has is asked of it through ApneOS with the time; no yes until both are in; a paper that arrives is
+  only the hospital has is asked of it through ApneDoctors OS with the time; no yes until both are in; a paper that arrives is
   checked against the dates asked.
-- INS4-02 (INS-01): a hospital not on ApneOS: you ask its desk (yours to send) or add the pages; still no yes until
+- INS4-02 (INS-01): a hospital not on ApneDoctors OS: you ask its desk (yours to send) or add the pages; still no yes until
   they're in.
 - INS4-03: nothing goes without your yes; sent, the letter is stamped, the question answered, the words can't change
   and there's no second send.
@@ -256,25 +256,25 @@ this claim.
 - INS4-05: only the papers asked for go, only to the insurer, for this claim; each opens as printed; one still on its
   way doesn't open, and a screen reader hears that it's on its way.
 
-**In the real app:** INS4 says it switches on soon (it needs NHCX registration and hospitals on ApneOS).
+**In the real app:** INS4 says it switches on soon (it needs NHCX registration and hospitals on ApneDoctors OS).
 
 **Edge cases (insurance):**
-- INS-01: a document missing. Asks the hospital through ApneOS, or you.
+- INS-01: a document missing. Asks the hospital through ApneDoctors OS, or you.
 - INS-02: a claim rejected. The reason, the policy line it cites, and how to appeal (the insurer's grievance, then the
   Insurance Ombudsman).
 - INS-03: two policies. Which first; the second for the balance.
 
-**Needs:** registration with NHCX (a registered company); hospitals on ApneOS or able to send FHIR documents.
+**Needs:** registration with NHCX (a registered company); hospitals on ApneDoctors OS or able to send FHIR documents.
 
 ---
 
-# ApneMind
+# ApneDoctors Mind
 
 **Decided (founder, 2026-12-16):** "apnedoctors mind … we will do in future, coming soon … not now, cause i need to
-focus more on this". **All of ApneMind is coming soon for now: one screen, MN1.** MN2 and MN3 wait with it, except MN3's
+focus more on this". **All of ApneDoctors Mind is coming soon for now: one screen, MN1.** MN2 and MN3 wait with it, except MN3's
 promise, which is on MN1 itself: help in a hard moment is never coming soon. The wave F part 2 screens (the check-in,
 the week, heavy days, one slow minute, the journal; `lib/features/mind/`, old look) stay parked in the code with their
-deployed tables, are not built on, and are not carried into the Porcelain app until the founder opens ApneMind.
+deployed tables, are not built on, and are not carried into the Porcelain app until the founder opens ApneDoctors Mind.
 Tele-MANAS 14416 and 112 never wait: in SOS (SOS8), behind every crisis screen, and on MN1.
 
 ## MN1. Coming soon
@@ -284,12 +284,12 @@ tell you when it opens, nothing else).
 
 **Drawn (2026-12-16)** (`lib/screens/patient/p4_mind.dart`; atlas MN1, MN1-joined): the a asleep in its white disc
 inside three lavender rings that breathe in and out, four seconds each way (still with reduced motion); a lilac "Coming
-soon" pill; **ApneMind is on its way**, "A calm place for your mind, with verified psychologists. We're taking the time
+soon" pill; **ApneDoctors Mind is on its way**, "A calm place for your mind, with verified psychologists. We're taking the time
 to get it right."; **Tell me when it opens** turns into "You're on the list. We'll tell you once, when it opens. Nothing
 else." Under it, always: **Need someone now?** "Help in a hard moment is never coming soon." Tele-MANAS 14416 (free, any
 time, in your language) and "In danger right now? 112", each one tap to the dialler. Nothing names a condition.
-Today's ApneMind tile says "Coming soon. Help now: 14416" and opens MN1; the night's "Can't sleep?" tile (MN2) waits
-with ApneMind. **Waits:** the waitlist saved on the server (one row, a notification when it opens). Tests:
+Today's ApneDoctors Mind tile says "Coming soon. Help now: 14416" and opens MN1; the night's "Can't sleep?" tile (MN2) waits
+with ApneDoctors Mind. **Waits:** the waitlist saved on the server (one row, a notification when it opens). Tests:
 `test/screens/p4_mind_test.dart`.
 
 ## MN2. One slow minute
@@ -371,10 +371,10 @@ Find care (F3) carrying your words. Red-flag words go to the emergency screen.
 | SOS4 Contact sees | built (text) | live location page |
 | SOS5 I'm safe | built | stops sharing |
 | SOS6 Card on lock screen | built (card) | widget; copy to Medical ID |
-| SOS7 Nearest ERs | built | ER load from ApneOS |
+| SOS7 Nearest ERs | built | ER load from ApneDoctors OS |
 | SOS8 Tele-MANAS | built | |
 | INS1–INS4 Insurance | new | needs NHCX registration |
-| MN1 Coming soon | drawn | all of ApneMind is coming soon (founder, 2026-12-16); 14416 and 112 on the screen |
-| MN2 One slow minute | waits | with ApneMind; the old screen is parked |
+| MN1 Coming soon | drawn | all of ApneDoctors Mind is coming soon (founder, 2026-12-16); 14416 and 112 on the screen |
+| MN2 One slow minute | waits | with ApneDoctors Mind; the old screen is parked |
 | MN3 What's coming | waits | its promise line is on MN1 |
 | GANG1–GANG6 Organ companion | new | scripted and checked; faces question |

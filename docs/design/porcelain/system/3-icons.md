@@ -36,7 +36,7 @@ Our own set. The founder asked for icons that don't look like everyone else's: r
 | Share, timed QR | a QR corner with a small clock | `sky-print` | |
 | SOS | a filled `sos` circle with a white wave | (always filled, the only filled icon) | a siren |
 | Her space | the rhythm ring: dots in a circle, today larger | `her` | flowers, emoji |
-| ApneMind | a breathing circle: two rings | `mind` | a brain |
+| ApneDoctors Mind | a breathing circle: two rings | `mind` | a brain |
 | Body's chat | a speech bubble with three dots | `peach-print` | organ faces as icons |
 | Plus member | a small star in a circle | `plus-print` | a crown |
 | Lock, private | a padlock | `lilac-print` body | a shield |

@@ -1,4 +1,4 @@
-// The crisis screen on the phone, for words that never leave it (the journal in Apne Mind). The same patterns, in the
+// The crisis screen on the phone, for words that never leave it (the journal in ApneDoctors Mind). The same patterns, in the
 // same order, as the server's screen before the assistant (supabase/functions/_shared/safety.ts); a test reads that
 // file and fails if the two ever differ. The most specific situation wins: someone being abused, then someone else in
 // danger, then you, then emergencies. Helpline numbers: re-check every 6 months (last checked 2026-11).

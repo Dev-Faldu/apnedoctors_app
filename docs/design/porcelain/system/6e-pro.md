@@ -57,7 +57,7 @@ All use Detail or Board with these shared parts: charts in ink with one indigo l
 - **S20. Haematology.** Blood count trends; transfusion plan rows; cross-match requests to BB1.
 - **S21. Oncology.** The chemo calendar as cycles on a line; labs due before each; the side-effect diary with severe entries on top (`warning`).
 - **S22. Critical care.** Bed board as tiles with key lines; monitor alerts as live rows.
-- **S30. Emergency.** The triage board linked to the ApneOS ER (columns by triage level).
+- **S30. Emergency.** The triage board linked to the ApneDoctors OS ER (columns by triage level).
 
 **Women and children**
 - **S8. Paediatrics.** WHO growth chart (curves as hairlines, the child's points ink, z-scores); vaccines due list.

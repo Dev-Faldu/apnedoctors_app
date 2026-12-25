@@ -1,13 +1,13 @@
-# 6f. Partners, ApneOS, the trust console
+# 6f. Partners, ApneDoctors OS, the trust console
 
-Deep layers 14 to 16. Partners wear their type's pair (pharmacy pink, lab orange, imaging blue, home care green, ambulance red-soft, blood bank wine, equipment stone, optician teal; values in **Colours for every part**). ApneOS wears `hospital` blue; the trust console `trust` graphite. Phones use the Home pattern; counter tablets scale components 1.15×; ApneOS and the console use the Board pattern (no floating motion; entrances and live dots only).
+Deep layers 14 to 16. Partners wear their type's pair (pharmacy pink, lab orange, imaging blue, home care green, ambulance red-soft, blood bank wine, equipment stone, optician teal; values in **Colours for every part**). ApneDoctors OS wears `hospital` blue; the trust console `trust` graphite. Phones use the Home pattern; counter tablets scale components 1.15×; ApneDoctors OS and the console use the Board pattern (no floating motion; entrances and live dots only).
 
 Partner bars: **Today, Orders or Samples or Bookings or Visits (by type), Assistant (orb), Stock or Reports (by type), Money.**
 
 ## Partners (deep 14)
 
 **Joining**
-- **PT1. What do you run?** Flow step: eight big white capsules, each with its type's icon circle in its fill; "A hospital" → ApneOS onboarding.
+- **PT1. What do you run?** Flow step: eight big white capsules, each with its type's icon circle in its fill; "A hospital" → ApneDoctors OS onboarding.
 - **PT2. Let's verify you.** Flow step: the licences for that type as cards with a camera capsule; register lookup shows a mint "Found in the register" row; "A person approves" with a live dot.
 - **PT3. Your team.** Detail: invite by phone; each person a row with a role capsule (owner, pharmacist, counter, delivery, collector, technician, pathologist, nurse, driver); "Each role sees only its own part" line.
 
@@ -48,13 +48,13 @@ Partner bars: **Today, Orders or Samples or Bookings or Visits (by type), Assist
 
 **Shared**
 - **B1. Switch between your businesses.** Sheet: businesses as rows with their type badge.
-- **B2. Go to ApneOS.** A row that opens the hospital's ApneOS.
+- **B2. Go to ApneDoctors OS.** A row that opens the hospital's ApneDoctors OS.
 - **PAI4. Forecast and reorder.** Detail: drafted reorders as cards; ink "Send to distributor" → Approve.
 - **PPAY. Payouts.** Detail: per order, fees, GST, TDS, bank, statements (as P11a to P11d).
 - **PSET. Settings.** Detail: hours, delivery area (a map card), prices, team, licences, linked accounts.
 - **PNOTE. Notifications.** Detail: critical values always on (locked toggle), new orders, licence expiries, stock alerts.
 
-## ApneOS, the hospital system (deep 15)
+## ApneDoctors OS, the hospital system (deep 15)
 
 Board pattern, `hospital` blue for badges, icon circles and the one line on charts. Desktop first, tablet too.
 

@@ -189,7 +189,7 @@ before and on the day.
 **You see:** "**City Hospital asks to see your reports from 2025, for 30 days.**" Pick what they see (each kind on its
 own) and **for how long**. Yes or No. Your list of everyone who can see something, with **Stop** on each.
 
-**Technology:** ABDM consent requests from hospitals connected to ABDM; our own grants for hospitals on ApneOS. Both are
+**Technology:** ABDM consent requests from hospitals connected to ABDM; our own grants for hospitals on ApneDoctors OS. Both are
 shown the same way.
 
 ---

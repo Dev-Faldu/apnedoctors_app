@@ -17,7 +17,7 @@ import 'package:apnedoctors/features/space/space_home_screen.dart';
 import 'harness.dart';
 import 'her_driver.dart' show herDay;
 
-/// Stands in for the server's side of Apne Mind (`supabase/migrations/20261205090000_mind_and_his_space.sql`).
+/// Stands in for the server's side of ApneDoctors Mind (`supabase/migrations/20261205090000_mind_and_his_space.sql`).
 class FakeMindService implements MindService {
   FakeMindService({this.teen = false, Map<DateTime, MindCheckin>? checkins, this.loads = true})
     : checkins = {...?checkins};
@@ -123,7 +123,7 @@ typedef MindRun = ({
   List<String> went,
 });
 
-/// Opens one screen of Apne Mind or his space, settled. [screen] builds it from a callback that records where it went.
+/// Opens one screen of ApneDoctors Mind or his space, settled. [screen] builds it from a callback that records where it went.
 Future<MindRun> pumpMindScreen(
   WidgetTester tester,
   Widget Function(void Function(String) went) screen, {

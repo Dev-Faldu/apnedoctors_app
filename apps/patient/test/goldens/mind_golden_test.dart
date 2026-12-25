@@ -1,4 +1,4 @@
-// Apne Mind and his space (MN, HM): every screen at 360x640 and 390x844, text at 100% and 200%. Reduced motion, so
+// ApneDoctors Mind and his space (MN, HM): every screen at 360x640 and 390x844, text at 100% and 200%. Reduced motion, so
 // every frame is exact. Regenerate after an approved design change:
 //   flutter test --update-goldens test/goldens/mind_golden_test.dart
 import 'package:flutter/widgets.dart';

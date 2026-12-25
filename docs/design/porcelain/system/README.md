@@ -68,7 +68,7 @@ Base (both themes in `tokens.json`):
 | `faint` | #AEAEB2 | chevrons, never text |
 | `brand` | #C8302B | the a, Now dot, new dot |
 
-Pastels and their pairs (fill / text on it / icon print): peach, lilac, sky, mint, blush. Role colours for Plus, Pro, every Partner type, ApneOS, the trust console, her space and ApneMind are in **Colours for every part**. `sos` red is for emergencies only.
+Pastels and their pairs (fill / text on it / icon print): peach, lilac, sky, mint, blush. Role colours for Plus, Pro, every Partner type, ApneDoctors OS, the trust console, her space and ApneDoctors Mind are in **Colours for every part**. `sos` red is for emergencies only.
 
 ### Type
 
@@ -119,7 +119,7 @@ Live previews below. In short:
 - **Float stack**: the Now card on two slivers; swipe through; "1 of 4" and dots.
 - **Rotating pill**: the top-left pill on Today that cycles weather and air, fam, search and place.
 - **List card**: rows with a pastel icon circle, title, subtitle, chevron.
-- **Tile**: pastel tiles for the body's chat, ApneMind, her space.
+- **Tile**: pastel tiles for the body's chat, ApneDoctors Mind, her space.
 - **Riso icon**: the icon style.
 - **Role badge**: how Plus, Pro, Partners and the rest mark themselves.
 - **Rolling text**: a line whose last words roll up and change, with a pastel brushstroke drawing under them. Welcome headline and the line under Today's greeting.

@@ -35,7 +35,7 @@ sample world's signals until the backend layer feeds real ones.
 - the ink Ask card and its chips
 - the care card (your token, a check-in, or a running plan)
 - Handled for you
-- the her space, Apne Mind and your-space tiles
+- the her space, ApneDoctors Mind and your-space tiles
 - fam, SOS and your card
 
 **Change: a brief, written each morning, and ranked.**
@@ -71,7 +71,7 @@ doses in the morning").
 - Evening: tomorrow's preparation (fasting for a test, a token at 9).
 - Night: urgent only (see NIGHT).
 
-**It holds:** the gang tile (the organ companion, on by default) and the ApneMind tile.
+**It holds:** the gang tile (the organ companion, on by default) and the ApneDoctors Mind tile.
 
 **Nothing on it is endless:** at most seven cards, then "That's everything for today."
 
@@ -260,7 +260,7 @@ A mismatch lowers the confidence.
 **Change:**
 - **After 10 pm, or an hour before your sleep time (MD17):** Today **dims** (the night tokens) and shows **only
   what's urgent**: tonight's doses, an early token tomorrow, a worse check-in.
-- **Can't sleep?** offers **one minute of breathing** (MN2), never more scrolling. *Waits with ApneMind, which is
+- **Can't sleep?** offers **one minute of breathing** (MN2), never more scrolling. *Waits with ApneDoctors Mind, which is
   coming soon (founder, 2026-12-16); until then the night has no Mind tile.*
 
 **Edge cases:**

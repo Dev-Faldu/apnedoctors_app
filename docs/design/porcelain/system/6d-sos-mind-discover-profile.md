@@ -1,6 +1,6 @@
-# 6d. SOS, insurance, ApneMind, the body's chat, Discover, profile, plans, system
+# 6d. SOS, insurance, ApneDoctors Mind, the body's chat, Discover, profile, plans, system
 
-Deep layers 09 and 10. `sos` red leads only on SOS; ApneMind `mind` lavender; insurance `sky`; plans `plus` champagne.
+Deep layers 09 and 10. `sos` red leads only on SOS; ApneDoctors Mind `mind` lavender; insurance `sky`; plans `plus` champagne.
 
 ## SOS (deep 09)
 
@@ -10,7 +10,7 @@ Deep layers 09 and 10. `sos` red leads only on SOS; ApneMind `mind` lavender; in
 - **SOS4. What your emergency contact sees.** Web page in Porcelain: "Priya used SOS" in `title`, a map card with her live location (updated every 30s, a live dot), her medical ID, "Call Priya" and "Call 112" capsules.
 - **SOS5. I'm safe now.** The ink capsule on SOS; then a full moment with the mint check "Your people know you're safe."
 - **SOS6. Emergency card on the lock screen.** The medical ID as a lock-screen widget; in the app a Detail with "Add to your phone's Medical ID" steps and a Copy capsule.
-- **SOS7. Nearest emergency rooms.** Map pattern: ER pins; cards with distance and "Busy now: about 40 minutes" (ApneOS) or "Load unknown" in muted; ink "Directions", white "Call".
+- **SOS7. Nearest emergency rooms.** Map pattern: ER pins; cards with distance and "Busy now: about 40 minutes" (ApneDoctors OS) or "Load unknown" in muted; ink "Directions", white "Call".
 - **SOS8. Tele-MANAS 14416.** Board **Crisis** (the crisis screen).
 
 ## Insurance (deep 09)
@@ -20,11 +20,11 @@ Deep layers 09 and 10. `sos` red leads only on SOS; ApneMind `mind` lavender; in
 - **INS3. Claim status.** Detail: the vertical status line with the expected date; any cut amount with the insurer's words in a `warning` card.
 - **INS4. The insurer asks for something.** Detail: the insurer's question in a quoted card, the documents found, a drafted reply card → Approve.
 
-## ApneMind (deep 09)
+## ApneDoctors Mind (deep 09)
 
 - **MN1. Coming soon.** Detail in `mind` touches: a breathing circle at top, "Therapy with verified psychologists and psychiatrists, coming soon", ink "Join the waitlist" (then a mint "You're on the list"), and "Need someone now? 14416" as a white capsule.
 - **MN2. One slow minute.** Full moment on `mind-night`: one circle breathing in and out (4s in, 6s out), "Breathe in" / "Breathe out" words fading, a thin progress ring for the minute; works offline.
-- **MN3. What's coming.** Detail: what ApneMind will hold as list rows; "Crisis help is never behind a paywall." as its own line in `mind-deep`.
+- **MN3. What's coming.** Detail: what ApneDoctors Mind will hold as list rows; "Crisis help is never behind a paywall." as its own line in `mind-deep`.
 
 ## The body's chat (deep 09)
 

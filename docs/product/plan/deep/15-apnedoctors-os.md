@@ -1,8 +1,8 @@
-# Deep layer 15: ApneOS, the hospital system
+# Deep layer 15: ApneDoctors OS, the hospital system
 
-Under the plan's "ApneOS (hospital, desktop and tablet)", 20 screens, all new.
+Under the plan's "ApneDoctors OS (hospital, on the phone)", 26 screens, all new (founder, 2026-12-25: on the phone, no laptop or PC).
 
-**What ApneOS is:** a hospital's whole operation on desktop and tablet, on the same backend as the apps, so that:
+**What ApneDoctors OS is:** a hospital's whole operation on the phone (a tablet works too), in the same app and on the same backend, so that:
 - the patient's queue, plan, arc, bill and claim
 - the doctor's pad and scribe
 - the partner's lab and pharmacy
@@ -10,7 +10,7 @@ Under the plan's "ApneOS (hospital, desktop and tablet)", 20 screens, all new.
 are all the same records, live.
 
 **How it's built:**
-- **A web app for desktop and tablet**, sharing the design system and the engine.
+- **In the same Flutter app, on the phone**, sharing the design system and the engine; staff sign in by phone number, one role each.
 - **Each hospital is its own tenant.** Every table carries the hospital and is checked by row-level security on every
   read. Staff roles decide what each person sees.
 - **Integrations:** an interface engine for the hospital's existing machines and systems (HL7 v2 and FHIR); ABDM as a
@@ -233,6 +233,26 @@ Counts and rates only; no patient details.
 - the desk codes
 
 ---
+
+## OS21–OS26 (NEW, 2026-12-25): what hospitals buy CRM and HMS software for
+
+From what the founder shared (LeadSquared's healthcare CRM, Zoho for Healthcare, MocDoc's brochure):
+- **OS21 Patient enquiries:** every question (app, call, WhatsApp, desk) with the time it waited and the time to reply;
+  follow-ups only to people who asked for them; never ranked by what someone might spend (no "lead scoring" by value).
+- **OS22 Consent forms:** the hospital's own form, sent to the patient's phone, signed there; the copy in both records.
+- **OS23 Help desk:** complaints acknowledged within a day, answered within the hospital's own days.
+- **OS24 Cost estimates:** from the hospital's rate plan per payer (cash, insurer, company, government scheme), a range of
+  days; changes only with the patient's yes.
+- **OS25 Attendance:** a shift starts by scanning the desk code with the person's own phone (typed works too).
+- **OS26 Who looked:** every open of a record kept and shown to the patient.
+- Folded into the 20: the intake and output chart (OS6), the bill past its deposit told to the desk and the patient
+  (OS13), co-payments and a second policy (OS14), multi-store purchase and goods received (OS11, OS18), end-of-day
+  close (OS19), rate plans (OS20). **Never built:** referral payments to doctors ("incentive management"): the NMC's
+  professional conduct rules forbid fee-splitting and commissions.
+
+**Built (2026-12-25, drawn on the sample hospital in memory, `MemoryApneDoctorsOsService`):** OS1 command centre (alerts
+ranked safety first), Everything by role, asking about the hospital (fixed rules, no model reads a patient), OS2–OS26.
+Tests OSF-01–OSF-09. Connected next: its migration, tests and deploy.
 
 ## Where this part stands
 

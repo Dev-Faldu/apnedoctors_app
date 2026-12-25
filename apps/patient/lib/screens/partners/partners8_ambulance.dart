@@ -139,7 +139,7 @@ abstract final class AmbWords {
   static const noTransportLine = 'The job ends here. They’re told.';
   static const noTransportYes = 'End the job';
   static const notNow = 'Not now';
-  static const erSoon = 'Alerting the hospital’s ER with your arrival time switches on with ApneOS.';
+  static const erSoon = 'Alerting the hospital’s ER with your arrival time switches on with ApneDoctors OS.';
   static String toWhere(String h) => 'To $h';
   static const steps = ['Taken', 'With them', 'To hospital', 'Handed over'];
   static String times(AmbJob j, DateTime now) => [

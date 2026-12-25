@@ -78,9 +78,9 @@ Its own lock, then (drawn) the rhythm ring: 28 beads, past days filled, today la
 ### 11. SOS
 (Drawn: SOS hold and the crisis screen.) SOS is the one place red leads: a big `sos` hold circle that fills as you hold (3s), calling screen with what to say in white cards, "I'm safe now" ink capsule. The crisis screen: white page, no decoration, Tele-MANAS 14416 and 112 as large capsules.
 
-### 12 to 18. Insurance, ApneMind, the body's chat, Discover, Profile, plans, system
+### 12 to 18. Insurance, ApneDoctors Mind, the body's chat, Discover, Profile, plans, system
 - **Insurance claims:** a vertical status line like the sample journey.
-- **ApneMind:** `mind` touches; one slow minute is a full moment on `mind-night` with a breathing circle.
+- **ApneDoctors Mind:** `mind` touches; one slow minute is a full moment on `mind-night` with a breathing circle.
 - **The body's chat (drawn):** a group chat; organs speak in white bubbles with their pastel marks, yours are ink; a grey line on top says it's for fun and a real doctor is one tap away; quick replies above the input. Crisis screen first, always.
 - **Discover (drawn):** title and search, filter capsules, one live row, then one big card per screen (riso illustration on `stack-1`, play capsule, title, doctor with the verified check), five a day, then "You're caught up." as a full moment. Shorts play full screen with white capsule controls.
 - **Profile (PF1 to PF8):** grouped list cards like iOS Settings; toggles ink when on.
@@ -93,8 +93,8 @@ Role pair `pro`. P1 the switch is a full moment where the orb ring turns indigo.
 ## Partners app
 Role pair by business type (drawn: pharmacy and lab). Today is the Home pattern: the shop or lab in the top pill with a live dot, the type badge by the date, the next order or the critical value as the front card. A pharmacy order says "the pharmacist decides" before Accept. A critical value shows its chain inside the card (found, doctor told, patient told by the doctor), red only while it waits. Counter tablets scale components 1.15×. The critical-value chain is a vertical status line that turns `sos` only while unacknowledged.
 
-## ApneOS (hospitals, desktop)
+## ApneDoctors OS (hospitals, desktop)
 Role pair `hospital`. Left rail of capsule nav items; the command centre is a grid of tiles; boards (OPD queue, beds, OT, ER) are white cards with tabular rows and live dots. No floating motion; entrances and live dots only.
 
 ## Trust and safety console (web)
-Role pair `trust`. The same desktop shell as ApneOS. Release gate and safety results use mint / error pills; two-person actions show both approvers as small initial circles.
+Role pair `trust`. The same desktop shell as ApneDoctors OS. Release gate and safety results use mint / error pills; two-person actions show both approvers as small initial circles.

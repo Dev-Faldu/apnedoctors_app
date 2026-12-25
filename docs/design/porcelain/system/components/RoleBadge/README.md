@@ -1,6 +1,6 @@
 # RoleBadge
 
-A small capsule that says which part of ApneDoctors you're in: Plus, Pro, each Partner type, ApneOS, the trust console, her space, ApneMind.
+A small capsule that says which part of ApneDoctors you're in: Plus, Pro, each Partner type, ApneDoctors OS, the trust console, her space, ApneDoctors Mind.
 
 - `<role>` fill, `<role>-deep` text, `caption` 13 semibold, height 32, `radius-pill`, a 7px dot in the text colour.
 - Sits at the top left of the role's screens and beside a member's name in Profile.

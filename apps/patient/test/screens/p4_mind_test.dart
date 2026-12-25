@@ -1,4 +1,4 @@
-// MN1, ApneMind, coming soon (founder, 2026-12-16: "coming soon … not now"): the a asleep among breathing lavender
+// MN1, ApneDoctors Mind, coming soon (founder, 2026-12-16: "coming soon … not now"): the a asleep among breathing lavender
 // rings, one tap to be told when it opens, and help in a hard moment one tap away, never coming soon (Tele-MANAS
 // 14416, 112). Nothing on it names a condition (plan/deep/09, MN1–MN3).
 import 'package:flutter/widgets.dart';

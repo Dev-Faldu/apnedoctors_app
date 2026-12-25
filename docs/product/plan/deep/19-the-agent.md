@@ -26,7 +26,7 @@ Screens marked **NEW** are proposed here and wait for the founder's yes before t
 13. Memory, in depth
 14. Autonomy, risk and the yes
 15. Safety for an agent
-16. The doctor's agent (Pro), the partners' agents, ApneOS
+16. The doctor's agent (Pro), the partners' agents, ApneDoctors OS
 17. A day, hour by hour
 18. How it's built
 19. What works without a paid model, and what waits
@@ -439,7 +439,7 @@ only before you unlock; the details after.
 ## 10. Agents talking to agents
 
 **This is what makes ApneDoctors an AI company and not an app.** Every side has its own agent: your agent, the clinic's
-desk agent (ApneOS), the doctor's assistant (Pro), the lab's and the pharmacy's (Partners). They talk to each other in
+desk agent (ApneDoctors OS), the doctor's assistant (Pro), the lab's and the pharmacy's (Partners). They talk to each other in
 typed messages, so most of the coordination in healthcare happens in seconds, and each side's people keep their yes.
 
 | Message | From → to | What it carries | The human yes |
@@ -582,7 +582,7 @@ An agent that acts has new ways to go wrong. Each has a rule and a test.
 
 ---
 
-## 16. The doctor's agent (Pro), the partners' agents, ApneOS
+## 16. The doctor's agent (Pro), the partners' agents, ApneDoctors OS
 
 **The doctor's assistant (Pro)**, shaped by their specialty (deep 12):
 - **Morning brief:** today's patients in token order, each with a one-line why (from the patient's own words), who
@@ -600,7 +600,7 @@ okay where the law asks, delivery updates, reorder drafts from its own forecast.
 **Lab:** orders, collection routes, samples, reports released only after the pathologist, critical values to the doctor
 first.
 
-**ApneOS (the hospital desk):** the queue, tokens, beds, billing, claims, the desk's agent answering `slots.ask` and
+**ApneDoctors OS (the hospital desk):** the queue, tokens, beds, billing, claims, the desk's agent answering `slots.ask` and
 `queue.update` for every clinic on ApneDoctors.
 
 ---
@@ -681,7 +681,7 @@ a map service (leave-by), CALL (telephony and a voice model, a lawyer), partners
 3. Threads → CT, and Care made of threads.
 4. Skills one by one, each with its screens, in the plan's order (find and book, prepare, after the visit, refill,
    test, papers, claim).
-5. Agent-to-agent with ApneOS and Pro.
+5. Agent-to-agent with ApneDoctors OS and Pro.
 6. The model on the private endpoint: Ask understands goals; drafts in words.
 7. Voice and CALL.
 

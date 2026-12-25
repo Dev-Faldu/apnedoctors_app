@@ -718,7 +718,7 @@ Page<void> herPage(BuildContext context, GoRouterState state) => CustomTransitio
   },
 );
 
-/// Apne Mind (MN): the home at /mind, a part at /mind/:part.
+/// ApneDoctors Mind (MN): the home at /mind, a part at /mind/:part.
 Page<void> mindPage(BuildContext context, GoRouterState state) {
   final part = MindPart.of(state.pathParameters['part']);
   return _fadePage(

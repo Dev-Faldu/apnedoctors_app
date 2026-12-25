@@ -122,7 +122,7 @@ abstract final class MachineWords {
   static const step2Line = 'The code works once, for 30 minutes.';
   static const makeCode = 'Make a code';
   static String works(DateTime t) => 'Works once, till ${hm(t)}.';
-  static String typeIt(String c) => 'On the box: python -m apnebridge pair $c';
+  static String typeIt(String c) => 'On the box: python -m apnedoctors_bridge pair $c';
   static const copy = 'Copy the code';
   static const copied = 'Copied.';
   static const step3 = 'Point the machine at the box';

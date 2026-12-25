@@ -22,13 +22,13 @@ intelligence in each. These files are the layer under it. For every screen they 
 | [`06-tests-and-records.md`](06-tests-and-records.md) | Patient 3: tests and records (27) |
 | [`07-fam.md`](07-fam.md) | Patient 3: Fam (17) |
 | [`08-her-space.md`](08-her-space.md) | Patient 3: her space, on her phone (15) |
-| [`09-sos-insurance-mind-companion.md`](09-sos-insurance-mind-companion.md) | Patient 4: SOS, insurance, ApneMind, the organ companion (21) |
+| [`09-sos-insurance-mind-companion.md`](09-sos-insurance-mind-companion.md) | Patient 4: SOS, insurance, ApneDoctors Mind, the organ companion (21) |
 | [`10-discover-profile-plans-system.md`](10-discover-profile-plans-system.md) | Patient 4: Discover, profile, plans, system (43) |
 | [`11-pro-getting-in-and-the-day.md`](11-pro-getting-in-and-the-day.md) | Pro: getting in and the day (24) |
 | [`12-pro-specialty-tools.md`](12-pro-specialty-tools.md) | Pro: 39 specialty tool sets |
 | [`13-pro-pad-studio-money-assistant.md`](13-pro-pad-studio-money-assistant.md) | Pro: pad, studio, money, assistant, account (37) |
 | [`14-partners.md`](14-partners.md) | The Partners app (36) |
-| [`15-apneos.md`](15-apneos.md) | ApneOS, the hospital system (20) |
+| [`15-apnedoctors-os.md`](15-apnedoctors-os.md) | ApneDoctors OS, the hospital system (20) |
 | [`16-trust-and-safety.md`](16-trust-and-safety.md) | The trust and safety console (15) |
 | [`17-real-people-real-doctors.md`](17-real-people-real-doctors.md) | Real people, real doctors: names, ages and genders proved from a government source, doctors checked at their register, every specialty its own Pro (founder, 2026-12-14) |
 | [`18-care-from-abroad.md`](18-care-from-abroad.md) | Care in India, from abroad: people from other countries find a verified doctor, an all-in written price and the whole trip, and the same doctor follows them home; one app with two homes, picked by where you live (AB0–AB16; founder, 2026-12-14) |
@@ -43,7 +43,7 @@ intelligence in each. These files are the layer under it. For every screen they 
    on our server, women-only with an Aadhaar check (founder, 2026-11-29). Which one?
 2. **Setup's length:** the plan puts your health, snapping your strips, your day, ABHA, connecting apps and what your
    assistant may do inside sign-up. Each can be skipped. Confirm.
-3. **ApneMind:** what's built (check-ins, the journal, breathing, talk to someone) goes beyond the plan's "coming soon".
+3. **ApneDoctors Mind:** what's built (check-ins, the journal, breathing, talk to someone) goes beyond the plan's "coming soon".
    We read "coming soon" as therapy sessions. Confirm.
 4. **The organ companion:** the organs as painted characters with faces, or monoline marks (the newest icon rule says no
    faces)?
@@ -100,7 +100,7 @@ The plan's flow order, in sprints of 15–30 screens. Each sprint ends with test
    - multi-step Do
    - make an automation
 4. **Then on, in the plan's order:** find and book, the visit day, Care, medicines, records, fam, her space, SOS, the
-   rest of Part 4. Then Pro, Partners, ApneOS and the console.
+   rest of Part 4. Then Pro, Partners, ApneDoctors OS and the console.
 
 Screens that need something from the founder are built fully and say what they're waiting for. They switch on when it
 arrives.

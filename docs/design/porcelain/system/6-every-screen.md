@@ -6,9 +6,9 @@ Sections:
 - **6a. Getting in, Home and Ask** (deep 01, 02)
 - **6b. Find, book, the visit day and Care** (deep 03, 04)
 - **6c. Medicines, tests and records, Fam, her space** (deep 05 to 08)
-- **6d. SOS, insurance, ApneMind, the body's chat, Discover, profile, plans, system** (deep 09, 10)
+- **6d. SOS, insurance, ApneDoctors Mind, the body's chat, Discover, profile, plans, system** (deep 09, 10)
 - **6e. Pro: getting in, the day, specialty tools, pad, studio, money, assistant** (deep 11 to 13)
-- **6f. Partners, ApneOS, the trust console** (deep 14 to 16)
+- **6f. Partners, ApneDoctors OS, the trust console** (deep 14 to 16)
 
 Every entry gives: the **pattern**, what sits on top or in front, the **colour touches**, the **motion**, and the **states** that need their own look. Drawn boards are named; build those exactly.
 
