@@ -6,6 +6,11 @@ import 'apnedoctors_os/os2_work.dart';
 import 'apnedoctors_os/os3_machines.dart';
 import 'partners/partners11_shared.dart';
 import 'patient/p3_devices.dart';
+import 'patient/p4_discover.dart';
+import 'patient/p4_gang.dart';
+import 'patient/p4_plans_system.dart';
+import 'patient/p4_profile.dart';
+import 'patient/p4_sos.dart';
 import 'pro/pro12_network_more.dart';
 import 'trust/trust1_console.dart';
 
@@ -120,6 +125,11 @@ final List<ScreenEntry> allScreens = [
   ...partnerSharedScreens,
   ...proNetworkMoreScreens,
   ...devicePatientScreens,
+  ...sosScreens,
+  ...gangScreens,
+  ...discoverScreens,
+  ...profileScreens,
+  ...plansSystemScreens,
 ];
 
 ScreenEntry? screenById(String id) {

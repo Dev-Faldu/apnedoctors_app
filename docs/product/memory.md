@@ -71,6 +71,19 @@ the whole app; ApneDoctors Mind is coming soon)
   handover (read and acknowledged, then only added to: NET-14); DEV your devices (the five standard Bluetooth services;
   pairing soon, type a reading on M9); IM1 the imaging node (a study that matches no order is held for a person, never
   guessed) and BR1 the bridge's boxes in the hospital.
+- **Patient Part 4 drawn the same day (61 screens, sample data, `p4_sos.dart`, `p4_gang.dart`, `p4_discover.dart`,
+  `p4_profile.dart`, `p4_plans_system.dart`):** SOS1–SOS8 from board SOS (hold 3 s to call 112, a screen reader's double
+  tap calls at once, 14416 one tap below; what to say worked out on the phone; a fall's 30-second countdown; what your
+  people see; I'm safe now; the card's words for the phone's own Medical ID; ER load only from ApneDoctors OS; Tele-MANAS
+  a direct dial); the body's chat GANG1–GANG6 from its board (organ marks in pastel circles, no faces: Brain, Gut and
+  Eyes added to the riso set with the board's own paths; scripted lines only, none naming a condition, medicine, dose,
+  diet or streak: GANG-01; symptoms step back to Find care; crisis words leave the chat for the crisis screen); MN2 one
+  slow minute and MN3 (still kept out of the real app); Discover T1–T9 from its board (`DISCOVER` is T1; the real app says
+  it fills as verified doctors join, never a sample short); Profile PF1–PF8, REMEMBER, HOWAI and **PS2, PS5–PS8** (the
+  patient's S2, S5–S8, prefixed because Pro owns S1–S42); Plans **PL1–PL11** (the lab owns L1–L6: Free said when it's
+  right, ₹99/₹999 and ₹199/₹1,999, paying soon); System X12–X16 and OFF (SOS and the medical ID on every one). Found and
+  fixed: SOS3's countdown repainted with its ring every frame, SOS4's live line overflowed at 200%. Tests:
+  `test/screens/p4_part4_test.dart`.
 - **Said honestly:** drawn, not connected yet: its migration comes in the connect step; 0 hospitals live.
 
 ## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)

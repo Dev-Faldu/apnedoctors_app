@@ -362,6 +362,8 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **O1, O1-one** the optician's glasses orders; **B2** to ApneDoctors OS; **PPAY** payouts (soon); **PSET**; **PNOTE**
 - [~] **NET4** a case to discuss (NET-07), **NET7** transfer of care, **NET8** shift handover
 - [~] **DEV** your devices (pairing soon); **IM1** the imaging node; **BR1** the bridge in the hospital
+- [~] **Patient Part 4:** SOS1–SOS8, GANG1–GANG6, MN2, MN3, Discover (T1/DISCOVER, SHORT, LIVE, ANON, ANSWER, DONE, DOC,
+  T6, T7, T9), Profile (PF1–PF8, REMEMBER, HOWAI, PS2, PS5–PS8), Plans (PL1–PL11), System (X12–X16, OFF)
 
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved

@@ -121,7 +121,16 @@ enum RisoGlyph {
   close,
 
   /// Add.
-  plus;
+  plus,
+
+  /// The body's chat: Brain, two halves and a fold (board Your body's chat; print: lilac).
+  brain,
+
+  /// The body's chat: Gut, one gentle loop (board Your body's chat; print: a peach band).
+  gut,
+
+  /// The body's chat: Eyes, an eye with its pupil (board Your body's chat; print: sky).
+  eyes;
 
   _GlyphData get _data => _glyphs[this]!;
 }
@@ -138,7 +147,11 @@ class _GlyphData {
     this.printOffset = 1.3,
     this.printKind,
     this.capsule = false,
+    this.printStroke,
   });
+
+  /// The print drawn as a band of this width along [print] instead of filled (the board's Gut).
+  final double? printStroke;
 
   /// The capsule (board: Widgets): a 16 × 7 pill turned −30° about (12, 12.5), drawn as a rounded rect.
   final bool capsule;
@@ -279,6 +292,32 @@ const _glyphs = <RisoGlyph, _GlyphData>{
     ],
     print: 'M12 19.6s-7.3-4.4-7.3-9.9A4 4 0 0 1 12 7.4a4 4 0 0 1 7.3 2.3c0 5.5-7.3 9.9-7.3 9.9z',
     printKind: PorcelainKind.fam,
+  ),
+  RisoGlyph.brain: _GlyphData(
+    lines: [
+      'M8.5 18.5a3.5 3.5 0 0 1-3-5.3 3.5 3.5 0 0 1 1.6-5.6A3.3 3.3 0 0 1 12 5.5a3.3 3.3 0 0 1 4.9 2.1 3.5 3.5 0 0 1 1.6 5.6 3.5 3.5 0 0 1-3 5.3z',
+      'M12 5.8v12.4M9 11.5c1.2 0 2-.7 3-1.6M15 13c-1.2 0-2 .6-3 1.4',
+    ],
+    print: 'M8.5 18.5a3.5 3.5 0 0 1-3-5.3 3.5 3.5 0 0 1 1.6-5.6A3.3 3.3 0 0 1 12 5.5a3.3 3.3 0 0 1 4.9 2.1 3.5 3.5 0 0 1 1.6 5.6 3.5 3.5 0 0 1-3 5.3z',
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.later,
+  ),
+  RisoGlyph.gut: _GlyphData(
+    lines: ['M7 6.5h8.5a3 3 0 0 1 0 6H9a2.5 2.5 0 0 0 0 5h8'],
+    print: 'M7 6.5h8.5a3 3 0 0 1 0 6H9a2.5 2.5 0 0 0 0 5h8',
+    printStroke: 3.4,
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.now,
+  ),
+  RisoGlyph.eyes: _GlyphData(
+    lines: ['M3.5 12s3.2-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3.2 5.5-8.5 5.5S3.5 12 3.5 12z'],
+    print: 'M3.5 12s3.2-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3.2 5.5-8.5 5.5S3.5 12 3.5 12z',
+    dots: [(12, 12, 2.4)],
+    stroke: 1.6,
+    printOffset: 1.2,
+    printKind: PorcelainKind.visit,
   ),
   RisoGlyph.pressure: _GlyphData(
     lines: ['M12 12.5l3.4-3.3', 'M7.3 12.5h1.5M15.2 12.5h1.5M12 7.8v1.5M8.7 9.2l1 1', 'M9.2 17.6h5.6'],
@@ -536,6 +575,12 @@ class _RisoPainter extends CustomPainter {
         canvas.translate(12, 14);
         canvas.rotate(printRotate * math.pi / 180);
         canvas.translate(-12, -14);
+      }
+      if (d.printStroke case final w?) {
+        fill
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w
+          ..strokeCap = StrokeCap.round;
       }
       if (d.print != null) canvas.drawPath(_path(d.print!), fill);
       for (final (x, y, r) in d.printCircles) {
