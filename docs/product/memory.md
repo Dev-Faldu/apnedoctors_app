@@ -19,8 +19,8 @@ first; real people and real doctors, proved by the government; one screen at a t
 the whole app; ApneDoctors Mind is coming soon)
 
 ## THE PATIENT SIDE CONNECTED: PROFILE, SOS, PLANS, DISCOVER, THE VISIT'S STATES (founder: "Patient side first", 2026-12-25, newest)
-- **Counted from the code, states folded into their screen:** 479 screens drawn; 238 open on the live server now (was
-  207). Nothing is left to draw; what's left is connecting, and about 130 of the rest wait on outside services
+- **Counted from the code, states folded into their screen:** 479 screens drawn; 261 open on the live server now (was
+  207; the patient side 151 of 271). Nothing is left to draw; what's left is connecting, and about 130 of the rest wait on outside services
   (payments, video, push, the private AI, ABHA and NHCX, maps, Health Connect).
 - **Profile on the account** (`p4_profile_live.dart`, `LiveYou` in `live.dart`; Today's photo opens PF1, `YOU` and
   `R11` now open the Porcelain pages): PF1 the person (name, number, here since, the medical ID's blood group from the
@@ -40,8 +40,14 @@ the whole app; ApneDoctors Mind is coming soon)
   OS) say soon. The older SOS sheet on Today still holds 112, tell my people and the ambulance.
 - **Plans honest:** PL1 as drawn (Free is right: no fees to save), PL2 Plus's week says paying switches on soon and keeps
   you on Free (no made-up end date, no "Welcome to Plus"), PL5 you're on Free. **Discover** opens its real empty state.
-- **The visit's states open the live visit page:** V3, X4, V5, V10, V11, V12, X6 and V20 are states of V6, so opening
-  any of them opens the token as it stands (`liveVisitStates`).
+- **The visit's states open the live visit page:** V3, X4, V5, V10, V11, V12, X6, V20, DESK, F12 and SUM are states of
+  V6, so opening any of them opens the token as it stands; V16 and V18b open your plan (V13) where the tests and "did you
+  feel heard" are (`liveVisitStates`).
+- **Screens whose job a live screen already does open there** (`liveElsewhere`, never the sample, never "soon" for
+  something that works): MD2, MD3, MD11, MD12 and V14 your day (MD1); THREAD the records thread (R1); R8 and MISSED fam;
+  T1 Discover; FAMSCAN add a paper (R4, for whoever is open); F11 and V19 Care. DID opens what it did for you, AI5 your
+  automations (the companion's screens); AI2, AI3, AI4 and APPROVE the working Ask sheet (`liveAsk`, the older look until
+  it's redrawn). J-161–J-163 (`test/journeys/profile_journey_test.dart`).
 - **Not connected, said honestly:** the body's chat (GANG1–GANG6) opens with step, sleep and screen numbers, so it waits
   for Health Connect and the phone's sleep; System X12–X16 and OFF are shown by the older account screens (signed out,
   on hold, offline) until they're moved over.

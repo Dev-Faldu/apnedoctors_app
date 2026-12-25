@@ -82,6 +82,9 @@ const liveRealRoutes = {
   // the reminders this phone has set, and reviewing partners (reviewers only), on their working screens
   'REMINDERS': Routes.reminders,
   'REVIEW': Routes.review,
+  // what the assistant did with your yes, and the automations that tell you things, on the companion's screens
+  'DID': Routes.handled,
+  'AI5': Routes.ai,
   'ID': Routes.cardView,
   'HIS': Routes.spaceHome,
   // a doctor's practice, fee and hours, on the live practice service until Porcelain's SCHED-hours replaces it
@@ -209,6 +212,8 @@ const liveDrawn = {
   ...liveEquipment,
   ...liveOs,
   ...liveVisitStates,
+  ...liveElsewhere,
+  ...liveAsk,
   ...liveYou,
   ...liveNet,
 };
@@ -242,7 +247,17 @@ const liveOs = [
 ];
 
 /// The visit day's states, each a state of the one live visit page (V6): opening one opens the token as it stands.
-const liveVisitStates = ['V3', 'X4', 'V5', 'V10', 'V11', 'V12', 'X6', 'V20'];
+const liveVisitStates = ['V3', 'X4', 'V5', 'V10', 'V11', 'V12', 'X6', 'V20', 'DESK', 'F12', 'SUM', 'V18b', 'V16'];
+
+/// Plan IDs whose job a live screen already does, opened there (`_go`): Taken, Later, someone's day and a missed one on
+/// your day (MD1); the plan's medicines in your day (V14 → MD1); a past visit on the thread (THREAD → R1); who looked
+/// (R8 → fam); today's five (T1 → Discover); an old paper of someone you manage (FAMSCAN → R4); book again and a
+/// referral (F11, V19 → Care); a dose of someone you manage still open (MISSED → fam).
+const liveElsewhere = ['MD2', 'MD3', 'MD11', 'MD12', 'V14', 'THREAD', 'R8', 'T1', 'FAMSCAN', 'F11', 'V19', 'MISSED'];
+
+/// Ask, Do it for me and the yes before it act on the working Ask sheet (`_askIds`; still the older look until it's
+/// redrawn): the step it plans waits for a yes, then runs with Undo.
+const liveAsk = ['AI2', 'AI3', 'AI4', 'APPROVE'];
 
 /// Profile on the account (PF1 →), SOS on your own card, Plans as they stand (Free; paying switches on soon), and
 /// Discover (it fills as verified doctors post).
@@ -269,7 +284,7 @@ const liveImaging = [
 ];
 
 /// The Ask screens of the plan: in the real app they open the assistant, which answers for real (`ask`).
-const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'DID', 'T3', 'T15'};
+const _askIds = {'AI2', 'AI3', 'AI4', 'AI6', 'VOICE', 'CAMERA', 'TASK', 'APPROVE', 'T3', 'T15'};
 
 /// Where setup resumes when the app opens again, from the server's step and the screen this phone reached.
 String liveResume(String? step, String? at) => switch (step) {
@@ -1005,8 +1020,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         // Taken, Later, someone's day and a missed one happen on your day itself
         context.push('/s/MD1');
         return true;
-      case 'FAMSCAN' when _fam.personId != null:
-        // an old paper of someone you manage goes into their records, through you, as printed
+      case 'FAMSCAN':
+        // an old paper goes into the records of whoever is open (someone you manage, through you), as printed
         _records.personId = _fam.personId;
         context.push('/s/R4');
         return true;
@@ -1041,11 +1056,39 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         unawaited(_store.setProKind(null));
         context.go(Routes.opening);
         return true;
-      case 'V3' || 'X4' || 'V5' || 'V10' || 'V11' || 'V12' || 'X6' || 'V20':
+      case 'V3' || 'X4' || 'V5' || 'V10' || 'V11' || 'V12' || 'X6' || 'V20' || 'DESK' || 'F12' || 'SUM':
         // states of the one live visit page (check in, running late, sharing, your turn, in the room, the plan arriving,
         // missed, seen): they open the token as it stands
         _book.following ??= _book.booked;
         context.push(_book.following == null ? '/s/CARE' : '/s/V6');
+        return true;
+      case 'V18b' || 'V16':
+        // did you feel heard, and the tests to book, are on your plan (V13)
+        _book.following ??= _book.booked;
+        context.push(_book.following == null ? '/s/CARE' : '/s/V13');
+        return true;
+      case 'V14':
+        // the plan's medicines, already placed in your day by your meal times (MD1, MD4 inside it)
+        context.push('/s/MD1');
+        return true;
+      case 'THREAD':
+        // a past visit is one stop on your records' thread (R1 → R2)
+        context.push('/s/R1');
+        return true;
+      case 'R8':
+        // each look at what you share is in fam's who looked
+        context.push('/s/FAMHOME');
+        return true;
+      case 'T1':
+        context.push('/s/DISCOVER');
+        return true;
+      case 'F11' || 'V19':
+        // book again from your doctors, and running referrals, are in Care
+        context.push('/s/CARE');
+        return true;
+      case 'MISSED':
+        // a dose of someone you manage still open leads Fam's stack
+        context.push('/s/FAMHOME');
         return true;
       case 'V6' || 'V13' || 'MOVE':
         // the visit followed, else the token just taken; with neither, Care shows them all
