@@ -70,6 +70,9 @@ lib/
                        and words in `features/book/messages.dart`); the doctor's side is `pro/pro13_messages.dart`
                        (the inbox's patients' messages and INBOX-msg: `doctor_threads`, `doctor_thread`,
                        `doctor_reply`, `doctor_set_messages`);
+                       `patient/p4_system_live.dart`: System in the real app (X12 signed out by the system, from the
+                       launch gate; X13 update needed and X14 paused, from the launch check; X15 the router's error page;
+                       OFF from Today's "What works offline"); 112 one tap on each;
                        `patient/p3_meds_live.dart`:
                        medicines (MD1 your day on the arc, MD4, MD5, MD6 in your doctor's words, MD10, MD13, MD15,
                        MD16) on the live `MedsService` (when a LiveWorld carries `meds`, `LiveMeds`: whose day, the
@@ -185,6 +188,9 @@ lib/
                        one slow shimmer, `Arriving`, `BreathingDots`; the only waiting after EN)
   features/
     launch/            decide_launch.dart: the pure launch router (GI-01..19, G17), launch_state.dart: its inputs;
+                       requirements.dart: what the server asks of every app (`app_requirements()`: the oldest safe
+                       version, a pause for planned work), `thisAppVersion` (kept equal to pubspec's), read first by
+                       `SessionWatch` (`checkRequirements` → X13 or X14; unreadable never blocks);
                        launch_gate.dart: which opening plays (first open, returning, reduced motion)
     welcome/           OP1 → OP2 Welcome in Porcelain (`pz_welcome.dart`, board WelcomeD): the first open's white disc
                        and the a's glide into the lockup, the floating porcelain objects, the rolling last words, the

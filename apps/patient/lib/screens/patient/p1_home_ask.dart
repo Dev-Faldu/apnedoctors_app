@@ -566,7 +566,15 @@ class _TodayHomeState extends State<TodayHome> {
                   ),
                 ),
         ),
-        if (offline != null) ...[const SizedBox(height: 12), OfflinePill(label: offline)],
+        if (offline != null) ...[
+          const SizedBox(height: 12),
+          OfflinePill(label: offline),
+          // OFF: what works on this phone without the internet
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextLink(label: 'What works offline', onPressed: () => to(context, 'OFF')),
+          ),
+        ],
       ],
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:apnedoctors/features/launch/requirements.dart';
 import 'package:apnedoctors/features/network/network.dart' show networkServiceProvider;
 import 'package:apnedoctors/features/network/network_memory.dart';
 import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
@@ -167,6 +168,7 @@ Future<AppFlow> pumpFlow(
   LaunchKind launch = LaunchKind.returning,
   bool phoneSaysYes = true,
   List<String>? dialled,
+  RequirementsReader? requirements,
 }) async {
   setPhone(tester, size);
   final s = store ?? (MemoryLaunchStore()..openedBefore = true);
@@ -184,6 +186,7 @@ Future<AppFlow> pumpFlow(
     redirect: restore ? restoreOnLaunch : null,
     // the real app's own pages, by the same routes (journey tests walk exactly the paths people do)
     routes: [...atlasRoutes(), ...appRoutes()],
+    errorPageBuilder: appErrorPage,
   );
   late ProviderContainer container;
   await tester.pumpWidget(
@@ -221,6 +224,8 @@ Future<AppFlow> pumpFlow(
           notifyAskerProvider.overrideWithValue(() async => phoneSaysYes),
           kycPickerProvider.overrideWithValue(() async => (name: 'offlineaadhaar.zip', bytes: Uint8List(1200))),
           diallerProvider.overrideWithValue((n) async => dialled?.add(n)),
+          // what the server asks of every app (X13, X14): nothing, unless a test says so
+          requirementsReaderProvider.overrideWithValue(requirements ?? () async => null),
           herServiceProvider.overrideWithValue(her ?? herWithCycles()),
           herDeepServiceProvider.overrideWithValue(herDeep ?? FakeHerDeepService()),
           askServiceProvider.overrideWithValue(ask ?? FakeAskService()),

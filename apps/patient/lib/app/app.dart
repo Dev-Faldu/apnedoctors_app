@@ -13,6 +13,7 @@ import '../core/porcelain/porcelain.dart';
 import '../screens/atlas.dart';
 import '../screens/live.dart' show LiveSetup;
 import '../screens/patient/p1_your_rules.dart';
+import '../screens/patient/p4_system_live.dart' show LiveWentWrong;
 import '../features/account/account.dart';
 import '../features/account/account_screens.dart';
 import '../core/theme/tokens.dart';
@@ -167,7 +168,12 @@ final router = GoRouter(
   initialLocation: atlasOn ? '/atlas' : '/',
   redirect: restoreOnLaunch,
   routes: [...atlasRoutes(), ...appRoutes()],
+  errorPageBuilder: appErrorPage,
 );
+
+/// A link to a page that doesn't exist (X15): that it didn't open, nothing changed, and the way back.
+Page<void> appErrorPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, const PorcelainScope(mode: PorcelainMode.day, child: LiveWentWrong()));
 
 /// Every page of the real app, by its route: the router above and the journey tests share this one list, so a test
 /// walks exactly the paths people do.
@@ -316,6 +322,13 @@ String? restoreOnLaunch(BuildContext context, GoRouterState state) {
 /// For tests: run the launch restore again.
 @visibleForTesting
 void resetLaunchRestore() => _restoreChecked = false;
+
+/// Opens the app as it does at launch, where this phone was: after X13 or X14 stopped it and Check again found nothing
+/// stopping it now.
+void reopenWhereThisPhoneWas(GoRouter router) {
+  _restoreChecked = false;
+  router.go('/');
+}
 
 CodeArrival? _pendingArrival(BuildContext context) {
   final pending = ProviderScope.containerOf(context, listen: false).read(launchStoreProvider).pendingCode;

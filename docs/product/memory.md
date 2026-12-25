@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (MSG, messages with your doctor, both sides, live; before that, READY, questions saved for your doctor's brief, live; X5 the doctor running late from the queue; X7 another desk's code says whose it is; before that, Home and Ask on the account: T3 updates as threads, T4 one search from Today's pill, W6 simple home from Appearance, BAR Today's own bar; before that, location in the real app: LP before the phone's ask, nothing about where you are sent, an area typed from the places' own PIN codes; before that, a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (System live: X12 signed out, X13 update needed, X14 paused, X15 a page that didn't open, OFF what works offline, DONE; before that, MSG, messages with your doctor, both sides, live; before that, READY, questions saved for your doctor's brief, live; X5 the doctor running late from the queue; X7 another desk's code says whose it is; before that, Home and Ask on the account: T3 updates as threads, T4 one search from Today's pill, W6 simple home from Appearance, BAR Today's own bar; before that, location in the real app: LP before the phone's ask, nothing about where you are sent, an area typed from the places' own PIN codes; before that, a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,40 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## MSG: MESSAGES WITH YOUR DOCTOR, BOTH SIDES, LIVE (founder: "Patient screens left", 2026-12-25, newest)
+## SYSTEM IN THE REAL APP: X12, X13, X14, X15, OFF, DONE (founder: "Continue patient screens", 2026-12-25, newest)
+- **`20261225190000_app_maintenance`** (deployed; 562 database tests; MT-01–MT-04; every live check passes, one new: anyone
+  reads what every app needs). `app_requirements()` still answers exactly `{"min_version": …}` unless **the team pauses
+  ApneDoctors for planned work by SQL**: `insert into private.app_config (key, value) values ('maintenance', '{"until":
+  "2026-12-31T10:00:00Z"}') on conflict (key) do update set value = excluded.value;` (take it off: `delete from
+  private.app_config where key = 'maintenance';`). A pause is shown only while its time is still to come and **at most 24
+  hours ahead** (a typo can't shut the app for days); an app can only read it.
+- **The launch check (`SessionWatch`) reads it first, before anything about the account** (`features/launch/
+  requirements.dart`): this build older than the platform's oldest safe version → **X13**, nothing else opens (the version
+  needed, Open Google Play on Android, Check again); a pause → **X14**, "Back by 3:30 pm" in India, reminders still ring;
+  met, **Check again opens the app where this phone was**. Can't be read: the app opens as usual (never blocked offline).
+  This build's version is pubspec's (`thisAppVersion`; a test fails if they differ). **Raise `min_version` only after a
+  new build is on the phones that need it.**
+- **X12** replaces the older Welcome back banner when the system ends a session (GI-10): "Welcome back, Priya", why in one
+  line, the remembered number masked, Sign in brings it to Sign in; Use another number. **X15** is the router's error page
+  (a link to nowhere): it didn't open, nothing changed, Go to Today. **OFF** opens from Today's new "What works offline"
+  under its offline line, and says only what's true: 112 and the helplines, the medical ID on this phone, reminders
+  already set, what you opened as read last; **marking a dose, booking or sending needs the internet; nothing waits to
+  sync** (no on-phone queue yet, so the drawn "changes wait to sync" isn't said). **DONE** opens Discover. 112 one tap
+  on every system page.
+- **Said honestly:** no store listing yet, so X13 names Google Play's page for the app or "wherever you installed it";
+  crash reports (X15's "send a report") wait for an error tracker and a yes; T6, T7 and T9 (Discover's comments, report,
+  following) still say soon (no posts).
+- **Checked:** `test/features/system_live_test.dart` (SYSF-01–SYSF-05: read as the server sends it, an update first,
+  pubspec's version, the words in India's time, **the read names the deployed function with exactly its arguments**);
+  journeys J-185–J-189 (`test/journeys/system_journey_test.dart`: signed out → X12, Sign in with the remembered number, 112
+  dialled; too old → X13 before the account is asked, Google Play opened, Check again stays then opens Today; paused →
+  X14 back by its time, then Today; a link to nowhere → X15 → Today; offline Today → OFF, DONE → Discover; OFF and X13
+  at 200% on both sizes); the three GI-10 tests and the returning golden (`signed_out_x12_*`) moved to X12; every screen,
+  smooth and the monkey (3 × 40) on X12–X16, OFF, DONE, DISCOVER, TODAY, PL1; live (`test/live/requirements_live_test.dart`,
+  SYS-L01: signed out, the app's own launch check reads the live answer, this build opens, nothing paused).
+- **Count:** 299 of 477 screens open on the live server (patient 171 of 270); 178 left.
+
+## MSG: MESSAGES WITH YOUR DOCTOR, BOTH SIDES, LIVE (founder: "Patient screens left", 2026-12-25)
 - **`20261225180000_patient_messages`** (deployed; 558 database tests; PM-01–PM-09; every live check passes, two new:
   the public messages no doctor and reads nobody's messages). **Only with a doctor who has seen that person** (a visit
   marked seen; you or someone you manage), **only while they take messages**, with how quickly they usually reply (a

@@ -261,6 +261,25 @@ No pressure, no leaderboard.
 
 # System
 
+**Live (2026-12-25, `p4_system_live.dart`; `20261225190000_app_maintenance`):** what to do next on every one, and 112 one
+tap (it works without the internet).
+- **X12** is what the launch gate shows after the system ends a session (GI-10): "Welcome back, Priya", why in one line,
+  the number this phone remembers masked, **Sign in** brings that number to Sign in (or Use another number). It replaces
+  the older Welcome back banner.
+- **X13** and **X14** come from the launch check (`SessionWatch`, before anything about the account): it reads
+  `app_requirements()` (anyone can, signed in or not). This build older than the platform's oldest safe version → X13,
+  nothing else opens: the version needed, Open Google Play (Android), **Check again**. A pause the team set by SQL
+  (`private.app_config` key `maintenance`, `{"until": …}`; shown only while still to come and at most 24 hours ahead, so a
+  typo can't shut the app for days) → X14, "Back by 3:30 pm" in India, your reminders still ring, Check again. Met,
+  Check again opens the app where this phone was. Can't be read: the app opens as usual (never blocked for being
+  offline). This build's version is pubspec's (a test checks).
+- **X15** is the router's error page (a link to a page that doesn't exist): it didn't open, nothing changed, Go to Today
+  (or the start, signed out). Crash reports wait for an error tracker and the person's yes; nothing is sent.
+- **OFF** opens from Today's "What works offline" under its offline line: calling 112, 108 and the helplines, your medical
+  ID on this phone, reminders already set, what you opened as read last; **marking a dose, booking or sending needs the
+  internet, nothing waits to sync** (said so, since there's no on-phone queue yet).
+- **DONE** opens Discover, which says so when there's nothing new.
+
 ## X12. Signed out
 
 **Now:** built (Welcome back with a calm banner when the system signed you out).
@@ -319,6 +338,6 @@ wait and **sync later**.
 | S7 Grievance | built (line) | form and status; legal blanks |
 | S8 Terms | built | ask about this |
 | Plans (11) | new | store billing; prices to confirm |
-| X12, X16 | built | appeal in the app |
-| X13, X14, X15 | partly | screens, crash reports with consent |
-| OFF Offline | partly | on-phone database and sync |
+| X12, X16 | live | |
+| X13, X14, X15 | live | crash reports with consent (an error tracker) |
+| OFF Offline | live | on-phone database and sync (doses marked offline) |

@@ -235,6 +235,7 @@ const liveDrawn = {
   ...liveOs,
   ...liveVisitStates,
   ...liveElsewhere,
+  ...liveSystem,
   ...liveAsk,
   ...liveTrust,
   ...liveYou,
@@ -282,9 +283,16 @@ const liveMessages = ['MSG', 'MSG-one'];
 
 /// Plan IDs whose job a live screen already does, opened there (`_go`): Taken, Later, someone's day and a missed one on
 /// your day (MD1); the plan's medicines in your day (V14 → MD1); a past visit on the thread (THREAD → R1); who looked
-/// (R8 → fam); today's five (T1 → Discover); an old paper of someone you manage (FAMSCAN → R4); book again and a
+/// (R8 → fam); today's five and you're caught up (T1, DONE → Discover, which says so when there's nothing new); an old paper of someone you manage (FAMSCAN → R4); book again and a
 /// referral (F11, V19 → Care); a dose of someone you manage still open (MISSED → fam).
-const liveElsewhere = ['MD2', 'MD3', 'MD11', 'MD12', 'V14', 'THREAD', 'R8', 'T1', 'FAMSCAN', 'F11', 'V19', 'MISSED'];
+const liveElsewhere = [
+  ...['MD2', 'MD3', 'MD11', 'MD12', 'V14', 'THREAD', 'R8', 'T1', 'DONE', 'FAMSCAN', 'F11', 'V19', 'MISSED'],
+];
+
+/// System in the real app (p4_system_live.dart): signed out by the system (X12, from the launch gate), an update
+/// that's needed (X13) and a pause for planned work (X14) from the launch check (`app_requirements()`), a page that
+/// didn't open (X15, the router's error page), and what works offline (OFF, from Today's offline line).
+const liveSystem = ['X12', 'X13', 'X14', 'X15', 'OFF'];
 
 /// The trust and safety console (deep 16), for the team the server knows: every page reads and acts on the team's own
 /// functions and the review functions; a person not on the team is told so by the server.
@@ -1185,7 +1193,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         // each look at what you share is in fam's who looked
         context.push('/s/FAMHOME');
         return true;
-      case 'T1':
+      case 'T1' || 'DONE':
         context.push('/s/DISCOVER');
         return true;
       case 'F11' || 'V19':

@@ -11,6 +11,7 @@ import '../features/account/account.dart';
 import '../features/get_started/door.dart';
 import '../features/launch/launch_state.dart';
 import '../features/launch/launch_store.dart';
+import '../features/launch/requirements.dart';
 import '../features/mind/mind.dart' show journalStoreProvider;
 import '../features/parent/parent.dart';
 import 'app.dart';
@@ -207,6 +208,9 @@ final authExpiredProvider = Provider<Stream<void>>((ref) {
 });
 
 /// Watches the session for the whole app:
+/// - at launch, before anything about the account: what the server asks of every app (GI-15). This version too old to
+///   be safe → X13, nothing else opens; the team paused ApneDoctors for planned work → X14 until its time. Can't be
+///   read → the app opens as usual (never blocked for being offline);
 /// - signed out by the system → this phone's personal copies cleared, Welcome back with the banner (GI-10);
 /// - at launch, signed in: the app has already opened from what the phone saved (GI-04, GI-11); then the account is
 ///   asked once, quietly. On hold, set to be deleted, an under-13 block, or setup further along than this phone knew
@@ -228,6 +232,13 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
   void initState() {
     super.initState();
     _expired = ref.read(authExpiredProvider).listen((_) => _signedOutForSafety());
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_launchChecks()));
+  }
+
+  /// What the server asks first; then, signed in, the account (as before, a beat after the first frame).
+  Future<void> _launchChecks() async {
+    if (await checkRequirements(ref, widget.router)) return;
+    if (!mounted) return;
     if (ref.read(signedInProvider)) Timer(const Duration(milliseconds: 400), _check);
   }
 
@@ -275,6 +286,7 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
   }
 
   Future<void> _signedOutForSafety() async {
+    if (ref.read(requirementProvider) is! RequirementsMet) return; // X13 and X14 stay until they're over
     final router = widget.router;
     await ref.read(accountServiceProvider).signOut();
     await clearPhone(ref.read(launchStoreProvider), ref.read(journalStoreProvider));
@@ -284,4 +296,25 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Reads what the server asks of every app and goes to X13 (update needed) or X14 (paused) when it stops the app; true
+/// when it did. Check again on those pages reads it again: met, the app opens as it does at launch, where this phone
+/// was. Unreadable counts as met.
+Future<bool> checkRequirements(WidgetRef ref, GoRouter? router, {bool again = false}) async {
+  final read = await ref.read(requirementsReaderProvider)();
+  final r = requirementFor(read, app: thisAppVersion, now: clock.now());
+  ref.read(requirementProvider.notifier).set(r);
+  if (router == null) return r is! RequirementsMet;
+  switch (r) {
+    case NeedsUpdate():
+      router.go('/s/X13');
+      return true;
+    case PausedUntil():
+      router.go('/s/X14');
+      return true;
+    case RequirementsMet():
+      if (again) reopenWhereThisPhoneWas(router); // as at launch (`restoreOnLaunch`)
+      return false;
+  }
 }

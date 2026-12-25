@@ -31,7 +31,7 @@ final Map<String, _Setup> _states = {
     await pumpFlow(tester, remembered: _priya, size: size, textScale: scale, key: key);
     await play(tester, 2);
   },
-  'welcome_back_safety': (tester, size, scale, key) async {
+  'signed_out_x12': (tester, size, scale, key) async {
     await pumpFlow(
       tester,
       remembered: _priya,

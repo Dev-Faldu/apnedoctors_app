@@ -49,6 +49,11 @@ status, body = public('POST', '/rest/v1/rpc/doctors_online', {})
 check('anyone can ask how many verified doctors are online', status == 200 and isinstance(body, dict)
       and isinstance(body.get('count'), int) and isinstance(body.get('faces'), list), f'{status} {body}')
 print(f'     live answer: {body}')
+status, body = public('POST', '/rest/v1/rpc/app_requirements', {})
+check('anyone can read what every app needs (the oldest safe version; a pause only while one is set)',
+      status == 200 and isinstance(body, dict) and isinstance(body.get('min_version'), dict)
+      and set(body) <= {'min_version', 'maintenance'}, f'{status} {body}')
+print(f'     live answer: {body}')
 
 status, body = public('GET', '/rest/v1/doctors?select=*')
 check('the public cannot read the doctors directory', status in (401, 403), f'{status} {body}')

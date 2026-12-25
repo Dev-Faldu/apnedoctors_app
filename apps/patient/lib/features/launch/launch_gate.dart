@@ -12,6 +12,7 @@ import '../account/welcome_back_screen.dart';
 import '../welcome/doctors_online.dart';
 import '../welcome/pz_welcome.dart';
 import '../../core/porcelain/porcelain.dart';
+import '../../screens/patient/p4_system_live.dart' show LiveSignedOut;
 import 'launch_store.dart';
 
 /// Picks what the person sees when the app opens.
@@ -23,8 +24,9 @@ import 'launch_store.dart';
 /// - Opened before (signed out): Welcome's own entrance, the lockup already in place (GI-03).
 /// - Reduced motion: Welcome's settled frame, no opening (GI-62); Welcome is shown at once, so it counts.
 /// - Under 13 on this phone (GI-16): See you at 13 until the lock has passed.
-/// - Signed out, an account remembered (GI-02): Welcome back, {name}; with the banner after the system signed them
-///   out (GI-10). Nothing remembered (GI-03): Welcome.
+/// - Signed out by the system (GI-10): X12 in Porcelain, why in one line and Sign in with the number this phone
+///   remembers (or any number when it remembers none).
+/// - Signed out, an account remembered (GI-02): Welcome back, {name}. Nothing remembered (GI-03): Welcome.
 /// - Reached after signing out ([arrival]): never the full opening again.
 class LaunchGate extends ConsumerWidget {
   const LaunchGate({super.key, this.arrival});
@@ -45,11 +47,13 @@ class LaunchGate extends ConsumerWidget {
     void signIn() => context.push(Routes.signIn);
     void forDoctors() => context.push(Routes.partners);
     void privacy() => context.push(Routes.notice);
+    if (arrival?.signedOutForSafety ?? false) {
+      return const PorcelainScope(mode: PorcelainMode.day, child: LiveSignedOut());
+    }
     final remembered = ref.watch(rememberedProvider);
     if (remembered != null && (store.openedBefore || arrival != null)) {
       return WelcomeBackScreen(
         account: remembered,
-        signedOutForSafety: arrival?.signedOutForSafety ?? false,
         openCode: (a) => context.push<String>(Routes.code, extra: a),
         onAnother: () => context.push(Routes.signIn),
         onGetStarted: () => context.push(Routes.getStarted),

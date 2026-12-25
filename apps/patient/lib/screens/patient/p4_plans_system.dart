@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
+import 'p4_system_live.dart';
 
 const _plans = 'Plans';
 const _system = 'System';
@@ -27,13 +28,21 @@ final List<ScreenEntry> plansSystemScreens = [
   _p('PL9', 'Renewal didn’t go through', (c) => const PlanNoticePage(kind: PlanNotice.renewal)),
   _p('PL10', 'Plan ended', (c) => const PlanNoticePage(kind: PlanNotice.ended)),
   _p('PL11', 'Give a month, get a month', (c) => const GiveMonthPage()),
-  _s('X12', 'Signed out', (c) => const SystemPage(kind: SystemState.signedOut)),
-  _s('X13', 'Update required', (c) => const SystemPage(kind: SystemState.update)),
-  _s('X14', 'Down for maintenance', (c) => const SystemPage(kind: SystemState.maintenance)),
-  _s('X15', 'Something went wrong', (c) => const SystemPage(kind: SystemState.wrong)),
+  // in the real app each is the live page (p4_system_live.dart): the launch gate, the launch check and the router open
+  // them; the atlas keeps the drawn ones
+  _s('X12', 'Signed out', (c) => _sys(c, const LiveSignedOut(), const SystemPage(kind: SystemState.signedOut))),
+  _s('X13', 'Update required', (c) {
+    return _sys(c, const LiveRequirementPage(paused: false), const SystemPage(kind: SystemState.update));
+  }),
+  _s('X14', 'Down for maintenance', (c) {
+    return _sys(c, const LiveRequirementPage(paused: true), const SystemPage(kind: SystemState.maintenance));
+  }),
+  _s('X15', 'Something went wrong', (c) => _sys(c, const LiveWentWrong(), const SystemPage(kind: SystemState.wrong))),
   _s('X16', 'Account on hold', (c) => const SystemPage(kind: SystemState.hold)),
-  _s('OFF', 'Offline', (c) => const OfflinePage()),
+  _s('OFF', 'Offline', (c) => _sys(c, const LiveOfflinePage(), const OfflinePage())),
 ];
+
+Widget _sys(BuildContext c, Widget live, Widget drawn) => LiveWorld.maybeOf(c) != null ? live : drawn;
 
 /// What a plan would have saved from someone's own last 90 days: booking and delivery fees, family members.
 ({int plus, int family, String best}) planSaving({
