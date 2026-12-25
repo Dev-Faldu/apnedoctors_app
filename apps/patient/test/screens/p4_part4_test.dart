@@ -1,7 +1,6 @@
 // Part 4's rules (plan deep 09 and 10): SOS calls 112 with no AI or network in between (a hold, or a screen reader's
 // double tap at once), Tele-MANAS is a direct dial, the organs never sound like a doctor or a diet coach, symptoms step
 // back to a real doctor, crisis words leave the chat for the crisis screen, and Free is said when it's right.
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -65,8 +64,7 @@ void main() {
     final called = <String>[];
     await tester.pumpWidget(_page(const SosHoldPage(), called));
     await tester.pump(const Duration(milliseconds: 600));
-    final node = tester.getSemantics(find.bySemanticsLabel('Hold to call 112'));
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.tap);
+    tester.semantics.tap(find.semantics.byLabel('Hold to call 112'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(called, ['112']);
     await tester.tap(find.textContaining('need to talk?'));

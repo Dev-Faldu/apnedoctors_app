@@ -10,6 +10,7 @@ import 'patient/p4_discover.dart';
 import 'patient/p4_gang.dart';
 import 'patient/p4_plans_system.dart';
 import 'patient/p4_profile.dart';
+import 'patient/p5_abroad.dart';
 import 'patient/p4_sos.dart';
 import 'pro/pro12_network_more.dart';
 import 'trust/trust1_console.dart';
@@ -130,6 +131,7 @@ final List<ScreenEntry> allScreens = [
   ...discoverScreens,
   ...profileScreens,
   ...plansSystemScreens,
+  ...abroadScreens,
 ];
 
 ScreenEntry? screenById(String id) {

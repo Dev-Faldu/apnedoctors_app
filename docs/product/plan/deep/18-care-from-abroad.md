@@ -139,6 +139,10 @@ The IDs are new (AB). Each reuses what's built where it can.
 trust and safety console (deep 16); a hospital's international desk (quote requests with a turnaround, visa letters,
 the signed plan) belongs in ApneDoctors OS (deep 15).
 
+**Drawn in the app (2026-12-25):** AB0–AB16 in `p5_abroad.dart`, on a sample person and made-up hospitals, with the
+three changes below made: the pass shows the package and the whole trip apart, "Written; changes only with your yes.";
+AB6 says "an opinion, not treatment"; AB16 shows 911 and 988 first. Not connected yet.
+
 **Drawn so far (2026-12-14):** three concept images (AB6, AB11, AB16) with the real Porcelain kit, sample people only.
 Before they're built, three things change: the pass shows the hospital's package and the whole trip separately, with
 "written; changes only with your yes" instead of a stamp that promises; AB6 says it's an opinion on video; and AB16

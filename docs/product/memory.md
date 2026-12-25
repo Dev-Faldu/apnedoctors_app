@@ -84,6 +84,16 @@ the whole app; ApneDoctors Mind is coming soon)
   right, ₹99/₹999 and ₹199/₹1,999, paying soon); System X12–X16 and OFF (SOS and the medical ID on every one). Found and
   fixed: SOS3's countdown repainted with its ring every frame, SOS4's live line overflowed at 200%. Tests:
   `test/screens/p4_part4_test.dart`.
+- **Patient Part 5, care in India from abroad, drawn the same day (19 entries, sample data, `p5_abroad.dart`):** AB0
+  (asked only when a no-permission signal points outside India; the answer wins; `homeFromSignals`) and AB0-away (an
+  Indian on holiday keeps their home, the local number first), AB1 the abroad home with its own bar (Trip, File, Ask,
+  Ritika, Home), AB2 your own sums with the hospital's package and the whole trip written apart (never a savings claim:
+  `abroadLineIsClean`), AB3 and its kind no, AB4 the case file with who each file is shared with, AB5 the case manager
+  (never medical advice), AB6 "an opinion, not treatment" with both skies, AB7 quotes in the order they arrived (never
+  by fee, our fee written on each), AB8 the signed plan and what differs, AB9 pay in steps (paying soon), AB10 "check the
+  official portal", AB11 the care pass (a code at the desk; no fake QR), AB12–AB15, AB16 home again with 911 and 988
+  first. Help is by where you are now (`emergencyFor`: 112/14416, 911/988, 999). Sample hospitals are made up, not real
+  ones. Tests: `test/screens/p5_abroad_test.dart`.
 - **Said honestly:** drawn, not connected yet: its migration comes in the connect step; 0 hospitals live.
 
 ## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)
