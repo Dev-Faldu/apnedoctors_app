@@ -358,6 +358,11 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
   incidents, the safety bench (live, the app's own crisis screen), the release gate (two people), red-team findings,
   the transparency report, the doctors' AI review *(drawn; TSF-01–TSF-08; connected next)*
 
+## Drawn 2026-12-25 (sample data in memory, connected next)
+- [~] **O1, O1-one** the optician's glasses orders; **B2** to ApneDoctors OS; **PPAY** payouts (soon); **PSET**; **PNOTE**
+- [~] **NET4** a case to discuss (NET-07), **NET7** transfer of care, **NET8** shift handover
+- [~] **DEV** your devices (pairing soon); **IM1** the imaging node; **BR1** the bridge in the hospital
+
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved
 - [ ] Reports, users and roles, orders, partners overview

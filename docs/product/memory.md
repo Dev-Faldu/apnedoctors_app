@@ -60,6 +60,17 @@ the whole app; ApneDoctors Mind is coming soon)
   on purpose" (a number was needed). Fixed on the phone and the server pattern for pattern ("ending", "take my own
   life", days without a number); `ask` redeployed (v7) and proved live on test number 3 (crisis → 14416 and 112, eating
   → 14416), the account deleted (0 left). AI-20, TSF-01–TSF-08.
+- **Also drawn the same day (sample data in memory, connected next):** the optician's O1 and O1-one (the power copied
+  exactly as the eye doctor wrote it, frame and lenses in the shop's words, a ready date, handed over only with the
+  patient's six-letter code, five tries then locked; OF-01, OF-02), B2 (a partner inside a hospital opens ApneDoctors OS
+  on the same phone), PPAY (payouts switch on with payments; the sample shows the fee, GST on it and TDS under 194-O,
+  marked "sample numbers"), PSET, PNOTE (critical values always on; push soon); NET4 a case to discuss (the name, phone,
+  Aadhaar, ABHA, email and birth date taken out by fixed rules on the phone and listed; images wait for the private
+  AI; nothing goes until the doctor has read what goes, and any edit means reading again: NET-07), NET7 transfer of care
+  (ISBAR drafted, the doctor writes the recommendation and signs, the family's yes recorded first: NET-12), NET8 shift
+  handover (read and acknowledged, then only added to: NET-14); DEV your devices (the five standard Bluetooth services;
+  pairing soon, type a reading on M9); IM1 the imaging node (a study that matches no order is held for a person, never
+  guessed) and BR1 the bridge's boxes in the hospital.
 - **Said honestly:** drawn, not connected yet: its migration comes in the connect step; 0 hospitals live.
 
 ## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)
