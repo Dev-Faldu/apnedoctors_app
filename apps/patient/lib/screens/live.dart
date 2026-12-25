@@ -371,6 +371,10 @@ class LiveBook {
   /// Who the token is for: null for the person on this phone.
   Person? person;
 
+  /// MSG: the conversation open (MSG-one): the doctor, and whose it is (null for the person on this phone).
+  String? msgDoctor;
+  String? msgPerson;
+
   /// Booking from a referral (REF): once booked, the referral moves on.
   String? referral;
   String reason = '';
@@ -712,6 +716,9 @@ class LivePro {
   List<LabCritical>? criticalsKept;
   List<LabReport>? reportsKept;
   String? reportOpen;
+
+  /// MSG, the doctor's side: the patient's conversation open (INBOX-msg).
+  String? msgThread;
 
   /// What this phone applies as (P3c, P3d, P4 read it): a doctor, or the partner chosen on PT1.
   ProKind kind = ProKind.doctor;

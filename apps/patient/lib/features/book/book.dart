@@ -7,6 +7,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
 import '../pro/practice.dart' show HoursRange, clock12, myPracticeFrom;
+import 'messages.dart';
+
+export 'messages.dart';
 
 /// The care journey, as the canvas has it (docs/product/specs/book.md: FC, BK, VD, CR, PT): which kind of doctor,
 /// places near you with their live wait, the place, the doctor, who it's for, a token (your place in line), the visit
@@ -1333,6 +1336,19 @@ abstract class BookService {
   /// Null when saved; otherwise the refusal's word.
   Future<String?> saveQuestion(String doctorId, String text, {String? person});
   Future<String?> deleteQuestion(String id);
+
+  /// MSG, the patient's side: the doctors who have seen this person, one conversation (marks the doctor's read), and
+  /// sending one as typed (null when sent; otherwise the refusal's word).
+  Future<List<MsgDoctor>> msgDoctors({String? person});
+  Future<MsgThread?> msgThread(String doctorId, {String? person});
+  Future<String?> msgSend(String doctorId, String text, {String? person});
+
+  /// MSG, the doctor's side: their conversations, one (marks the patient's read), a reply they type, and whether they
+  /// take messages and how quickly they usually reply.
+  Future<DoctorMsgs> doctorMsgs();
+  Future<DoctorMsgThread?> doctorMsgThread(String threadId);
+  Future<String?> doctorReply(String threadId, String text);
+  Future<String?> doctorSetMessages({required bool on, required int hours});
   Future<DoctorProfile?> doctor(String id);
   Future<List<TokenTime>> tokens(String doctorId, DateTime day);
   Future<List<Person>> people();
@@ -1395,6 +1411,33 @@ class SupabaseBookService implements BookService {
 
   @override
   Future<String?> deleteQuestion(String id) => _word('delete_question', {'p_id': id});
+
+  @override
+  Future<List<MsgDoctor>> msgDoctors({String? person}) async =>
+      msgDoctorsFrom(await _rpc('msg_doctors', {'p_person': person}));
+
+  @override
+  Future<MsgThread?> msgThread(String doctorId, {String? person}) async =>
+      msgThreadFrom(await _rpc('msg_thread', {'p_doctor': doctorId, 'p_person': person}));
+
+  @override
+  Future<String?> msgSend(String doctorId, String text, {String? person}) =>
+      _word('msg_send', {'p_doctor': doctorId, 'p_text': text, 'p_person': person});
+
+  @override
+  Future<DoctorMsgs> doctorMsgs() async => doctorMsgsFrom(await _rpc('doctor_threads', const {}));
+
+  @override
+  Future<DoctorMsgThread?> doctorMsgThread(String threadId) async =>
+      doctorMsgThreadFrom(await _rpc('doctor_thread', {'p_thread': threadId}));
+
+  @override
+  Future<String?> doctorReply(String threadId, String text) =>
+      _word('doctor_reply', {'p_thread': threadId, 'p_text': text});
+
+  @override
+  Future<String?> doctorSetMessages({required bool on, required int hours}) =>
+      _word('doctor_set_messages', {'p_on': on, 'p_hours': hours});
 
   @override
   Future<DoctorProfile?> doctor(String id) async => doctorFrom(await _rpc('doctor_page', {'doctor_id': id}));

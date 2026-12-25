@@ -36,6 +36,7 @@ import 'partners/partners9_bloodbank.dart';
 import 'partners/partners10_equipment.dart';
 import 'pro/pro10_lab_inbox.dart';
 import 'pro/pro11_blood.dart';
+import 'pro/pro13_messages.dart';
 import 'patient/p2_medicines_order.dart';
 import 'patient/p2_visit_care.dart';
 import 'patient/p3_medicines.dart';
@@ -123,6 +124,7 @@ final List<ScreenEntry> allScreens = [
   ...equipmentScreens,
   ...proLabInboxScreens,
   ...proBloodScreens,
+  ...proMessagesScreens,
   ...osHospitalScreens,
   ...osWorkScreens,
   ...osMachineScreens,

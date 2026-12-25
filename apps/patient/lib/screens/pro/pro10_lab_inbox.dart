@@ -2,7 +2,7 @@
 // look 6e). A critical value from a lab reaches the doctor who asked for the test first, as a red flag with no draft:
 // she sees it and decides, and the lab's chain stops for everyone once she has. A signed report waits for her note
 // before the patient sees it (or for 24 hours, the release rule). Her note is her own words; nothing is drafted for her.
-// Patients' messages come here once they're built; messages with doctors and partners are one row away.
+// Patients' messages are here too (pro13_messages.dart); messages with doctors and partners are one row away.
 
 import 'dart:async';
 
@@ -18,6 +18,7 @@ import '../../features/partners/lab.dart';
 import '../../features/partners/lab_memory.dart';
 import '../atlas.dart';
 import '../kit.dart';
+import 'pro13_messages.dart' show ProPatientMessages;
 import 'pro2_the_day.dart' show ProTodayWords;
 import 'pro_kit.dart';
 
@@ -71,7 +72,6 @@ abstract final class ProLabWords {
   static const imagesLine = 'In the centre’s own viewer; the images stay with the centre.';
   static const messages = 'Doctors and partners';
   static const messagesLine = 'Messages, groups and referrals';
-  static const patients = 'Messages from patients switch on soon.';
   static const nothing = 'Nothing needs you';
   static const nothingLine = 'Critical values and reports from labs come here first.';
   static const cantRead = 'Can’t reach ApneDoctors. Showing what was read last.';
@@ -366,7 +366,7 @@ class _LiveProInboxState extends State<LiveProInbox> with _InboxRead {
             ),
           ],
         ),
-        const Txt.caption(ProLabWords.patients),
+        if (pro case final pr?) ProPatientMessages(pro: pr),
       ],
       caughtUp: null,
       bar: PorcelainBar(

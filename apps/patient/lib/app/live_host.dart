@@ -210,6 +210,7 @@ const liveDrawn = {
   ...liveWhere,
   ...liveHome,
   ...liveReady,
+  ...liveMessages,
   ...liveVisit,
   ...liveMeds,
   ...liveRecords,
@@ -247,7 +248,7 @@ const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register', 'Q6'
 const liveLabs = [
   'M6', 'M6-slot', 'M7', 'DOOR', 'DOOR-no', 'JOURNEY', 'JOURNEY-redo', 'REPORT', 'R16', 'R17', // the patient's side
   'L2', 'L1-order', 'L2-visit', 'COLROUTE', 'L3', 'L4', 'QFLAG', 'L5', 'CHAIN', 'L6', 'L6-one', 'L1-tests', // the lab's
-  'INBOX', 'INBOX-report', // the doctor's: critical values first, reports waiting for her note
+  'INBOX', 'INBOX-report', 'INBOX-msg', // the doctor's: critical values first, reports waiting for her note
 ];
 
 /// Care at home (HCARE, HCARE-mine) and the agency's side (HC1, HC2), on `20261224190000_home_care`.
@@ -275,6 +276,9 @@ const liveVisitStates = [
 
 /// READY, the next visit's pack: questions saved for the doctor's brief, the doses and readings to bring.
 const liveReady = ['READY'];
+
+/// MSG, messages with your doctor: the doctors who have seen you, and one conversation.
+const liveMessages = ['MSG', 'MSG-one'];
 
 /// Plan IDs whose job a live screen already does, opened there (`_go`): Taken, Later, someone's day and a missed one on
 /// your day (MD1); the plan's medicines in your day (V14 → MD1); a past visit on the thread (THREAD → R1); who looked

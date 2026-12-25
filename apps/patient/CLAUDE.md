@@ -65,6 +65,11 @@ lib/
                        `patient/p2_ready_live.dart`: READY, questions saved for the doctor's brief (`my_questions`,
                        `save_question`, `delete_question` on `BookService`; the doctor reads `brief_questions` in P15),
                        and the doses and readings to bring; X5 (`doctorLateBy`) and X7 live on V6;
+                       `patient/p2_messages_live.dart`: MSG messages with your doctor (MSG the doctors who have seen
+                       you, MSG-one a conversation; `msg_doctors`, `msg_thread`, `msg_send` on `BookService`, models
+                       and words in `features/book/messages.dart`); the doctor's side is `pro/pro13_messages.dart`
+                       (the inbox's patients' messages and INBOX-msg: `doctor_threads`, `doctor_thread`,
+                       `doctor_reply`, `doctor_set_messages`);
                        `patient/p3_meds_live.dart`:
                        medicines (MD1 your day on the arc, MD4, MD5, MD6 in your doctor's words, MD10, MD13, MD15,
                        MD16) on the live `MedsService` (when a LiveWorld carries `meds`, `LiveMeds`: whose day, the

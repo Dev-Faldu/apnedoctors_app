@@ -271,7 +271,7 @@ void main() {
     book.unreachable = false;
     await _tap(tester, find.text(BookCopy.tryAgain));
     await play(tester, 1);
-    expect(find.text('Your doctors'), findsOneWidget);
+    await _visible(tester, find.text('Your doctors'));
   });
 
   _journey('J-30 sharing for today, once checked in: asked once, nothing pre-chosen, kept', (tester) async {

@@ -1465,20 +1465,33 @@ class LiveCare extends StatelessWidget {
             ],
           ),
         ),
-      // READY: questions saved for your doctor, read in your brief at the next visit
+      // READY: questions saved for your doctor, read in your brief at the next visit; MSG: messages with a doctor
+      // who has seen you
       if (doctors.isNotEmpty)
-        PorcelainCard(
-          child: kindRow(
-            BookCopy.readyTitle,
-            sub: BookCopy.readyLine,
-            glyph: RisoGlyph.chat,
-            kind: PorcelainKind.later,
-            onTap: () {
-              final next = upcoming.isEmpty ? null : upcoming.first;
-              if (next == null) return to(context, 'READY');
-              _follow(context, next, 'READY');
-            },
-          ),
+        ListCard(
+          children: [
+            kindRow(
+              BookCopy.readyTitle,
+              sub: BookCopy.readyLine,
+              glyph: RisoGlyph.chat,
+              kind: PorcelainKind.later,
+              onTap: () {
+                final next = upcoming.isEmpty ? null : upcoming.first;
+                if (next == null) return to(context, 'READY');
+                _follow(context, next, 'READY');
+              },
+            ),
+            kindRow(
+              MsgCopy.title,
+              sub: MsgCopy.line,
+              glyph: RisoGlyph.chat,
+              kind: PorcelainKind.visit,
+              onTap: () {
+                _bookOf(context).msgPerson = null;
+                to(context, 'MSG');
+              },
+            ),
+          ],
         ),
       if (doctors.isNotEmpty)
         Section(

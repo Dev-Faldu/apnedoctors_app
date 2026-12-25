@@ -3,7 +3,7 @@
 Read this at the start of every session. Newest sections first; they win over anything below them.
 Keep it current: when a decision changes, change it here in the same commit.
 
-Last updated: 2026-12-25 (READY, questions saved for your doctor's brief, live; X5 the doctor running late from the queue; X7 another desk's code says whose it is; before that, Home and Ask on the account: T3 updates as threads, T4 one search from Today's pill, W6 simple home from Appearance, BAR Today's own bar; before that, location in the real app: LP before the phone's ask, nothing about where you are sent, an area typed from the places' own PIN codes; before that, a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
+Last updated: 2026-12-25 (MSG, messages with your doctor, both sides, live; before that, READY, questions saved for your doctor's brief, live; X5 the doctor running late from the queue; X7 another desk's code says whose it is; before that, Home and Ask on the account: T3 updates as threads, T4 one search from Today's pill, W6 simple home from Appearance, BAR Today's own bar; before that, location in the real app: LP before the phone's ask, nothing about where you are sent, an area typed from the places' own PIN codes; before that, a place's code, live: V4 asks the server, found opens the place's doctors, G18 opens V4; before that, an ambulance tells the ER, live: the crew picks a hospital on ApneDoctors OS, its ER sees them coming, says it's ready and puts them on its board; before that, OPD tokens and queues, live: the desk's token, moves with the patient's yes, following your place by the slip's code; before that, a hospital stay, the patient's side, live; before that, ApneDoctors OS's whole day on the live server; before that, the trust console on the live server, on the phone; before that, the patient side connected: Profile, SOS, Plans, Discover and the visit's states; before that, ApneDoctors OS on the phone, no laptop or PC; every Apne-name is now ApneDoctors; before that, 2026-12-24, equipment rentals, the shop and the patient, live; before that, blood banks, the centre and the doctor, live; before that, ambulances from SOS, both sides, live; before that, care at home, all sides, live; before that, scans, all three sides, live; before that, tests from a lab, all three sides, live; before that, a pharmacy's stock, expiry, reorders and money, live; before that, pharmacy orders, both sides, live; before that, Partners: joining, the team by phone, the homes and licences; before that, the machines: the bridge, its server side and the doctor's machines; before that, PLIST, the doctor's own patients on the live server; before that, Studio in Porcelain, its checks as code; before that, the doctor's assistant on the phone and its log, CDS1's rules; before that, the doctor's account in Porcelain: profile, insights, desk code, plan, money; before that, the pad in Porcelain on the live pad service, P12–P25; before that, 2026-12-23, the network on the live services: doctors and partners message, make groups and refer, the
 patient's yes in Care; before that, the whole app at once: the network, the machines, the doctors' AI, the founder's answers; before that, all of Pro, then every patient screen, one by one; before that, Pro rejected by the founder and taken out, the patient app first, one screen at a time; before
 that, Dec 31 to the world: every other screen in depth, SOS waits, the made-up mind name gone; before that, her space in Porcelain on the live service, kept private in her account, Woman now and
 Aadhaar soon, J-66–J-78, deployed and proved live the same day (J-79); before that, fam in Porcelain on the live service,
@@ -18,7 +18,39 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
-## READY, X5, X7: GETTING READY FOR THE VISIT, LIVE (founder: "Patient screens left", 2026-12-25, newest)
+## MSG: MESSAGES WITH YOUR DOCTOR, BOTH SIDES, LIVE (founder: "Patient screens left", 2026-12-25, newest)
+- **`20261225180000_patient_messages`** (deployed; 558 database tests; PM-01–PM-09; every live check passes, two new:
+  the public messages no doctor and reads nobody's messages). **Only with a doctor who has seen that person** (a visit
+  marked seen; you or someone you manage), **only while they take messages**, with how quickly they usually reply (a
+  day, 48 or 72 hours, the doctor's own switch); 1–1,000 letters as typed, ten a day at most; care consent first and a
+  teen's parent's yes. **The doctor sees each person by the name on their visits with her**, never a phone number or an
+  account; opening a conversation marks it read; **every reply is typed by her** (nothing drafted or sent for her); she
+  can still answer what's waiting after she stops taking messages. Everything goes with the account.
+- **The patient (MSG, MSG-one, `p2_messages_live.dart`):** from Care ("Messages with your doctors") and MD4's
+  "Something's wrong"; the doctors who have seen you, whose, unread; one conversation read every 15 s; **"Help me write
+  it"**: what's happening, since when, what you've tried, joined into the message as the doctor reads it; **crisis words
+  show the numbers first, in place of the conversation**, before anything is sent (then "Send it to Asha Rao too");
+  **MSG-01** past the doctor's own usual time with no reply, "A visit is quicker" and Book a visit (F5); not taking
+  messages: Book a visit, 112 or 108; nobody seen yet: Find a doctor.
+- **The doctor (Pro's INBOX, `pro13_messages.dart`):** "Patients' messages": take messages on or off, a day, 48 or 72
+  hours, the conversations waiting longest first, then **INBOX-msg** to read and reply. The inbox's "Messages from
+  patients switch on soon" is gone.
+- **Found and fixed while building:** the crisis card sat at the top of the composer and was squeezed out of sight on
+  every phone (now it takes the conversation's place, Call first); V6's step note went out of view on a long page
+  (READY's commit).
+- **Said honestly:** 0 verified doctors live, so nobody can message one yet; photos (MSG-02) and push for a new message
+  wait; messages are kept in the database (encrypted at rest by the host), not end to end.
+- **Checked:** `test/features/messages_test.dart` (MSGF-01–MSGF-05: mapped as the server sends it, **every call names a
+  deployed function with exactly its arguments**, MSG-01, the three prompts, the stand-in's rules, the words); journeys
+  J-180–J-184 (from Care, written with the prompts and sent once as typed, the reply read and Seen; crisis numbers
+  first then sent too; not taking and late past their time offer a visit; nobody seen at 200% on both sizes; the doctor
+  turns messages on, reads Priya by her visit name and replies); every screen, smooth and the monkey (3 × 40) on MSG,
+  MSG-one, INBOX-msg, INBOX, CARE; live on test number 3 (`test/live/messages_live_test.dart`, MSG-L01: signed out
+  nothing opens; a new account reads and sends nothing before care and is no doctor), the account deleted (0 left, 0
+  messages).
+- **Count:** 293 of 477 screens open on the live server (patient 165 of 270); 184 left.
+
+## READY, X5, X7: GETTING READY FOR THE VISIT, LIVE (founder: "Patient screens left", 2026-12-25)
 - **`20261225170000_visit_questions`** (deployed; 551 database tests; VQ-01–VQ-07; every live check passes, two new:
   the public saves no question and reads nobody's). **Questions for your doctor's brief:** saved only for a doctor with
   a visit for that person (you or someone you manage; never a cold message), as typed (3–300 letters, the same words

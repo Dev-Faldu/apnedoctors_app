@@ -161,6 +161,11 @@ status, body = public('POST', '/rest/v1/rpc/save_question', {'p_doctor': '000000
 check('the public cannot save a question for a doctor', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/visit_questions?select=*')
 check('the public cannot read anyone’s questions for their doctor', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/msg_send', {'p_doctor': '00000000-0000-0000-0000-000000000000',
+                      'p_text': 'test message', 'p_person': None})
+check('the public cannot message a doctor', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/patient_messages?select=*')
+check('the public cannot read anyone’s messages with their doctor', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/blood_units?select=*')
 check('the public cannot read a blood centre’s bags', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/blood_banks', {})

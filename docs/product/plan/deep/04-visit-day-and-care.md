@@ -405,6 +405,18 @@ and what you've tried (three short prompts, all optional). **The doctor also get
 - MSG-01: no reply in the doctor's time. "Book a visit" is offered.
 - MSG-02: a photo sent. It goes in the private bucket, and the doctor sees it inside the app only.
 
+**Live (2026-12-25)** (`20261225180000_patient_messages`, PM-01–PM-09; `p2_messages_live.dart`, `pro13_messages.dart`):
+only with a doctor who has seen that person (a visit marked seen; you or someone you manage), only while they take
+messages, with how quickly they usually reply (a day, 48 or 72 hours, the doctor's own setting in Pro's inbox). "Help me
+write it" opens the three prompts, joined into the message as the doctor reads them ("What’s happening: …"); there is
+no other summary. Crisis words show the numbers first, in place of the conversation, before anything can be sent
+("Send it to Asha Rao too" after). Ten a day at most; a teen needs their parent's yes; care consent first. The doctor
+sees each person by the name on their visits with her, never a phone number; opening a conversation marks it read;
+every reply is typed by her (nothing drafted). MSG-01: past the doctor's usual time with no reply, "A visit is
+quicker" and Book a visit (F5). Not taking messages: Book a visit, 112 or 108. **Not yet:** photos (MSG-02, the private
+bucket), push for a new message (read every 15–20 s while open), encryption beyond the database's own at rest.
+MSGF-01–MSGF-05, J-180–J-184, MSG-L01.
+
 ---
 
 ## READY. Getting ready for the follow-up

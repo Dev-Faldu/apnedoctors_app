@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apnedoctors/features/book/book.dart';
 import 'package:apnedoctors/features/pro/practice.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// "Now" in every care test: Tuesday 1 December 2026, 10:00 am in India.
 final bookNow = DateTime.utc(2026, 12, 1, 4, 30);
@@ -302,6 +303,155 @@ class FakeBookService implements BookService {
     if (q == null) return 'not_found';
     if (q.askedAt != null) return 'already_asked';
     savedQuestions.remove(q);
+    return null;
+  }
+
+  /// MSG: whether each doctor takes messages and how quickly they usually reply; the conversations as the server keeps
+  /// them, keyed by whose (null is the account itself) and the doctor. The doctor's side reads them as doctors.first.
+  final takesMessages = <String, int>{};
+  final msgThreads = <({String? person, String doctor}), List<Msg>>{};
+  final msgNames = <({String? person, String doctor}), String>{};
+  final msgSent = <({String? person, String doctor, String text})>[];
+  final replies = <(String, String)>[];
+  String selfName = 'Priya Sharma';
+  var _m = 0;
+
+  bool _seen(String? person, String doctor) =>
+      visits_.any((v) => _forPerson(v, person) && v.doctor.id == doctor && v.status == VisitStatus.done);
+
+  MsgDoctor _msgDoctor(String id, String name, String? person) {
+    final ms = msgThreads[(person: person, doctor: id)] ?? const <Msg>[];
+    return MsgDoctor(
+      id: id,
+      name: name,
+      takes: takesMessages.containsKey(id),
+      replyHours: takesMessages[id] ?? 48,
+      last: ms.isEmpty ? null : ms.last,
+      unread: ms.where((m) => m.fromDoctor && m.seenAt == null).length,
+    );
+  }
+
+  @override
+  Future<List<MsgDoctor>> msgDoctors({String? person}) async {
+    _check();
+    final seen = <String, String>{};
+    for (final v in visits_.reversed) {
+      if (_forPerson(v, person) && v.status == VisitStatus.done) seen[v.doctor.id] = v.doctor.fullName;
+    }
+    return [for (final e in seen.entries) _msgDoctor(e.key, e.value, person)];
+  }
+
+  @override
+  Future<MsgThread?> msgThread(String doctorId, {String? person}) async {
+    _check();
+    if (!_seen(person, doctorId)) throw const PostgrestException(message: 'not_your_doctor');
+    final key = (person: person, doctor: doctorId);
+    final ms = msgThreads[key];
+    if (ms != null) {
+      for (var i = 0; i < ms.length; i++) {
+        if (ms[i].fromDoctor && ms[i].seenAt == null) {
+          ms[i] = Msg(id: ms[i].id, fromDoctor: true, text: ms[i].text, at: ms[i].at, seenAt: _now);
+        }
+      }
+    }
+    final name = visits_.firstWhere((v) => v.doctor.id == doctorId).doctor.fullName;
+    return MsgThread(doctor: _msgDoctor(doctorId, name, person), messages: [...?ms]);
+  }
+
+  @override
+  Future<String?> msgSend(String doctorId, String text, {String? person}) async {
+    if (unreachable) return 'failed';
+    if (!_seen(person, doctorId)) return 'not_your_doctor';
+    if (!takesMessages.containsKey(doctorId)) return 'not_taking';
+    final t = text.trim();
+    if (t.isEmpty || t.length > 1000) return 'field_invalid';
+    final key = (person: person, doctor: doctorId);
+    final ms = msgThreads.putIfAbsent(key, () => []);
+    if (ms.where((m) => !m.fromDoctor && _now.difference(m.at) < const Duration(days: 1)).length >= 10) {
+      return 'too_many';
+    }
+    msgNames[key] ??= person == null
+        ? selfName
+        : people_
+              .firstWhere(
+                (p) => p.id == person,
+                orElse: () => Person(id: person, name: person, relation: '', birthYear: 2000),
+              )
+              .name;
+    ms.add(Msg(id: 'm-${++_m}', fromDoctor: false, text: t, at: _now));
+    msgSent.add((person: person, doctor: doctorId, text: t));
+    return null;
+  }
+
+  String _threadId(({String? person, String doctor}) k) => '${k.person ?? 'me'}|${k.doctor}';
+
+  ({String? person, String doctor})? _threadKey(String id) {
+    for (final k in msgThreads.keys) {
+      if (_threadId(k) == id && k.doctor == doctors.first.id) return k;
+    }
+    return null;
+  }
+
+  @override
+  Future<DoctorMsgs> doctorMsgs() async {
+    _check();
+    final me = doctors.first.id;
+    DateTime? waiting(List<Msg> ms) {
+      final i = ms.lastIndexWhere((m) => m.fromDoctor);
+      final rest = ms.skip(i + 1).toList();
+      return rest.isEmpty ? null : rest.first.at;
+    }
+
+    final rows = [
+      for (final e in msgThreads.entries)
+        if (e.key.doctor == me && e.value.isNotEmpty)
+          DoctorMsgRow(
+            id: _threadId(e.key),
+            name: msgNames[e.key] ?? selfName,
+            last: e.value.last,
+            unread: e.value.where((m) => !m.fromDoctor && m.seenAt == null).length,
+            waitingSince: waiting(e.value),
+          ),
+    ]..sort((a, b) => (a.waitingSince ?? DateTime(9999)).compareTo(b.waitingSince ?? DateTime(9999)));
+    return DoctorMsgs(takes: takesMessages.containsKey(me), replyHours: takesMessages[me] ?? 48, threads: rows);
+  }
+
+  @override
+  Future<DoctorMsgThread?> doctorMsgThread(String threadId) async {
+    _check();
+    final k = _threadKey(threadId);
+    if (k == null) throw const PostgrestException(message: 'not_found');
+    final ms = msgThreads[k]!;
+    for (var i = 0; i < ms.length; i++) {
+      if (!ms[i].fromDoctor && ms[i].seenAt == null) {
+        ms[i] = Msg(id: ms[i].id, fromDoctor: false, text: ms[i].text, at: ms[i].at, seenAt: _now);
+      }
+    }
+    return DoctorMsgThread(id: threadId, name: msgNames[k] ?? selfName, messages: [...ms]);
+  }
+
+  @override
+  Future<String?> doctorReply(String threadId, String text) async {
+    if (unreachable) return 'failed';
+    final k = _threadKey(threadId);
+    if (k == null) return 'not_found';
+    final t = text.trim();
+    if (t.isEmpty || t.length > 1000) return 'field_invalid';
+    msgThreads[k]!.add(Msg(id: 'm-${++_m}', fromDoctor: true, text: t, at: _now));
+    replies.add((threadId, t));
+    return null;
+  }
+
+  @override
+  Future<String?> doctorSetMessages({required bool on, required int hours}) async {
+    if (unreachable) return 'failed';
+    if (![24, 48, 72].contains(hours)) return 'field_invalid';
+    final me = doctors.first.id;
+    if (on) {
+      takesMessages[me] = hours;
+    } else {
+      takesMessages.remove(me);
+    }
     return null;
   }
 
