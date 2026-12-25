@@ -219,31 +219,26 @@ class LivePlaces extends StatefulWidget {
 class _LivePlacesState extends State<LivePlaces> {
   var _nearest = false;
   var _openOnly = false;
-  var _finding = false;
-  String? _whereSaid;
   late final LiveBook _book = _bookOf(context);
   Future<List<Place>> _read() => _book.service.places(department: _book.department);
 
   Future<void> _sort(bool nearest) async {
     if (!nearest) return setState(() => _nearest = false);
     if (_book.here == null) {
-      setState(() => _finding = true);
-      _book.here = await _book.where.here();
+      // LP first: what location is for, then the phone's own ask on Allow; or an area typed instead (LP-03)
+      await GoRouter.of(context).push<void>('/s/LP');
       if (!mounted) return;
-      _finding = false;
-      if (_book.here == null) return setState(() => _whereSaid = BookCopy.noLocation);
+      if (_book.here == null) return setState(() {});
     }
-    setState(() {
-      _whereSaid = null;
-      _nearest = true;
-    });
+    setState(() => _nearest = true);
   }
 
   List<Place> _ordered(List<Place> all) {
     final here = _book.here;
+    final area = _book.area;
     final shown = [
       for (final p in all)
-        if (!_openOnly || p.openNow) p,
+        if ((!_openOnly || p.openNow) && (area == null || (p.info.pincode == area.pin && p.info.city == area.name))) p,
     ];
     int byWait(Place a, Place b) {
       if (a.openNow != b.openNow) return a.openNow ? -1 : 1;
@@ -315,9 +310,11 @@ class _LivePlacesState extends State<LivePlaces> {
         ),
         const SizedBox(height: 10),
         Wrapped([_choice(BookCopy.openNow, on: _openOnly, onTap: () => setState(() => _openOnly = !_openOnly))]),
-        if (_finding || _whereSaid != null) ...[
+        if (_book.area case final a?) ...[
           const SizedBox(height: 10),
-          Txt.caption(_finding ? BookCopy.findingYou : _whereSaid!),
+          Txt.caption(BookCopy.inArea(a.name, a.pin)),
+          const SizedBox(height: 8),
+          Wrapped([_choice(BookCopy.everywhere, on: false, onTap: () => setState(() => _book.area = null))]),
         ],
         const SizedBox(height: 14),
         _Read<List<Place>>(
@@ -334,7 +331,10 @@ class _LivePlacesState extends State<LivePlaces> {
                 CapsuleButton(
                   label: BookCopy.clearFilters,
                   tone: CapsuleTone.white,
-                  onPressed: () => setState(() => _openOnly = false),
+                  onPressed: () => setState(() {
+                    _openOnly = false;
+                    _book.area = null;
+                  }),
                 ),
               ], gap: 10);
             }

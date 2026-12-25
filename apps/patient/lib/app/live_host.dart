@@ -148,6 +148,10 @@ const liveBooking = ['F3', 'F1-list', 'F2', 'F5', 'F6', 'F7', 'F8'];
 /// page (F2), which is what the hospital landing shows; G18 opens V4 until posters carry a signed link.
 const liveCode = ['V4', 'G18'];
 
+/// Location (LP), asked before the phone's own ask when places are sorted by nearest; where you are is never sent. An
+/// area typed instead filters places by their own city and PIN code.
+const liveWhere = ['LP'];
+
 /// The visit day and Care, drawn and on the live booking and plan services: your place live (V6, with its check-in,
 /// your turn, the room and the plan arriving), moving a token, your plan, the next morning's question, and Care.
 const liveVisit = ['V6', 'MOVE', 'V13', 'V21', 'CARE'];
@@ -199,6 +203,7 @@ const liveDrawn = {
   ...liveSetupChain,
   ...liveBooking,
   ...liveCode,
+  ...liveWhere,
   ...liveVisit,
   ...liveMeds,
   ...liveRecords,
@@ -1114,11 +1119,30 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         unawaited(_store.setProKind(null));
         context.go(Routes.opening);
         return true;
+      case 'LP-near' || 'LP-area' || 'LP-off':
+        context.push('/s/LP');
+        return true;
+      case 'LP-sos':
+        // SOS reads your exact spot only when you tap, for the text you send yourself (SOS2)
+        context.push('/s/SOS2');
+        return true;
       case 'V4-found' || 'V4-fix' || 'V4-wait' || 'G18' || 'G18-closed' || 'G18-moved':
         // the code typed fresh, read by the server; a poster's signed link waits, so its landing is its code (G18-03)
         context.push('/s/V4');
         return true;
-      case 'V3' || 'V4-desk' || 'X4' || 'V5' || 'V10' || 'V11' || 'V12' || 'X6' || 'V20' || 'DESK' || 'F12' || 'SUM':
+      case 'V3' ||
+          'V4-desk' ||
+          'LP-exact' ||
+          'X4' ||
+          'V5' ||
+          'V10' ||
+          'V11' ||
+          'V12' ||
+          'X6' ||
+          'V20' ||
+          'DESK' ||
+          'F12' ||
+          'SUM':
         // states of the one live visit page (check in, running late, sharing, your turn, in the room, the plan arriving,
         // missed, seen): they open the token as it stands
         _book.following ??= _book.booked;

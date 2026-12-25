@@ -92,7 +92,7 @@ void main() {
 
       await tester.enterText(find.byType(EditableText), 'sat');
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('area-Satellite')));
+      await tester.tap(find.byKey(const ValueKey('area-Satellite-380015')));
       await _settle(tester);
       expect(find.text(LpWords.nearTitle('Satellite')), findsOneWidget);
       expect(find.text(LpWords.nearTyped('Satellite')), findsOneWidget);

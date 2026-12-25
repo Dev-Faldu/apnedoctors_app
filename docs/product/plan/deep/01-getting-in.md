@@ -973,6 +973,19 @@ dotted, you moving along it, a mint ring of about 150 m round the place. SOS: yo
 Mumma", Call 112 under the buttons. Tests: `test/screens/p1_location_test.dart`. **Waits:** `geolocator`'s coarse and
 fine asks wired to these sheets, the places search taking the square, and SOS's live location page.
 
+**Live (2026-12-25):** in the real app LP comes before the phone's own ask when someone sorts places near you by
+Nearest (F1-list): it says location only sorts places, roughly, and **nothing about where you are is sent** (`find_places`
+takes no location at all, so LP-01's square isn't needed; distances are worked out on the phone); "Your exact spot only
+in SOS, when you tap, and we ask each time." Allow asks the phone once, and the place stays on this phone for the next
+sort. Refused or location off: "Location is off for ApneDoctors", Type an area, or Open Settings (the phone's own page for
+the app); never asked again on our own. Typed instead: the areas are **the places' own cities and PIN codes** (never a
+sample area), a PIN from its start or a name; picked, places near you shows only that area's places, "Places in
+Ahmedabad 380015. No location used.", with Show everywhere. Nothing behind the sheet is a sample place or wait. LP-exact
+opens the live visit page (check-in is by the desk's code; no exact spot is used at a visit yet); LP-sos opens SOS2,
+which reads your spot only when you tap. Tests: journeys J-169–J-171 (`test/journeys/location_journey_test.dart`).
+**CP** stays drawn: its idea is the camera reading what you show it, which waits for the private AI; photos in the real
+app (R4) use the phone's own camera ask.
+
 ---
 
 ## CP. Camera permission

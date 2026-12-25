@@ -379,6 +379,9 @@ class LiveBook {
   /// Where they are, when they asked for nearest (it stays on this phone).
   Here? here;
 
+  /// An area typed instead of location (LP-03): the places there by their city and PIN code; no location used.
+  ({String name, String pin})? area;
+
   /// Starting again from the kind of doctor: what was picked after it goes.
   void startOver() {
     placeId = null;
@@ -1008,6 +1011,9 @@ class FixedHere implements LocationSource {
 
   @override
   Future<Here?> here() async => at;
+
+  @override
+  Future<bool> settings() async => false;
 }
 
 /// An ambulance from SOS as this phone holds it (AMB, AMB-mine): the last read of the patient's own request.

@@ -575,10 +575,17 @@ class FakeLocation implements LocationSource {
   FakeLocation([this.at]);
   final Here? at;
   int asked = 0;
+  int settingsOpened = 0;
 
   @override
   Future<Here?> here() async {
     asked++;
     return at;
+  }
+
+  @override
+  Future<bool> settings() async {
+    settingsOpened++;
+    return true;
   }
 }

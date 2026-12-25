@@ -6,7 +6,13 @@
 // Turned off: never asked again on our own; type an area, or Settings. Your exact spot is asked for only in its own
 // sheet, each time: at a visit (one check near the place, to check you in; the desk code instead) and in SOS (only to
 // the people you tell, until you're safe; calling 112 never waits for it).
+//
+// In the real app (a LiveWorld with booking) LP comes before the phone's own ask when someone sorts places by nearest:
+// Allow asks the phone once, and where you are is never sent (find_places takes no location; distances are worked out
+// here). Typed instead, the areas are the places' own cities and PIN codes, and no location is used. Refused or off:
+// Type an area, or the phone's Settings. Nothing behind the sheet is a sample place.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -15,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show Material, MaterialType, TextField, InputDecoration, InputBorder;
 
 import '../../features/about_you/helpline.dart';
+import '../../features/book/book.dart' show Place;
 import '../kit.dart';
 
 /// Which moment the atlas opens on.
@@ -69,6 +76,18 @@ abstract final class LpWords {
   static const toMumma = 'To Mumma';
   static const allowSend = 'Allow and send';
   static const sendWithout = 'Send without it';
+
+  // the real app: location only sorts places, and nothing about where you are is sent
+  static const liveAskLine =
+      'To sort places by how far they are, this phone reads roughly where you are. It isn’t sent: distances are '
+      'worked out here.';
+  static const liveLater = 'Your exact spot only in SOS, when you tap, and we ask each time.';
+  static const liveAreaLine = 'No location needed. The places there, by their PIN code.';
+  static const reading = 'Reading the areas places are in…';
+  static const noAreas = 'No places on ApneDoctors yet, so there’s no area to pick.';
+  static const cantRead = 'Can’t reach ApneDoctors. Check your connection, then try again.';
+  static const tryAgain = 'Try again';
+  static const noSettings = 'Your phone didn’t open its settings. Settings, Apps, ApneDoctors, Location.';
 }
 
 /// The square of about 1 km a spot falls in: all that leaves the phone to fetch places (LP-01). Two decimal places of
@@ -97,25 +116,39 @@ const lpAreas = [
 ];
 
 /// Areas for what's typed (LP-03): any case and spacing; a name's start first, then anywhere in it; digits match a PIN
-/// code from its start. Nothing typed: the first few.
-List<LpArea> lpFind(String typed) {
+/// code from its start. Nothing typed: the first few. [areas] are the sample world's, or in the real app the places'
+/// own cities and PIN codes.
+List<LpArea> lpFind(String typed, [List<LpArea> areas = lpAreas]) {
   final q = typed.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-  if (q.isEmpty) return lpAreas.take(4).toList();
+  if (q.isEmpty) return areas.take(4).toList();
   if (RegExp(r'^\d+$').hasMatch(q)) {
     return [
-      for (final a in lpAreas)
+      for (final a in areas)
         if (a.pin.startsWith(q)) a,
     ].take(5).toList();
   }
   final starts = [
-    for (final a in lpAreas)
+    for (final a in areas)
       if (a.name.toLowerCase().startsWith(q)) a,
   ];
   final within = [
-    for (final a in lpAreas)
+    for (final a in areas)
       if (!starts.contains(a) && a.name.toLowerCase().contains(q)) a,
   ];
   return [...starts, ...within].take(5).toList();
+}
+
+/// The areas the real app offers: each place's city and PIN code, once, by name then PIN; never an area with nothing.
+List<LpArea> lpAreasOf(List<Place> places) {
+  final seen = <String>{};
+  final out = <LpArea>[
+    for (final p in places)
+      if (p.info.city.trim().isNotEmpty &&
+          p.info.pincode.trim().isNotEmpty &&
+          seen.add('${p.info.city}|${p.info.pincode}'))
+        LpArea(p.info.city.trim(), p.info.pincode.trim()),
+  ];
+  return out..sort((a, b) => a.name == b.name ? a.pin.compareTo(b.pin) : a.name.compareTo(b.name));
 }
 
 /// The sheet, over the map it's asked from.
@@ -137,6 +170,13 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
   final _text = TextEditingController();
   final _focus = FocusNode();
 
+  /// The real app's booking, when a LiveWorld carries it: Allow asks the phone, the areas come from the places.
+  LiveBook? _book;
+  var _asking = false;
+  List<LpArea>? _areas;
+  var _areasFailed = false;
+  String? _said;
+
   late final _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1900));
   late final _pins = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   late final _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
@@ -156,6 +196,8 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
     _motion = porcelainMotion(context);
     if (!_started) {
       _started = true;
+      _book = LiveWorld.read(context)?.book;
+      if (_book != null) unawaited(_readAreas());
       if (_motion) {
         _intro.forward();
         if (_at == LpAt.near) _pins.forward(from: 0);
@@ -181,6 +223,45 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
     _pins.dispose();
     _loop.dispose();
     super.dispose();
+  }
+
+  Future<void> _readAreas() async {
+    setState(() => _areasFailed = false);
+    try {
+      final places = await _book!.service.places();
+      if (mounted) setState(() => _areas = lpAreasOf(places));
+    } catch (_) {
+      if (mounted) setState(() => _areasFailed = true);
+    }
+  }
+
+  /// Allow: the phone's own ask, once; refused or location off, never asked again on our own (LP-02).
+  Future<void> _allow() async {
+    final book = _book!;
+    if (_asking) return;
+    setState(() => _asking = true);
+    final here = await book.where.here();
+    if (!mounted) return;
+    setState(() => _asking = false);
+    if (here == null) return _go(LpAt.off);
+    book
+      ..here = here
+      ..area = null;
+    back(context);
+  }
+
+  void _pick(LpArea a) {
+    final book = _book;
+    if (book == null) return _go(LpAt.near, area: a.name);
+    book
+      ..area = (name: a.name, pin: a.pin)
+      ..here = null;
+    back(context);
+  }
+
+  Future<void> _settings() async {
+    final opened = await _book!.where.settings();
+    if (mounted && !opened) setState(() => _said = LpWords.noSettings);
   }
 
   void _go(LpAt at, {String? area}) {
@@ -214,8 +295,11 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
     final keyboard = mq.viewInsets.bottom > 0;
     final short = mq.size.height < 700;
     final area = _area;
+    final live = _book != null;
 
     final (title, lines) = switch (_at) {
+      LpAt.ask when live => (LpWords.askTitle, [LpWords.liveAskLine, LpWords.liveLater]),
+      LpAt.area when live => (LpWords.areaTitle, [LpWords.liveAreaLine]),
       LpAt.ask => (LpWords.askTitle, [LpWords.askLine, LpWords.later]),
       LpAt.near => (
         LpWords.nearTitle(area ?? 'Navrangpura'),
@@ -234,6 +318,8 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
     };
 
     final actions = switch (_at) {
+      LpAt.ask when live => dock2(LpWords.allow, _asking ? null : _allow, LpWords.typeInstead, () => _go(LpAt.area)),
+      LpAt.off when live => dock2(LpWords.typeArea, () => _go(LpAt.area), LpWords.openSettings, _settings),
       LpAt.ask => dock2(LpWords.allow, () => _go(LpAt.near), LpWords.typeInstead, () => _go(LpAt.area)),
       LpAt.near => dock2(
         area == null ? LpWords.showNearMe : LpWords.showNear(area),
@@ -257,7 +343,7 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
     };
 
     return SheetScreen(
-      behind: _Behind(at: _at),
+      behind: _Behind(at: _at, live: live),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -298,11 +384,21 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
             const SizedBox(height: 16),
             _AreaField(controller: _text, focus: _focus),
             const SizedBox(height: 10),
-            _Suggestions(
-              typed: _text.text,
-              onPick: (a) => _go(LpAt.near, area: a.name),
-            ),
+            if (!live)
+              _Suggestions(typed: _text.text, onPick: _pick)
+            else if (_areasFailed)
+              Stacked([
+                const Txt.sub(LpWords.cantRead),
+                CapsuleButton(label: LpWords.tryAgain, tone: CapsuleTone.white, onPressed: _readAreas),
+              ], gap: 10)
+            else if (_areas case final areas?)
+              areas.isEmpty
+                  ? const Txt.sub(LpWords.noAreas)
+                  : _Suggestions(typed: _text.text, areas: areas, onPick: _pick)
+            else
+              const Txt.sub(LpWords.reading, muted: true),
           ],
+          if (_said case final s?) ...[const SizedBox(height: 12), Txt.sub(s)],
           if (actions != null) ...[SizedBox(height: short ? 16 : 22), actions],
         ],
       ),
@@ -312,12 +408,16 @@ class _LocationAskState extends ConsumerState<LocationAsk> with TickerProviderSt
 
 /// What the sheet is over: Find care's map before your dot is on it, the way to the place on a visit, SOS's map.
 class _Behind extends StatelessWidget {
-  const _Behind({required this.at});
+  const _Behind({required this.at, this.live = false});
 
   final LpAt at;
 
+  /// In the real app nothing behind the sheet is a sample place or wait.
+  final bool live;
+
   @override
   Widget build(BuildContext context) => switch (at) {
+    _ when live => const MapScaffold(pins: []),
     LpAt.exact => const MapScaffold(pins: [MapPin(.3, .7, me: true), MapPin(.68, .3)], route: true),
     LpAt.sos => const MapScaffold(pins: [MapPin(.5, .45, me: true)]),
     _ => const MapScaffold(
@@ -884,15 +984,16 @@ class _AreaField extends StatelessWidget {
 }
 
 class _Suggestions extends StatelessWidget {
-  const _Suggestions({required this.typed, required this.onPick});
+  const _Suggestions({required this.typed, required this.onPick, this.areas = lpAreas});
 
   final String typed;
   final ValueChanged<LpArea> onPick;
+  final List<LpArea> areas;
 
   @override
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
-    final found = lpFind(typed);
+    final found = lpFind(typed, areas);
     if (found.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: 6, left: 4),
@@ -903,7 +1004,7 @@ class _Suggestions extends StatelessWidget {
       children: [
         for (final a in found)
           Pressable(
-            key: ValueKey('area-${a.name}'),
+            key: ValueKey('area-${a.name}-${a.pin}'),
             onTap: () => onPick(a),
             semanticLabel: '${a.name}, PIN ${a.pin}',
             child: ConstrainedBox(

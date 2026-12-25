@@ -856,6 +856,9 @@ class Here {
 /// Asks the phone for its location at first use (FC-03). Null when they say no or it can't be had.
 abstract class LocationSource {
   Future<Here?> here();
+
+  /// The phone's settings for this app, where location is turned back on (LP-02); false when they can't open.
+  Future<bool> settings() async => false;
 }
 
 class DeviceLocation implements LocationSource {
@@ -874,6 +877,15 @@ class DeviceLocation implements LocationSource {
       return Here(pos.latitude, pos.longitude);
     } catch (_) {
       return null;
+    }
+  }
+
+  @override
+  Future<bool> settings() async {
+    try {
+      return await Geolocator.openAppSettings();
+    } catch (_) {
+      return false;
     }
   }
 }
@@ -961,6 +973,8 @@ abstract final class BookCopy {
   static const speaks = 'Speaks';
   static const clearFilters = 'Clear the filters';
   static const typeCode = 'Have a place’s code? Type it';
+  static String inArea(String name, String pin) => 'Places in $name $pin. No location used.';
+  static const everywhere = 'Show everywhere';
   static const nothingMatches = 'Nothing matches those filters.';
   static const nobodyYet = 'no doctors\nhere yet.';
   static const nobodyYetWhy =
