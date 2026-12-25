@@ -265,3 +265,10 @@ All 20 screens are **new**.
 - an interface engine for machines and existing systems
 - telephony and voice for reception
 - a NABH consultant to check the forms
+
+## On the server (2026-12-25)
+
+`20261225090000_hospital_os` (deployed): the hospital's team roles by phone, wards and beds, admissions with their
+blockers (each cleared by whose it is), vitals with NEWS2 as published, enquiries on the hospital's clock, attendance by
+the desk code, and who looked (kept, never changed). Tests HOS-01–HOS-12 in `supabase/tests/test_hospital_os.py`. Not
+yet on the server: OT, claims, stores, the pharmacy's registers, billing, consent forms, the help desk, estimates.

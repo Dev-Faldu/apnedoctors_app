@@ -94,7 +94,20 @@ the whole app; ApneDoctors Mind is coming soon)
   official portal", AB11 the care pass (a code at the desk; no fake QR), AB12–AB15, AB16 home again with 911 and 988
   first. Help is by where you are now (`emergencyFor`: 112/14416, 911/988, 999). Sample hospitals are made up, not real
   ones. Tests: `test/screens/p5_abroad_test.dart`.
-- **Said honestly:** drawn, not connected yet: its migration comes in the connect step; 0 hospitals live.
+- **ApneDoctors OS's core is live on the server (`20261225090000_hospital_os`, deployed; 472 database tests;
+  HOS-01–HOS-12; 52 live checks pass, two new: the public reads no admission and opens no board).** A hospital is an
+  approved partner of kind `hospital`; its team joins by phone with one role (admin, doctor, nurse, reception, lab,
+  radiology, pharmacy, billing, insurance, ot, er; the owner is the admin). Wards and beds (the admin adds them), an
+  admission to a free bed by the desk, emergency or a doctor (the name and age as typed, why as the doctor wrote it,
+  the payer, the expected day home), what holds each one going home cleared only by whose it is (the insurer's approval
+  only when an insurer pays), discharge only once nothing holds it, then the bed is cleaned before anyone else; vitals
+  exactly as taken with NEWS2 worked out on the server as published (the latest reading, never the worst; the nurse and
+  doctor decide); the clinical part (why, vitals) only for doctors, nurses, emergency and the admin; enquiries oldest
+  first on the hospital's clock; attendance by the hospital's own desk code (from the strong random source); **who
+  looked**, every open of an admission kept and never changed, for the admin. An admission is the hospital's own record:
+  nothing moves to or from the patient's ApneDoctors account without their yes (that link comes later).
+- **Said honestly:** the app's OS screens still run on the sample hospital until the live service is wired (next);
+  OT, claims, stores, the pharmacy's registers, billing and the rest of OS have no server part yet; 0 hospitals live.
 
 ## EQUIPMENT RENTALS, THE SHOP AND THE PATIENT, LIVE (2026-12-24; the run's seventeenth step)
 - **`20261224220000_equipment`** (deployed; 460 database tests; EQ-01–EQ-10; every live check passes, two new: the public
