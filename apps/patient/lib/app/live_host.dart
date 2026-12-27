@@ -45,6 +45,7 @@ import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDo
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/stay/stay.dart' show stayServiceProvider;
 import '../features/pro/followups.dart' show followupsServiceProvider;
+import '../features/anon/anon.dart' show anonServiceProvider;
 import '../features/opd/opd.dart' show opdServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
@@ -234,6 +235,7 @@ const liveDrawn = {
   ...liveStay,
   ...liveOpd,
   ...liveFollowups,
+  ...liveAnon,
   ...liveOs,
   ...liveVisitStates,
   ...liveElsewhere,
@@ -343,6 +345,10 @@ const liveOpd = ['G19', 'G19-yours', 'G19-tomorrow', 'G19-claim', 'G19-other'];
 /// The doctor's follow-ups, letters and a patient's page (WATCH, LETTERS, PPAGE), and the patient's letters and who
 /// looked (R14, R8), on `20261227090000_followups_letters`.
 const liveFollowups = ['WATCH', 'LETTERS', 'PPAGE', 'R14', 'R8'];
+
+/// Ask a doctor anonymously (ANON, ANSWER, DOC; H7 and Studio's P6, P7 are listed with their parts), on
+/// `20261227100000_anon_questions`.
+const liveAnon = ['ANON', 'ANSWER', 'DOC'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -465,7 +471,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _book.startOver();
     }
     // signed out (the choice of Pro goes with it): nothing of a doctor's day stays
-    if (_store.proKind == null) _pro.clear();
+    if (_store.proKind == null) {
+      _pro.clear();
+      _anon.clearDoctor();
+    }
     if (_store.onboardingStep != 'done' && _store.proKind == null) _net.clear();
     if (_store.onboardingStep != 'done') {
       _book.following = null;
@@ -486,6 +495,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _equipment.clear();
       _stays.clear();
       _followups.clear();
+      _anon.clearMine();
       _opd.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
@@ -690,6 +700,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   late final LiveEquipment _equipment = LiveEquipment(() => ref.read(equipmentServiceProvider));
   late final LiveStays _stays = LiveStays(() => ref.read(stayServiceProvider));
   late final LiveFollowups _followups = LiveFollowups(() => ref.read(followupsServiceProvider));
+  late final LiveAnon _anon = LiveAnon(() => ref.read(anonServiceProvider));
   late final LiveOpd _opd = LiveOpd(() => ref.read(opdServiceProvider));
   late final LiveAmbulance _ambulance = LiveAmbulance(
     () => ref.read(ambulanceServiceProvider),
@@ -1359,6 +1370,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     stays: _stays,
     opd: _opd,
     followups: _followups,
+    anon: _anon,
     pro: _pro,
     net: _net,
     you: _you,

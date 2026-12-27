@@ -5,11 +5,14 @@
 // Lines kept from `features/her/her_deep.dart` still wait for a gynaecologist's review (gynaeReview there).
 import 'package:flutter/widgets.dart';
 
+import '../../features/anon/anon.dart' show AnonVia;
+
 import '../atlas.dart';
 import '../kit.dart';
 import '../sample.dart';
 import 'p2_find_book.dart' show Slots;
 import 'p3_her_live.dart';
+import 'p4_anon_live.dart';
 
 const _part = 'Her space';
 
@@ -27,7 +30,10 @@ final List<ScreenEntry> herScreens = [
   _e('H4', 'First period', (c) => _live(c, const LiveHerFirst(), const _FirstPeriod())),
   _e('H5', 'Tell someone', (c) => _live(c, const LiveHerTell(), const _TellSomeone())),
   _e('H6', 'Worth a doctor’s look', (c) => _live(c, const LiveHerWorth(), const _WorthALook())),
-  _e('H7', 'Ask anonymously', (c) => _live(c, const LiveHerAsk(), const _AskAnon())),
+  _e('H7', 'Ask anonymously', (c) {
+    if (LiveWorld.maybeOf(c)?.anon != null) return const LiveAnonAsk(via: AnonVia.her);
+    return _live(c, const LiveHerAsk(), const _AskAnon());
+  }),
   _e('H7-check', 'Ask anonymously: what the doctor will see', (c) => const _AskAnonCheck()),
   _e('H8', 'Where are you right now?', (c) => _live(c, const LiveHerWhere(), const _WhereNow())),
   _e('H9', 'Fertile days', (c) => _live(c, const LiveHerFertile(), const _FertileDays())),

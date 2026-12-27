@@ -101,7 +101,16 @@ bool isPersonal(String question) => _mine.hasMatch(question) && _body.hasMatch(q
 
 /// A question for Studio: anonymous, with the topic its asker picked.
 final class StudioQuestion {
-  const StudioQuestion({required this.id, required this.topic, required this.text, required this.at, this.age});
+  const StudioQuestion({
+    required this.id,
+    required this.topic,
+    required this.text,
+    required this.at,
+    this.age,
+    this.her = false,
+    this.crisis = false,
+    this.share = false,
+  });
   final String id;
   final String topic;
   final String text;
@@ -109,6 +118,15 @@ final class StudioQuestion {
 
   /// The asker's age band, when they gave it ("16–17"), never more.
   final String? age;
+
+  /// Asked from her space: only a woman doctor answers, and the answer stays in her space.
+  final bool her;
+
+  /// Its words needed help now: its asker was shown 14416 and 112, and it isn't answered here.
+  final bool crisis;
+
+  /// Its asker lets others read the answer on Discover, never by name.
+  final bool share;
 }
 
 /// A topic and its questions, oldest first.

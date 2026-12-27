@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../features/anon/anon.dart';
 import '../../features/pro/studio.dart';
 import '../../shared/safety_screen.dart';
 import '../atlas.dart';
@@ -46,6 +47,14 @@ abstract final class StudioWords {
   static const practise = 'Practise an answer';
   static const practiseLine = 'Try the check. Nothing is sent or kept.';
   static const howTitle = 'Every answer is checked as you write';
+  static const waitingLine = 'Anonymous questions from patients. You never see who asked.';
+  static const reading = 'Reading the questions…';
+  static const cantRead = 'Can’t reach ApneDoctors. Check your connection.';
+  static const tryAgain = 'Try again';
+  static String crisisCount(int n) => n == 1 ? 'One question needed help now' : '$n questions needed help now';
+  static const herMark = 'From her space';
+  static const herLine = 'Only a woman doctor answers these. The answer stays in her space.';
+  static const sharedMark = 'They let others read the answer';
 
   // P7
   static const answerTitle = 'Answer this';
@@ -60,6 +69,11 @@ abstract final class StudioWords {
   static const ok = 'Fine';
   static String flagged(String words) => 'Here: “$words”';
   static const practiceDone = 'This is practice: nothing was sent.';
+  static const sent = 'Sent to the asker';
+  static const sentLine = 'As you wrote it, with your name and registration. You never see who asked.';
+  static String sentShared(String topic) =>
+      'They let others read it, so it also shows on Discover under $topic and on your page, never with their name.';
+  static const herSentLine = 'It stays in her space. Nobody else reads it.';
   static String askedBy(String ago, String? age) => age == null ? 'Asked $ago' : 'Asked $ago · $age';
 
   // P8a
@@ -257,6 +271,9 @@ class QuestionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (_live(context) && LiveWorld.read(context)?.anon != null) {
+      return LiveQuestionsScreen(rules: _rules(context), make: _make(context));
+    }
     if (_live(context)) {
       return DetailScaffold(
         onBack: () => back(context),
@@ -363,6 +380,175 @@ class QuestionsScreen extends StatelessWidget {
   }
 }
 
+/// P6 in the real app: the questions waiting on the server, by the topic each asker picked; a question that needed
+/// help now is counted first (its asker was shown the numbers; it isn't answered here); her space's only for a woman
+/// doctor, marked so.
+class LiveQuestionsScreen extends StatefulWidget {
+  const LiveQuestionsScreen({super.key, required this.rules, required this.make});
+
+  final Widget rules;
+  final Widget make;
+
+  @override
+  State<LiveQuestionsScreen> createState() => _LiveQuestionsScreenState();
+}
+
+class _LiveQuestionsScreenState extends State<LiveQuestionsScreen> {
+  var _failed = false;
+
+  LiveAnon get _anon => LiveWorld.read(context)!.anon!;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_read()));
+  }
+
+  Future<void> _read() async {
+    final r = await _anon.service.waiting();
+    if (!mounted) return;
+    setState(() {
+      _failed = !r.ok && _anon.waiting == null;
+      if (r.ok) _anon.waiting = r.value;
+    });
+  }
+
+  static StudioQuestion _studio(AnonQuestion q) => StudioQuestion(
+    id: q.id,
+    topic: q.topic,
+    text: q.text,
+    at: q.askedAt,
+    age: q.teen ? 'Under 18' : null,
+    her: q.via == AnonVia.her,
+    crisis: q.crisis,
+    share: q.share,
+  );
+
+  void _open(AnonQuestion q) {
+    _anon.answering = q;
+    StudioOpen.question = _studio(q);
+    to(context, 'P7');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final all = _anon.waiting;
+    final crisis = [
+      for (final q in all ?? const <AnonQuestion>[])
+        if (q.crisis) q,
+    ];
+    final rest = [
+      for (final q in all ?? const <AnonQuestion>[])
+        if (!q.crisis) q,
+    ];
+    final byId = {for (final q in rest) q.id: q};
+    final topics = byTopic(rest.map(_studio));
+    return DetailScaffold(
+      onBack: () => back(context),
+      title: StudioWords.title,
+      hero: const Txt.sub(StudioWords.waitingLine, muted: true),
+      sections: [
+        if (all == null && !_failed)
+          const Txt.caption(StudioWords.reading)
+        else if (all == null)
+          PorcelainCard(
+            child: Stacked([
+              const Txt.sub(StudioWords.cantRead),
+              CapsuleButton(label: StudioWords.tryAgain, tone: CapsuleTone.white, onPressed: () => unawaited(_read())),
+            ], gap: 10),
+          )
+        else ...[
+          if (crisis.isNotEmpty)
+            ProNote(
+              title: StudioWords.crisisCount(crisis.length),
+              body: StudioWords.crisisLine,
+              glyph: RisoGlyph.heart,
+              warning: true,
+            ),
+          if (topics.isEmpty)
+            PorcelainCard(
+              child: Stacked([
+                const ProIconCircle(RisoGlyph.chat),
+                const Txt.title('Nothing waiting'),
+                const Txt.sub('New questions show here by topic as patients ask them.', muted: true),
+              ], gap: 8),
+            ),
+          for (final t in topics)
+            PorcelainCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Txt.title(t.topic),
+                      KindPill(label: StudioWords.count(t.questions.length), palette: p.palette),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Txt.sub(StudioWords.oldest(_agoWords(t.questions.first.at)), muted: true),
+                  for (final q in t.questions) ...[
+                    const SizedBox(height: 12),
+                    Container(height: 1, color: p.colors.hairline),
+                    const SizedBox(height: 12),
+                    Pressable(
+                      onTap: () => _open(byId[q.id]!),
+                      semanticLabel: '${q.text} ${StudioWords.askedBy(_agoWords(q.at), q.age)}. ${StudioWords.answer}',
+                      child: ExcludeSemantics(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Txt('“${q.text}”'),
+                                  const SizedBox(height: 2),
+                                  Txt.sub(StudioWords.askedBy(_agoWords(q.at), q.age), muted: true),
+                                  if (q.her) Txt.sub(StudioWords.herMark, color: p.colors.herDeep),
+                                  if (q.share) const Txt.sub(StudioWords.sharedMark, muted: true),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Padding(
+                              padding: EdgeInsets.only(top: 2),
+                              child: RisoIcon(RisoGlyph.forward, size: 20, printed: false),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+        ListCard(
+          children: [
+            ListRow(
+              title: StudioWords.practise,
+              subtitle: StudioWords.practiseLine,
+              leading: const ProIconCircle(RisoGlyph.chat),
+              onTap: () {
+                _anon.answering = null;
+                StudioOpen.question = null;
+                to(context, 'P7');
+              },
+            ),
+          ],
+        ),
+        widget.rules,
+        widget.make,
+        const Txt.label(StudioWords.fair, muted: true),
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------- P7
 
 /// P7: the answer, checked as she writes. Each rule is a row that ticks or marks the words that set it off; Post waits
@@ -388,7 +574,42 @@ class _AnswerScreenState extends State<AnswerScreen> {
     super.dispose();
   }
 
-  StudioQuestion? get _q => _live(context) ? null : widget.question;
+  bool _busy = false;
+  String? _refused;
+  AnonQuestion? _sent;
+
+  LiveAnon? get _anon => LiveWorld.read(context)?.anon;
+
+  /// In the real app the question open in P6, or practice when there's none; in the atlas, the sample's.
+  StudioQuestion? get _q => _live(context) ? (_anon?.answering == null ? null : StudioOpen.question) : widget.question;
+
+  Future<void> _post(String text) async {
+    final anon = _anon;
+    final q = anon?.answering;
+    if (anon == null || q == null) {
+      setState(() => _posted = true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _refused = null;
+    });
+    final r = await anon.service.answer(q.id, text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (r.ok) {
+        _posted = true;
+        _sent = r.value;
+        anon.waiting = [
+          for (final w in anon.waiting ?? const <AnonQuestion>[])
+            if (w.id != q.id) w,
+        ];
+      } else {
+        _refused = r.word;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -398,7 +619,7 @@ class _AnswerScreenState extends State<AnswerScreen> {
     final flags = text.isEmpty ? const <StudioFlag>[] : studioCheck(text);
     final crisis = q == null ? null : screenText(q.text);
     final short = text.length < 20;
-    final canPost = q != null && !short && flags.isEmpty && !_posted;
+    final canPost = q != null && !short && flags.isEmpty && !_posted && !_busy;
 
     Widget rule(StudioRule r) {
       final f = flags.where((f) => f.rule == r).firstOrNull;
@@ -448,18 +669,33 @@ class _AnswerScreenState extends State<AnswerScreen> {
           onChanged: (_) => setState(() => _posted = false),
         ),
         PorcelainCard(child: Stacked([for (final r in StudioRule.values) rule(r)], gap: 14)),
-        if (_posted && q != null)
+        if (q != null && q.her) Txt.sub(StudioWords.herLine, color: c.herDeep),
+        if (_posted && q != null && _sent == null)
           Semantics(
             liveRegion: true,
             child: ProNote(title: StudioWords.posted, body: StudioWords.postedLine(q.topic), glyph: RisoGlyph.check),
           ),
+        if (_sent != null)
+          Semantics(
+            liveRegion: true,
+            child: ProNote(
+              title: StudioWords.sent,
+              body: [
+                StudioWords.sentLine,
+                if (_sent!.via == AnonVia.her) StudioWords.herSentLine,
+                if (_sent!.share) StudioWords.sentShared(_sent!.topic),
+              ].join(' '),
+              glyph: RisoGlyph.check,
+            ),
+          ),
+        if (_refused != null) Txt.sub(AnonWords.refused(_refused), color: c.warningDeep),
         if (q == null && text.isNotEmpty) const Txt.label(StudioWords.practiceDone, muted: true),
       ], gap: 16),
-      action: q == null || crisis != null
+      action: q == null || crisis != null || q.crisis
           ? null
           : CapsuleButton(
               label: _posted
-                  ? StudioWords.posted
+                  ? (_sent != null ? StudioWords.sent : StudioWords.posted)
                   : flags.isNotEmpty
                   ? StudioWords.fixFirst
                   : short
@@ -467,7 +703,8 @@ class _AnswerScreenState extends State<AnswerScreen> {
                   : StudioWords.post,
               large: true,
               expand: true,
-              onPressed: canPost ? () => setState(() => _posted = true) : null,
+              busy: _busy,
+              onPressed: canPost ? () => unawaited(_post(text)) : null,
             ),
     );
   }

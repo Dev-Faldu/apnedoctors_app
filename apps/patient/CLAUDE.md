@@ -89,9 +89,10 @@ lib/
                        FAMREP, Y5c) on the live `FamService`, booking and medicines (when a LiveWorld carries `fam`,
                        `LiveFam`; `FamView.on` false only for an account that can't reach fam's functions);
                        `patient/p3_her_live.dart`: her space (H2 turn on or why it doesn't open, H1 her ring with Undo,
-                       H3–H6, H8–H14; H7 and H15 soon) on the live `HerService`, `HerDeepService`, the door
-                       (`my_gender_check`: `opens`, `needs_check`) and the `improve` opt-in (when a LiveWorld carries
-                       `her`, `LiveHer`); kept private in her account, never "never leaves your phone";
+                       H3–H6, H8–H14; H7 asks a woman doctor anonymously; H15 soon) on the live `HerService`,
+                       `HerDeepService`, the door (`my_gender_check`: `opens`, `needs_check`) and the `improve` opt-in
+                       (when a LiveWorld carries `her`, `LiveHer`); kept private in her account, never "never leaves
+                       your phone";
                        `pro/pro1_getting_in_live.dart` (a part of the drawn file): a doctor's application in Porcelain
                        (P3, S1, P3c, P3d, P4/P4b) on the live `ProService`; `pro/pro2_the_day_live.dart`: P5 the day
                        from `my_day` (`BookService`), the doctor's presence (`DoctorService`), and PLIST her patients from `my_patients`
@@ -118,7 +119,12 @@ lib/
                        assistant.dart`; PAILOG over `my_pro_log`; CDS1's rules in `features/pro/cds.dart`, no answers
                        yet; PAI2, PAI3 drawn; AIPLAN); `pro/pro8_studio.dart`: Studio (P6 questions by the asker's
                        topic, P7 the answer checked as she writes by `features/pro/studio.dart`, P8a–P8c a short and
-                       its one line, P9a–P9c live); in the real app P6 says soon and P7 is practice;
+                       its one line, P9a–P9c live); in the real app P6 reads the anonymous questions waiting
+                       (`doctor_anon_questions`) and P7 answers one for real (`doctor_anon_answer`) through
+                       `LiveWorld.anon`; the patient's side is `patient/p4_anon_live.dart` (ANON and H7 ask with what
+                       points to you taken out first, `anonStrip`; ANSWER your answers; DOC a doctor's page; Discover's
+                       shared answers) on `AnonService` (`features/anon/anon.dart`, `MemoryAnonService` with the
+                       server's rules);
                        `pro/pro9_machines.dart`: machines (MC1 your machines, MC2 one machine with its held results and
                        codes, MC3 connect a machine) on `MachinesService` (`features/pro/machines.dart`), live when a
                        LiveWorld carries `pro` (`bridgesRead`, `machineOpen` on `LivePro`), a sample box otherwise;

@@ -176,6 +176,11 @@ status, body = public('POST', '/rest/v1/rpc/msg_send', {'p_doctor': '00000000-00
 check('the public cannot message a doctor', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/patient_messages?select=*')
 check('the public cannot read anyone’s messages with their doctor', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/anon_questions?select=*')
+check('the public cannot read anyone’s anonymous questions', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/anon_ask',
+                      {'p_via': 'discover', 'p_topic': 'Skin', 'p_text': 'Is acne normal before exams?'})
+check('the public cannot ask a doctor anonymously', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/doctor_letters?select=*')
 check('the public cannot read anyone’s letters from their doctor', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/doctor_patient_page', {'p_key': 'x'})

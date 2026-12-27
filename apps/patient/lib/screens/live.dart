@@ -51,6 +51,7 @@ import '../features/trust/trust.dart' show GrievanceService, TrustService, Trust
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/companion/companion.dart' show CompanionService, CompanionView;
 import '../features/you/you.dart' show YouData, YouService;
+import '../features/anon/anon.dart' show AnonQuestion, AnonService, DoctorPublicPage, sampleAnon;
 import '../features/pro/followups.dart'
     show DoctorLetter, DoctorLook, FollowupsService, PatientPage, WatchItem, sampleFollowups;
 
@@ -1162,6 +1163,48 @@ class LiveStays {
 /// OPD tokens from a hospital's desk this account follows (G19): the last read of `my_opd_tokens` and the one open.
 /// WATCH, LETTERS and PPAGE on the doctor's side, R14 and R8 on the patient's (`20261227090000_followups_letters`):
 /// each read kept until the next lands (cache-first), and the patient open.
+/// Ask a doctor anonymously, both sides (`20261227100000_anon_questions`): your questions as last read, today's shared
+/// answers, a doctor's page open; for a doctor, the questions waiting and the one being answered.
+class LiveAnon {
+  LiveAnon(this._service);
+
+  factory LiveAnon.sample({bool none = false, bool teen = false}) {
+    final s = sampleAnon(none: none, teen: teen);
+    return LiveAnon(() => s);
+  }
+
+  final AnonService Function() _service;
+  AnonService get service => _service();
+
+  List<AnonQuestion>? mine;
+  List<AnonQuestion>? discover;
+  final Map<String, DoctorPublicPage> pages = {};
+  String? doctorOpen;
+
+  /// The doctor's side: what's waiting, and the question open in P7.
+  List<AnonQuestion>? waiting;
+  AnonQuestion? answering;
+
+  /// The patient's side: their questions, today's answers and a doctor's page.
+  void clearMine() {
+    mine = null;
+    discover = null;
+    pages.clear();
+    doctorOpen = null;
+  }
+
+  /// The doctor's side: what's waiting and the question open.
+  void clearDoctor() {
+    waiting = null;
+    answering = null;
+  }
+
+  void clear() {
+    clearMine();
+    clearDoctor();
+  }
+}
+
 class LiveFollowups {
   LiveFollowups(this._service);
 
@@ -1505,6 +1548,7 @@ class LiveWorld extends InheritedWidget {
     this.stays,
     this.opd,
     this.followups,
+    this.anon,
     this.pro,
     this.net,
     this.you,
@@ -1578,6 +1622,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Letters from your doctors (R14) and the doctors who looked (R8).
   final LiveFollowups? followups;
+
+  /// Asking a doctor anonymously (ANON, ANSWER, DOC, H7) and, for a doctor, Studio's questions (P6, P7).
+  final LiveAnon? anon;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

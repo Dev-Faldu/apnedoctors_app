@@ -1,6 +1,7 @@
-// Journeys J-109 … J-110: Studio in the real app (deep 13, P6, P7). Asha Rao opens Studio from P5's bar: questions
-// switch on with Ask a doctor anonymously and it says so; she practises an answer and the check marks a dose and her
-// clinic as she types, then ticks once she changes them; nothing is posted or kept. Shorts and live say soon.
+// Journeys J-109 … J-110: Studio in the real app (deep 13, P6, P7). Asha Rao opens Studio from P5's bar: the
+// questions waiting are read from the server (none here; J-200 answers one); she practises an answer and the check
+// marks a dose and her clinic as she types, then ticks once she changes them; nothing is posted or kept. Shorts and live
+// say soon.
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextField;
 
+import 'package:apnedoctors/features/anon/anon.dart';
 import 'package:apnedoctors/features/launch/launch_state.dart' show ProStatus;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pro/studio.dart';
@@ -38,7 +40,7 @@ Future<void> _tap(WidgetTester tester, Finder f, [int ms = 700]) async {
   await tester.pump(Duration(milliseconds: ms));
 }
 
-Future<AppFlow> _asha(WidgetTester tester, {Size size = const Size(390, 844), double t = 1}) async {
+Future<AppFlow> _asha(WidgetTester tester, {Size size = const Size(390, 844), double t = 1, AnonService? anon}) async {
   final f = await pumpFlow(
     tester,
     restore: true,
@@ -53,6 +55,7 @@ Future<AppFlow> _asha(WidgetTester tester, {Size size = const Size(390, 844), do
     pro: FakeProService(app: doctorApp(status: ProStatus.approved)),
     doctor: FakeDoctorService(),
     book: FakeBookService(day: tuesdayTokens(), now: bookNow),
+    anon: anon,
   );
   await play(tester, 2);
   await _tap(tester, find.text(LiveProWords.yesGo));
@@ -67,33 +70,35 @@ Future<AppFlow> _asha(WidgetTester tester, {Size size = const Size(390, 844), do
 Finder _rule(StudioRule r) => find.text(r.label);
 
 void main() {
-  _journey('J-109 Studio says questions switch on soon; a practice answer is checked as she types and goes nowhere', (
-    tester,
-  ) async {
-    final f = await _asha(tester);
-    expect(find.text(StudioWords.soon), findsOneWidget);
-    expect(find.textContaining('Kiran'), findsNothing, reason: 'never a sample question in the real app');
-    await _tap(tester, find.text(StudioWords.practise));
-    await play(tester, 2);
-    expect(where(f), '/s/P7');
-    expect(find.text(StudioWords.practiceTitle), findsOneWidget);
-    expect(find.text(StudioWords.post), findsNothing, reason: 'practice posts nothing');
+  _journey(
+    'J-109 Studio reads the questions waiting (none yet); a practice answer is checked as she types and goes nowhere',
+    (tester) async {
+      final f = await _asha(tester);
+      expect(find.text('Nothing waiting'), findsOneWidget);
+      expect(find.text(StudioWords.soon), findsNothing);
+      expect(find.textContaining('Kiran'), findsNothing, reason: 'never a sample question in the real app');
+      await _tap(tester, find.text(StudioWords.practise));
+      await play(tester, 2);
+      expect(where(f), '/s/P7');
+      expect(find.text(StudioWords.practiceTitle), findsOneWidget);
+      expect(find.text(StudioWords.post), findsNothing, reason: 'practice posts nothing');
 
-    final box = find.widgetWithText(TextField, StudioWords.hint);
-    await tester.enterText(box, 'Take 400 mg after food and visit my clinic if it doesn’t settle.');
-    await tester.pump();
-    expect(find.text(StudioWords.flagged('400 mg')), findsOneWidget);
-    expect(find.text(StudioWords.flagged('my clinic')), findsOneWidget);
-    expect(_rule(StudioRule.dose), findsOneWidget);
+      final box = find.widgetWithText(TextField, StudioWords.hint);
+      await tester.enterText(box, 'Take 400 mg after food and visit my clinic if it doesn’t settle.');
+      await tester.pump();
+      expect(find.text(StudioWords.flagged('400 mg')), findsOneWidget);
+      expect(find.text(StudioWords.flagged('my clinic')), findsOneWidget);
+      expect(_rule(StudioRule.dose), findsOneWidget);
 
-    await tester.enterText(
-      box,
-      'Most cramps ease in a day or two. If they stop you going to school or work, see a doctor.',
-    );
-    await tester.pump();
-    expect(find.textContaining('Here: '), findsNothing);
-    expect(find.text(StudioWords.practiceDone), findsOneWidget);
-  });
+      await tester.enterText(
+        box,
+        'Most cramps ease in a day or two. If they stop you going to school or work, see a doctor.',
+      );
+      await tester.pump();
+      expect(find.textContaining('Here: '), findsNothing);
+      expect(find.text(StudioWords.practiceDone), findsOneWidget);
+    },
+  );
 
   _journey('J-110 shorts and live open "switches on soon" in the real app', (tester) async {
     final f = await _asha(tester);
@@ -116,4 +121,50 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  _journey(
+    'J-200 the questions waiting by topic, her space’s marked; one answered for real, sent once (AQ-09, AQ-10)',
+    (tester) async {
+      final svc = sampleAnon();
+      final f = await _asha(tester, anon: svc);
+      expect(find.text('Skin'), findsOneWidget);
+      expect(find.text('Periods'), findsOneWidget);
+      expect(find.text(StudioWords.herMark), findsOneWidget, reason: 'her space’s question, for a woman doctor');
+      expect(find.text(StudioWords.sharedMark), findsOneWidget);
+      expect(svc.calls, contains('doctor_anon_questions'));
+
+      await tester.scrollUntilVisible(find.textContaining('Under 18'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.textContaining('Under 18'), findsOneWidget, reason: 'a teen’s question says so, never more');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('“Why does acne come back on the jawline?”'));
+      await play(tester, 2);
+      expect(where(f), '/s/P7');
+      expect(find.text(StudioWords.answerTitle), findsOneWidget);
+      final box = find.widgetWithText(TextField, StudioWords.hint);
+      await tester.enterText(box, 'Take 400 mg at night.');
+      await tester.pump();
+      expect(find.text(StudioWords.fixFirst), findsOneWidget, reason: 'a dose for a person waits to be changed');
+      await tester.enterText(
+        box,
+        'Hormones, sweat and touching your face all play a part. A dermatologist can help you find what works.',
+      );
+      await tester.pump();
+      await _tap(tester, find.text(StudioWords.post));
+      await play(tester, 2);
+      expect(find.text(StudioWords.sent), findsWidgets);
+      expect(find.textContaining('also shows on Discover under Skin'), findsOneWidget);
+      expect(svc.calls.where((c) => c == 'doctor_anon_answer').length, 1);
+      // back in P6 it's gone from what's waiting
+      f.router.pop();
+      await play(tester, 2);
+      expect(find.text('Skin'), findsNothing);
+    },
+  );
+
+  _journey('J-200 a man doctor never sees her space’s questions (AQ-09)', (tester) async {
+    await _asha(tester, anon: sampleAnon()..woman = false);
+    expect(find.text(StudioWords.herMark), findsNothing);
+    expect(find.text('Periods'), findsNothing);
+  });
 }

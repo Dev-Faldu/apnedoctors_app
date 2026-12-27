@@ -2,12 +2,17 @@
 // up"; no endless feed, no likes race, no paid placement; education only (NMC bars doctors' advertising). In the real
 // app nothing is posted yet, so Discover says it fills as verified doctors join, never a sample short.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
+
+import '../../features/anon/anon.dart' show AnonQuestion;
 
 import '../../features/network/network.dart' show looksLikePatient;
 import '../../shared/safety_screen.dart';
 import '../atlas.dart';
 import '../kit.dart';
+import 'p4_anon_live.dart';
 
 const _part = 'Discover';
 
@@ -18,10 +23,14 @@ final List<ScreenEntry> discoverScreens = [
   _e('T1', 'Today’s five', (c) => const DiscoverHome()),
   _e('SHORT', 'A short', (c) => const ShortPage()),
   _e('LIVE', 'Live Q&A', (c) => const LiveQaPage()),
-  _e('ANON', 'Ask anonymously', (c) => const AnonAskPage()),
-  _e('ANSWER', 'The answer', (c) => const AnswerPage()),
+  _e('ANON', 'Ask anonymously', (c) => LiveWorld.maybeOf(c)?.anon != null ? const LiveAnonAsk() : const AnonAskPage()),
+  _e('ANSWER', 'The answer', (c) => LiveWorld.maybeOf(c)?.anon != null ? const LiveAnonMine() : const AnswerPage()),
   _e('DONE', 'You’re caught up', (c) => const CaughtUpPage()),
-  _e('DOC', 'A doctor’s page', (c) => const DoctorPublicPage()),
+  _e(
+    'DOC',
+    'A doctor’s page',
+    (c) => LiveWorld.maybeOf(c)?.anon != null ? const LiveDoctorPublic() : const DoctorPublicPage(),
+  ),
   _e('T6', 'Comments', (c) => const CommentsPage()),
   _e('T7', 'Report', (c) => const ReportPage()),
   _e('T9', 'Following', (c) => const FollowingPage()),
@@ -47,11 +56,101 @@ class DiscoverHome extends StatefulWidget {
 
 class _DiscoverHomeState extends State<DiscoverHome> {
   var _tab = 0;
+  List<AnonQuestion>? _shared;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_read()));
+  }
+
+  Future<void> _read() async {
+    final anon = LiveWorld.read(context)?.anon;
+    if (anon == null) return;
+    final r = await anon.service.discover();
+    if (!mounted || !r.ok) return;
+    setState(() => _shared = anon.discover = r.value);
+  }
+
+  List<Widget> _live(BuildContext context, PorcelainData p) {
+    final anon = LiveWorld.read(context)?.anon;
+    final shared = _shared ?? anon?.discover;
+    final ask = PastelTile(
+      label: 'Ask a doctor',
+      body: 'Anonymously. Your details come out before anyone sees it.',
+      palette: PorcelainKind.later.palette(p.colors),
+      mark: const IconCircle(glyph: RisoGlyph.chat, kind: PorcelainKind.later),
+      onTap: () => to(context, 'ANON'),
+    );
+    const video = SoonCard(
+      title: 'Shorts and live Q&A switch on soon',
+      line: 'They come only from verified doctors, with video hosting. Answers are here already.',
+    );
+    if (anon == null) {
+      return const [
+        SoonCard(
+          title: 'Discover fills as doctors join',
+          line: 'Shorts, live Q&A and answers come only from verified doctors, five a day. None are posted yet.',
+        ),
+      ];
+    }
+    return [
+      if (_tab != 1) ask,
+      if (_tab == 2)
+        ListCard(
+          children: [
+            ListRow(
+              title: 'Your questions',
+              subtitle: 'And their answers, as the doctor wrote them',
+              leading: const IconCircle(glyph: RisoGlyph.chat, kind: PorcelainKind.later),
+              onTap: () => to(context, 'ANSWER'),
+            ),
+          ],
+        ),
+      if (_tab == 0)
+        Section(
+          'Answers from verified doctors',
+          child: shared == null || shared.isEmpty
+              ? Txt.sub(
+                  shared == null
+                      ? 'Reading today’s answers…'
+                      : 'Answers show here as people let others read them, five a day. None yet.',
+                  muted: true,
+                )
+              : Stacked([
+                  for (final (i, q) in shared.indexed)
+                    PorcelainCard(
+                      onTap: q.doctor == null
+                          ? null
+                          : () {
+                              anon.doctorOpen = q.doctor!.id;
+                              to(context, 'DOC');
+                            },
+                      child: Stacked([
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            KindPill(label: q.topic, palette: PorcelainKind.later.palette(p.colors)),
+                            Txt.caption('${i + 1} of ${shared.length}'),
+                          ],
+                        ),
+                        AnonQuote(q.text),
+                        Txt.sub(q.answer ?? ''),
+                        Txt.caption([q.doctor?.title, q.doctor?.speciality].whereType<String>().join(' · ')),
+                      ], gap: 8),
+                    ),
+                ]),
+        ),
+      if (_tab != 2) video,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final real = LiveWorld.maybeOf(context) != null;
+    final shared = _shared ?? LiveWorld.maybeOf(context)?.anon?.discover;
     return PorcelainHomeScaffold(
       topLeft: const SizedBox.shrink(),
       topRight: const SizedBox.shrink(),
@@ -69,12 +168,7 @@ class _DiscoverHomeState extends State<DiscoverHome> {
         ],
       ),
       sections: real
-          ? const [
-              SoonCard(
-                title: 'Discover fills as doctors join',
-                line: 'Shorts, live Q&A and answers come only from verified doctors, five a day. None are posted yet.',
-              ),
-            ]
+          ? _live(context, p)
           : [
               if (_tab == 1 || _tab == 0)
                 PorcelainCard(
@@ -112,7 +206,7 @@ class _DiscoverHomeState extends State<DiscoverHome> {
                   ]),
                 ),
             ],
-      caughtUp: real ? null : 'You’re caught up. See you tomorrow.',
+      caughtUp: !real || (_tab == 0 && (shared?.isNotEmpty ?? false)) ? 'You’re caught up. See you tomorrow.' : null,
       bar: PorcelainBar(
         current: 1,
         onTab: (i) => to(context, const ['TODAY', 'DISCOVER', 'FAMHOME', 'CARE'][i]),
