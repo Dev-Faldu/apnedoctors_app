@@ -53,9 +53,16 @@ builds **ApneDoctors-play-….aab** (Actions → Android → the run → Artifac
 ## 3. Play Console (blocker for Play)
 
 Create the app (package `app.apnedoctors`), then Testing → Internal testing → upload the .aab, add testers' emails.
-Play asks for: a **privacy policy URL**, a **web page to ask for account deletion** (the app deletes accounts in Profile
-already; Play also needs a page), the **data safety form**, the **health apps declaration**, content rating and target
-audience (the app is for 13+; teens need a parent's yes in the app).
+Play asks for: a **privacy policy URL**, a **web page to ask for account deletion**, the **data safety form**, the
+**health apps declaration**, content rating and target audience (the app is for 13+; teens need a parent's yes in the
+app).
+
+**The two pages are written** (`docs/legal/privacy.html` and `docs/legal/delete-account.html`, from the app's own notice;
+a test fails if they ever differ from it). To put them online for free: GitHub → the repository's Settings → Pages →
+Deploy from a branch → `flutter-v1`, folder `/docs`. They are then
+`https://dev-faldu.github.io/apnedoctors_app/legal/privacy.html` and
+`https://dev-faldu.github.io/apnedoctors_app/legal/delete-account.html`. Fill the blanks first (step 6): Play turns
+down a policy with "[NAME]" in it.
 
 ## 4. Doctors (blocker for booking)
 
@@ -77,4 +84,5 @@ it to a paid private endpoint.
 ## 6. Legal blanks
 
 The privacy notice still needs the company name, its city and state, and the grievance officer's name and email (DPDP).
-Send them and the notice gets its next version; everyone agrees to it again on their next open.
+Send them and the notice gets its next version (with Google on, it also says that a Google account's email is kept);
+everyone agrees to it again on their next open, and the web pages are written again from it.

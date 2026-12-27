@@ -1,0 +1,100 @@
+import 'consent.dart';
+
+/// The two web pages Google Play asks for (a privacy policy and a page to ask for an account's deletion), written from
+/// the app's own words so the web and the app never say different things. `test/legal/legal_pages_test.dart` fails
+/// when `docs/legal/` differs from what's here; `UPDATE_LEGAL=true` writes it again. Blanks in [square brackets] stay
+/// marked until the founder fills them in the notice (a new notice version).
+abstract final class WebPages {
+  static String privacy() {
+    final b = StringBuffer()
+      ..writeln(_head('Privacy notice · ApneDoctors'))
+      ..writeln('<h1>Privacy notice</h1>')
+      ..writeln('<p class="meta">${_esc(Notice.meta)} · ${_esc(Notice.version)}</p>')
+      ..writeln('<p>This is the notice people read and agree to in the ApneDoctors app, word for word.</p>');
+    for (final s in Notice.sections) {
+      b.writeln('<h2>${_esc(s.heading)}</h2>');
+      if (s.text.isNotEmpty) b.writeln('<p>${_blanks(s.text)}</p>');
+      if (s.points.isNotEmpty) {
+        b.writeln('<ul>');
+        for (final p in s.points) {
+          b.writeln('  <li>${_blanks(p)}</li>');
+        }
+        b.writeln('</ul>');
+      }
+    }
+    b
+      ..writeln('<h2>Deleting your account</h2>')
+      ..writeln('<p><a href="delete-account.html">How to delete your account and what is erased</a>.</p>')
+      ..writeln(_foot);
+    return b.toString();
+  }
+
+  static String deleteAccount() {
+    final b = StringBuffer()
+      ..writeln(_head('Delete your ApneDoctors account'))
+      ..writeln('<h1>Delete your ApneDoctors account</h1>')
+      ..writeln('<p class="meta">ApneDoctors, run by ${_blanks('[LEGAL ENTITY NAME]')}</p>')
+      ..writeln('<h2>In the app</h2>')
+      ..writeln('<ol>')
+      ..writeln('  <li>Open ApneDoctors and tap your photo on Today.</li>')
+      ..writeln('  <li>Tap <strong>Export and delete</strong>. You can download a copy of everything first.</li>')
+      ..writeln('  <li>Tap <strong>Delete my account</strong> and type DELETE to confirm.</li>')
+      ..writeln('</ol>')
+      ..writeln('<h2>Without the app</h2>')
+      ..writeln(
+        '<p>Write to our grievance officer, ${_blanks('[NAME]')}, at ${_blanks('[EMAIL]')}, from the email or with the '
+        'phone number your account uses, and say you want it deleted. We reply to check it’s your account before '
+        'anything is deleted, and answer within 90 days, as the law asks.</p>',
+      )
+      ..writeln('<h2>What happens</h2>')
+      ..writeln('<ul>')
+      ..writeln('  <li>From the moment you ask, your account is locked and nothing about you is used.</li>')
+      ..writeln(
+        '  <li>Everything in your account is erased 30 days later: your details, visits, prescriptions and '
+        'medicines, your records and their photos, your space, your family links and messages. Sign in before then '
+        'to keep it.</li>',
+      )
+      ..writeln(
+        '  <li>Kept only where a law makes a hospital, pharmacy or scan centre keep its own record (for example a '
+        'pharmacy’s Schedule H1 register for 3 years, or a scan centre’s Form F for 2 years). Those stay with them, '
+        'not in ApneDoctors.</li>',
+      )
+      ..writeln('</ul>')
+      ..writeln('<p><a href="privacy.html">Read the privacy notice</a>.</p>')
+      ..writeln(_foot);
+    return b.toString();
+  }
+
+  static String _head(String title) =>
+      '''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${_esc(title)}</title>
+<style>
+  body { margin: 0; background: #ffffff; color: #17161a; font: 17px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 32px 0 8px; }
+  .meta { color: #5c5a63; margin: 0 0 24px; }
+  mark { background: #fde7d9; color: #17161a; padding: 0 4px; border-radius: 4px; }
+  a { color: #17161a; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0e0e10; color: #f2f1f4; }
+    .meta { color: #a9a7b0; }
+    a { color: #f2f1f4; }
+  }
+</style>
+</head>
+<body>
+<main>''';
+
+  static const _foot = '</main>\n</body>\n</html>';
+
+  static String _esc(String s) =>
+      s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+  /// A blank the founder fills is marked, never shown as if it were real.
+  static String _blanks(String s) => _esc(s).replaceAllMapped(RegExp(r'\[[A-Z ,]+\]'), (m) => '<mark>${m[0]}</mark>');
+}
