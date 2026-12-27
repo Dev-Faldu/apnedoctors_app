@@ -76,11 +76,11 @@ DateTime istToday(DateTime now) {
   return DateTime.utc(t.year, t.month, t.day);
 }
 
-/// Whole years, as the server counts them (`private.age_from`): a birthday in this month counts as not yet, and an
-/// estimate counts as its year.
+/// Whole years, as the server counts them (`private.age_from`): a birthday counts from the 1st of its month (BM-01,
+/// founder 2026-12-27), and an estimate counts as its year.
 int ageFrom(Birth birth, DateTime today) => switch (birth) {
   AgeOnly(:final age) => age,
-  BirthMonth(:final year, :final month) => today.year - year - (month >= today.month ? 1 : 0),
+  BirthMonth(:final year, :final month) => today.year - year - (month > today.month ? 1 : 0),
 };
 
 /// What a birth month and year means before anyone confirms it (GI-40).

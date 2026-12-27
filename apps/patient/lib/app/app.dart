@@ -12,6 +12,7 @@ import '../core/backend/backend.dart';
 import '../core/porcelain/porcelain.dart';
 import '../screens/atlas.dart';
 import '../screens/live.dart' show LiveSetup;
+import '../screens/patient/p1_sign_in.dart' show NoAccountYet;
 import '../screens/patient/p1_your_rules.dart';
 import '../screens/patient/p4_system_live.dart' show LiveWentWrong;
 import '../features/account/account.dart';
@@ -68,6 +69,7 @@ import '../features/get_started/pz_code.dart';
 import '../features/get_started/code_verifier.dart';
 import '../features/get_started/pz_number.dart';
 import '../features/launch/launch_gate.dart';
+import '../features/launch/launch_state.dart' show OnboardingStep;
 import '../features/launch/launch_store.dart';
 import '../shared/indian_phone.dart';
 import 'account_flow.dart';
@@ -82,6 +84,7 @@ export 'account_flow.dart' show OnHoldArrival, WelcomeArrival, authExpiredProvid
 abstract final class Routes {
   static const getStarted = '/get-started';
   static const signIn = '/sign-in';
+  static const noAccount = '/sign-in/no-account';
   static const opening = '/opening-account';
   static const onHold = '/on-hold';
   static const deletion = '/set-to-be-deleted';
@@ -187,6 +190,7 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: Routes.signIn, pageBuilder: signInPage),
   GoRoute(path: Routes.opening, pageBuilder: openingPage),
   GoRoute(path: Routes.onHold, pageBuilder: onHoldPage),
+  GoRoute(path: Routes.noAccount, pageBuilder: noAccountPage),
   GoRoute(path: Routes.deletion, pageBuilder: deletionPage),
   GoRoute(path: Routes.code, pageBuilder: codePage),
   GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
@@ -343,7 +347,7 @@ CodeArrival? _pendingArrival(BuildContext context) {
 /// it out to Welcome.
 Page<void> getStartedPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.getStarted);
 
-/// Sign in (SI1 · G6): the same screen, its own words; never creates an account (GI-34).
+/// Sign in (SI1 · G6): the same screen, its own words; a number with no account is offered setup after the code (G6).
 Page<void> signInPage(BuildContext context, GoRouterState state) => _doorPage(context, state, Door.signIn);
 
 /// PR2: a partner's number, the same screen with its own line and no other door; after the code, the application
@@ -401,9 +405,6 @@ Page<void> codePage(BuildContext context, GoRouterState state) {
           arrival: arrival,
           onBack: () => context.canPop() ? context.pop() : context.go(doorRoute, extra: number),
           onChange: () => context.canPop() ? context.pop('change') : context.go(doorRoute, extra: number),
-          // Sign in's "New here? Create an account": Get started with this number (GI-34)
-          onCreateAccount: () =>
-              context.canPop() ? context.pop('create') : context.go(Routes.getStarted, extra: arrival.phone.national),
           // signed in: the account decides where to go (GI-05, GI-33, GI-114)
           onVerified: () => landAfterSignIn(context, door: arrival.door),
         ),
@@ -1033,6 +1034,27 @@ Page<void> onHoldPage(BuildContext context, GoRouterState state) => _fadePage(
     ),
   ),
 );
+
+/// G6, Sign in with a number that has no account yet: your pass already started. Set one up goes on to your name (the
+/// number and the code are done, G6-03); Use another number signs out of the empty account and goes back (G6-02). Opened
+/// without its number (a link), the account decides.
+Page<void> noAccountPage(BuildContext context, GoRouterState state) {
+  final arrival = state.extra;
+  if (arrival is! NoAccountArrival) return openingPage(context, state);
+  return _fadePage(
+    state,
+    PorcelainScope(
+      mode: PorcelainMode.day,
+      child: Builder(
+        builder: (context) => NoAccountYet(
+          phone: arrival.phone,
+          onSetUp: () => goLanding(context, const LandStep(OnboardingStep.basics), clockAt: arrival.clockAt),
+          onAnother: () => useAnotherNumber(context),
+        ),
+      ),
+    ),
+  );
+}
 
 /// Set to be deleted (GI-13). Kept: the account decides where to go next.
 Page<void> deletionPage(BuildContext context, GoRouterState state) => _fadePage(

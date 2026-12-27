@@ -14,6 +14,7 @@ import '../features/launch/launch_store.dart';
 import '../features/launch/requirements.dart';
 import '../features/mind/mind.dart' show journalStoreProvider;
 import '../features/parent/parent.dart';
+import '../shared/indian_phone.dart';
 import 'app.dart';
 
 /// How the app reaches Welcome after signing out: never the full opening again, Welcome back if this phone remembers
@@ -173,7 +174,35 @@ Future<void> landAfterSignIn(BuildContext context, {required Door door, double c
     context.go(store.proKind == null ? Routes.partnersJoin : Routes.application);
     return;
   }
+  // Sign in with a number that has no account yet: now that the code proved it's theirs, and only now, say so and
+  // offer setup (G6, G6-01, G6-03)
+  final national = load.view.national;
+  if (door == Door.signIn && noSetupYet(load.view.profile) && national != null) {
+    context.go(
+      Routes.noAccount,
+      extra: NoAccountArrival(phone: PhoneOk(national), clockAt: clockAt),
+    );
+    return;
+  }
   await goLanding(context, landing, clockAt: clockAt);
+}
+
+/// G6's answer: the number the code just proved, and the code screen's clock for About you.
+class NoAccountArrival {
+  const NoAccountArrival({required this.phone, this.clockAt = 0});
+  final PhoneOk phone;
+  final double clockAt;
+}
+
+/// G6 "Use another number": the empty account stays on the server only until the sweep (G6-02); this phone signs out
+/// of it, forgets the number and goes back to Sign in.
+Future<void> useAnotherNumber(BuildContext context) async {
+  final c = ProviderScope.containerOf(context, listen: false);
+  await c.read(accountServiceProvider).signOut();
+  await clearPhone(c.read(launchStoreProvider), c.read(journalStoreProvider));
+  c.read(accountReachProvider.notifier).set(null);
+  await c.read(rememberedProvider.notifier).forget();
+  if (context.mounted) context.go(Routes.signIn);
 }
 
 /// Signs out on this phone (GI-50, GI-51): the session goes first, then everything personal this phone kept (GI-116);

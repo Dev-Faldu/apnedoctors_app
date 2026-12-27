@@ -172,22 +172,6 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus, isTrue);
     });
 
-    testWidgets('GI-34 Sign in’s “Create an account” comes back as Get started with this number', (tester) async {
-      final went = <String>[];
-      await pumpGetStarted(
-        tester,
-        door: Door.signIn,
-        sender: FakeSender(next: const CodeSent()),
-        onOtherDoor: went.add,
-        openCode: (a) async => 'create',
-      );
-      await _type(tester, '9876543210');
-      await tester.tap(find.text(PzNumberCopy.send));
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.pump();
-      expect(went, ['9876543210']);
-    });
-
     testWidgets('GI-26 the server’s wait counts down for real, then Send code comes back', (tester) async {
       await pumpGetStarted(tester, sender: FakeSender(next: const SendWait(Duration(seconds: 3))));
       await _type(tester, '9876543210');

@@ -53,7 +53,6 @@ Future<void> _pump(
   online: online,
   door: door,
   reader: FakeSmsReader(fill: CodeFill.consent),
-  onCreateAccount: door == Door.signIn ? () {} : null,
 );
 
 final Map<String, _Setup> _states = {

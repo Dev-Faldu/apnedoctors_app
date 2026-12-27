@@ -264,6 +264,14 @@ Landing landingFor(LaunchProfile p, {required Door door, required DateTime now, 
   return LandToday(alreadyHad: door == Door.getStarted);
 }
 
+/// An account the code just made, or one nobody set up (G6): no name, no birth, no partner application, setup at its
+/// first step. Sign in offers setup for it, and the server forgets it a day after (`sweep_unset_accounts`, G6-02).
+bool noSetupYet(LaunchProfile p) =>
+    p.onboardingStep == OnboardingStep.basics &&
+    (p.firstName?.trim().isEmpty ?? true) &&
+    p.proApplication == null &&
+    p.accountStatus == AccountStatus.active;
+
 /// The server's name for a setup step, as this phone keeps it.
 String stepWire(OnboardingStep s) => switch (s) {
   OnboardingStep.basics => 'basics',

@@ -17,7 +17,6 @@ import '../../shared/legal.dart';
 import '../launch/launch_store.dart';
 import 'code_verifier.dart';
 import 'phone_code_sender.dart';
-import 'pz_number.dart' show PzNumberCopy;
 import 'sms_code.dart';
 
 /// The words on the code screen (G4, board SignCode).
@@ -25,9 +24,6 @@ abstract final class PzCodeCopy {
   static const question = 'Enter the code';
   static String sentTo(PhoneOk p) => 'Sent to +91 ${p.display}. ';
 
-  /// Sign in never says whether the number has an account (GI-34).
-  static String signInSentTo(PhoneOk p) => 'If +91 ${p.display} has an account, we’ve sent it a code. ';
-  static String sentToFor(Door d, PhoneOk p) => d == Door.signIn ? signInSentTo(p) : sentTo(p);
   static const change = 'Change';
   static String changeLabel(PhoneOk p) => 'Change the number, plus 91 ${p.display}';
 
@@ -102,14 +98,7 @@ enum CodeLook {
 /// - Verified: the tiles turn mint one by one and "Verified. Signing you in" pops; then the account decides where to go.
 /// - The code waits 10 minutes even if the app is closed (GI-29). Back and Change keep the number (GI-30, GI-31).
 class PzCodeScreen extends ConsumerStatefulWidget {
-  const PzCodeScreen({
-    super.key,
-    required this.arrival,
-    this.onBack,
-    this.onChange,
-    this.onVerified,
-    this.onCreateAccount,
-  });
+  const PzCodeScreen({super.key, required this.arrival, this.onBack, this.onChange, this.onVerified});
 
   final CodeArrival arrival;
 
@@ -121,9 +110,6 @@ class PzCodeScreen extends ConsumerStatefulWidget {
 
   /// Signed in, once "Verified" has been seen.
   final VoidCallback? onVerified;
-
-  /// Signing in: "New here? Create an account" takes the number to Get started (GI-34, GI-113).
-  final VoidCallback? onCreateAccount;
 
   @override
   ConsumerState<PzCodeScreen> createState() => _PzCodeScreenState();
@@ -333,7 +319,7 @@ class _PzCodeScreenState extends ConsumerState<PzCodeScreen> {
   Future<void> _resend() async {
     if (!_canResend) return;
     setState(() => _resending = true);
-    final result = await ref.read(phoneCodeSenderProvider).send(_phone, create: _door.creates);
+    final result = await ref.read(phoneCodeSenderProvider).send(_phone);
     if (!mounted) return;
     setState(() {
       _resending = false;
@@ -404,14 +390,13 @@ class _PzCodeScreenState extends ConsumerState<PzCodeScreen> {
     final verified = _look == CodeLook.verified;
     final needNew = _look == CodeLook.locked && !_blocked && !_waiting;
     final canChange = !verified && _look != CodeLook.checking;
-    final create = widget.onCreateAccount;
 
     return FlowStepScaffold(
       onBack: _back,
       step: _door == Door.signIn ? null : 1,
       total: _door == Door.signIn ? null : 5,
       question: PzCodeCopy.question,
-      lineChild: _SentTo(door: _door, phone: _phone, onChange: canChange ? _change : null),
+      lineChild: _SentTo(phone: _phone, onChange: canChange ? _change : null),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -499,10 +484,6 @@ class _PzCodeScreenState extends ConsumerState<PzCodeScreen> {
             const SizedBox(height: 26),
             Text(fill, style: PorcelainText.label.copyWith(color: c.muted)),
           ],
-          if (_door == Door.signIn && create != null && !verified) ...[
-            const SizedBox(height: 14),
-            _CreateAccount(onTap: create),
-          ],
         ],
       ),
       action: needNew
@@ -525,9 +506,8 @@ class _PzCodeScreenState extends ConsumerState<PzCodeScreen> {
 
 /// "Sent to +91 98250 41312. Change": the number in tabular digits, Change underlined in lilac.
 class _SentTo extends StatelessWidget {
-  const _SentTo({required this.door, required this.phone, required this.onChange});
+  const _SentTo({required this.phone, required this.onChange});
 
-  final Door door;
   final PhoneOk phone;
   final VoidCallback? onChange;
 
@@ -539,7 +519,7 @@ class _SentTo extends StatelessWidget {
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(PzCodeCopy.sentToFor(door, phone), style: style),
+        Text(PzCodeCopy.sentTo(phone), style: style),
         if (change != null)
           Pressable(
             onTap: change,
@@ -986,44 +966,4 @@ class _CheckPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CheckPainter old) => old.t != t || old.color != color;
-}
-
-/// "New here? Create an account", under Sign in's code: the same words whether or not the number has an account
-/// (GI-34).
-class _CreateAccount extends StatelessWidget {
-  const _CreateAccount({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Porcelain.of(context).colors;
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: '${PzNumberCopy.newHere}$_create',
-      child: ExcludeSemantics(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: PorcelainSize.touchMin),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: PzNumberCopy.newHere,
-                    style: PorcelainText.label.copyWith(color: c.muted),
-                  ),
-                  TextSpan(
-                    text: _create,
-                    style: PorcelainText.label.copyWith(color: c.ink, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static const _create = 'Create an account';
 }

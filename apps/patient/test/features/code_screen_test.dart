@@ -47,12 +47,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('GI-34 Sign in: no step dots, and the line never says whether the number has an account', (
-      tester,
-    ) async {
-      await pumpCodeScreen(tester, door: Door.signIn, onCreateAccount: () {});
+    testWidgets('G6-01 Sign in: no step dots, and the same line for every number, account or not', (tester) async {
+      await pumpCodeScreen(tester, door: Door.signIn);
       expect(find.bySemanticsLabel(RegExp('Step')), findsNothing);
-      expect(find.text(PzCodeCopy.signInSentTo(testPhone)), findsOneWidget);
+      expect(find.text(PzCodeCopy.sentTo(testPhone)), findsOneWidget);
+      expect(find.textContaining('account'), findsNothing);
     });
 
     testWidgets('GI-61 a screen reader hears one field, "6-digit code", and Change with the number', (tester) async {

@@ -475,14 +475,15 @@ Facts this section is built on, checked against the live project on 2026-11-29 (
 - From Welcome's **I already have an account** (the same walk through the doorway as Get started) or from
   Get started's "Already have an account? Sign in" (the number typed so far comes along).
 - **"good to see you again."** Same painted number field, Send code and Google button as GS1; the a is *happy*.
-- The code is asked for with account creation off, so this door never creates an account. `otp_disabled` is treated
-  exactly like "sent" (GI-34, GI-113).
+- Since 2026-12-27 (G6): the code is asked for like Get started's, so it may make an account; nothing says before the
+  code whether the number has one (GI-34 holds). After the code, a number with no account sees "No account on this number
+  yet" with Set one up; an account nobody sets up is swept after 24 hours.
 - Footer: "New here? Get started" (the number comes along, GI-117).
 
 ### SI2 · G4 Code (sign-in words)
 - The same screen as GS2: six tiles, our cap of 3 tries, resend waits, Didn't get it?.
-- **"welcome back."**; under the number: "We’ve sent a code if this number has an account." and
-  **New here? Create an account** (Get started with the number filled in). Resends also never create an account.
+- Under the number: "Sent to +91 …", the same line for every number (G6-01). No "Create an account" any more: the code
+  works for any number, and G6 offers setup after it.
 
 ### After the code (both doors): the account decides where you land
 Signed in, the app asks the server (one try, 8 s, then a retry button; never a guess):

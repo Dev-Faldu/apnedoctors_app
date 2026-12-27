@@ -18,6 +18,7 @@ import 'package:apnedoctors/features/welcome/pz_welcome.dart';
 import 'package:apnedoctors/screens/live.dart';
 import 'package:apnedoctors/screens/patient/p1_home_ask.dart' show TodayHome;
 import 'package:apnedoctors/screens/patient/p1_parent_yes.dart' show ParentYes;
+import 'package:apnedoctors/screens/patient/p1_sign_in.dart' show NoAccountWords;
 import 'package:apnedoctors/screens/patient/p1_your_rules.dart';
 
 import '../support/about_driver.dart' show nameInput;
@@ -438,9 +439,8 @@ void main() {
     expect(where(f), '/s/G9');
   });
 
-  journey('J-08 Sign in with a number that has no account: nothing made, nothing said; Create an account goes on', (
-    tester,
-  ) async {
+  journey('J-08 Sign in with a number that has no account: the same code as anyone, then "No account on this number '
+      'yet" and setup at the name (G6)', (tester) async {
     final server = JourneyServer();
     final f = await startApp(tester, server);
     await play(tester, 2);
@@ -448,19 +448,36 @@ void main() {
     await play(tester, 2);
     expect(where(f), Routes.signIn);
     await sendCode(tester, f, '98765 43210');
-    expect(server.log, ['send 9876543210 (sign in)']);
+    expect(server.log, ['send 9876543210']);
+    expect(find.textContaining('No account'), findsNothing, reason: 'nothing is said before the code (G6-01)');
     await typeCode(tester, server.code);
-    expect(where(f), Routes.code, reason: 'no account: the code can never match (GI-34)');
-    expect(server.exists, isFalse);
-    await go(tester, find.bySemanticsLabel('New here? Create an account'));
-    await play(tester, 2);
-    expect(where(f), Routes.getStarted);
-    expect(find.text('98765 43210'), findsWidgets, reason: 'the number came along (GI-117)');
-    await go(tester, find.text(PzNumberCopy.send));
-    await play(tester, 2);
-    await typeCode(tester, server.code);
-    expect(where(f), Routes.aboutYou);
+    expect(where(f), Routes.noAccount);
+    expect(find.text(NoAccountWords.title), findsOneWidget);
+    expect(find.text(NoAccountWords.later), findsOneWidget, reason: 'G6-02: forgotten after a day, and it says so');
     expect(server.exists, isTrue);
+    await go(tester, find.text(NoAccountWords.setUp));
+    await play(tester, 2);
+    expect(where(f), Routes.aboutYou, reason: 'G6-03: the number and the code are done');
+    await aboutYou(tester, name: 'Priya Sharma', gender: Gender.woman);
+    expect(server.first, 'Priya');
+  });
+
+  journey('J-08b Sign in, no account, Use another number: signed out of the empty account, the number forgotten, back '
+      'to Sign in (G6-02)', (tester) async {
+    final server = JourneyServer();
+    final f = await startApp(tester, server);
+    await play(tester, 2);
+    await go(tester, find.text(PzWelcomeCopy.signIn));
+    await play(tester, 2);
+    await sendCode(tester, f, '98765 43210');
+    await typeCode(tester, server.code);
+    expect(where(f), Routes.noAccount);
+    await go(tester, find.text(NoAccountWords.another));
+    await play(tester, 2);
+    expect(where(f), Routes.signIn);
+    expect(server.signedIn, isFalse);
+    expect(server.log.last, 'sign out');
+    expect(f.store.onboardingStep, isNull, reason: 'nothing of that account is kept on this phone');
   });
 
   journey('J-09 a new phone, the account set up on another: Sign in lands on Today as her, with her card', (
@@ -552,7 +569,7 @@ void main() {
     await go(tester, find.textContaining('Continue as'));
     await play(tester, 2);
     expect(server.log.where((l) => l.startsWith('send')).length, sends + 1);
-    expect(server.log.last, 'send 9876543210 (sign in)', reason: 'Welcome back never makes an account (GI-24)');
+    expect(server.log.last, 'send 9876543210', reason: 'Welcome back sends one code (GI-24)');
     await typeCode(tester, server.code);
     expect(where(f), '/s/TODAY');
   });

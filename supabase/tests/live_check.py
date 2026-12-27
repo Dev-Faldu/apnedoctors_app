@@ -231,6 +231,13 @@ if TOKEN:
                             rollback;""")
     check('new tables still get row-level security automatically', status in (200, 201) and rows and rows[-1].get('rls') is True,
           f'{status} {rows}')
+    status, rows = query("select schedule from cron.job where jobname = 'sweep-unset-accounts'")
+    check('accounts nobody set up are swept every hour (G6)', status in (200, 201) and rows == [{'schedule': '23 * * * *'}],
+          f'{status} {rows}')
+    status, rows = query("""select has_function_privilege('authenticated', 'private.sweep_unset_accounts()', 'execute')
+                                   or has_function_privilege('anon', 'private.sweep_unset_accounts()', 'execute') as can""")
+    check('nobody signed in or signed out can run the sweep', status in (200, 201) and rows == [{'can': False}],
+          f'{status} {rows}')
     status, rows = query('select version from supabase_migrations.schema_migrations order by 1')
     local = sorted(p.stem.partition('_')[0] for p in (HERE / 'migrations').glob('*.sql'))
     check('every migration in the repo is applied', status in (200, 201) and [r['version'] for r in rows] == local, f'{rows}')

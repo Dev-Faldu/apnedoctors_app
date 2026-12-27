@@ -1,12 +1,10 @@
-/// Which door someone came in by: Get started (a new account may be made), Sign in (never; GI-34), or For doctors
-/// (a partner's number: a new account may be made, and after the code comes the application, PR2).
+/// Which door someone came in by: Get started, Sign in, or For doctors (a partner's number: after the code comes the
+/// application, PR2). Every door sends a code to any number, and a number with no account gets one (G6, founder
+/// 2026-12-27): Sign in then offers setup once the code proves the number is theirs, never before (G6-01).
 enum Door {
   getStarted,
   signIn,
   partner;
-
-  /// Whether asking for a code may create an account.
-  bool get creates => this != Door.signIn;
 
   String get wire => switch (this) {
     Door.signIn => 'sign_in',

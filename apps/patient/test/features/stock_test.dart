@@ -257,15 +257,19 @@ void main() {
   });
 
   test('SF-07 money is what patients paid for orders handed over, by India\'s week, for the owner only', () async {
-    final s = MemoryOrdersService.sample();
-    final m = (await s.orgMoney('o-shree')).value!;
-    expect(m.weeks.length, 8);
-    expect(m.weeks.first.from.weekday, DateTime.monday);
-    // this week: Sunita's order, 2 packs of ORS at ₹20
-    expect((m.weeks.first.orders, m.weeks.first.paidPaise), (1, 4000));
-    expect(m.weeks.skip(1).every((w) => w.orders > 0), isTrue);
-    s.role = TeamRole.pharmacist;
-    expect((await s.orgMoney('o-shree')).word, 'owner_only');
+    // midweek noon in India: the sample hands Sunita's order over 4 hours before now, so just after midnight on a
+    // Monday it would fall in last week
+    await withClock(Clock.fixed(DateTime.utc(2026, 12, 23, 6, 30)), () async {
+      final s = MemoryOrdersService.sample();
+      final m = (await s.orgMoney('o-shree')).value!;
+      expect(m.weeks.length, 8);
+      expect(m.weeks.first.from.weekday, DateTime.monday);
+      // this week: Sunita's order, 2 packs of ORS at ₹20
+      expect((m.weeks.first.orders, m.weeks.first.paidPaise), (1, 4000));
+      expect(m.weeks.skip(1).every((w) => w.orders > 0), isTrue);
+      s.role = TeamRole.pharmacist;
+      expect((await s.orgMoney('o-shree')).word, 'owner_only');
+    });
     expect(MoneyWeek(from: today, paidPaise: 324000).paid, '₹3,240');
   });
 }

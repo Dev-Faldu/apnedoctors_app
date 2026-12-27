@@ -120,11 +120,14 @@ class Profiles(GettingIn):
         p = self.profile(u)
         self.assertEqual((p['age_band'], p['parent_consent']), ('13-17', 'needed'))
 
-    def test_ages_are_cautious_about_this_months_birthday(self):
-        # born this month 18 years ago: we assume the birthday hasn't come yet, so still 17
+    def test_bm_01_a_birthday_this_month_counts_from_the_1st(self):
+        # born this month 18 years ago: 18 from the first of the month (founder, 2026-12-27); next month, still 17
         u = self.new_user()
         y, m = self.years_ago(18, month_offset=0)
-        self.assertEqual(self.basics(u, y, m)['age_band'], '13-17')
+        self.assertEqual(self.basics(u, y, m)['age_band'], '18+')
+        v = self.new_user()
+        y, m = self.years_ago(18, month_offset=1)
+        self.assertEqual(self.basics(v, y, m)['age_band'], '13-17')
 
     def test_gi_41_under_13_saves_nothing_and_blocks_the_account_for_a_day(self):
         u = self.new_user()

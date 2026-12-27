@@ -80,7 +80,6 @@ Future<MemoryLaunchStore> pumpCodeScreen(
   VoidCallback? onBack,
   VoidCallback? onChange,
   VoidCallback? onVerified,
-  VoidCallback? onCreateAccount,
   Door door = Door.getStarted,
 }) async {
   setPhone(tester, size);
@@ -96,7 +95,6 @@ Future<MemoryLaunchStore> pumpCodeScreen(
             onBack: onBack,
             onChange: onChange,
             onVerified: onVerified,
-            onCreateAccount: onCreateAccount,
           ),
         ),
         overrides: [

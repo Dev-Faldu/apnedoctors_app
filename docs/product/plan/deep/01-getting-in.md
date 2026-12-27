@@ -793,8 +793,10 @@ dot: the agent's core counts loops opened since you last looked (not the day's o
 
 ## G6. Sign in
 
-**Now:** built. It never creates an account, and it never reveals whether a number has one ("We've sent a code if this
-number has an account").
+**Now (2026-12-27):** live as the plan says. The code goes to any number (it may make an account), the code page says
+"Sent to +91 …" to everyone, and after the code a number with no account opens the answer below; an account nobody set
+up is swept after 24 hours (`sweep_unset_accounts`, hourly). Before: it never made an account and said "We've sent a
+code if this number has an account".
 
 **Plan:** an unknown number gets **"Sign up instead?"**.
 
@@ -815,8 +817,8 @@ lines wait dashed with a caret blinking on the name; the a rises behind the card
 empty name. "No account on this number yet", "It's your number, so you're one step in. Setting up takes about two
 minutes." Set one up goes on to your name (G7); Use another number goes back; "Not now? We forget this number after a
 day." Only the number just proved is shown, nothing about anyone. Tests: `test/screens/p1_sign_in_test.dart`.
-**Waits (the founder's yes, it changes how sign-in behaves):** today Sign in never creates an account, so a number with
-no account gets no code at all and can't reach this answer. Showing it for real needs Sign in to send a code that may
+**Was waiting, now built (founder's yes, 2026-12-27):** Sign in never created an account, so a number with
+no account got no code at all and couldn't reach this answer. Showing it for real needs Sign in to send a code that may
 make an account, the account to land here when it has no setup yet, and a nightly sweep (a new migration) that removes
 accounts with no setup after 24 hours.
 

@@ -817,7 +817,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     var born = '';
     if (birth != null) {
       final y = int.parse(birth[1]!), m = int.parse(birth[2]!);
-      age = ageFrom(BirthMonth(y, m), clock.now());
+      age = ageFrom(BirthMonth(y, m), istToday(clock.now()));
       born = '${_months[m - 1]} $y';
     }
     return LiveMe(

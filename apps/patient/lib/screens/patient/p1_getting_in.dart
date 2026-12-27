@@ -257,7 +257,6 @@ final List<ScreenEntry> gettingInScreens = [
         arrival: CodeArrival(phone: _newNumber, sentAt: DateTime(2026, 12, 8, 9), door: Door.signIn),
         onBack: () => back(c),
         onVerified: () => to(c, 'G6-none'),
-        onCreateAccount: () => to(c, 'G3'),
       ),
     ),
   ),

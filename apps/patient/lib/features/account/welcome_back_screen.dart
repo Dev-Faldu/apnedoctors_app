@@ -122,7 +122,7 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> with Tick
       _error = null;
     });
     final phone = widget.account.phone;
-    final result = await ref.read(phoneCodeSenderProvider).send(phone, create: false);
+    final result = await ref.read(phoneCodeSenderProvider).send(phone);
     if (!mounted) return;
     switch (result) {
       case CodeSent():

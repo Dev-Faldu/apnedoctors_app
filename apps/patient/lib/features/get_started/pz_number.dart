@@ -100,7 +100,7 @@ class PzNumberScreen extends ConsumerStatefulWidget {
   /// Get started, Sign in or a partner: the words, and whether a code may create an account.
   final Door door;
 
-  /// A number to start with (the other door, or Create an account from Sign in's code screen; GI-34, GI-117).
+  /// A number to start with (the other door; GI-117).
   final String? initialPhone;
 
   final VoidCallback? onBack;
@@ -116,8 +116,7 @@ class PzNumberScreen extends ConsumerStatefulWidget {
   /// The code is on its way to this number.
   final ValueChanged<PhoneOk>? onCodeSent;
 
-  /// Opens the code screen and waits until it comes back: null for Back, 'change' for Change, 'create' for Sign in's
-  /// "Create an account" (GI-30, GI-31, GI-34).
+  /// Opens the code screen and waits until it comes back: null for Back, 'change' for Change (GI-30, GI-31).
   final Future<String?> Function(CodeArrival arrival)? openCode;
 
   /// Signed in with Google: the account decides where to go (`landAfterSignIn`), as after a code.
@@ -246,7 +245,7 @@ class _PzNumberScreenState extends ConsumerState<PzNumberScreen> {
     _slowTimer = Timer(const Duration(seconds: 10), () {
       if (mounted) setState(() => _slow = true);
     });
-    final result = await ref.read(phoneCodeSenderProvider).send(p, create: widget.door.creates);
+    final result = await ref.read(phoneCodeSenderProvider).send(p);
     _slowTimer?.cancel();
     if (!mounted) return;
     setState(() {
@@ -288,7 +287,6 @@ class _PzNumberScreenState extends ConsumerState<PzNumberScreen> {
       _sentTo = null;
     });
     if (result == 'change') _focus.requestFocus();
-    if (result == 'create') widget.onOtherDoor?.call(p.national); // Sign in's "Create an account" (GI-34)
   }
 
   void _startWait(Duration wait) {

@@ -184,7 +184,7 @@ void main() {
   });
 
   group('SI1 · G6 Sign in', () {
-    testWidgets('GI-34 its own words; the code is asked for without making an account', (tester) async {
+    testWidgets('G6 its own words; a code is sent to any number, which may make an account (G6-01)', (tester) async {
       final sender = FakeSender(next: const CodeSent());
       final opened = <CodeArrival>[];
       await pumpGetStarted(
@@ -203,7 +203,7 @@ void main() {
       await tester.tap(find.text(PzNumberCopy.send));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(sender.creates, [false]);
+      expect(sender.creates, [true]);
       expect(opened.single.door, Door.signIn);
     });
 
@@ -223,17 +223,14 @@ void main() {
   });
 
   group('SI2 · G4 the code, signing in', () {
-    testWidgets('GI-34 it never says whether the number has an account; Create an account is there', (tester) async {
-      var create = 0;
-      await pumpCodeScreen(tester, door: Door.signIn, onCreateAccount: () => create++);
+    testWidgets('G6-01 it says the same to every number, account or not; nothing asks to make one', (tester) async {
+      await pumpCodeScreen(tester, door: Door.signIn);
       expect(find.text(PzCodeCopy.question), findsOneWidget);
-      expect(find.text(PzCodeCopy.signInSentTo(testPhone)), findsOneWidget);
-      expect(find.textContaining('Sent to'), findsNothing);
-      await tester.tap(find.bySemanticsLabel('New here? Create an account'));
-      expect(create, 1);
+      expect(find.text(PzCodeCopy.sentTo(testPhone)), findsOneWidget);
+      expect(find.textContaining('account'), findsNothing);
     });
 
-    testWidgets('GI-113 a new code from Sign in never makes an account', (tester) async {
+    testWidgets('GI-113 a new code from Sign in is sent as the first was (G6)', (tester) async {
       final sender = FakeSender(next: const CodeSent());
       final store = await pumpCodeScreen(
         tester,
@@ -245,14 +242,16 @@ void main() {
       // the wait between codes is over: Send a new code
       await tester.tap(find.bySemanticsLabel(PzCodeCopy.resend));
       await tester.pump();
-      expect(sender.creates, [false]);
+      expect(sender.creates, [true]);
       expect(store.pendingCode?.signIn, isTrue);
     });
 
-    testWidgets('Get started\'s code has no "Create an account"', (tester) async {
-      await pumpCodeScreen(tester);
-      expect(find.bySemanticsLabel('New here? Create an account'), findsNothing);
-      expect(find.text(PzCodeCopy.sentTo(testPhone)), findsOneWidget);
+    testWidgets('G6 no door\'s code has "Create an account": the code works for any number', (tester) async {
+      for (final door in Door.values) {
+        await pumpCodeScreen(tester, door: door);
+        expect(find.bySemanticsLabel('New here? Create an account'), findsNothing);
+        expect(find.text(PzCodeCopy.sentTo(testPhone)), findsOneWidget);
+      }
     });
   });
 
@@ -419,7 +418,7 @@ void main() {
       expect(find.byType(PzWelcome), findsOneWidget);
     });
 
-    testWidgets('GI-24 Continue sends one code, never making an account, and opens Sign in\'s code', (tester) async {
+    testWidgets('GI-24 Continue sends one code and opens Sign in\'s code', (tester) async {
       final sender = FakeSender();
       final f = await pumpFlow(tester, remembered: priya, sender: sender);
       await play(tester, 2);
@@ -428,11 +427,11 @@ void main() {
       await tester.tap(find.byType(WelcomeBackScreen));
       await tester.pump();
       expect(sender.calls.length, 1);
-      expect(sender.creates, [false]);
+      expect(sender.creates, [true]);
       sender.pending!.complete(const CodeSent());
       await play(tester, 2);
       expect(where(f), Routes.code);
-      expect(find.text(PzCodeCopy.signInSentTo(priya.phone)), findsOneWidget);
+      expect(find.text(PzCodeCopy.sentTo(priya.phone)), findsOneWidget);
       expect(f.store.pendingCode?.signIn, isTrue);
     });
 
@@ -685,6 +684,22 @@ void main() {
     expect(code, isNot(contains('SignOutScope.global')));
     expect(code, isNot(contains('SignOutScope.others')));
     expect(code, contains('SignOutScope.local'));
+  });
+
+  test('G6 an account with nothing set up is one Sign in offers setup for; anything started is not', () {
+    expect(noSetupYet(const LaunchProfile()), isTrue, reason: 'the code just made it');
+    expect(noSetupYet(const LaunchProfile(firstName: 'Priya')), isFalse);
+    expect(noSetupYet(const LaunchProfile(onboardingStep: OnboardingStep.parent)), isFalse);
+    expect(
+      noSetupYet(
+        const LaunchProfile(
+          proApplication: ProApplicationState(kind: 'doctor', status: ProStatus.draft),
+        ),
+      ),
+      isFalse,
+      reason: 'a partner\'s application is theirs',
+    );
+    expect(noSetupYet(const LaunchProfile(accountStatus: AccountStatus.suspended)), isFalse);
   });
 
   test('YOU-26 the care consent taken back and the account kept: rules first, then where setup stands', () {

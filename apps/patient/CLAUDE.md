@@ -220,8 +220,9 @@ lib/
                        `sms_code.dart`: the code from the text (Android's SMS User Consent through `smart_auth`, one tap
                        on Allow; iOS: the keyboard's own suggestion); `google_auth.dart`: Continue with Google
                        (google_sign_in 7, then Supabase's `signInWithIdToken`), on only when `Env.googleWebClientId` is
-                       built in (CI's repository variables), else the button says soon; the real code sender and checker (Supabase phone
-                       OTP; Sign in never creates an account and treats `otp_disabled` as sent, GI-34; `user_banned` is
+                       built in (CI's repository variables), else the button says soon; the real code sender and
+                       checker (Supabase phone OTP; every door may make an account, and after Sign in's code an
+                       account with nothing set up opens G6, `NoAccountYet` at `Routes.noAccount`; `user_banned` is
                        VerifyBlocked, G4-05), CodeArrival. What's wrong with a number is named by `numberIssue` in
                        `shared/indian_phone.dart` (G3-01, G3-02, GI-21, GI-23)
     account/           the account as the server knows it (`account.dart`: `AccountService` reading `my_launch_state`,

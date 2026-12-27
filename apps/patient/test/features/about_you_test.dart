@@ -255,12 +255,12 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('BM-01: a birthday this month counts as the server counts it, from next month', (tester) async {
-      // the plan wants 13 from the first of the birthday month; the server (private.age_from) counts it from the next
-      // month, and the phone follows the server until a migration changes both
-      final t = DateTime.utc(2026, 12, 7);
-      expect(ageFrom(const BirthMonth(2013, 12), t), 12);
+    testWidgets('BM-01: 13 from the 1st of the birthday month, as the server counts it', (tester) async {
+      // founder, 2026-12-27; the server's private.age_from counts the same (20261227150000_age_from_birthday_month)
+      final t = DateTime.utc(2026, 12, 1);
+      expect(ageFrom(const BirthMonth(2013, 12), t), 13, reason: 'their birthday month began today');
       expect(ageFrom(const BirthMonth(2013, 11), t), 13);
+      expect(ageFrom(const BirthMonth(2014, 1), DateTime.utc(2026, 12, 31)), 12, reason: 'next month: not yet');
     });
   });
 
@@ -736,10 +736,10 @@ void main() {
   });
 
   group('the rules, on their own', () {
-    test('ages are counted as the server counts them: this month’s birthday hasn’t come yet', () {
+    test('ages are counted as the server counts them: a birthday counts from the 1st of its month (BM-01)', () {
       final t = DateTime.utc(2026, 11, 27);
       expect(ageFrom(const BirthMonth(2004, 3), t), 22);
-      expect(ageFrom(const BirthMonth(2004, 11), t), 21);
+      expect(ageFrom(const BirthMonth(2004, 11), t), 22);
       expect(ageFrom(const BirthMonth(2004, 12), t), 21);
       expect(ageFrom(const AgeOnly(52), t), 52);
     });

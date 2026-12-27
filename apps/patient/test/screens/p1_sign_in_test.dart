@@ -53,10 +53,8 @@ void main() {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(_screen('G6-code'));
     await _wait(tester, 1200);
-    expect(
-      find.textContaining('If +91 91234 56780 has an account, we’ve sent it a code.', findRichText: true),
-      findsOneWidget,
-    );
+    // the same line every number gets, account or not
+    expect(find.textContaining('Sent to +91 91234 56780.', findRichText: true), findsOneWidget);
     expect(find.textContaining('No account', findRichText: true), findsNothing);
     expect(find.textContaining('one step in', findRichText: true), findsNothing);
   });
