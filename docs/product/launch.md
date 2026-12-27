@@ -64,6 +64,8 @@ Deploy from a branch → `flutter-v1`, folder `/docs`. They are then
 `https://dev-faldu.github.io/apnedoctors_app/legal/delete-account.html`. Fill the blanks first (step 6): Play turns
 down a policy with "[NAME]" in it.
 
+The store listing, data safety and health declaration answers are drafted in [`play-console.md`](play-console.md).
+
 ## 4. Doctors (blocker for booking)
 
 0 verified doctors are live, so booking says "No doctors here yet". Add yourself (and a second person) as reviewers in
