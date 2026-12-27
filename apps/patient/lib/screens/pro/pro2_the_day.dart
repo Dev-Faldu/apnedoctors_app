@@ -31,14 +31,18 @@ import 'package:flutter/widgets.dart';
 import '../../features/network/network.dart' show NetWords;
 import '../../features/book/book.dart' show BookCopy, DayVisit, VisitStatus, istDay, nextFor;
 import '../../features/partners/lab.dart' show LabCritical, LabReport;
+import '../../features/pro/followups.dart';
+import '../../features/pro/machines.dart' show MAnswer;
 import '../../features/pro/patients.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
+import '../letter_paper.dart';
 import 'pro10_lab_inbox.dart' show LiveProInbox, ProLabWords;
 import 'pro11_blood.dart' show XmWords;
 import 'pro_kit.dart';
 
+part 'pro2_the_day_followups.dart';
 part 'pro2_the_day_live.dart';
 
 const _part = 'The day';
@@ -60,7 +64,11 @@ final List<ScreenEntry> proDayScreens = [
   _e('PLIST', 'Patient list', (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProPatients() : const ProPatients()),
   _e('PLIST-none', 'Patient list: nobody found', (c) => const ProPatients(query: 'Zoya')),
   _e('PLIST-first', 'Patient list: no patients yet', (c) => const ProPatients(first: true)),
-  _e('PPAGE', 'A patient’s page: shared for today', (c) => const ProPatientPage()),
+  _e(
+    'PPAGE',
+    'A patient’s page: shared for today',
+    (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProPage() : const ProPatientPage(),
+  ),
   _e('PPAGE-standing', 'A patient’s page: a standing grant', (c) => const ProPatientPage(share: PageShare.standing)),
   _e('PPAGE-ended', 'A patient’s page: sharing stopped', (c) => const ProPatientPage(share: PageShare.ended)),
   _e('PBRIEF', 'Patient brief', (c) => const ProBrief()),
@@ -82,9 +90,17 @@ final List<ScreenEntry> proDayScreens = [
   _e('PVIDEO-pad', 'Video consult: the pad for video', (c) => const ProVideoPad()),
   _e('INBOX', 'Inbox', (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProInbox() : const ProInbox()),
   _e('INBOX-clear', 'Inbox: nothing waiting', (c) => const ProInbox(clear: true)),
-  _e('WATCH', 'Follow-up watchlist', (c) => const ProWatch()),
+  _e(
+    'WATCH',
+    'Follow-up watchlist',
+    (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProWatch() : const ProWatch(),
+  ),
   _e('WATCH-quiet', 'Follow-up watchlist: nobody worse', (c) => const ProWatch(quiet: true)),
-  _e('LETTERS', 'Letters and certificates', (c) => const ProLetters()),
+  _e(
+    'LETTERS',
+    'Letters and certificates',
+    (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProLetters() : const ProLetters(),
+  ),
   _e('LETTERS-none', 'Letters: nothing waiting', (c) => const ProLetters(none: true)),
 ];
 

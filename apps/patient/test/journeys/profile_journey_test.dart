@@ -60,7 +60,7 @@ void main() {
     expect(await _land(tester, f, 'V14'), '/s/MD1');
     expect(await _land(tester, f, 'MD2'), '/s/MD1');
     expect(await _land(tester, f, 'THREAD'), '/s/R1');
-    expect(await _land(tester, f, 'R8'), '/s/FAMHOME');
+    expect(await _land(tester, f, 'R8'), '/s/R8', reason: 'who looked is its own live page now (FL-08)');
     expect(await _land(tester, f, 'T1'), '/s/DISCOVER');
     expect(await _land(tester, f, 'FAMSCAN'), '/s/R4');
     expect(await _land(tester, f, 'F11'), '/s/CARE');

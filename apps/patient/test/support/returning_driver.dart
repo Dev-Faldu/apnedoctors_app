@@ -54,6 +54,7 @@ import 'package:apnedoctors/features/partners/lab.dart' show LabService, labServ
 import 'package:apnedoctors/features/partners/lab_memory.dart' show MemoryLabService;
 import 'package:apnedoctors/features/partners/orders.dart';
 import 'package:apnedoctors/features/partners/partners.dart';
+import 'package:apnedoctors/features/pro/followups.dart';
 import 'package:apnedoctors/features/pro/patients.dart';
 import 'package:apnedoctors/features/pro/practice.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
@@ -138,6 +139,7 @@ Future<AppFlow> pumpFlow(
   InsightsService? insights,
   ProAssistantService? assistant,
   PatientsService? patients,
+  FollowupsService? followups,
   MachinesService? machines,
   PartnersService? partners,
   OrdersService? orders,
@@ -243,6 +245,7 @@ Future<AppFlow> pumpFlow(
           insightsServiceProvider.overrideWithValue(insights ?? MemoryInsightsService()),
           proAssistantServiceProvider.overrideWithValue(assistant ?? MemoryProAssistantService()),
           patientsServiceProvider.overrideWithValue(patients ?? MemoryPatientsService()),
+          followupsServiceProvider.overrideWithValue(followups ?? MemoryFollowupsService()),
           machinesServiceProvider.overrideWithValue(machines ?? MemoryMachinesService()),
           partnersServiceProvider.overrideWithValue(partners ?? MemoryPartnersService()),
           ordersServiceProvider.overrideWithValue(orders ?? MemoryOrdersService()),

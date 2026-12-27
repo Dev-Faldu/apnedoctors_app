@@ -51,6 +51,8 @@ import '../features/trust/trust.dart' show GrievanceService, TrustService, Trust
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/companion/companion.dart' show CompanionService, CompanionView;
 import '../features/you/you.dart' show YouData, YouService;
+import '../features/pro/followups.dart'
+    show DoctorLetter, DoctorLook, FollowupsService, PatientPage, WatchItem, sampleFollowups;
 
 /// Who is using the app, as the screens need them.
 @immutable
@@ -671,6 +673,7 @@ class LivePro {
     this.equipment,
     this.where,
     this.hospital,
+    this.followups,
     this.keepKind,
     this.onChanged,
   });
@@ -717,6 +720,14 @@ class LivePro {
 
   /// A hospital's ApneDoctors OS (`hos_*`) for one business; the sample hospital outside the real app.
   final ApneDoctorsOsService Function(String org)? hospital;
+
+  /// Follow-ups, letters and a patient's page (`doctor_watch`, `doctor_letters`, `doctor_patient_page`); the sample
+  /// doctor's in memory when not given.
+  final FollowupsService Function()? followups;
+
+  /// WATCH, LETTERS and PPAGE as last read, and the patient open.
+  late final LiveFollowups after = LiveFollowups(followups ?? (() => _sampleAfter));
+  late final FollowupsService _sampleAfter = sampleFollowups();
 
   /// The doctor's side of blood banks: her cross-match requests and the centres, each read kept.
   late final BloodBankService doctorBlood = bloodbank?.call() ?? MemoryBloodBankService.sample();
@@ -816,6 +827,7 @@ class LivePro {
   set visitId(String? id) => pad.visitId = id;
 
   void clear() {
+    after.clear();
     app = null;
     me = null;
     today = null;
@@ -1148,6 +1160,40 @@ class LiveStays {
 }
 
 /// OPD tokens from a hospital's desk this account follows (G19): the last read of `my_opd_tokens` and the one open.
+/// WATCH, LETTERS and PPAGE on the doctor's side, R14 and R8 on the patient's (`20261227090000_followups_letters`):
+/// each read kept until the next lands (cache-first), and the patient open.
+class LiveFollowups {
+  LiveFollowups(this._service);
+
+  factory LiveFollowups.sample({bool quiet = false, bool none = false}) {
+    final s = sampleFollowups(quiet: quiet, none: none);
+    return LiveFollowups(() => s);
+  }
+
+  final FollowupsService Function() _service;
+  FollowupsService get service => _service();
+
+  List<WatchItem>? watch;
+  List<DoctorLetter>? letters;
+
+  /// Each patient's page as last read, by her list's key; the one open.
+  final Map<String, PatientPage> pages = {};
+  String? pageKey;
+
+  /// The patient's side: their signed letters and who looked, per person (null for themselves).
+  final Map<String?, List<DoctorLetter>> mine = {};
+  final Map<String?, List<DoctorLook>> looks = {};
+
+  void clear() {
+    watch = null;
+    letters = null;
+    pages.clear();
+    pageKey = null;
+    mine.clear();
+    looks.clear();
+  }
+}
+
 class LiveOpd {
   LiveOpd(this._service);
 
@@ -1458,6 +1504,7 @@ class LiveWorld extends InheritedWidget {
     this.equipment,
     this.stays,
     this.opd,
+    this.followups,
     this.pro,
     this.net,
     this.you,
@@ -1528,6 +1575,9 @@ class LiveWorld extends InheritedWidget {
 
   /// OPD tokens from a hospital's desk this account follows (G19, `opd`).
   final LiveOpd? opd;
+
+  /// Letters from your doctors (R14) and the doctors who looked (R8).
+  final LiveFollowups? followups;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;

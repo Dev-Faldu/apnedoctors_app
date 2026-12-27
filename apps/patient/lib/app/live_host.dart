@@ -44,6 +44,7 @@ import '../core/backend/backend.dart' show supabaseProvider;
 import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDoctorsOsService;
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/stay/stay.dart' show stayServiceProvider;
+import '../features/pro/followups.dart' show followupsServiceProvider;
 import '../features/opd/opd.dart' show opdServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
@@ -232,6 +233,7 @@ const liveDrawn = {
   ...liveEquipment,
   ...liveStay,
   ...liveOpd,
+  ...liveFollowups,
   ...liveOs,
   ...liveVisitStates,
   ...liveElsewhere,
@@ -282,11 +284,10 @@ const liveReady = ['READY'];
 const liveMessages = ['MSG', 'MSG-one'];
 
 /// Plan IDs whose job a live screen already does, opened there (`_go`): Taken, Later, someone's day and a missed one on
-/// your day (MD1); the plan's medicines in your day (V14 → MD1); a past visit on the thread (THREAD → R1); who looked
-/// (R8 → fam); today's five and you're caught up (T1, DONE → Discover, which says so when there's nothing new); an old paper of someone you manage (FAMSCAN → R4); book again and a
+/// your day (MD1); the plan's medicines in your day (V14 → MD1); a past visit on the thread (THREAD → R1); today's five and you're caught up (T1, DONE → Discover, which says so when there's nothing new); an old paper of someone you manage (FAMSCAN → R4); book again and a
 /// referral (F11, V19 → Care); a dose of someone you manage still open (MISSED → fam).
 const liveElsewhere = [
-  ...['MD2', 'MD3', 'MD11', 'MD12', 'V14', 'THREAD', 'R8', 'T1', 'DONE', 'FAMSCAN', 'F11', 'V19', 'MISSED'],
+  ...['MD2', 'MD3', 'MD11', 'MD12', 'V14', 'THREAD', 'T1', 'DONE', 'FAMSCAN', 'F11', 'V19', 'MISSED'],
 ];
 
 /// System in the real app (p4_system_live.dart): signed out by the system (X12, from the launch gate), an update
@@ -338,6 +339,10 @@ const liveStay = ['Y7', 'Y7-join', 'Y7-form', 'Y7-referral', 'Y7-bill', 'Y7-look
 /// An OPD token from a hospital's desk, followed with the slip's code (G19, G19-yours), on
 /// `20261225140000_hospital_opd`; the drawn G19 states (tomorrow, without a number, on another phone) open G19 itself.
 const liveOpd = ['G19', 'G19-yours', 'G19-tomorrow', 'G19-claim', 'G19-other'];
+
+/// The doctor's follow-ups, letters and a patient's page (WATCH, LETTERS, PPAGE), and the patient's letters and who
+/// looked (R14, R8), on `20261227090000_followups_letters`.
+const liveFollowups = ['WATCH', 'LETTERS', 'PPAGE', 'R14', 'R8'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -480,6 +485,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _ambulance.clear();
       _equipment.clear();
       _stays.clear();
+      _followups.clear();
       _opd.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
@@ -683,6 +689,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
   late final LiveEquipment _equipment = LiveEquipment(() => ref.read(equipmentServiceProvider));
   late final LiveStays _stays = LiveStays(() => ref.read(stayServiceProvider));
+  late final LiveFollowups _followups = LiveFollowups(() => ref.read(followupsServiceProvider));
   late final LiveOpd _opd = LiveOpd(() => ref.read(opdServiceProvider));
   late final LiveAmbulance _ambulance = LiveAmbulance(
     () => ref.read(ambulanceServiceProvider),
@@ -782,6 +789,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     equipment: () => ref.read(equipmentServiceProvider),
     where: () => ref.read(locationSourceProvider),
     hospital: (org) => SupabaseApneDoctorsOsService(ref.read(supabaseProvider), org),
+    followups: () => ref.read(followupsServiceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 
@@ -1226,10 +1234,6 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         // a past visit is one stop on your records' thread (R1 → R2)
         context.push('/s/R1');
         return true;
-      case 'R8':
-        // each look at what you share is in fam's who looked
-        context.push('/s/FAMHOME');
-        return true;
       case 'T1' || 'DONE':
         context.push('/s/DISCOVER');
         return true;
@@ -1354,6 +1358,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     equipment: _equipment,
     stays: _stays,
     opd: _opd,
+    followups: _followups,
     pro: _pro,
     net: _net,
     you: _you,

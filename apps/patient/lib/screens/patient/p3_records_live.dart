@@ -468,6 +468,21 @@ class _LiveRecordsHomeState extends State<LiveRecordsHome> {
                     },
                   ),
                 kindRow(
+                  'Letters from your doctors',
+                  sub: 'Referrals and certificates, as signed',
+                  glyph: RisoGlyph.records,
+                  kind: PorcelainKind.report,
+                  onTap: () => to(context, 'R14'),
+                ),
+                kindRow(
+                  'Who looked',
+                  sub: 'Every doctor who opened your page',
+                  glyph: RisoGlyph.lock,
+                  onTap: () {
+                    to(context, 'R8');
+                  },
+                ),
+                kindRow(
                   'Ask your records',
                   glyph: RisoGlyph.chat,
                   trailing: StatePill('Soon', tone: Tone.info),

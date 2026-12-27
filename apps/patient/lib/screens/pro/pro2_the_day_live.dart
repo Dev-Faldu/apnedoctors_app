@@ -8,6 +8,9 @@ part of 'pro2_the_day.dart';
 /// The words of the live day.
 abstract final class LiveDayWords {
   static const network = 'Doctors and partners';
+  static const after = 'After the visit';
+  static const watchLine = 'The next morning’s check-ins, worse first.';
+  static const lettersLine = 'Referrals and certificates, signed by you.';
   static const networkLine = 'Verified doctors, pharmacies and labs. Patients never see this.';
   static const referralsLine = 'To you and from you, by where each stands.';
 
@@ -608,6 +611,27 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
               ],
             ),
           ),
+        // after the visit: the next morning's check-ins and her letters (WATCH, LETTERS)
+        if (me != null)
+          Section(
+            LiveDayWords.after,
+            child: ListCard(
+              children: [
+                ListRow(
+                  title: WatchWords.title,
+                  subtitle: LiveDayWords.watchLine,
+                  leading: const ProIconCircle(RisoGlyph.heart),
+                  onTap: () => to(context, 'WATCH'),
+                ),
+                ListRow(
+                  title: LettersWords.title,
+                  subtitle: LiveDayWords.lettersLine,
+                  leading: const ProIconCircle(RisoGlyph.records),
+                  onTap: () => to(context, 'LETTERS'),
+                ),
+              ],
+            ),
+          ),
         // the network (deep 20): only once approved, like everything else here
         if (me != null)
           Section(
@@ -688,7 +712,6 @@ abstract final class LivePlistWords {
   static const cantReadLine = 'Your patients show here once it answers.';
   static const tryAgain = 'Try again';
   static const notYet = 'Patients show here once you’re approved';
-  static const soonPage = 'A patient’s own page switches on soon.';
   static const never = 'Never their phone number. Only what they brought to you.';
 }
 
@@ -754,7 +777,15 @@ class _LiveProPatientsState extends State<LiveProPatients> {
     return LivePlistWords.first;
   }
 
-  Widget _row(MyPatient p) => ListRow(title: p.who, subtitle: _lineOf(p), leading: PatientMark(p.name), chevron: false);
+  Widget _row(MyPatient p) => ListRow(
+    title: p.who,
+    subtitle: _lineOf(p),
+    leading: PatientMark(p.name),
+    onTap: () {
+      _pro?.after.pageKey = p.key;
+      to(context, 'PPAGE');
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -871,8 +902,6 @@ class _LiveProPatientsState extends State<LiveProPatients> {
               else if (found.isNotEmpty)
                 ListCard(children: [for (final x in found) _row(x)]),
               const SizedBox(height: 10),
-              const Txt.label(LivePlistWords.soonPage, muted: true),
-              const SizedBox(height: 4),
               const Txt.label(LivePlistWords.never, muted: true),
             ],
           ),

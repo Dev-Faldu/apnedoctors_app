@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
+import 'p3_letters_live.dart';
 import 'p3_records_live.dart';
 
 const _part = 'Tests and records';
@@ -33,10 +34,14 @@ final List<ScreenEntry> recordsScreens = [
   _e('R6-list', 'Who can see what', (c) => const _AccessList()),
   _e('R7', 'Share for 30 minutes', (c) => const _ShareQr()),
   _e('OPINION', 'Second-opinion pack', (c) => const _Opinion()),
-  _e('R8', 'Who looked', (c) => const _WhoLooked()),
+  _e('R8', 'Who looked', (c) => LiveWorld.maybeOf(c)?.followups != null ? const LiveWhoLooked() : const _WhoLooked()),
   _e('R9', 'Your health ID', (c) => _live(c, const LiveHealthId(), const _HealthId())),
   _e('R11', 'Your data', (c) => const _YourData()),
-  _e('R14', 'Letters from your doctor', (c) => const _Letters()),
+  _e(
+    'R14',
+    'Letters from your doctor',
+    (c) => LiveWorld.maybeOf(c)?.followups != null ? const LiveLetters() : const _Letters(),
+  ),
   _e('R15', 'Your devices', (c) => const _Devices()),
   _e('M9', 'Your readings', (c) => _live(c, const LiveReadings(), const _Readings())),
   _e('X9', 'Empty records', (c) => _live(c, const LiveRecordsHome(), const _Empty())),
