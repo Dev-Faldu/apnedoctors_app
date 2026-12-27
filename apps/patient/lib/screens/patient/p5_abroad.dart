@@ -19,21 +19,13 @@ const _part = 'Care from abroad';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
+/// The drawn screens still on sample data (AB0, AB1–AB5, AB7, AB8 and AB11 run on the live server, in
+/// `p5_abroad_live.dart`): AB6 waits for video, AB9 for payments, AB10 and AB12–AB16 are part 2.
 final List<ScreenEntry> abroadScreens = [
-  _e('AB0', 'Where do you live?', (c) => const WhereLivePage()),
   _e('AB0-away', 'Home stays India, abroad on holiday', (c) => const AwayLinePage()),
-  _e('AB1', 'Care in India, from abroad', (c) => const AbroadHomePage()),
-  _e('AB2', 'The real sums', (c) => const RealSumsPage()),
-  _e('AB3', 'Can you travel?', (c) => const CanTravelPage()),
-  _e('AB3-no', 'Not this way, kindly', (c) => const CanTravelPage(fits: false)),
-  _e('AB4', 'Your case file', (c) => const CaseFilePage()),
-  _e('AB5', 'Your case manager', (c) => const CaseManagerPage()),
   _e('AB6', 'Meet your doctor before you fly', (c) => const MeetDoctorPage()),
-  _e('AB7', 'Quotes side by side', (c) => const QuotesPage()),
-  _e('AB8', 'Your plan, in writing', (c) => const PlanWritingPage()),
   _e('AB9', 'Pay in steps', (c) => const PayStepsPage()),
   _e('AB10', 'Visa and papers', (c) => const VisaPage()),
-  _e('AB11', 'Your care pass', (c) => const CarePassPage()),
   _e('AB12', 'Landing', (c) => const LandingPage()),
   _e('AB13', 'In India', (c) => const InIndiaPage()),
   _e('AB14', 'Fit to fly', (c) => const FitToFlyPage()),
@@ -51,6 +43,26 @@ const emergencyByCountry = <String, ({String emergency, String? crisis, String c
   'GB': (emergency: '999', crisis: '111', crisisName: 'NHS 111'),
   'CA': (emergency: '911', crisis: '988', crisisName: 'the 988 Lifeline'),
   'AE': (emergency: '999', crisis: null, crisisName: ''),
+  'AU': (emergency: '000', crisis: '131114', crisisName: 'Lifeline'),
+  'NZ': (emergency: '111', crisis: '1737', crisisName: 'Need to talk?'),
+  'IE': (emergency: '112', crisis: '116123', crisisName: 'Samaritans'),
+  'SG': (emergency: '995', crisis: '1767', crisisName: 'SOS'),
+  'NL': (emergency: '112', crisis: '113', crisisName: '113 Zelfmoordpreventie'),
+  'SA': (emergency: '997', crisis: null, crisisName: ''),
+  'QA': (emergency: '999', crisis: null, crisisName: ''),
+  'KW': (emergency: '112', crisis: null, crisisName: ''),
+  'OM': (emergency: '9999', crisis: null, crisisName: ''),
+  'BH': (emergency: '999', crisis: null, crisisName: ''),
+  'MY': (emergency: '999', crisis: null, crisisName: ''),
+  'DE': (emergency: '112', crisis: null, crisisName: ''),
+  'KE': (emergency: '999', crisis: null, crisisName: ''),
+  'TZ': (emergency: '112', crisis: null, crisisName: ''),
+  'NG': (emergency: '112', crisis: null, crisisName: ''),
+  'ZA': (emergency: '112', crisis: null, crisisName: ''),
+  'BD': (emergency: '999', crisis: null, crisisName: ''),
+  'NP': (emergency: '102', crisis: null, crisisName: ''),
+  'LK': (emergency: '1990', crisis: null, crisisName: ''),
+  'MV': (emergency: '102', crisis: null, crisisName: ''),
 };
 
 ({String emergency, String? crisis, String crisisName}) emergencyFor(String country) =>
@@ -142,6 +154,13 @@ class LocalHelp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = Porcelain.of(context).colors;
     final h = emergencyFor(country);
+    if (h.emergency.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: c.sosSoft, borderRadius: BorderRadius.circular(PorcelainRadius.card)),
+        child: Txt.row('An emergency in $where? Call your local emergency number first.', color: c.ink),
+      );
+    }
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: c.sosSoft, borderRadius: BorderRadius.circular(PorcelainRadius.card)),

@@ -71,6 +71,7 @@ RisoGlyph osGlyph(OsModule m) => switch (m) {
   OsModule.consent => RisoGlyph.check,
   OsModule.attendance => RisoGlyph.idcard,
   OsModule.audit => RisoGlyph.search,
+  OsModule.international => RisoGlyph.records,
 };
 
 /// An icon circle in the hospital's own fill.

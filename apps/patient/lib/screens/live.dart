@@ -2,6 +2,7 @@
 // Inside a LiveWorld a screen shows the person using the app and saves for real; outside one (the atlas, the screen
 // tests) the very same screen keeps its sample people. Screens read it with LiveWorld.maybeOf(context) and never import
 // a service: the app (lib/app) answers each LiveSave with the real one.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -44,13 +45,16 @@ import '../features/pro/assistant.dart' show ProAssistantService;
 import '../features/pro/machines.dart' show Bridge, MachinesService;
 import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
-import '../features/pro/pro.dart' show DocPicker, ProApplication, ProKind, ProService;
+import '../features/pro/pro.dart' show DevicePicker, DocPicker, ProApplication, ProKind, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/review/review.dart' show ReviewService;
 import '../features/trust/trust.dart' show GrievanceService, TrustService, TrustWorld;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/companion/companion.dart' show AiUse, CompanionService, CompanionView;
 import '../features/you/you.dart' show YouData, YouService;
+import '../features/abroad/abroad.dart'
+    show AbHome, AbHospital, AbStage, AbCase, AbroadService, CmBoard, DeskAbroad, DeskRequest;
+import '../features/abroad/abroad_memory.dart' show MemoryAbroadService;
 import '../features/anon/anon.dart' show AnonQuestion, AnonService, DoctorPublicPage, sampleAnon;
 import '../features/pro/followups.dart'
     show DoctorLetter, DoctorLook, FollowupsService, PatientPage, WatchItem, sampleFollowups;
@@ -1549,6 +1553,7 @@ class LiveWorld extends InheritedWidget {
     this.homeCare,
     this.ambulance,
     this.equipment,
+    this.abroad,
     this.stays,
     this.opd,
     this.followups,
@@ -1618,6 +1623,9 @@ class LiveWorld extends InheritedWidget {
   /// Renting equipment from one shop, and the rental as it moves (EQUIP, EQUIP-mine).
   final LiveEquipment? equipment;
 
+  /// Care in India from abroad: the person's case (AB0 …), the case manager's desk (TS16) and a hospital's (OS27).
+  final LiveAbroad? abroad;
+
   /// A hospital stay linked with the patient's yes (Y7-join, Y7, Y8a, Y8b, HOME, Y7-form, Y7-referral).
   final LiveStays? stays;
 
@@ -1661,6 +1669,77 @@ class LiveWorld extends InheritedWidget {
   @override
   bool updateShouldNotify(LiveWorld old) =>
       me != old.me || setup != old.setup || agent != old.agent || hello != old.hello || offline != old.offline;
+}
+
+/// Care in India from abroad as this phone holds it (`my_abroad`, `cm_cases`, `desk_abroad` …), each read kept until the
+/// next lands; what a screen opens (a quote, a case for the case manager, a request at the desk).
+class LiveAbroad {
+  LiveAbroad(this._service, {DocPicker? picker, this.sampleFees = false}) : picker = picker ?? const DevicePicker();
+
+  /// Maya's case in memory at [stage] (none when [empty]), living in [home]; the hospitals and fees are samples.
+  factory LiveAbroad.sample({
+    AbStage stage = AbStage.quotes,
+    bool empty = false,
+    String? home = 'US',
+    bool manager = false,
+    bool openFirst = false,
+    bool deskFirst = false,
+  }) {
+    final s = empty
+        ? (MemoryAbroadService(home: home, fees: (fee: 2500000, share: 0.08))
+            ..managers.add((id: 'cm-ritika', name: 'Ritika')))
+        : MemoryAbroadService.sample(stage: stage);
+    if (empty) s.home = home;
+    if (manager) s.asManager = 'cm-ritika';
+    final l = LiveAbroad(() => s, sampleFees: true);
+    if (openFirst || deskFirst) {
+      // the first hospital's quote, or its request at the desk, as Maya's case has them
+      unawaited(
+        s.mine().then((r) {
+          final first = r.value?.kase?.requests.firstOrNull;
+          if (openFirst) l.quoteOpen = first?.current?.id;
+          if (deskFirst) l.deskOpen = first?.id;
+        }),
+      );
+    }
+    return l;
+  }
+
+  final AbroadService Function() _service;
+  AbroadService get service => _service();
+  final DocPicker picker;
+
+  /// Marks the atlas's numbers as samples (never in the real app).
+  final bool sampleFees;
+
+  /// The last read of `my_abroad`, and of the hospitals for the case.
+  AbHome? kept;
+  List<AbHospital>? hospitals;
+
+  /// The quote a screen shows.
+  String? quoteOpen;
+
+  /// The case manager's board and the case open.
+  CmBoard? board;
+  String? cmOpen;
+  AbCase? cmKept;
+
+  /// The hospital's desk and the request open there.
+  DeskAbroad? desk;
+  String? deskOpen;
+  DeskRequest? deskKept;
+
+  void clear() {
+    kept = null;
+    hospitals = null;
+    quoteOpen = null;
+    board = null;
+    cmOpen = null;
+    cmKept = null;
+    desk = null;
+    deskOpen = null;
+    deskKept = null;
+  }
 }
 
 /// Profile on the account (PF1 →). The account's own answers (`YouService`, `CompanionService`) and what this phone

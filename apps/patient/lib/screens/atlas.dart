@@ -4,6 +4,7 @@
 import 'apnedoctors_os/os1_hospital.dart';
 import 'apnedoctors_os/os2_work.dart';
 import 'apnedoctors_os/os3_machines.dart';
+import 'apnedoctors_os/os4_abroad.dart';
 import 'partners/partners11_shared.dart';
 import 'patient/p3_devices.dart';
 import 'patient/p4_discover.dart';
@@ -11,9 +12,11 @@ import 'patient/p4_gang.dart';
 import 'patient/p4_plans_system.dart';
 import 'patient/p4_profile.dart';
 import 'patient/p5_abroad.dart';
+import 'patient/p5_abroad_live.dart';
 import 'patient/p4_sos.dart';
 import 'pro/pro12_network_more.dart';
 import 'trust/trust1_console.dart';
+import 'trust/trust2_abroad.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -130,7 +133,9 @@ final List<ScreenEntry> allScreens = [
   ...osHospitalScreens,
   ...osWorkScreens,
   ...osMachineScreens,
+  ...osAbroadScreens,
   ...trustScreens,
+  ...trustAbroadScreens,
   ...partnerSharedScreens,
   ...proNetworkMoreScreens,
   ...devicePatientScreens,
@@ -139,6 +144,7 @@ final List<ScreenEntry> allScreens = [
   ...discoverScreens,
   ...profileScreens,
   ...plansSystemScreens,
+  ...abroadLiveScreens,
   ...abroadScreens,
 ];
 

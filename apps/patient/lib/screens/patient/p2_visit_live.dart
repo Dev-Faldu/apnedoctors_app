@@ -1553,6 +1553,21 @@ class LiveCare extends StatelessWidget {
               to(context, 'EQUIP');
             },
           ),
+          // care in India from abroad: where you live picks the home, asked once (AB0)
+          kindRow(
+            'Care in India, from abroad',
+            sub: switch (LiveWorld.maybeOf(context)?.abroad?.kept) {
+              final h? when h.kase != null => 'Your case: ${AbroadWords.stage(h.kase!.stage).toLowerCase()}',
+              _ => 'For people who live outside India',
+            },
+            glyph: RisoGlyph.pin,
+            kind: PorcelainKind.later,
+            onTap: () {
+              final h = LiveWorld.maybeOf(context)?.abroad?.kept;
+              // never read yet: AB1 reads it and asks where you live when it doesn't know
+              to(context, h != null && (h.home == null || h.home == 'IN') ? 'AB0' : 'AB1');
+            },
+          ),
           // quit tobacco, for anyone (founder, 2026-12-27: his space's useful parts are in the app for everyone)
           kindRow(
             'Quit tobacco',

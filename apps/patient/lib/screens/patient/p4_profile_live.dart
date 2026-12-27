@@ -82,6 +82,7 @@ class LiveProfilePage extends StatefulWidget {
 
 class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
   var _reviewer = false;
+  var _caseManager = false;
 
   @override
   void initState() {
@@ -90,6 +91,16 @@ class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final yes = await live.reviewer();
       if (mounted && yes) setState(() => _reviewer = true);
+    });
+    // a case manager for care from abroad (added by the team in SQL) sees their desk here
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final abroad = LiveWorld.read(context)?.abroad;
+      if (abroad == null) return;
+      final r = await abroad.service.cmCases();
+      if (!mounted || r.value == null) return;
+      abroad.board = r.value;
+      setState(() => _caseManager = true);
     });
   }
 
@@ -141,6 +152,7 @@ class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
         ),
         _group('You', [
           (RisoGlyph.idcard, 'Personal and health details', null, 'PF2'),
+          (RisoGlyph.pin, 'Where you live', 'India, or care in India from abroad', 'AB0'),
           (RisoGlyph.patients, 'Switch account', 'Sign out, or another account', 'PS2'),
         ], context),
         _group('Privacy', [
@@ -154,9 +166,10 @@ class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
           (RisoGlyph.sun, 'Appearance and accessibility', null, 'PF5'),
           (RisoGlyph.chat, 'AI settings', null, 'PF6'),
         ], context),
-        if (_reviewer)
+        if (_reviewer || _caseManager)
           _group('For the team', [
-            (RisoGlyph.patients, 'The trust console', 'Approvals, grievances, holds and safety', 'TS10'),
+            if (_reviewer) (RisoGlyph.patients, 'The trust console', 'Approvals, grievances, holds and safety', 'TS10'),
+            if (_caseManager) (RisoGlyph.records, 'Cases from abroad', 'The people whose trips you look after', 'TS16'),
           ], context),
         _group('Plan and money', [
           (RisoGlyph.rupee, 'Money, connected, help', null, 'PF1b'),

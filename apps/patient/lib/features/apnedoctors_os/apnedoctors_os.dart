@@ -54,7 +54,8 @@ enum OsModule {
   helpdesk('OS23', 'Help desk', 'Complaints, each on the hospital’s own clock'),
   estimate('OS24', 'Cost estimates', 'Written before admission; changes only with their yes'),
   attendance('OS25', 'Attendance', 'Staff scan the desk code at the start of a shift'),
-  audit('OS26', 'Who looked', 'Every open of a patient’s record, by whom and when');
+  audit('OS26', 'Who looked', 'Every open of a patient’s record, by whom and when'),
+  international('OS27', 'From abroad', 'Cases sent by people who live abroad, quoted line by line');
 
   const OsModule(this.id, this.title, this.line);
   final String id;
@@ -84,6 +85,7 @@ enum OsModule {
         OsModule.er => r == OsRole.er || r == OsRole.doctor || r == OsRole.nurse,
         OsModule.staff || OsModule.management || OsModule.settings => false,
         OsModule.inventory => r == OsRole.pharmacy || r == OsRole.ot,
+        OsModule.international => r == OsRole.doctor || r == OsRole.billing || r == OsRole.insurance,
       };
 }
 

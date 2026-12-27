@@ -517,6 +517,7 @@ class TrustEverythingPage extends StatelessWidget {
     ('TS14', 'Red-team findings', RisoGlyph.search),
     ('TS15', 'Transparency report', RisoGlyph.records),
     ('CDSREV', 'The doctors’ AI review', RisoGlyph.care),
+    ('TS16', 'Cases from abroad', RisoGlyph.records),
   ];
 
   @override

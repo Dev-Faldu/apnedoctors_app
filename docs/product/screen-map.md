@@ -365,6 +365,9 @@ built (what's missing is said), `[ ]` not yet. Specs: [getting in](specs/getting
 - [~] **Patient Part 4:** SOS1–SOS8, GANG1–GANG6, MN2, MN3, Discover (T1/DISCOVER, SHORT, LIVE, ANON, ANSWER, DONE, DOC,
   T6, T7, T9), Profile (PF1–PF8, REMEMBER, HOWAI, PS2, PS5–PS8), Plans (PL1–PL11), System (X12–X16, OFF)
 - [~] **Patient Part 5, care from abroad:** AB0 (and AB0-away), AB1–AB16 (and AB3-no), sample data
+- [x] **Care from abroad, part 1, live (2026-12-27):** AB0, AB1, AB1-new, AB2, AB3, AB4, AB4-send, AB5, AB7, AB7-one, AB8,
+  AB11 on `20261227160000_abroad_care`; **OS27** the hospital's international desk (OS27-one, -quote, -plan, -pass);
+  **TS16** the case manager's desk (TS16-one). AB6, AB9, AB10, AB12–AB16 stay drawn (video, payments, part 2)
 
 ## The team's tools (HQ console)
 - [x] **Review partners**: the queue, one application with its documents, approve / ask for changes / not approved

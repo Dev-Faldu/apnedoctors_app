@@ -156,6 +156,16 @@ Per the deep dive: the concierge runs by hand first, and the app is built around
 journeys. In our order, the abroad screens come after the patient app's core (find, book, the visit day, records, a
 second opinion), which they reuse.
 
+## Built, part 1 (2026-12-27)
+
+The founder's answers: every treatment; the metros with international flights first, then every hospital possible;
+both fees written on each quote; every quote complete with its dates, times and every line. Live on
+`20261227160000_abroad_care`: AB0, AB1–AB5, AB7, AB8, AB11 for the person; **OS27**, the hospital's international desk in
+ApneDoctors OS (settings, requests, a quote written line by line with versions, the signed plan, a care pass looked up
+by its code); **TS16**, the case manager's desk in the trust console. The fees are one setting set by SQL (kept out of
+this repository), stamped on every quote, the same for every hospital, never changing the order (quotes in the order
+they arrived). Waiting: video (AB6), payments (AB9), part 2 (AB10, AB12–AB16), sign-in for numbers outside India.
+
 ## What only the founder can decide
 
 1. **The first wedge:** full-mouth dental for Indian-Americans (the deep dive's pick), or hip and knee.

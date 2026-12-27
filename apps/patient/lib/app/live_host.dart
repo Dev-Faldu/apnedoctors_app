@@ -45,6 +45,7 @@ import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDo
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/stay/stay.dart' show stayServiceProvider;
 import '../features/pro/followups.dart' show followupsServiceProvider;
+import '../features/abroad/abroad.dart' show abroadServiceProvider;
 import '../features/anon/anon.dart' show anonServiceProvider;
 import '../features/opd/opd.dart' show opdServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
@@ -232,6 +233,7 @@ const liveDrawn = {
   ...liveAmbulance,
   ...liveBlood,
   ...liveEquipment,
+  ...liveAbroad,
   ...liveStay,
   ...liveOpd,
   ...liveFollowups,
@@ -334,6 +336,13 @@ const liveYou = [
 
 /// Renting equipment (EQUIP, EQUIP-mine) and the shop's side (E1, E1-req, E1-one), on `20261224220000_equipment`.
 const liveEquipment = ['EQUIP', 'EQUIP-mine', 'E1', 'E1-req', 'E1-one'];
+
+/// Care in India from abroad (AB0 …), the case manager's desk (TS16) and a hospital's international desk (OS27), on
+/// `20261227160000_abroad_care`. AB6 (video), AB9 (payments), AB10 and AB12–AB16 stay drawn and say soon.
+const liveAbroad = [
+  'AB0', 'AB1', 'AB1-none', 'AB1-new', 'AB2', 'AB3', 'AB4', 'AB4-send', 'AB5', 'AB7', 'AB7-asked', 'AB7-one', 'AB8', //
+  'AB11', 'OS27', 'OS27-one', 'OS27-quote', 'OS27-plan', 'OS27-pass', 'TS16', 'TS16-one',
+];
 
 /// A hospital stay linked with the patient's yes (Y7 …, HOME), on `20261225130000_hospital_stay`.
 const liveStay = ['Y7', 'Y7-join', 'Y7-form', 'Y7-referral', 'Y7-bill', 'Y7-looked', 'Y7-shares', 'Y8a', 'Y8b', 'HOME'];
@@ -493,6 +502,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _homeCare.clear();
       _ambulance.clear();
       _equipment.clear();
+      _abroad.clear();
       _stays.clear();
       _followups.clear();
       _anon.clearMine();
@@ -698,6 +708,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
 
   late final LiveHomeCare _homeCare = LiveHomeCare(() => ref.read(homeCareServiceProvider));
   late final LiveEquipment _equipment = LiveEquipment(() => ref.read(equipmentServiceProvider));
+  late final LiveAbroad _abroad = LiveAbroad(
+    () => ref.read(abroadServiceProvider),
+    picker: ref.read(docPickerProvider),
+  );
   late final LiveStays _stays = LiveStays(() => ref.read(stayServiceProvider));
   late final LiveFollowups _followups = LiveFollowups(() => ref.read(followupsServiceProvider));
   late final LiveAnon _anon = LiveAnon(() => ref.read(anonServiceProvider));
@@ -1367,6 +1381,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     homeCare: _homeCare,
     ambulance: _ambulance,
     equipment: _equipment,
+    abroad: _abroad,
     stays: _stays,
     opd: _opd,
     followups: _followups,

@@ -179,6 +179,14 @@ lib/
                        `MemoryEquipmentService` with the server's rules) through `LivePartners.equipment`; the patient's
                        side is `patient/p3_equipment_live.dart` (Care's Equipment at home → EQUIP → EQUIP-mine through
                        `LiveWorld.equipment`, `LiveEquipment`);
+                       `patient/p5_abroad_live.dart`: care in India from abroad (AB0 where you live, AB1 the abroad
+                       home, AB1-new, AB2 your own sums, AB3, AB4 the case file, AB4-send, AB5 the case manager, AB7 and
+                       AB7-one the quote as paper, AB8 the plan, AB11 the care pass) on `AbroadService`
+                       (`features/abroad/abroad.dart`, `abroad_memory.dart`: `MemoryAbroadService` with the server's
+                       rules) through `LiveWorld.abroad` (`LiveAbroad`); the hospital's side is
+                       `apnedoctors_os/os4_abroad.dart` (OS27 the international desk, a quote line by line, the plan,
+                       the pass by its code), the case manager's `trust/trust2_abroad.dart` (TS16, TS16-one). Both fees
+                       are written on every quote; quotes in the order they arrived, never by who pays;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man
