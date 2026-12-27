@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/core/backend/online.dart';
 import 'package:apnedoctors/features/get_started/code_verifier.dart';
 import 'package:apnedoctors/core/porcelain/porcelain.dart';
+import 'package:apnedoctors/features/get_started/google_auth.dart';
 import 'package:apnedoctors/features/get_started/phone_hint.dart';
 import 'package:apnedoctors/features/get_started/pz_number.dart';
 import 'package:apnedoctors/features/get_started/phone_code_sender.dart';
@@ -72,6 +73,8 @@ Future<void> pumpGetStarted(
   VoidCallback? onPrivacy,
   Door door = Door.getStarted,
   Future<String?> Function(CodeArrival arrival)? openCode,
+  GoogleAuth? google,
+  VoidCallback? onGoogle,
 }) async {
   setPhone(tester, size);
   await tester.pumpWidget(
@@ -88,9 +91,11 @@ Future<void> pumpGetStarted(
             onCodeSent: onCodeSent,
             onPrivacy: onPrivacy,
             openCode: openCode,
+            onGoogle: onGoogle,
           ),
         ),
         overrides: [
+          if (google != null) googleAuthProvider.overrideWithValue(google),
           onlineProvider.overrideWith((ref) => onlineStream ?? Stream.value(online)),
           phoneCodeSenderProvider.overrideWithValue(sender ?? FakeSender()),
           phoneHintProvider.overrideWithValue(hint ?? FakeHint()),

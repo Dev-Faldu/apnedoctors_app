@@ -24,6 +24,11 @@ the whole app; ApneDoctors Mind is coming soon)
   or an SMS provider; today only the three test numbers work), the Play upload key and Play Console (internal testing is
   live within hours; a personal account needs a 14-day closed test with 12 testers before production), verified doctors
   (0 live; add a reviewer by SQL first), the assistant off or on a paid private endpoint, and the notice's legal blanks.
+- **Continue with Google is built and waits only for the client IDs** (`google_auth.dart`: google_sign_in 7, then
+  Supabase's `signInWithIdToken`; the IDs come from `--dart-define`, CI's repository variables `GOOGLE_WEB_CLIENT_ID` and
+  `GOOGLE_IOS_CLIENT_ID`, public by design; the secret only in Supabase). Signed in, the account decides where to go, as
+  after a code; closed, nothing changes; failed, a line says so; Sign in says a Google account and a number are two
+  accounts. Without the IDs the button says it switches on soon, as before. GI-37 in `test/features/google_sign_in_test.dart`.
 - **Release builds sign with the upload key when it's there** (`android/key.properties` on the founder's computer, or the
   four `ANDROID_*` secrets in CI), else the debug key for testing. CI's new job **Build for Google Play** builds the app
   bundle (.aab) only once the secrets exist, and says so when they don't. The key never goes in the repo or chat.

@@ -203,7 +203,9 @@ lib/
                        Number Hint through `smart_auth`, Android only); G4 the code in Porcelain (`pz_code.dart`, board
                        SignCode: six tiles, the live line, resend, "Call me instead" → switches on soon, the fill note);
                        `sms_code.dart`: the code from the text (Android's SMS User Consent through `smart_auth`, one tap
-                       on Allow; iOS: the keyboard's own suggestion); the real code sender and checker (Supabase phone
+                       on Allow; iOS: the keyboard's own suggestion); `google_auth.dart`: Continue with Google
+                       (google_sign_in 7, then Supabase's `signInWithIdToken`), on only when `Env.googleWebClientId` is
+                       built in (CI's repository variables), else the button says soon; the real code sender and checker (Supabase phone
                        OTP; Sign in never creates an account and treats `otp_disabled` as sent, GI-34; `user_banned` is
                        VerifyBlocked, G4-05), CodeArrival. What's wrong with a number is named by `numberIssue` in
                        `shared/indian_phone.dart` (G3-01, G3-02, GI-21, GI-23)

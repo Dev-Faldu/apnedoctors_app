@@ -361,6 +361,8 @@ Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => Cu
         initialPhone: state.extra is String ? state.extra! as String : null,
         onPrivacy: () => context.push(Routes.notice),
         openCode: (arrival) => context.push<String>(Routes.code, extra: arrival),
+        // signed in with Google: the account decides where to go, as after a code (GI-37)
+        onGoogle: () => landAfterSignIn(context, door: door),
         // the other door, with the number typed so far (GI-117); it takes this one's place
         onOtherDoor: door == Door.partner
             ? null

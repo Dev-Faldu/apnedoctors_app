@@ -18,6 +18,7 @@ import '../../shared/widgets/phone_field.dart' show IndianPhoneFormatter;
 import '../launch/launch_store.dart';
 import 'code_verifier.dart';
 import 'phone_code_sender.dart';
+import 'google_auth.dart';
 import 'phone_hint.dart';
 
 /// Every word on the number screen.
@@ -39,7 +40,11 @@ abstract final class PzNumberCopy {
   static const or = 'or';
   static const google = 'Continue with Google';
   static const googleSoon = 'Google sign-in switches on soon';
-  static const googleSoonLine = 'Use your phone number for now. Your account is the same either way.';
+  static const googleSoonLine = 'Use your phone number for now.';
+  static const googleFailed = 'Google didn’t sign you in. Try again, or use your phone number.';
+
+  /// Sign in only: a Google account and a phone number are two accounts, so whoever signed up by number signs in by it.
+  static const googleSeparate = 'Signed up with your number? Sign in with it above.';
   static const send = 'Send code';
   static const sending = 'Sending code';
   static const sent = 'Code sent';
@@ -76,7 +81,8 @@ abstract final class PzNumberCopy {
 /// - One tap sends one request (GI-24); the server's wait counts down for real (GI-26); a slow send says so after
 ///   10 s and a failed one says what to do next (GI-66, GI-67).
 /// - Offline: the line says so, and a tapped Send code waits and sends when the phone is back (G3-05).
-/// - Google waits for its keys: a "switches on soon" card, nothing faked (GI-37).
+/// - Google (GI-37): with its client IDs built in, Google's own sign-in and then the account decides, as after a code;
+///   closed, nothing changes; failed, a line says so. Without them, a "switches on soon" card, nothing faked.
 class PzNumberScreen extends ConsumerStatefulWidget {
   const PzNumberScreen({
     super.key,
@@ -88,6 +94,7 @@ class PzNumberScreen extends ConsumerStatefulWidget {
     this.onPrivacy,
     this.onCodeSent,
     this.openCode,
+    this.onGoogle,
   });
 
   /// Get started, Sign in or a partner: the words, and whether a code may create an account.
@@ -113,6 +120,9 @@ class PzNumberScreen extends ConsumerStatefulWidget {
   /// "Create an account" (GI-30, GI-31, GI-34).
   final Future<String?> Function(CodeArrival arrival)? openCode;
 
+  /// Signed in with Google: the account decides where to go (`landAfterSignIn`), as after a code.
+  final VoidCallback? onGoogle;
+
   @override
   ConsumerState<PzNumberScreen> createState() => _PzNumberScreenState();
 }
@@ -136,6 +146,8 @@ class _PzNumberScreenState extends ConsumerState<PzNumberScreen> {
   Timer? _slowTimer;
   bool _slow = false;
   bool _googleSoon = false;
+  bool _googleBusy = false;
+  bool _googleFailed = false;
   bool _hintTried = false;
 
   @override
@@ -314,6 +326,28 @@ class _PzNumberScreenState extends ConsumerState<PzNumberScreen> {
     return (null, false);
   }
 
+  // ---- Google (GI-37) -----------------------------------------------------------------------------------------
+
+  Future<void> _google() async {
+    final google = ref.read(googleAuthProvider);
+    if (!google.ready) {
+      setState(() => _googleSoon = true);
+      return;
+    }
+    if (_googleBusy) return; // one tap, one sheet
+    setState(() {
+      _googleBusy = true;
+      _googleFailed = false;
+    });
+    final result = await google.signIn();
+    if (!mounted) return;
+    setState(() {
+      _googleBusy = false;
+      _googleFailed = result is GoogleFailed;
+    });
+    if (result is GoogleSignedIn) widget.onGoogle?.call();
+  }
+
   // ---- layout -------------------------------------------------------------------------------------------------
 
   @override
@@ -453,8 +487,22 @@ class _PzNumberScreenState extends ConsumerState<PzNumberScreen> {
             tone: CapsuleTone.white,
             large: true,
             expand: true,
-            onPressed: _locked ? null : () => setState(() => _googleSoon = true),
+            busy: _googleBusy,
+            onPressed: _locked || _googleBusy ? null : _google,
           ),
+          if (_googleFailed)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(PzNumberCopy.googleFailed, style: PorcelainText.sub.copyWith(color: c.errorDeep)),
+              ),
+            )
+          else if (door == Door.signIn && ref.watch(googleAuthProvider).ready)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(PzNumberCopy.googleSeparate, style: PorcelainText.sub.copyWith(color: c.muted)),
+            ),
           AnimatedSize(
             duration: quick,
             curve: Curves.easeOutCubic,

@@ -15,11 +15,22 @@ production; a company account doesn't. iPhone needs an Apple Developer account.
 Today only the three Supabase test numbers sign in: SMS to Indian numbers needs DLT registration (entity, sender ID,
 template), which takes days. Choose one:
 
-- **Google sign-in (fastest).** In Google Cloud → APIs & Services → Credentials, make an OAuth **Web client** and an
-  **Android client** (package `app.apnedoctors`, the SHA-1 of the upload key from step 2, and later the SHA-1 Play shows
-  under App signing). Put the Web client's ID and secret in Supabase → Authentication → Providers → Google yourself (the
-  secret never goes in chat). Send the two client IDs (they aren't secret). Then the app's Google button is built and
-  tested. Note: team invites (partners, hospitals) work by phone number, so staff still need a phone sign-in.
+- **Google sign-in (fastest; the app is ready for it).** In Google Cloud → APIs & Services:
+  1. OAuth consent screen: External, app name ApneDoctors, the scopes `email`, `profile`, `openid` only (they need no
+     Google review), then Publish.
+  2. Credentials → Create OAuth client ID, three times: **Web application** (no redirect needed for the app);
+     **Android** (package `app.apnedoctors`, the SHA-1 of the upload key from step 2, and later a second Android client
+     with the SHA-1 Play shows under App integrity → App signing); **iOS** (bundle ID `app.apnedoctors`) only when the
+     iPhone app comes.
+  3. Supabase → Authentication → Sign In / Providers → Google: turn it on, paste the **Web** client's ID and secret
+     yourself (the secret never goes in chat or the repo), and under Client IDs add the Web ID (and the iOS ID later,
+     with "Skip nonce check" on for iPhone).
+  4. GitHub → Settings → Secrets and variables → Actions → **Variables**: `GOOGLE_WEB_CLIENT_ID` (and later
+     `GOOGLE_IOS_CLIENT_ID`). The next build's Continue with Google signs in; until then it says it switches on soon.
+  - Said honestly: a Google account and a phone number are two accounts (Sign in says so). A parent answers a teen's
+    request by signing in with the phone number the teen typed, partners' teams join by phone, and an ambulance crew
+    can't call someone who has no number on their account. The iPhone also needs the iOS client's reversed ID as a URL
+    type in `ios/Runner/Info.plist` (added once the ID exists).
 - **SMS with a provider.** Supabase supports Twilio, MessageBird, Vonage and Textlocal. Check with the provider whether
   they send OTPs in India on their own registered templates (some say they do); otherwise DLT first. Paid per code.
 

@@ -69,7 +69,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build the app (the real one, on the live database)
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        # Google sign-in's client IDs are public (repository variables, not secrets); empty, the button says soon
+        run: >-
+          flutter build apk --release --build-number=${{ github.run_number }}
+          --dart-define=GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          --dart-define=GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
       - name: Name it
         run: |
           short=$(git rev-parse --short HEAD)
@@ -133,7 +137,10 @@ jobs:
         if: env.HAS_KEY == 'true'
       - name: Build the app bundle
         if: env.HAS_KEY == 'true'
-        run: flutter build appbundle --release --build-number=${{ github.run_number }}
+        run: >-
+          flutter build appbundle --release --build-number=${{ github.run_number }}
+          --dart-define=GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          --dart-define=GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
         env:
           ANDROID_STORE_FILE: ${{ runner.temp }}/upload.jks
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
