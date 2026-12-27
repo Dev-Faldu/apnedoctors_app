@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
-import '../book/book.dart' show istDay;
+import '../book/book.dart' show BookCopy, istDay;
 
 /// The companion, wave A (docs/product/specs/companion.md: CO, AU, AI): what the assistant may read and remember, what
 /// it did for you, and the built-in automations that leave moments in your inbox.
@@ -277,6 +277,87 @@ abstract final class CompanionCopy {
 // ---------------------------------------------------------------------------------------------------------------------
 // the service
 
+// ---------------------------------------------------------------------------------------------------------------------
+// the assistant comes with a paid plan, with limits like Anthropic's (founder, 2026-12-27; the ai_plans migration)
+
+/// One of the assistant's limits as `my_ai_usage` sends it: how much of it is used (a share, never money) and when it
+/// resets (null: it starts with the next answer).
+@immutable
+class AiLimit {
+  const AiLimit({this.used = 0, this.resetsAt});
+  final int used;
+  final DateTime? resetsAt;
+}
+
+/// Your plan's assistant: which plan, until when, and the 5-hour window and the week.
+@immutable
+class AiUse {
+  const AiUse({this.plan, this.endsAt, this.cancelled = false, this.session = const AiLimit(), this.week = const AiLimit()});
+
+  /// plus, family or pro; null when there's no paid plan (the assistant comes with one).
+  final String? plan;
+  final DateTime? endsAt;
+  final bool cancelled;
+  final AiLimit session;
+  final AiLimit week;
+}
+
+AiUse aiUseFrom(Object? raw) {
+  if (raw is! Map) return const AiUse();
+  final plan = raw['plan'];
+  if (plan is! String || !const {'plus', 'family', 'pro'}.contains(plan)) return const AiUse();
+  DateTime? at(Object? x) => x is String ? DateTime.tryParse(x)?.toUtc() : null;
+  AiLimit limit(Object? x) => x is Map
+      ? AiLimit(used: x['used'] is num ? (x['used'] as num).round().clamp(0, 100) : 0, resetsAt: at(x['resets_at']))
+      : const AiLimit();
+  return AiUse(
+    plan: plan,
+    endsAt: at(raw['ends_at']),
+    cancelled: raw['cancelled'] == true,
+    session: limit(raw['session']),
+    week: limit(raw['week']),
+  );
+}
+
+abstract final class AiPlanCopy {
+  static const name = {'plus': 'Plus', 'family': 'Family', 'pro': 'Pro'};
+  static const comesWith = 'The assistant comes with Plus, Family or Pro.';
+  static const payingSoon = 'Paying switches on soon. SOS and the crisis numbers never need a plan.';
+  static const cardByHand = 'Reading your words comes with Plus, Family or Pro. You can fill in your card by hand.';
+  static const seePlans = 'See the plans';
+  static const yourPlan = 'Your plan';
+  static const window = 'This 5-hour window';
+  static const week = 'This week';
+  static const fresh = 'Starts with your next question';
+
+  static String plan(AiUse u, DateTime now) {
+    final n = name[u.plan] ?? 'Your plan';
+    final end = u.endsAt;
+    if (end == null) return n;
+    return u.cancelled ? '$n, ends ${BookCopy.dayInLine(end, now)}' : '$n, renews ${BookCopy.dayInLine(end, now)}';
+  }
+
+  /// "26% used · resets at 3:40 pm" or "resets Thu 1 Jan, 3:40 pm".
+  static String used(AiLimit l, DateTime now) {
+    final r = l.resetsAt;
+    if (r == null) return fresh;
+    return '${l.used}% used · resets ${resets(r, now)}';
+  }
+
+  static String resets(DateTime r, DateTime now) {
+    final day = BookCopy.day(r, now);
+    return day == 'Today' ? 'at ${BookCopy.time(r)}' : '${BookCopy.dayInLine(r, now)}, ${BookCopy.time(r)}';
+  }
+
+  /// What the Ask sheet says when a limit is spent, as Anthropic does: which one and when it's back.
+  static String spent(String? which, DateTime? at, DateTime now) {
+    final when = at == null ? 'soon' : resets(at, now);
+    return which == 'week'
+        ? 'You’ve used this week’s questions. More $when. SOS works any time.'
+        : 'You’ve used this window’s questions. More $when. SOS works any time.';
+  }
+}
+
 abstract class CompanionService {
   /// Throws when unreachable.
   Future<CompanionView> view();
@@ -288,6 +369,9 @@ abstract class CompanionService {
   Future<String?> log(String intent, String summary, String outcome);
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId});
   Future<void> seen();
+
+  /// Your plan's assistant and how much of its limits is used (my_ai_usage).
+  Future<AiUse> aiUse();
 }
 
 class SupabaseCompanionService implements CompanionService {
@@ -311,6 +395,9 @@ class SupabaseCompanionService implements CompanionService {
 
   @override
   Future<CompanionView> view() async => companionFrom(await _rpc('my_companion'));
+
+  @override
+  Future<AiUse> aiUse() async => aiUseFrom(await _rpc('my_ai_usage'));
 
   @override
   Future<String?> saveSettings(AiSettings s) =>

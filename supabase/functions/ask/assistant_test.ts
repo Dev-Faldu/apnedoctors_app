@@ -7,10 +7,10 @@ import {
   actPrompt,
   chatPrompt,
   checkReply,
-  DEFAULT_MODEL,
   earlyAnswer,
   EFFORT,
   forClaude,
+  gateFrom,
   readCard,
   readClaude,
   readPlan,
@@ -255,29 +255,31 @@ Deno.test('AI-19: curly apostrophes and quotes from phone keyboards are screened
 });
 
 Deno.test('AI-21 a Claude reply is read by its fields: text only, and a refusal is never shown as words', () => {
-  assertEquals(
-    readClaude({
-      stop_reason: 'end_turn',
-      content: [
-        { type: 'thinking', text: 'not for anyone' },
-        { type: 'fallback' },
-        { type: 'text', text: ' Please see a general physician. ' },
-        { type: 'text', text: 'If it gets worse, call 112.' },
-      ],
-    }),
-    { text: 'Please see a general physician. If it gets worse, call 112.', refused: false },
-  );
-  assertEquals(readClaude({ stop_reason: 'refusal', content: [{ type: 'text', text: 'partial words' }] }), {
-    text: '',
-    refused: true,
+  const r = readClaude({
+    model: 'claude-haiku-5-5',
+    stop_reason: 'end_turn',
+    content: [
+      { type: 'thinking', text: 'not for anyone' },
+      { type: 'fallback' },
+      { type: 'text', text: ' Please see a general physician. ' },
+      { type: 'text', text: 'If it gets worse, call 112.' },
+    ],
+    usage: { input_tokens: 812, output_tokens: 240, cache_read_input_tokens: null, cache_creation_input_tokens: 0 },
   });
-  assertEquals(readClaude({ stop_reason: 'end_turn' }), { text: '', refused: false });
+  assertEquals(r.text, 'Please see a general physician. If it gets worse, call 112.');
+  assertEquals(r.refused, false);
+  // what it used is kept, whatever it said
+  assertEquals(r.used, { input: 812, output: 240, cacheRead: 0, cacheWrite: 0, served: 'claude-haiku-5-5' });
+  const no = readClaude({ stop_reason: 'refusal', content: [{ type: 'text', text: 'partial words' }],
+                          usage: { input_tokens: 500, output_tokens: 12 } });
+  assertEquals([no.text, no.refused, no.used.input, no.used.output], ['', true, 500, 12]);
+  assertEquals(readClaude({ stop_reason: 'end_turn' }).used, { input: 0, output: 0, cacheRead: 0, cacheWrite: 0,
+                                                              served: null });
   // an empty reply is replaced by the safe line before anyone sees it
   assertEquals(checkReply('').replaced, true);
 });
 
 Deno.test('AI-22 Claude is the model, the conversation starts with the person, and the key is the server’s own', async () => {
-  assert(DEFAULT_MODEL.startsWith('claude-'));
   assertEquals(EFFORT, { chat: 'medium', card: 'low', act: 'low' });
   assertEquals(
     forClaude([
@@ -293,5 +295,37 @@ Deno.test('AI-22 Claude is the model, the conversation starts with the person, a
   assert(index.includes("npm:@anthropic-ai/sdk@"));
   assert(index.includes("Deno.env.get('ANTHROPIC_API_KEY')"));
   assert(index.includes("fallbacks: 'default'"));
-  assert(!/nvidia|AI_API_KEY|AI_BASE_URL|temperature/i.test(index));
+  assert(!/nvidia|AI_API_KEY|AI_BASE_URL|AI_MODEL|temperature/i.test(index));
+});
+
+Deno.test('AI-23 only a paid plan within its limits reaches Claude; what each answer cost is kept', async () => {
+  assertEquals(gateFrom({ allowed: true, plan: 'plus', model: 'claude-haiku-5-5', max_tokens: 4000 }), {
+    go: true, model: 'claude-haiku-5-5', maxTokens: 4000, plan: 'plus',
+  });
+  assertEquals(gateFrom({ allowed: false, why: 'no_plan' }), { go: false, status: 402, body: { kind: 'needs_plan' } });
+  assertEquals(gateFrom({ allowed: false, why: 'window', resets_at: '2026-12-27T14:10:00+00:00' }), {
+    go: false, status: 429, body: { kind: 'limit', which: 'window', resets_at: '2026-12-27T14:10:00+00:00' },
+  });
+  assertEquals(gateFrom({ allowed: false, why: 'week', resets_at: null }).go, false);
+  // a model too dear for the plan, an answer that doesn't read, a model that isn't Claude: not switched on
+  for (const bad of [
+    { allowed: false, why: 'not_ready', plan: 'pro' },
+    null,
+    'yes',
+    { allowed: true, plan: 'pro', model: 'gpt-x', max_tokens: 4000 },
+    { allowed: true, plan: 'pro', model: 'claude-haiku-5-5', max_tokens: 1_000_000 },
+    { allowed: true, model: 'claude-haiku-5-5', max_tokens: 4000 },
+  ]) {
+    assertEquals(gateFrom(bad), { go: false, status: 503, body: { kind: 'not_ready' } });
+  }
+  // the function asks the allowance before the model and keeps the use after it, with the allowance's own names
+  const index = await Deno.readTextFile(new URL('./index.ts', import.meta.url));
+  assert(index.indexOf("admin.rpc('ai_allowance', { uid: user.id, mode })") < index.indexOf('await complete('));
+  assert(index.includes("admin.rpc('ai_record_use'"));
+  const sql = await Deno.readTextFile(new URL('../../migrations/20261227120000_ai_plans.sql', import.meta.url));
+  assert(sql.includes('create function public.ai_allowance(uid uuid, mode text)'));
+  assert(sql.includes('create function public.ai_record_use(uid uuid, mode text, model text, served text, input_tokens'));
+  for (const name of ['cache_read_tokens', 'cache_write_tokens', 'output_tokens']) assert(sql.includes(name));
+  // the crisis screen still comes before the plan: help never waits for a payment
+  assert(index.indexOf('earlyAnswer(last') < index.indexOf("admin.rpc('ai_allowance'"));
 });

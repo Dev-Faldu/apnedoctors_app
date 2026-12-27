@@ -8,7 +8,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../features/companion/companion.dart' show AiSettings, CompanionCopy, CompanionView, MemoryFact;
+import '../../features/companion/companion.dart' show AiPlanCopy, AiSettings, AiUse, CompanionCopy, CompanionView, MemoryFact;
 import '../../features/notify/notify.dart' show NotifyChoices, NotifyKind;
 import '../../features/trust/trust.dart' show GrievanceKind, MyGrievance;
 import '../../features/you/you.dart'

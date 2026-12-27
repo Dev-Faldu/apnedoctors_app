@@ -398,10 +398,13 @@ class CardScreened extends CardRead {
   final List<String> call;
 }
 
-/// It couldn't read it: `not_ready`, `consent_needed`, `slow_down`, `failed` (and anything unknown reads as failed).
+/// It couldn't read it: `not_ready`, `consent_needed`, `slow_down`, `needs_plan` (reading words comes with a paid
+/// plan), `limit` (back at [resetsAt]), `failed` (and anything unknown reads as failed).
 class CardReadProblem extends CardRead {
-  const CardReadProblem(this.word);
+  const CardReadProblem(this.word, {this.which, this.resetsAt});
   final String word;
+  final String? which;
+  final DateTime? resetsAt;
 }
 
 /// The `ask` function's answer in card mode, read carefully. Pure, so every shape is tested.
@@ -437,7 +440,14 @@ CardRead cardReadFrom(Object? data) {
       return CardScreened(reply, [
         for (final n in (data['call'] is List ? data['call'] as List : const [])) ?(n is String ? n : null),
       ]);
-    case final String word when const {'not_ready', 'consent_needed', 'slow_down', 'needs_parent'}.contains(word):
+    case 'limit':
+      return CardReadProblem(
+        'limit',
+        which: data['which'] == 'week' ? 'week' : 'window',
+        resetsAt: data['resets_at'] is String ? DateTime.tryParse(data['resets_at'] as String)?.toUtc() : null,
+      );
+    case final String word
+        when const {'not_ready', 'consent_needed', 'slow_down', 'needs_parent', 'needs_plan'}.contains(word):
       return CardReadProblem(word);
     default:
       return const CardReadProblem('failed');

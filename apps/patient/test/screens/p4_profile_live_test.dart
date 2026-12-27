@@ -96,6 +96,12 @@ class _Companion implements CompanionService {
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId}) async => null;
   @override
   Future<void> seen() async {}
+
+  /// No paid plan unless a test gives one (the assistant comes with Plus, Family or Pro).
+  AiUse use = const AiUse();
+
+  @override
+  Future<AiUse> aiUse() async => use;
 }
 
 const _card = EmergencyCard(
@@ -263,6 +269,30 @@ void main() {
     expect(w.off, isTrue);
   });
 
+  testWidgets('AIPF-05 AI settings say the assistant comes with a plan, then show its window and week', (tester) async {
+    final w = _World();
+    await _open(tester, w, 'PF6');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(AiPlanCopy.comesWith), findsOneWidget);
+    await _tapText(tester, AiPlanCopy.comesWith);
+    expect(w.opened.last, 'PL1');
+    final now = DateTime.now().toUtc();
+    w.companion.use = AiUse(
+      plan: 'plus',
+      endsAt: now.add(const Duration(days: 20)),
+      session: AiLimit(used: 26, resetsAt: now.add(const Duration(hours: 3))),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, w, 'PF6');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(AiPlanCopy.yourPlan), findsOneWidget);
+    expect(find.textContaining('Plus, renews'), findsOneWidget);
+    expect(find.textContaining('26% used · resets'), findsOneWidget);
+    expect(find.text(AiPlanCopy.fresh), findsOneWidget); // the week starts with the next question
+    expect(find.text(AiPlanCopy.comesWith), findsNothing);
+    expect(find.textContaining('₹'), findsNothing); // a share used, never money
+  });
+
   testWidgets('PF-L09 what it remembers is the account’s own, and Forget forgets it', (tester) async {
     final w = _World();
     await _open(tester, w, 'REMEMBER');
@@ -367,4 +397,5 @@ void main() {
     );
     expect(cardWords('Priya Sharma', null), 'Priya Sharma.');
   });
+
 }

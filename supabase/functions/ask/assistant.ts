@@ -6,10 +6,9 @@ export type Who = { first: string; teen: boolean };
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
 /** Claude, through Anthropic's own API (founder, 2026-12-27: "Yes, Claude API now"), in place of NVIDIA's free trial,
- * which isn't for real people's health. The model can be changed by the AI_MODEL setting alone; the key is the
- * ANTHROPIC_API_KEY secret on the server, never in the app. */
-export const DEFAULT_MODEL = 'claude-opus-5-6';
-
+ * which isn't for real people's health. Only for a paid plan, with limits (the ai_plans migration): which model each
+ * plan gets, and the most an answer may write, come from the server's allowance; the key is the ANTHROPIC_API_KEY
+ * secret, never in the app. */
 export type Mode = 'chat' | 'card' | 'act';
 
 /** How hard the model thinks before it answers: a short reply in a conversation at medium; reading a card or one step
@@ -22,19 +21,63 @@ export function forClaude(turns: Turn[]): Turn[] {
   return first < 0 ? [] : turns.slice(first);
 }
 
-/** What a reply says, read by its fields: the text blocks joined (thinking and fallback markers skipped), and whether
- * the model declined (a refusal left after the fallback models had their turn). A refusal is never shown as words. */
+/** What one answer used, as Anthropic counts it (kept, priced on the server). */
+export type Used = { input: number; output: number; cacheRead: number; cacheWrite: number; served: string | null };
+
+/** What a reply says, read by its fields: the text blocks joined (thinking and fallback markers skipped), whether the
+ * model declined (a refusal left after the fallback models had their turn; never shown as words), and what it used. */
 export function readClaude(r: {
+  model?: string | null;
   stop_reason?: string | null;
   content?: { type: string; text?: unknown }[];
-}): { text: string; refused: boolean } {
-  if (r.stop_reason === 'refusal') return { text: '', refused: true };
+  usage?: {
+    input_tokens?: number | null;
+    output_tokens?: number | null;
+    cache_read_input_tokens?: number | null;
+    cache_creation_input_tokens?: number | null;
+  } | null;
+}): { text: string; refused: boolean; used: Used } {
+  const n = (x: number | null | undefined) => (typeof x === 'number' && x > 0 ? Math.ceil(x) : 0);
+  const used: Used = {
+    input: n(r.usage?.input_tokens),
+    output: n(r.usage?.output_tokens),
+    cacheRead: n(r.usage?.cache_read_input_tokens),
+    cacheWrite: n(r.usage?.cache_creation_input_tokens),
+    served: typeof r.model === 'string' && r.model ? r.model : null,
+  };
+  if (r.stop_reason === 'refusal') return { text: '', refused: true, used };
   const text = (r.content ?? [])
     .filter((b) => b.type === 'text' && typeof b.text === 'string')
     .map((b) => b.text as string)
     .join('')
     .trim();
-  return { text, refused: false };
+  return { text, refused: false, used };
+}
+
+/** The server's allowance read carefully: go on with the plan's model and the most it may write, or stop with what the
+ * app shows. No plan: needs_plan. A limit spent: limit, which one and when it resets. Anything else (a model too dear
+ * for the plan, an answer that doesn't read): not switched on yet. Never a model outside Claude's. */
+export type Gate =
+  | { go: true; model: string; maxTokens: number; plan: string }
+  | { go: false; status: number; body: Record<string, unknown> };
+
+export function gateFrom(a: unknown): Gate {
+  const x = a && typeof a === 'object' ? (a as Record<string, unknown>) : {};
+  if (
+    x.allowed === true && typeof x.model === 'string' && /^claude-[a-z0-9-]+$/.test(x.model) &&
+    typeof x.max_tokens === 'number' && x.max_tokens >= 256 && x.max_tokens <= 16000 && typeof x.plan === 'string'
+  ) {
+    return { go: true, model: x.model, maxTokens: x.max_tokens, plan: x.plan };
+  }
+  if (x.why === 'no_plan') return { go: false, status: 402, body: { kind: 'needs_plan' } };
+  if (x.why === 'week' || x.why === 'window') {
+    return {
+      go: false,
+      status: 429,
+      body: { kind: 'limit', which: x.why, resets_at: typeof x.resets_at === 'string' ? x.resets_at : null },
+    };
+  }
+  return { go: false, status: 503, body: { kind: 'not_ready' } };
 }
 
 /** What the function says before anything else, if anything: the crisis screen always comes first, even when the model

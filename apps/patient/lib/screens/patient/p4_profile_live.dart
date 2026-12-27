@@ -502,11 +502,40 @@ class LiveProfileAiPage extends StatefulWidget {
 class _LiveProfileAiPageState extends State<LiveProfileAiPage> with _CompanionRead {
   var _saving = false;
   String? _note;
+  AiUse? _use;
 
   @override
   void initState() {
     super.initState();
     startRead();
+    _use = live.aiUseKept;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_readUse()));
+  }
+
+  /// Your plan and how much of its limits is used, read each time the page opens (the last read kept).
+  Future<void> _readUse() async {
+    try {
+      final u = await live.companion.aiUse();
+      if (!mounted) return;
+      setState(() => _use = live.aiUseKept = u);
+    } catch (_) {}
+  }
+
+  /// The assistant comes with a paid plan: which one and how much of the 5-hour window and the week is used, as
+  /// Anthropic shows it; with no plan, where the plans are.
+  List<Widget> _plan(DateTime now) {
+    final u = _use;
+    if (u == null) return const [];
+    if (u.plan == null) {
+      return [
+        ListRow(title: AiPlanCopy.comesWith, subtitle: AiPlanCopy.payingSoon, onTap: () => to(context, 'PL1')),
+      ];
+    }
+    return [
+      ListRow(title: AiPlanCopy.yourPlan, subtitle: AiPlanCopy.plan(u, now), chevron: false),
+      ListRow(title: AiPlanCopy.window, subtitle: AiPlanCopy.used(u.session, now), chevron: false),
+      ListRow(title: AiPlanCopy.week, subtitle: AiPlanCopy.used(u.week, now), chevron: false),
+    ];
   }
 
   Future<void> _save(AiSettings next) async {
@@ -542,6 +571,7 @@ class _LiveProfileAiPageState extends State<LiveProfileAiPage> with _CompanionRe
             if (mounted) setState(() {});
           },
         ),
+        ..._plan(DateTime.now()),
         if (s != null) ...[
           ToggleRow(
             CompanionCopy.readCare,

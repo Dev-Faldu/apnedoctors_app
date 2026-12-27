@@ -5,9 +5,10 @@
 // Other answers: {kind: "not_ready" | "sign_in" | "consent_needed" | "needs_parent" | "slow_down" | "failed"}.
 // The crisis screen runs first, even before the model is set up: a match never reaches the model, and help is never
 // withheld for a missing key, the consent or the hourly cap. Replies are checked for diagnosis, condition and
-// medicine words before anyone sees them. The model is Claude through Anthropic's own SDK (AI_MODEL, else DEFAULT_MODEL);
+// medicine words before anyone sees them. The model is Claude through Anthropic's own SDK, only for a paid plan and
+// within its limits (ai_allowance says which model and how much; every answer's tokens are kept with ai_record_use);
 // its key is the ANTHROPIC_API_KEY secret, never in the app. A refusal left after the fallback models is never shown:
-// a chat gets the safe line, a card or a step fails.
+// a chat gets the safe line, a card or a step fails. Other answers also: needs_plan, limit (which, resets_at).
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import {
@@ -15,15 +16,16 @@ import {
   cardPrompt,
   chatPrompt,
   checkReply,
-  DEFAULT_MODEL,
   earlyAnswer,
   EFFORT,
   forClaude,
+  gateFrom,
   type Mode,
   readCard,
   readClaude,
   readPlan,
   type Turn,
+  type Used,
 } from './assistant.ts';
 import { SAFE_INSTEAD } from '../_shared/safety.ts';
 
@@ -34,13 +36,19 @@ const json = (body: unknown, status = 200) =>
 
 let claude: Anthropic | null = null;
 
-/** One answer from Claude: 25 s at most a try, one retry (the SDK's), and the server's own fallback models when the
- * first declines (refusals are routed by their kind, "default"). */
-async function complete(mode: Mode, system: string, turns: Turn[]): Promise<{ text: string; refused: boolean }> {
+/** One answer from Claude on the plan's model: 25 s at most a try, one retry (the SDK's), and the server's own fallback
+ * models when the first declines (refusals are routed by their kind, "default"). */
+async function complete(
+  mode: Mode,
+  model: string,
+  maxTokens: number,
+  system: string,
+  turns: Turn[],
+): Promise<{ text: string; refused: boolean; used: Used }> {
   claude ??= new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') ?? '', timeout: 25_000, maxRetries: 1 });
   const r = await claude.beta.messages.create({
-    model: Deno.env.get('AI_MODEL') || DEFAULT_MODEL,
-    max_tokens: 16000,
+    model,
+    max_tokens: maxTokens,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     output_config: { effort: EFFORT[mode] },
@@ -120,9 +128,24 @@ Deno.serve(async (req) => {
     return json({ kind: 'slow_down' }, 429);
   }
 
+  // only a paid plan, within its limits; the plan decides the model and the most an answer may write
+  const { data: allowance } = await admin.rpc('ai_allowance', { uid: user.id, mode });
+  const gate = gateFrom(allowance);
+  if (!gate.go) return json(gate.body, gate.status);
+  const ask = async (system: string) => {
+    const said = await complete(mode, gate.model, gate.maxTokens, system, turns);
+    // what it cost is kept whatever it said: a refusal is billed too
+    await admin.rpc('ai_record_use', {
+      uid: user.id, mode, model: gate.model, served: said.used.served,
+      input_tokens: said.used.input, output_tokens: said.used.output,
+      cache_read_tokens: said.used.cacheRead, cache_write_tokens: said.used.cacheWrite,
+    });
+    return said;
+  };
+
   try {
     if (mode === 'card') {
-      const said = await complete('card', cardPrompt(), turns);
+      const said = await ask(cardPrompt());
       if (said.refused) {
         await log('failed');
         return json({ kind: 'failed' }, 502);
@@ -140,10 +163,8 @@ Deno.serve(async (req) => {
       const now = new Date(Date.now() + 5.5 * 3600_000); // India time, as a UTC date
       const todayIst = now.toISOString().slice(0, 10);
       const todayLine = `${now.toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' })} ${todayIst}`;
-      const said = await complete(
-        'act',
+      const said = await ask(
         actPrompt({ first: p?.first_name ?? '', teen }, (mem ?? []).map((r) => String(r.text)), todayLine),
-        turns,
       );
       const plan = said.refused ? null : readPlan(
         said.text,
@@ -157,7 +178,7 @@ Deno.serve(async (req) => {
       await log('plan');
       return json({ kind: 'plan', plan });
     }
-    const said = await complete('chat', chatPrompt({ first: p?.first_name ?? '', teen }), turns);
+    const said = await ask(chatPrompt({ first: p?.first_name ?? '', teen }));
     const { reply, replaced } = said.refused ? { reply: SAFE_INSTEAD, replaced: true } : checkReply(said.text);
     await log(replaced ? 'replaced' : 'reply');
     return json({ kind: 'reply', reply });

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../companion/companion.dart' show AiPlanCopy;
 import '../../core/theme/css_paragraph.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/headline_fit.dart';
@@ -133,12 +134,14 @@ class _WordsSheetState extends ConsumerState<WordsSheet> {
           _phase = _Phase.screened;
           _reply = reply;
           _call = call;
-        case CardReadProblem(:final word):
+        case CardReadProblem(:final word, :final which, :final resetsAt):
           _phase = _Phase.writing; // their words stay, to try again
           _note = switch (word) {
             'not_ready' => WordsCopy.notReady,
             'consent_needed' => WordsCopy.consent,
             'slow_down' => WordsCopy.slowDown,
+            'needs_plan' => AiPlanCopy.cardByHand,
+            'limit' => AiPlanCopy.spent(which, resetsAt, DateTime.now()),
             _ => WordsCopy.failed,
           };
       }

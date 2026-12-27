@@ -146,8 +146,11 @@ void main() {
       final table = RegExp(r'create table public\.assistant_log \(([\s\S]*?)\);').firstMatch(log)!.group(1)!;
       final columns = RegExp(r'^\s*(\w+)\s', multiLine: true).allMatches(table).map((m) => m.group(1)).toSet();
       expect(columns.intersection({'text', 'words', 'content', 'message', 'reply', 'question'}), isEmpty);
-      // the model named in the code is Claude, as You says (AI-22)
-      expect(assistant, contains("DEFAULT_MODEL = 'claude-"));
+      // the model is Claude through Anthropic's own SDK, as You says (AI-22), each plan's from the server's config
+      final ask = File('../../supabase/functions/ask/index.ts').readAsStringSync();
+      expect(ask, contains('npm:@anthropic-ai/sdk@'));
+      final plans = File('../../supabase/migrations/20261227120000_ai_plans.sql').readAsStringSync();
+      expect(RegExp(r'"model": "claude-[a-z0-9-]+"').allMatches(plans).length, 3);
       expect(YouCopy.runsOn, contains('Claude'));
     });
   });

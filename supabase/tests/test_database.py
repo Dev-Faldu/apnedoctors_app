@@ -172,10 +172,10 @@ class Security(Db):
             'lab_send', 'lab_sign', 'lab_test_save', 'lab_tests_of', 'letter_delete', 'letter_draft', 'letter_fill',
             'letter_opened', 'letter_sign', 'log_ai_action', 'log_dose', 'machine_results', 'make_bridge_code',
             'mark_first_home_seen', 'med_note', 'med_site', 'med_site_undo', 'meds_seen', 'mind_check_in',
-            'mind_forget', 'moments_seen', 'move_visit', 'msg_doctors', 'msg_send', 'msg_thread', 'my_ambulance',
-            'my_anon_questions', 'my_blood_requests', 'my_bridges', 'my_checkin_answers', 'my_checkins', 'my_companion',
-            'my_criticals', 'my_day', 'my_doctor', 'my_doctor_looks', 'my_emergency_card', 'my_fam', 'my_gender_check',
-            'my_grievances', 'my_her_more', 'my_her_space', 'my_hold', 'my_homecare', 'my_imaging',
+            'mind_forget', 'moments_seen', 'move_visit', 'msg_doctors', 'msg_send', 'msg_thread', 'my_ai_usage',
+            'my_ambulance', 'my_anon_questions', 'my_blood_requests', 'my_bridges', 'my_checkin_answers', 'my_checkins',
+            'my_companion', 'my_criticals', 'my_day', 'my_doctor', 'my_doctor_looks', 'my_emergency_card', 'my_fam',
+            'my_gender_check', 'my_grievances', 'my_her_more', 'my_her_space', 'my_hold', 'my_homecare', 'my_imaging',
             'my_imaging_reports', 'my_lab_orders', 'my_lab_reports', 'my_launch_state', 'my_letters', 'my_medicines',
             'my_mind', 'my_notification_choices', 'my_opd_tokens', 'my_orders', 'my_orgs', 'my_parent_requests',
             'my_parent_status', 'my_patients', 'my_people', 'my_plans', 'my_practice', 'my_practice_weeks',
@@ -196,8 +196,8 @@ class Security(Db):
             'request_account_deletion', 'request_parent_consent', 'review_queue', 'reviewer_may_read', 'running_late',
             'save_ai_settings', 'save_emergency_card', 'save_med_day', 'save_my_hours', 'save_my_practice',
             'save_notification_choices', 'save_org_licence', 'save_person', 'save_pro_application', 'save_question',
-            'save_record', 'save_template', 'save_vaccine', 'send_order', 'set_automation', 'set_basics',
-            'set_bookings_paused', 'set_doctor_presence', 'set_machine_code', 'set_med_stock', 'set_mode',
+            'save_record', 'save_template', 'save_vaccine', 'send_order', 'set_ai_model', 'set_automation',
+            'set_basics', 'set_bookings_paused', 'set_doctor_presence', 'set_machine_code', 'set_med_stock', 'set_mode',
             'set_my_clinic_location', 'set_my_space', 'share_for_visit', 'space_clear', 'space_log_day', 'stay_end',
             'stay_form_answer', 'stay_join', 'stay_meds_seen', 'stay_preview', 'stay_referral_answer', 'stay_shares',
             'stock_approve', 'stock_move', 'stock_remove', 'stock_save', 'stop_own_medicine', 'submit_pro_application',
@@ -207,8 +207,7 @@ class Security(Db):
             'trust_incidents', 'trust_log', 'trust_onboarding', 'trust_onboarding_tick', 'trust_overview',
             'trust_release_approve', 'trust_release_propose', 'trust_release_ship', 'trust_releases',
             'trust_report_decide', 'trust_reports', 'trust_transparency', 'undo_dose', 'use_template', 'visit_brief',
-            'visit_heard', 'visit_live', 'visit_plan', 'who_looked', 'withdraw_consent'
-        ])
+            'visit_heard', 'visit_live', 'visit_plan', 'who_looked', 'withdraw_consent'])
 
     def test_ec_sec_03_the_private_schema_is_closed(self):
         for role in ('anon', 'authenticated'):

@@ -159,10 +159,13 @@ class AskScreened extends AskAnswer {
   final List<String> call;
 }
 
-/// Not answered: [word] is not_ready, needs_parent, consent_needed, slow_down, sign_in or failed.
+/// Not answered: [word] is not_ready, needs_parent, consent_needed, slow_down, needs_plan (the assistant comes with a
+/// paid plan), limit (a 5-hour window or the week spent: [which], back at [resetsAt]), sign_in or failed.
 class AskProblem extends AskAnswer {
-  const AskProblem(this.word);
+  const AskProblem(this.word, {this.which, this.resetsAt});
   final String word;
+  final String? which;
+  final DateTime? resetsAt;
 }
 
 /// The assistant planned one step from what she said (companion.md, AG): the app matches it against her own records,
@@ -290,6 +293,11 @@ AskAnswer askAnswerFrom(Object? d) {
     'screen' when d['reply'] is String => AskScreened(d['reply'] as String, [
       for (final n in (d['call'] is List ? d['call'] as List : const [])) ?(n is String ? n : null),
     ]),
+    'limit' => AskProblem(
+      'limit',
+      which: d['which'] == 'week' ? 'week' : 'window',
+      resetsAt: d['resets_at'] is String ? DateTime.tryParse(d['resets_at'] as String)?.toUtc() : null,
+    ),
     final String w => AskProblem(w),
     _ => const AskProblem('failed'),
   };

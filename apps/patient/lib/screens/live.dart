@@ -49,7 +49,7 @@ import '../features/records/records.dart' show ReadingKind, RecordsService, Reco
 import '../features/review/review.dart' show ReviewService;
 import '../features/trust/trust.dart' show GrievanceService, TrustService, TrustWorld;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
-import '../features/companion/companion.dart' show CompanionService, CompanionView;
+import '../features/companion/companion.dart' show AiUse, CompanionService, CompanionView;
 import '../features/you/you.dart' show YouData, YouService;
 import '../features/anon/anon.dart' show AnonQuestion, AnonService, DoctorPublicPage, sampleAnon;
 import '../features/pro/followups.dart'
@@ -1710,6 +1710,9 @@ class LiveYou {
   /// The last good reads, shown at once the next time (cache-first); gone with the session.
   YouData? kept;
   CompanionView? companionKept;
+
+  /// Your plan's assistant and its limits, as last read.
+  AiUse? aiUseKept;
 }
 
 /// The trust and safety console on the live server, and a person's own grievances and hold. The services are made

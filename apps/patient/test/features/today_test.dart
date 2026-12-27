@@ -7,6 +7,7 @@ import 'package:apnedoctors/features/her/her.dart' show herServiceProvider;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/space/space.dart' show SpaceKind;
+import 'package:apnedoctors/features/companion/companion.dart' show AiPlanCopy;
 import 'package:apnedoctors/features/today/today.dart';
 import 'package:apnedoctors/features/today/aura.dart';
 import 'package:flutter/widgets.dart';
@@ -137,6 +138,7 @@ void main() {
     ('needs_parent', TodayCopy.needsParent),
     ('consent_needed', TodayCopy.consentNeeded),
     ('slow_down', TodayCopy.slowDown),
+    ('needs_plan', '${AiPlanCopy.comesWith} ${AiPlanCopy.payingSoon}'),
     ('failed', TodayCopy.failed),
   ]) {
     testWidgets('TD-11 when it can’t answer ($word), it says so plainly', (tester) async {
@@ -145,6 +147,14 @@ void main() {
       expect(find.text(line), findsOneWidget);
     });
   }
+
+  testWidgets('AIPF-06 a spent limit says which one and when it is back, as Anthropic does', (tester) async {
+    final at = DateTime.now().toUtc().add(const Duration(hours: 2));
+    await pumpToday(tester, ask: FakeAskService(answer: AskProblem('limit', which: 'window', resetsAt: at)));
+    await tapToday(tester, find.bySemanticsLabel(TodayCopy.suggestions.first), const Duration(milliseconds: 1500));
+    expect(find.text(AiPlanCopy.spent('window', at, DateTime.now())), findsOneWidget);
+    expect(find.textContaining('SOS works any time'), findsOneWidget);
+  });
 
   testWidgets('TD-12 the places not built yet say what they will hold', (tester) async {
     await pumpToday(tester);

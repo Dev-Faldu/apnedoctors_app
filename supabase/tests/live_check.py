@@ -178,6 +178,15 @@ status, body = public('GET', '/rest/v1/patient_messages?select=*')
 check('the public cannot read anyone’s messages with their doctor', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/fam_weekly', {})
 check('the public cannot read anyone’s fam week', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/subscriptions?select=*')
+status2, body2 = public('GET', '/rest/v1/ai_usage?select=*')
+check('the public cannot read anyone’s plan or AI use', status in (401, 403, 404) and status2 in (401, 403, 404),
+      f'{status} {body} {status2} {body2}')
+status, body = public('POST', '/rest/v1/rpc/ai_allowance', {'uid': '00000000-0000-0000-0000-000000000000',
+                      'mode': 'chat'})
+status2, body2 = public('POST', '/rest/v1/rpc/my_ai_usage', {})
+check('the public cannot give anyone the assistant or read its limits', status in (401, 403, 404)
+      and status2 in (401, 403, 404), f'{status} {body} {status2} {body2}')
 status, body = public('GET', '/rest/v1/anon_questions?select=*')
 check('the public cannot read anyone’s anonymous questions', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/anon_ask',

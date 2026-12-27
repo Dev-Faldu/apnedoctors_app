@@ -292,7 +292,8 @@ lib/
                        when needed, Ba; large type), `med_screens.dart` (one medicine, your day, add one in your
                        doctor's words, two weeks, course done). A dose only ever comes from a doctor.
     companion/         the companion, wave A (docs/product/specs/companion.md): `companion.dart` (settings, memory,
-                       automations, inbox notes, the log, every string, `CompanionService`), `agent.dart` (the server's
+                       automations, inbox notes, the log, every string, `CompanionService`; the assistant comes with
+                       a paid plan: `AiUse` and `AiPlanCopy` over `my_ai_usage`, shown on PF6), `agent.dart` (the server's
                        step matched on the phone against her own visits, medicines and people; proposals that wait for
                        a yes), `plan_card.dart` (the step in the Ask sheet), `companion_screens.dart` (Today's Handled
                        card, the inbox, You → AI and automation), `sos_sheet.dart` (hold to call 112, tell my people,

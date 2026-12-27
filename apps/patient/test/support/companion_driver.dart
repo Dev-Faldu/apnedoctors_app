@@ -117,4 +117,10 @@ class FakeCompanionService implements CompanionService {
       );
     }
   }
+
+  /// No paid plan unless a test gives one (the assistant comes with Plus, Family or Pro).
+  AiUse use = const AiUse();
+
+  @override
+  Future<AiUse> aiUse() async => use;
 }

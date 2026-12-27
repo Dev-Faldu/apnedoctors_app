@@ -83,8 +83,10 @@ It moves from NVIDIA's free trial to Claude through Anthropic's paid API (the co
 2026-12-27). Two steps are yours: create an API key in the Claude Console (platform.claude.com, a paid account) and save
 it in Supabase → Edge Functions → Secrets as `ANTHROPIC_API_KEY`; then say yes to deploying `ask`. Until then the live
 function still runs on NVIDIA's trial. Once Claude is live, remove the old `AI_API_KEY` secret. The default model,
-Claude Opus 5.6, needs your Anthropic organization to keep data for 30 days (not zero retention); `AI_MODEL` changes the
-model without a new build.
+Claude Opus 5.6, needs your Anthropic organization to keep data for 30 days (not zero retention). The assistant answers
+only people with a paid plan, within limits like Anthropic's (a 5-hour window and a week), so it costs nothing until
+someone pays; which model each plan gets and AI's share of each plan's money are set by SQL in `private.app_config` (key
+`ai`; memory.md's newest section has the numbers).
 
 ## 6. Legal blanks
 

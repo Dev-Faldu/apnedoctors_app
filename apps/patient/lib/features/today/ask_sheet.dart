@@ -110,13 +110,15 @@ class _AskSheetState extends ConsumerState<AskSheet> {
         AskPlan(:final plan) => AskTurn(mine: false, text: plan.say),
         AskReply(:final text) => AskTurn(mine: false, text: text),
         AskScreened(:final text, :final call) => AskTurn(mine: false, text: text, call: call, screened: true),
-        AskProblem(:final word) => AskTurn(
+        AskProblem(:final word, :final which, :final resetsAt) => AskTurn(
           mine: false,
           text: switch (word) {
             'not_ready' => TodayCopy.notReady,
             'needs_parent' => TodayCopy.needsParent,
             'consent_needed' => TodayCopy.consentNeeded,
             'slow_down' => TodayCopy.slowDown,
+            'needs_plan' => '${AiPlanCopy.comesWith} ${AiPlanCopy.payingSoon}',
+            'limit' => AiPlanCopy.spent(which, resetsAt, ref.read(bookClockProvider)()),
             _ => TodayCopy.failed,
           },
         ),
