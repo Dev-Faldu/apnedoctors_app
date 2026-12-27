@@ -380,6 +380,12 @@ diya, petals or stickers.
 
 ## Moving between screens
 
+**Every Porcelain page has its one entrance** (Porcelain's motion, rule 1): Home, Flow step, Full moment, Detail
+(`DetailScaffold`) and plain pages (`PlainPage`) rise in part by part (`Entrance`: 16 px up and a fade, 0.7 s, 80 ms
+apart). Detail and plain pages sit in an `EntranceWindow`, so only what's built as the page opens rises; what's scrolled
+into view or arrives later is simply there. A plan ID opened with `to()` fades in over the last page, covering it in the
+first half of `glide` (`/s/:id` in `atlas.dart`); reduced motion, at once. A new page pattern gets its entrance too.
+
 Each door on Welcome opens its own path. Welcome (Porcelain) pushes the number screen (Get started, Sign in) and the
 partner page. The number screen fades in (0.55 s) while its parts rise in reading order (`Entrance`, the Flow step's
 moves in `5-flutter.md`); Back fades it out (0.25 s). With reduced motion everything is in place at once. The rest of

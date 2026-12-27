@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -1218,6 +1219,54 @@ class OfflinePill extends StatelessWidget {
   }
 }
 
+/// A page's first moments: the parts built while it opens rise in ([Entrance]); a part built later (scrolled into view,
+/// arrived from the network) is simply there, so a screen enters once per visit (Porcelain's motion, rule 1). Without
+/// one around it, an [Entrance] always rises.
+class EntranceWindow extends StatefulWidget {
+  const EntranceWindow({super.key, required this.child});
+
+  final Widget child;
+
+  /// Whether a part built now still rises in.
+  static bool isOpen(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_EntranceOpen>()?.window._open ?? true;
+
+  @override
+  State<EntranceWindow> createState() => _EntranceWindowState();
+}
+
+class _EntranceWindowState extends State<EntranceWindow> {
+  var _open = true;
+  Timer? _close;
+
+  @override
+  void initState() {
+    super.initState();
+    // the first frame and a few after it (what the phone already had, read as the page opens)
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _close = Timer(const Duration(milliseconds: 120), () => _open = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _close?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _EntranceOpen(window: this, child: widget.child);
+}
+
+class _EntranceOpen extends InheritedWidget {
+  const _EntranceOpen({required this.window, required super.child});
+
+  final _EntranceWindowState window;
+
+  @override
+  bool updateShouldNotify(_EntranceOpen old) => false;
+}
+
 /// A screen's one entrance: its parts rise in reading order (16 px up, fade, 0.7 s, 70–100 ms apart), once per visit.
 class Entrance extends StatefulWidget {
   const Entrance({super.key, required this.index, required this.child, this.step = const Duration(milliseconds: 80)});
@@ -1231,7 +1280,13 @@ class Entrance extends StatefulWidget {
 }
 
 class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: PorcelainTimes.enter);
+  // the wait before it rises is the first part of its own animation: no timer is left behind if the page goes first
+  late final Duration _wait = widget.step * widget.index;
+  late final AnimationController _c = AnimationController(vsync: this, duration: _wait + PorcelainTimes.enter);
+  late final Animation<double> _t = CurvedAnimation(
+    parent: _c,
+    curve: Interval(_wait.inMicroseconds / _c.duration!.inMicroseconds, 1, curve: PorcelainCurves.easeOutSoft),
+  );
   var _started = false;
 
   @override
@@ -1239,20 +1294,12 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (!porcelainMotion(context)) {
+    // a part that comes later (scrolled into view, arrived from the network) is simply there: once per visit
+    if (!porcelainMotion(context) || !EntranceWindow.isOpen(context)) {
       _c.value = 1;
       return;
     }
-    final wait = widget.step * widget.index;
-    if (wait == Duration.zero) {
-      _c.forward();
-    } else {
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        Future<void>.delayed(wait, () {
-          if (mounted) _c.forward();
-        });
-      });
-    }
+    _c.forward();
   }
 
   @override
@@ -1263,12 +1310,14 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
+    animation: _t,
     child: widget.child,
     builder: (context, child) {
-      final t = PorcelainCurves.easeOutSoft.transform(_c.value);
+      final t = _t.value;
+      // a screen reader hears every part at once, while it rises
       return Opacity(
         opacity: t,
+        alwaysIncludeSemantics: true,
         child: Transform.translate(offset: Offset(0, 16 * (1 - t)), child: child),
       );
     },

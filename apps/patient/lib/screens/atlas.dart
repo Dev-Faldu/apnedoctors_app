@@ -169,7 +169,18 @@ List<RouteBase> atlasRoutes() => [
         name: '/s/$id',
         transitionDuration: PorcelainTimes.glide,
         reverseTransitionDuration: PorcelainTimes.quick,
-        transitionsBuilder: (context, a, _, child) => FadeTransition(opacity: a, child: child),
+        // the new page covers the last one in its first half, so the two never read through each other, while its
+        // parts rise in (Entrance); reduced motion, at once (Porcelain's motion, rule 7)
+        transitionsBuilder: (context, a, _, child) => !porcelainMotion(context) || appReduceMotion.value
+            ? child
+            : FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: a,
+                  curve: const Interval(0, .5, curve: Curves.easeOut),
+                  reverseCurve: Curves.easeIn,
+                ),
+                child: child,
+              ),
         child: ListenableBuilder(
           listenable: Listenable.merge([atlasNight, appLook, appReduceMotion]),
           builder: (context, _) {

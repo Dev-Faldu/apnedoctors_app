@@ -650,57 +650,69 @@ class DetailScaffold extends StatelessWidget {
     final b = band;
     // The back circle whenever there's somewhere to go back to, as the Detail pattern draws it.
     final back = onBack ?? ((ModalRoute.of(context)?.canPop ?? false) ? () => Navigator.of(context).maybePop() : null);
+    // its one entrance: the parts rise in reading order (Porcelain's motion, rule 1), the last few together
+    var i = 0;
+    Widget enter(Widget w) => Entrance(index: math.min(i++, 7), child: w);
     return PorcelainPage(
-      body: Column(
-        children: [
-          ?b,
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                PorcelainSpace.s5,
-                (b == null ? math.max(mq.padding.top, 16) : 12) + 4,
-                PorcelainSpace.s5,
-                24,
-              ),
-              children: [
-                Row(
-                  children: [
-                    if (back != null) ...[BackCircle(onPressed: back), const SizedBox(width: 12)],
-                    Expanded(
-                      child: Align(alignment: Alignment.centerRight, child: tr ?? const SizedBox.shrink()),
+      body: EntranceWindow(
+        child: Column(
+          children: [
+            ?b,
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  PorcelainSpace.s5,
+                  (b == null ? math.max(mq.padding.top, 16) : 12) + 4,
+                  PorcelainSpace.s5,
+                  24,
+                ),
+                children: [
+                  enter(
+                    Row(
+                      children: [
+                        if (back != null) ...[BackCircle(onPressed: back), const SizedBox(width: 12)],
+                        Expanded(
+                          child: Align(alignment: Alignment.centerRight, child: tr ?? const SizedBox.shrink()),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                Semantics(
-                  header: true,
-                  // like Home's greeting: large text grows the title only until its longest word fills the line, so a
-                  // long word ("Haemoglobin") never breaks in two on a small phone
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      final style = PorcelainText.greeting.copyWith(color: c.ink);
-                      final most = HeadlineFit.grow(style, HeadlineFit.longestWord(style, title), box.maxWidth);
-                      return Text(
-                        title,
-                        style: style,
-                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
-                      );
-                    },
                   ),
-                ),
-                // words alone are the page's line under the title; anything else is the hero card
-                if (h is PlainWords) ...[const SizedBox(height: 10), h!],
-                if (h != null && h is! PlainWords) ...[const SizedBox(height: 18), PorcelainCard(hero: true, child: h)],
-                for (final s in groupRows(sections)) ...[const SizedBox(height: 18), s],
-              ],
+                  const SizedBox(height: 22),
+                  enter(
+                    Semantics(
+                      header: true,
+                      // like Home's greeting: large text grows the title only until its longest word fills the line, so a
+                      // long word ("Haemoglobin") never breaks in two on a small phone
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final style = PorcelainText.greeting.copyWith(color: c.ink);
+                          final most = HeadlineFit.grow(style, HeadlineFit.longestWord(style, title), box.maxWidth);
+                          return Text(
+                            title,
+                            style: style,
+                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  // words alone are the page's line under the title; anything else is the hero card
+                  if (h is PlainWords) ...[const SizedBox(height: 10), enter(h!)],
+                  if (h != null && h is! PlainWords) ...[
+                    const SizedBox(height: 18),
+                    enter(PorcelainCard(hero: true, child: h)),
+                  ],
+                  for (final s in groupRows(sections)) ...[const SizedBox(height: 18), enter(s)],
+                ],
+              ),
             ),
-          ),
-          if (a != null)
-            Padding(
-              padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 8, PorcelainSpace.s5, mq.padding.bottom + 20),
-              child: a,
-            ),
-        ],
+            if (a != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 8, PorcelainSpace.s5, mq.padding.bottom + 20),
+                child: enter(a),
+              ),
+          ],
+        ),
       ),
     );
   }

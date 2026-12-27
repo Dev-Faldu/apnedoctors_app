@@ -1104,41 +1104,48 @@ class PlainPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    // its one entrance: the parts rise in reading order (Porcelain's motion, rule 1), the last few together
+    var i = 0;
+    Widget enter(Widget w) => Entrance(index: math.min(i++, 7), child: w);
     return PorcelainPage(
       ground: ground,
-      body: Column(
-        children: [
-          ?band,
-          Expanded(
-            child: ListView(
-              controller: controller,
-              padding: EdgeInsets.fromLTRB(
-                PorcelainSpace.s5,
-                (band == null ? math.max(mq.padding.top, 16) : 12) + 4,
-                PorcelainSpace.s5,
-                24,
+      body: EntranceWindow(
+        child: Column(
+          children: [
+            ?band,
+            Expanded(
+              child: ListView(
+                controller: controller,
+                padding: EdgeInsets.fromLTRB(
+                  PorcelainSpace.s5,
+                  (band == null ? math.max(mq.padding.top, 16) : 12) + 4,
+                  PorcelainSpace.s5,
+                  24,
+                ),
+                children: [
+                  if (back || topRight != null)
+                    enter(
+                      Row(
+                        children: [
+                          if (back) BackCircle(onPressed: () => Navigator.maybeOf(context)?.maybePop()),
+                          const Spacer(),
+                          if (topRight case final t?) Flexible(child: t),
+                        ],
+                      ),
+                    ),
+                  if (title case final t?) ...[const SizedBox(height: 22), enter(Txt.greeting(t))],
+                  const SizedBox(height: 18),
+                  for (final w in groupRows(children)) enter(w),
+                ],
               ),
-              children: [
-                if (back || topRight != null)
-                  Row(
-                    children: [
-                      if (back) BackCircle(onPressed: () => Navigator.maybeOf(context)?.maybePop()),
-                      const Spacer(),
-                      if (topRight case final t?) Flexible(child: t),
-                    ],
-                  ),
-                if (title case final t?) ...[const SizedBox(height: 22), Txt.greeting(t)],
-                const SizedBox(height: 18),
-                ...groupRows(children),
-              ],
             ),
-          ),
-          if (action case final a?)
-            Padding(
-              padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 8, PorcelainSpace.s5, mq.padding.bottom + 20),
-              child: a,
-            ),
-        ],
+            if (action case final a?)
+              Padding(
+                padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 8, PorcelainSpace.s5, mq.padding.bottom + 20),
+                child: enter(a),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -75,7 +75,8 @@ void main() {
 
     // A place card waits as the same card: nothing moves when it lands.
     await tester.pumpWidget(_screen('F1-list-loading'));
-    await tester.pump(const Duration(milliseconds: 300));
+    // once the page has risen in (its one entrance), before the places land at 1.8 s
+    await tester.pump(const Duration(milliseconds: 1300));
     final waiting = tester.getRect(find.byType(PorcelainCard).first);
     await _wait(tester, 3000);
     expect(find.text('City Clinic'), findsOneWidget);
