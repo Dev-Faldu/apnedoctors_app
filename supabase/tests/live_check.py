@@ -176,6 +176,8 @@ status, body = public('POST', '/rest/v1/rpc/msg_send', {'p_doctor': '00000000-00
 check('the public cannot message a doctor', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/patient_messages?select=*')
 check('the public cannot read anyone’s messages with their doctor', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/set_queue_note', {'note': 'emergency'})
+check('the public cannot tell anyone waiting that a doctor stepped out', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/fam_weekly', {})
 check('the public cannot read anyone’s fam week', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/subscriptions?select=*')

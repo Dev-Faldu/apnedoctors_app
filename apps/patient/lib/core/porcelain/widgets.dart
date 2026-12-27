@@ -403,6 +403,39 @@ class ListRow extends StatelessWidget implements CardRow {
 
   @override
   Widget build(BuildContext context) {
+    final trail = trailing;
+    if (trail == null) return _row(context, beside: true);
+    // a switch or pill beside the words only while every word of the title still fits next to it; at large text on a
+    // small phone it sits under them, so a title never breaks inside a word ("An emergen / cy")
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scaler = MediaQuery.textScalerOf(context);
+        var widest = 0.0;
+        for (final w in title.split(RegExp(r'\s+'))) {
+          final tp = TextPainter(
+            text: TextSpan(text: w, style: PorcelainText.row),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout();
+          if (tp.width > widest) widest = tp.width;
+          tp.dispose();
+        }
+        final room =
+            box.maxWidth -
+            2 * PorcelainSpace.s4 -
+            (leading != null ? PorcelainSize.iconCircle + 14 : 0) -
+            10 -
+            _trailGuess -
+            (chevron && onTap != null ? 24 : 0);
+        return _row(context, beside: !box.hasBoundedWidth || widest <= room);
+      },
+    );
+  }
+
+  /// About as wide as the switch, the usual trailing part.
+  static const _trailGuess = 52.0;
+
+  Widget _row(BuildContext context, {required bool beside}) {
     final c = Porcelain.of(context).colors;
     final lead = leading;
     final sub = subtitle;
@@ -429,10 +462,11 @@ class ListRow extends StatelessWidget implements CardRow {
                   ),
                 ],
                 if (below case final b?) ...[const SizedBox(height: 8), b],
+                if (trail != null && !beside) ...[const SizedBox(height: 10), trail],
               ],
             ),
           ),
-          if (trail != null) ...[const SizedBox(width: 10), trail],
+          if (trail != null && beside) ...[const SizedBox(width: 10), trail],
           if (chevron && onTap != null) ...[
             const SizedBox(width: 6),
             RisoIcon(RisoGlyph.forward, size: 18, color: c.faint, printed: false),

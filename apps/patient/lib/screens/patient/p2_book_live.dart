@@ -108,6 +108,62 @@ Widget _choice(String label, {required bool on, required VoidCallback onTap, boo
 class LiveDepartment extends StatefulWidget {
   const LiveDepartment({super.key});
 
+  /// The kinds whose own words share a word with what was typed (3 letters or more, never a filler word like "and");
+  /// when more than one fits, general medicine first (F3-01).
+  static List<DepartmentCount> matching(List<DepartmentCount> all, String typed) {
+    final words = typedWords(typed);
+    if (words.isEmpty) return all;
+    final out = [
+      for (final d in all)
+        if (words.any((w) => _fits(kindWords(d.department), w))) d,
+    ];
+    out.sort((a, b) => (a.department == Department.general ? 0 : 1) - (b.department == Department.general ? 0 : 1));
+    return out;
+  }
+
+  /// A word, or its plain singular ("knees" as "knee").
+  static bool _fits(Set<String> kind, String w) =>
+      kind.contains(w) || (w.length > 3 && w.endsWith('s') && kind.contains(w.substring(0, w.length - 1)));
+
+  /// What was typed as plain words, without the ones that say nothing about where to go.
+  static List<String> typedWords(String typed) => [
+    for (final w in typed.toLowerCase().split(RegExp(r'[^a-z]+')))
+      if (w.length >= 3 && !_filler.contains(w)) w,
+  ];
+
+  static const _filler = {
+    'and', 'the', 'for', 'with', 'have', 'has', 'had', 'since', 'from', 'very', 'not', 'but', 'my', 'her', 'his',
+    'its', 'was', 'are', 'got', 'get', 'some', 'lot', 'bit', 'day', 'days', 'week', 'weeks', 'feel', 'feeling', 'like',
+    'also', 'too', 'all', 'any', 'can', 'cant', 'dont', 'what', 'when', 'how', 'this', 'that', 'there', 'want', 'need',
+  };
+
+  /// A kind's own words, and the everyday words people use for it (ours, never a condition's name).
+  static Set<String> kindWords(Department d) => {
+    for (final w in '${d.label} ${d.line}'.toLowerCase().split(RegExp(r'[^a-z]+')))
+      if (w.length >= 3 && !_filler.contains(w)) ...{w, if (w.endsWith('s')) w.substring(0, w.length - 1)},
+    ...?_everyday[d],
+  };
+
+  static const _everyday = {
+    Department.general: {'cold', 'cough', 'temperature', 'headache', 'tired', 'vomiting', 'loose'},
+    Department.skin: {'rash', 'itch', 'itching', 'acne', 'pimple', 'pimples', 'hair'},
+    Department.mind: {
+      'anxious', 'anxiety', 'panic', 'sad', 'low', 'stressed', 'lonely', 'overthinking', 'worried', 'worry', 'mood',
+      'sleep', 'angry', 'anger', 'focus',
+    },
+    Department.women: {'period', 'pregnant', 'pregnancy', 'breast', 'vaginal'},
+    Department.eyes: {'eye', 'vision', 'blurry'},
+    Department.teeth: {'tooth', 'toothache', 'gum'},
+    Department.ent: {'ear', 'throat', 'nose', 'sinus'},
+    Department.bones: {'bone', 'joint', 'knee', 'back', 'sprain', 'shoulder'},
+    Department.children: {'baby', 'child', 'kid', 'son', 'daughter'},
+  };
+
+  /// F3-03: private topics, for which a woman doctor is offered (only on this phone).
+  static bool privateTopic(String typed) =>
+      typedWords(typed).any(const {'period', 'periods', 'pregnant', 'pregnancy', 'breast', 'vaginal', 'sex', 'sexual',
+          'private', 'discharge', 'contraception'}.contains);
+
   @override
   State<LiveDepartment> createState() => _LiveDepartmentState();
 }
@@ -127,16 +183,6 @@ class _LiveDepartmentState extends State<LiveDepartment> {
       ..department = d
       ..startOver();
     to(context, 'F1-list');
-  }
-
-  /// The kinds whose own words share a word with what was typed (3 letters or more).
-  static List<DepartmentCount> _matching(List<DepartmentCount> all, String typed) {
-    final words = typed.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length >= 3).toList();
-    if (words.isEmpty) return all;
-    return [
-      for (final d in all)
-        if (words.any((w) => '${d.department.label} ${d.department.line}'.toLowerCase().contains(w))) d,
-    ];
   }
 
   void _dial(String number) => LiveWorld.read(context)?.save(OpenLink(Uri(scheme: 'tel', path: number)));
@@ -171,11 +217,39 @@ class _LiveDepartmentState extends State<LiveDepartment> {
           read: book.service.departments,
           skeleton: _skeletons('Finding the kinds of doctor'),
           builder: (context, all, _) {
-            final shown = _matching(all, typed);
+            final shown = LiveDepartment.matching(all, typed);
+            final mind = crisis == null && shown.isNotEmpty && shown.first.department == Department.mind;
+            final private = LiveDepartment.privateTopic(typed);
             if (shown.isEmpty) {
               return const Txt.sub('None of our kinds of doctor use those words. Start with general medicine below.');
             }
             return Stacked([
+              // F3-02: a mind phrase that isn't a crisis: the kind of doctor for it, and someone to talk to now
+              if (mind)
+                const Txt.sub(BookCopy.mindLine),
+              if (mind)
+                CapsuleButton(
+                  label: 'Call 14416, Tele-MANAS',
+                  tone: CapsuleTone.white,
+                  expand: true,
+                  onPressed: () => _dial('14416'),
+                ),
+              // F3-03: a private topic: a woman doctor, chosen only on this phone
+              if (private)
+                ListCard(
+                  children: [
+                    ToggleRow(
+                      BookCopy.womenOnly,
+                      subtitle: (LiveWorld.read(context)?.me.teen ?? false)
+                          ? BookCopy.womenOnlyTeen
+                          : BookCopy.womenOnlyLine,
+                      on: book.womenOnly,
+                      glyph: RisoGlyph.lock,
+                      kind: PorcelainKind.later,
+                      onChanged: (v) => setState(() => book.womenOnly = v),
+                    ),
+                  ],
+                ),
               for (final d in shown)
                 PorcelainCard(
                   onTap: () => _pick(d.department),
@@ -384,10 +458,14 @@ class LivePlace extends StatelessWidget {
           );
         }
         final c = Porcelain.of(context).colors;
-        final inToday = [...p.inToday]..sort((a, b) => a.today.waitMinutes.compareTo(b.today.waitMinutes));
+        bool shows(DoctorRow d) => !book.womenOnly || d.woman;
+        final inToday = [
+          for (final d in p.inToday)
+            if (shows(d)) d,
+        ]..sort((a, b) => a.today.waitMinutes.compareTo(b.today.waitMinutes));
         final later = [
           for (final d in p.doctors)
-            if (!d.today.inToday) d,
+            if (!d.today.inToday && shows(d)) d,
         ];
         void pick(DoctorRow d) {
           book.doctorId = d.id;
@@ -424,6 +502,19 @@ class LivePlace extends StatelessWidget {
               ]),
           ], gap: 8),
           sections: [
+            // F3-03: only women doctors, as chosen on F3 (on this phone only)
+            if (book.womenOnly)
+              Stacked([
+                Txt.sub(inToday.isEmpty && later.isEmpty ? BookCopy.noWomenHere : BookCopy.womenOnlyOn),
+                CapsuleButton(
+                  label: BookCopy.showEveryone,
+                  tone: CapsuleTone.white,
+                  onPressed: () {
+                    book.womenOnly = false;
+                    again();
+                  },
+                ),
+              ], gap: 10),
             if (inToday.isNotEmpty)
               Section(
                 'Doctors in today, shortest wait first',
@@ -433,8 +524,10 @@ class LivePlace extends StatelessWidget {
                       personRow(
                         d.fullName,
                         sub:
-                            '${d.speciality ?? d.department.label} · ${BookCopy.wait(d.today)} · '
-                            '${BookCopy.fee(d.feeRupees)}',
+                            '${d.speciality ?? d.department.label} · ${_todayWords(d.today, now)} · '
+                            '${BookCopy.fee(d.feeRupees)}'
+                            // F2-02: a paused doctor says so here too, not only on their own page
+                            '${_pausedTail(d, now)}',
                         kind: PorcelainKind.visit,
                         live: true,
                         onTap: () => pick(d),
@@ -450,7 +543,9 @@ class LivePlace extends StatelessWidget {
                     for (final d in later)
                       personRow(
                         d.fullName,
-                        sub: '${d.speciality ?? d.department.label} · ${BookCopy.nextAt(d.nextFree, now)}',
+                        sub:
+                            '${d.speciality ?? d.department.label} · ${BookCopy.nextAt(d.nextFree, now)}'
+                            '${_pausedTail(d, now)}',
                         kind: PorcelainKind.visit,
                         onTap: () => pick(d),
                       ),
@@ -524,6 +619,18 @@ class _LiveDoctorState extends State<LiveDoctor> {
             if (r.languages.isNotEmpty) Txt.label(r.languages.join(' · ')),
             if (d.own) const Txt.sub(BookCopy.own),
             if (paused) Txt.sub(BookCopy.backAt(r.pausedUntil!, _now)),
+            // F5-01: nothing free in the 14 days that can be booked: said once, with others like them
+            if (!d.own && !paused && r.nextFree == null) ...[
+              Txt.row(BookCopy.fullyBooked(_now)),
+              CapsuleButton(
+                label: BookCopy.findOthers,
+                tone: CapsuleTone.white,
+                onPressed: () {
+                  _book.department = r.department;
+                  to(context, 'F1-list');
+                },
+              ),
+            ],
           ], gap: 10),
           sections: [
             Section(
@@ -539,7 +646,9 @@ class _LiveDoctorState extends State<LiveDoctor> {
                   if (r.today.inToday)
                     ListRow(
                       title: d.room ?? 'In today',
-                      subtitle: '${BookCopy.nowSeeing(r.today.nowSeeing)} · ${BookCopy.wait(r.today)}',
+                      subtitle: r.today.notStarted(_now)
+                          ? BookCopy.startsAt(r.today.inFrom!)
+                          : '${BookCopy.nowSeeing(r.today.nowSeeing)} · ${_todayWords(r.today, _now)}',
                       live: true,
                       chevron: false,
                     ),
@@ -918,4 +1027,17 @@ class LiveYoureIn extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A doctor's today in a line: when their day starts (F2-01), stepped out (V6-01), or the wait.
+String _todayWords(DoctorToday t, DateTime now) {
+  if (t.notStarted(now)) return BookCopy.startsAt(t.inFrom!);
+  if (t.note?.kind == QueueNoteKind.steppedOut) return BookCopy.steppedOutTitle;
+  return BookCopy.wait(t);
+}
+
+/// F2-02: ". Taking new bookings again …" after a paused doctor's line, or nothing.
+String _pausedTail(DoctorRow d, DateTime now) {
+  final u = d.pausedUntil;
+  return u != null && u.isAfter(now) ? '. ${BookCopy.backAt(u, now)}' : '';
 }

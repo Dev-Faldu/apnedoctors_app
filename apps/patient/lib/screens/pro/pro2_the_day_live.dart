@@ -21,6 +21,14 @@ abstract final class LiveDayWords {
 
   static const taking = 'Taking bookings';
   static const paused = 'Bookings paused';
+
+  // V6-01, V6-02: what everyone waiting reads on their live place
+  static const steppedOut = 'I’ve stepped out';
+  static const steppedOutOff = 'Tell everyone waiting. Their times wait until you’re back.';
+  static String steppedOutOn(String at) => 'Since $at. It ends when you call someone in.';
+  static const emergency = 'An emergency came in';
+  static const emergencyOff = 'Tell everyone waiting that times have moved. Never who or why.';
+  static String emergencyOn(String at) => 'Since $at. It ends by itself after 90 minutes.';
   static const noPlace = 'No practice yet';
   static const reading = 'Reading your day…';
   static const nobody = 'No patients booked today.';
@@ -223,6 +231,20 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
     ).subtract(const Duration(hours: 5, minutes: 30));
     setState(() => _busy = true);
     final word = await pro.day.pause(on ? end : null);
+    if (word == null) await _read();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _said = word == null ? null : LiveDayWords.failed;
+    });
+  }
+
+  /// V6-01, V6-02: tell everyone waiting, or take it back.
+  Future<void> _note(QueueNoteKind kind, bool on) async {
+    final pro = _pro;
+    if (pro == null || _busy) return;
+    setState(() => _busy = true);
+    final word = await pro.day.queueNote(on ? kind : null);
     if (word == null) await _read();
     if (!mounted) return;
     setState(() {
@@ -600,6 +622,27 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
                   onTap: _busy ? null : () => _pause(!paused),
                   chevron: false,
                 ),
+                for (final (kind, title, off, on) in [
+                  (
+                    QueueNoteKind.steppedOut,
+                    LiveDayWords.steppedOut,
+                    LiveDayWords.steppedOutOff,
+                    LiveDayWords.steppedOutOn,
+                  ),
+                  (QueueNoteKind.emergency, LiveDayWords.emergency, LiveDayWords.emergencyOff, LiveDayWords.emergencyOn),
+                ])
+                  ListRow(
+                    title: title,
+                    subtitle: d.note?.kind == kind ? on(BookCopy.time(d.note!.at)) : off,
+                    leading: ProIconCircle(kind == QueueNoteKind.steppedOut ? RisoGlyph.clock : RisoGlyph.heart),
+                    trailing: PzToggle(
+                      on: d.note?.kind == kind,
+                      label: title,
+                      onChanged: _busy ? null : (x) => _note(kind, x),
+                    ),
+                    onTap: _busy ? null : () => _note(kind, d.note?.kind != kind),
+                    chevron: false,
+                  ),
                 ListRow(
                   title: LiveDayWords.here,
                   subtitle: _here ? LiveDayWords.hereLine : LiveDayWords.hereOff,

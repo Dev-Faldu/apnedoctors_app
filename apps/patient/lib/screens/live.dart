@@ -387,6 +387,9 @@ class LiveBook {
   String reason = '';
   Visit? booked;
 
+  /// F3-03: only women doctors, chosen on F3 for a private topic; kept on this phone, never saved or shared.
+  bool womenOnly = false;
+
   /// Where they are, when they asked for nearest (it stays on this phone).
   Here? here;
 

@@ -147,6 +147,7 @@ class FakeBookService implements BookService {
         ).subtract(const Duration(hours: 5, minutes: 30));
         final taken = visits_.any((v) => v.doctor.id == d.id && v.startsAt == at && v.status != VisitStatus.cancelled);
         final free =
+            !full.contains(d.id) &&
             !taken &&
             !at.isBefore(_now.add(const Duration(minutes: 15))) &&
             (d.pausedUntil == null || !at.isBefore(d.pausedUntil!));
@@ -169,14 +170,17 @@ class FakeBookService implements BookService {
     final today = istDay(_now);
     final hours = d.hours.where((h) => h.weekday == today.weekday);
     final till = hours.isEmpty ? null : hours.map((h) => h.ends).reduce((a, b) => a > b ? a : b);
+    final from = hours.isEmpty ? null : hours.map((h) => h.starts).reduce((a, b) => a < b ? a : b);
     final mins = ist(_now).hour * 60 + ist(_now).minute;
     final waiting = d.id == 'doc-asha' ? 2 : 0;
     return DoctorToday(
-      nowSeeing: d.id == 'doc-asha' ? 12 : null,
+      nowSeeing: d.id == 'doc-asha' && !notStarted ? 12 : null,
       waiting: waiting,
       waitMinutes: waiting * d.visitMinutes,
       inToday: till != null && till > mins,
+      inFrom: from,
       inTill: till,
+      note: d == doctors.first ? note : null,
     );
   }
 
@@ -531,6 +535,7 @@ class FakeBookService implements BookService {
   }
 
   QueueLive _live(Visit v) => QueueLive(
+    note: note,
     nowSeeing: queue.nowSeeing,
     ahead: queue.ahead,
     waitMinutes: queue.ahead * 15,
@@ -694,6 +699,7 @@ class FakeBookService implements BookService {
       city: 'Ahmedabad',
       deskCode: deskCode,
       pausedUntil: doctors.first.pausedUntil,
+      note: note,
       visits: [
         for (final v in day_)
           if (istDay(v.startsAt) == day) v,
@@ -718,6 +724,24 @@ class FakeBookService implements BookService {
     if (unreachable) return 'failed';
     paused.add(until);
     doctors.first.pausedUntil = until;
+    return null;
+  }
+
+  /// What the doctor told everyone waiting (V6-01, V6-02), in order; [note] is what holds now.
+  final notes = <QueueNoteKind?>[];
+  QueueNote? note;
+
+  /// F5-01: these doctors have no free token in the 14 days that can be booked.
+  final full = <String>{};
+
+  /// F2-01: Dr Asha Rao hasn't seen anyone yet today.
+  bool notStarted = false;
+
+  @override
+  Future<String?> queueNote(QueueNoteKind? note) async {
+    if (unreachable) return 'failed';
+    notes.add(note);
+    this.note = note == null ? null : QueueNote(note, _now);
     return null;
   }
 }

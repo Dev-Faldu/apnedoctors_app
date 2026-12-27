@@ -217,6 +217,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
       title: 'Cancel this token?',
       builder: (c) => Stacked([
         Txt.sub(BookCopy.cancelWhy(v, clock.now()), muted: true),
+        const Txt.sub(BookCopy.cancelNothingPaid, muted: true),
         CapsuleButton(label: BookCopy.yesCancel, large: true, expand: true, onPressed: () => Navigator.pop(c, true)),
         CapsuleButton(
           label: BookCopy.keep,
@@ -506,6 +507,8 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
   Widget _place(Visit v, QueueLive live) {
     final seeing = live.nowSeeing;
     final room = v.doctor.room;
+    final out = live.note?.kind == QueueNoteKind.steppedOut ? live.note : null;
+    final emergency = live.note?.kind == QueueNoteKind.emergency;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -519,7 +522,21 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
               Expanded(child: Txt.sub(['Live', v.doctor.fullName, ?room].join(' · '))),
             ],
           ),
-          Txt.display(live.waitMinutes <= 0 ? 'Any minute' : 'About ${live.waitMinutes} min', tabular: true),
+          // V6-01: stepped out, the clock pauses (no countdown while they're away)
+          Txt.display(
+            out != null
+                ? BookCopy.steppedOutTitle
+                : (live.waitMinutes <= 0 ? 'Any minute' : 'About ${live.waitMinutes} min'),
+            tabular: out == null,
+          ),
+          if (out != null) ...[
+            Txt.row(BookCopy.steppedOut(v.doctor.fullName, out.at)),
+            const Txt.sub(BookCopy.steppedOutLine, muted: true),
+          ],
+          if (emergency) ...[
+            const Txt.row(BookCopy.emergency),
+            const Txt.sub(BookCopy.emergencyLine, muted: true),
+          ],
           Txt.sub(
             seeing == null
                 ? 'The doctor hasn’t started yet. Yours is ${v.token}.'
@@ -534,7 +551,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
           Wrapped([
             if (v.status == VisitStatus.checkedIn) const StatePill('Checked in', tone: Tone.done),
             if (v.runningLate) const StatePill('The doctor knows you’re late', tone: Tone.waiting),
-            StatePill('Your turn about ${BookCopy.time(live.turnAt)}', tone: Tone.info),
+            if (out == null) StatePill('Your turn about ${BookCopy.time(live.turnAt)}', tone: Tone.info),
           ]),
           Txt.caption(
             '${BookCopy.liveAsOf(live.asOf)}. From how fast the doctor is seeing people today, never earlier than '

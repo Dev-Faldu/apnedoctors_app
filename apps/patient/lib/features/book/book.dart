@@ -132,9 +132,11 @@ class DoctorToday {
     this.waiting = 0,
     this.waitMinutes = 0,
     this.inToday = false,
+    this.inFrom,
     this.inTill,
     this.seen = 0,
     this.booked = 0,
+    this.note,
   });
   final int? nowSeeing;
   final int waiting;
@@ -143,8 +145,22 @@ class DoctorToday {
   /// Their last time today hasn't ended.
   final bool inToday;
 
+  /// Minutes after midnight their day starts (F2-01), or null when they're closed today.
+  final int? inFrom;
+
   /// Minutes after midnight their day ends, or null when they're closed today.
   final int? inTill;
+
+  /// What the doctor said about the queue (V6-01, V6-02): stepped out, or an emergency came in.
+  final QueueNote? note;
+
+  /// F2-01: nobody seen yet and their day hasn't started at [now] (India's wall clock minutes): "Starts at 10:00".
+  bool notStarted(DateTime now) {
+    final from = inFrom;
+    if (from == null || nowSeeing != null) return false;
+    final india = now.toUtc().add(const Duration(hours: 5, minutes: 30));
+    return india.hour * 60 + india.minute < from;
+  }
   final int seen;
   final int booked;
 }
@@ -155,11 +171,35 @@ DoctorToday _today(Object? r) => r is Map
         waiting: _int(r['waiting']) ?? 0,
         waitMinutes: _int(r['wait_minutes']) ?? 0,
         inToday: r['in_today'] == true,
+        inFrom: _minutes(r['in_from']),
         inTill: _minutes(r['in_till']),
         seen: _int(r['seen']) ?? 0,
         booked: _int(r['booked']) ?? 0,
+        note: queueNoteFrom(r['note']),
       )
     : const DoctorToday();
+
+/// What a doctor said about their queue (V6-01, V6-02), as everyone waiting reads it. Nothing about an emergency
+/// itself is ever said.
+enum QueueNoteKind { steppedOut, emergency }
+
+@immutable
+class QueueNote {
+  const QueueNote(this.kind, this.at);
+  final QueueNoteKind kind;
+  final DateTime at;
+}
+
+QueueNote? queueNoteFrom(Object? r) {
+  if (r is! Map) return null;
+  final at = _time(r['at']);
+  final kind = switch (r['note']) {
+    'stepped_out' => QueueNoteKind.steppedOut,
+    'emergency' => QueueNoteKind.emergency,
+    _ => null,
+  };
+  return at == null || kind == null ? null : QueueNote(kind, at);
+}
 
 /// A token: a doctor's numbered time.
 @immutable
@@ -614,6 +654,7 @@ class QueueLive {
     required this.beThereBy,
     required this.asOf,
     this.beads = const [],
+    this.note,
   });
   final int? nowSeeing;
   final int ahead;
@@ -622,6 +663,9 @@ class QueueLive {
   final DateTime beThereBy;
   final DateTime asOf;
   final List<Bead> beads;
+
+  /// The doctor stepped out, or an emergency came in (V6-01, V6-02).
+  final QueueNote? note;
 }
 
 QueueLive? _live(Object? r) {
@@ -635,6 +679,7 @@ QueueLive? _live(Object? r) {
     turnAt: turn,
     beThereBy: by,
     asOf: asOf,
+    note: queueNoteFrom(r['note']),
     beads: [
       for (final b in (r['beads'] is List ? r['beads'] as List : const []))
         if (b is Map && _int(b['token']) != null)
@@ -848,6 +893,7 @@ class MyDay {
     this.pausedUntil,
     this.visitMinutes = 15,
     this.visits = const [],
+    this.note,
   });
   final String placeName;
   final String city;
@@ -856,13 +902,23 @@ class MyDay {
   final int visitMinutes;
   final List<DayVisit> visits;
 
-  MyDay copyWith({List<DayVisit>? visits, DateTime? pausedUntil, bool clearPause = false}) => MyDay(
+  /// What they told everyone waiting (V6-01, V6-02), while it holds.
+  final QueueNote? note;
+
+  MyDay copyWith({
+    List<DayVisit>? visits,
+    DateTime? pausedUntil,
+    bool clearPause = false,
+    QueueNote? note,
+    bool clearNote = false,
+  }) => MyDay(
     placeName: placeName,
     city: city,
     deskCode: deskCode,
     pausedUntil: clearPause ? null : (pausedUntil ?? this.pausedUntil),
     visitMinutes: visitMinutes,
     visits: visits ?? this.visits,
+    note: clearNote ? null : (note ?? this.note),
   );
 }
 
@@ -876,6 +932,7 @@ MyDay myDayFrom(Object? raw) {
     deskCode: p is Map ? _text(p['desk_code']) : null,
     pausedUntil: _time(raw['paused_until']),
     visitMinutes: _int(raw['visit_minutes']) ?? 15,
+    note: queueNoteFrom(raw['note']),
     visits: [
       for (final r in (raw['visits'] is List ? raw['visits'] as List : const []))
         if (r is Map &&
@@ -1268,7 +1325,46 @@ abstract final class BookCopy {
   static const bookAgain = 'Book again';
   static String bookAgainFree(int days) => 'Book again (free within $days days)';
   static const cancelledTitle = 'cancelled.';
-  static const doctorCancelled = 'The doctor cancelled this token. Book another time when you’re ready.';
+  static const doctorCancelled =
+      'Sorry, the doctor had to cancel this token. You paid nothing in the app, so there’s nothing to refund. Book '
+      'another time when you’re ready.';
+
+  /// F12-01: before the yes, what cancelling costs: the fee is paid at the desk, so nothing in the app.
+  static const cancelNothingPaid = 'You paid nothing in the app, so there’s nothing to lose or refund.';
+
+  /// F3-02: words about the mind that aren't a crisis.
+  static const mindLine =
+      'A psychiatrist or psychologist is the kind of doctor for this. ApneDoctors Mind is coming soon. To talk to '
+      'someone now, Tele-MANAS is free, any time.';
+
+  /// F3-03: a woman doctor for a private topic.
+  static const womenOnly = 'Only women doctors';
+  static const womenOnlyLine = 'This choice stays on this phone.';
+  static const womenOnlyTeen = 'This choice stays on this phone. Nobody else sees it.';
+  static const womenOnlyOn = 'Showing women doctors only.';
+  static const showEveryone = 'Show every doctor';
+  static const noWomenHere = 'No women doctors here yet.';
+
+  /// F2-01: their day hasn't started.
+  static String startsAt(int minutes) => 'Starts at ${clock12(minutes)}';
+
+  /// F5-01: no free token in the 14 days that can be booked.
+  static String fullyBooked(DateTime now) {
+    final till = istDay(now).add(const Duration(days: 13));
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return 'No free tokens till ${till.day} ${months[till.month - 1]}';
+  }
+
+  static const findOthers = 'Find others like them';
+
+  /// V6-01: the doctor stepped out; the clock pauses.
+  static String steppedOut(String doctor, DateTime at) => '$doctor stepped out at ${time(at)}';
+  static const steppedOutTitle = 'Stepped out';
+  static const steppedOutLine = 'Your place stays. Times wait until they’re back.';
+
+  /// V6-02: an emergency was taken first; never who or why.
+  static const emergency = 'An emergency came in. Times have moved.';
+  static const emergencyLine = 'Your place in line stays the same.';
   static const change = 'Move it';
   static const cancel = 'Cancel the token';
   static const cancelTitle = 'cancel this\ntoken?';
@@ -1370,6 +1466,9 @@ abstract class BookService {
 
   /// Pause new bookings until [until], or take patients again (null). Null when done; otherwise the refusal's word.
   Future<String?> pause(DateTime? until);
+
+  /// V6-01, V6-02: tell everyone waiting that you stepped out, or that an emergency came in; null: back, or it's over.
+  Future<String?> queueNote(QueueNoteKind? note);
 }
 
 class SupabaseBookService implements BookService {
@@ -1509,6 +1608,15 @@ class SupabaseBookService implements BookService {
 
   @override
   Future<String?> pause(DateTime? until) => _word('set_bookings_paused', {'until': until?.toUtc().toIso8601String()});
+
+  @override
+  Future<String?> queueNote(QueueNoteKind? note) => _word('set_queue_note', {
+    'note': switch (note) {
+      QueueNoteKind.steppedOut => 'stepped_out',
+      QueueNoteKind.emergency => 'emergency',
+      null => null,
+    },
+  });
 
   Future<String?> _word(String fn, Map<String, Object?> params) async {
     try {

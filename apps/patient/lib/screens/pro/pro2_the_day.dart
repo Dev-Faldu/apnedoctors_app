@@ -29,7 +29,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../features/network/network.dart' show NetWords;
-import '../../features/book/book.dart' show BookCopy, DayVisit, VisitStatus, istDay, nextFor;
+import '../../features/book/book.dart' show BookCopy, DayVisit, QueueNoteKind, VisitStatus, istDay, nextFor;
 import '../../features/partners/lab.dart' show LabCritical, LabReport;
 import '../../features/pro/followups.dart';
 import '../../features/pro/machines.dart' show MAnswer;
