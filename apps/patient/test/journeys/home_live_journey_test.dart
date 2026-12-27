@@ -141,12 +141,12 @@ void main() {
           kind: AutoKind.stockLow,
           title: 'ORS sachet: 2 left.',
           body: 'Time to get more.',
-          data: const {'key': 'k1'},
+          data: const {'key': 'rx:i-ors'},
           at: now.subtract(const Duration(minutes: 20)),
         ),
       ],
     );
-    final f = await _today(tester, companion: companion);
+    final f = await _today(tester, companion: companion, meds: FakeMedsService(medicines: [docMed(orsItem)]));
     f.router.push('/s/T3');
     await play(tester, 2);
     expect(find.text('How are you feeling today?'), findsOneWidget);

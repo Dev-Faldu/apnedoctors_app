@@ -41,6 +41,12 @@ the whole app; ApneDoctors Mind is coming soon)
   read is kept on the phone** (`KeptReads`: visits, today's medicines, plans), so Today opens from it offline with
   "Showing what was read at 9:10 am."; gone on sign out. Messages: opening a conversation reads it once; every reply is
   the doctor's as typed (PM-08, PM-09).
+- **Home (T3-02, T4-03, W6-01, W6-02) and F6-02:** opening an update thread checks that its visit, medicine or fam link
+  is still there; gone, the thread stays and says **"This was removed"** (never an empty page; offline it opens as
+  usual). T4 shares F3's word rule (`kindsTyped` in `features/book/book.dart`), so "and" finds nothing there either; a
+  teen's search only ever finds kinds of doctor, places and their own records. Simple home says nothing today once with
+  calling family, and a dose not marked by bedtime with the doctor's own note only (or the pharmacist line). A parent
+  books for a child under 13 as someone they manage; a teen can't manage anyone (F6-02, a database test).
 - **Kit:** a row's switch or pill sits **under its words when a word of the title wouldn't fit beside it** (at large
   text on a small phone), so a title never breaks inside a word; all 1,017 goldens unchanged.
 - **Checked:** `test/edge/` (home_ask, today_kept, queue_notes, find_kind), `supabase/tests/test_queue_notes.py`,

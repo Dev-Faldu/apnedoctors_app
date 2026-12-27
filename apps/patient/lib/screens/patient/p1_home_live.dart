@@ -66,6 +66,9 @@ abstract final class HomeCopy {
   static String missed(String at) => 'Not marked at $at. That’s okay.';
   static const missedHelp = 'If you’re not sure what to do, your pharmacist can tell you.';
   static const readSoon = 'Read it to me switches on soon.';
+
+  /// T3-02: what a thread was about is gone.
+  static const removed = 'This was removed';
 }
 
 // ---------------------------------------------------------------------------------------------------- T3 updates
@@ -145,6 +148,9 @@ class LiveUpdates extends StatefulWidget {
 
 class _LiveUpdatesState extends State<LiveUpdates> {
   CompanionView? _v;
+
+  /// T3-02: threads whose visit, medicine or fam link is gone; kept, saying so.
+  final _removed = <String>{};
   var _failed = false;
   var _stale = false;
   var _started = false;
@@ -178,6 +184,32 @@ class _LiveUpdatesState extends State<LiveUpdates> {
     }
   }
 
+  /// T3-02: opening a thread checks what it's about is still there; gone, the thread stays and says so (never an
+  /// empty page). Can't check (offline): it opens as usual.
+  Future<void> _open(UpdateThread t) async {
+    final live = LiveWorld.read(context);
+    bool? there;
+    try {
+      final k = t.key;
+      if (k.startsWith('visit:') && live?.book != null) {
+        final id = k.substring(6);
+        there = (await live!.book!.service.visits()).any((v) => v.id == id);
+      } else if (k.startsWith('medicine:me:') && live?.meds != null) {
+        final key = k.substring(12);
+        there = (await live!.meds!.service.view()).medicines.any((m) => m.key == key);
+      } else if (k.startsWith('fam:') && live?.fam != null) {
+        final id = k.substring(4);
+        final f = await live!.fam!.service.view();
+        there = f == null || [...f.lookOutFor.map((l) => l.id), ...f.lookOutForMe.map((w) => w.id)].contains(id);
+      }
+    } catch (_) {
+      there = null;
+    }
+    if (!mounted) return;
+    if (there == false) return setState(() => _removed.add(t.key));
+    to(context, updateOpens(t));
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = clock.now();
@@ -202,7 +234,12 @@ class _LiveUpdatesState extends State<LiveUpdates> {
                   kindRow(
                     t.title,
                     sub: [
-                      if (t.count > 1) HomeCopy.updatesCount(t.count) else ?t.body,
+                      if (_removed.contains(t.key))
+                        HomeCopy.removed
+                      else if (t.count > 1)
+                        HomeCopy.updatesCount(t.count)
+                      else
+                        ?t.body,
                       BookCopy.dayInLine(t.at, now) == BookCopy.dayInLine(now, now)
                           ? BookCopy.time(t.at)
                           : BookCopy.dayInLine(t.at, now),
@@ -218,7 +255,7 @@ class _LiveUpdatesState extends State<LiveUpdates> {
                       _ => PorcelainKind.visit,
                     },
                     live: t.unseen,
-                    onTap: () => to(context, updateOpens(t)),
+                    onTap: _removed.contains(t.key) ? null : () => _open(t),
                   ),
               ],
             ),
@@ -232,15 +269,8 @@ class _LiveUpdatesState extends State<LiveUpdates> {
 
 // ---------------------------------------------------------------------------------------------------- T4 search
 
-/// The kinds of doctor whose own words share a word with what was typed (3 letters or more), as F3 finds them.
-List<Department> kindsFor(String typed) {
-  final words = typed.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length >= 3).toList();
-  if (words.isEmpty) return const [];
-  return [
-    for (final d in Department.values)
-      if (words.any((w) => '${d.label} ${d.line}'.toLowerCase().contains(w))) d,
-  ];
-}
+/// The kinds of doctor that fit what was typed, as F3 finds them (`kindsTyped`: never a filler word, general first).
+List<Department> kindsFor(String typed) => kindsTyped(typed);
 
 class LiveSearchAll extends StatefulWidget {
   const LiveSearchAll({super.key});

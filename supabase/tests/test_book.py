@@ -185,6 +185,22 @@ class Book(BookHelpers):
         self.as_user(me)
         self.assertEqual(self.call('select public.my_people()'), [])
 
+    def test_f6_02_a_child_under_13_is_booked_only_by_their_parent_as_someone_they_manage(self):
+        _, d = self.doctor()
+        parent = self.patient()
+        child = self.person(parent, name='Aarav Sharma', relation='child', year=today().year - 6)
+        self.assertEqual((child['relation'], child['age']), ('child', 6))
+        token = self.book(parent, d, at(soon(2), 9, 30), person=child['id'])
+        self.assertEqual((token['for_self'], token['visitor_name'], token['visitor_age']), (False, 'Aarav Sharma', 6))
+        # a teen can't manage anyone, so can't book for a child either
+        teen = self.teen()
+        self.as_user(teen)
+        self.assertEqual(self.error("select public.save_person('Aarav', 'child', %s)", today().year - 6)[0],
+                         'adults_only')
+        # someone else can't book for the parent's child
+        other = self.patient()
+        self.assertIsNotNone(self.book_error(other, d, at(soon(2), 10), person=child['id']))
+
     def test_bk_05_a_token_for_me_and_one_for_ba(self):
         _, d = self.doctor()
         me = self.patient()

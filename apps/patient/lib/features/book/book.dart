@@ -85,6 +85,62 @@ enum Department {
   }
 }
 
+/// What was typed as plain words, without the ones that say nothing about where to go ("and", "the", "since").
+List<String> typedWords(String typed) => [
+  for (final w in typed.toLowerCase().split(RegExp(r'[^a-z]+')))
+    if (w.length >= 3 && !_filler.contains(w)) w,
+];
+
+const _filler = {
+  'and', 'the', 'for', 'with', 'have', 'has', 'had', 'since', 'from', 'very', 'not', 'but', 'her', 'his', 'its',
+  'was', 'are', 'got', 'get', 'some', 'lot', 'bit', 'day', 'days', 'week', 'weeks', 'feel', 'feeling', 'like', 'also',
+  'too', 'all', 'any', 'can', 'cant', 'dont', 'what', 'when', 'how', 'this', 'that', 'there', 'want', 'need', 'lately',
+};
+
+/// A kind's own words, and the everyday words people use for it (ours, never a condition's name).
+Set<String> kindWords(Department d) => {
+  for (final w in '${d.label} ${d.line}'.toLowerCase().split(RegExp(r'[^a-z]+')))
+    if (w.length >= 3 && !_filler.contains(w)) ...{w, if (w.endsWith('s')) w.substring(0, w.length - 1)},
+  ...?_everyday[d],
+};
+
+const _everyday = {
+  Department.general: {'cold', 'cough', 'temperature', 'headache', 'tired', 'vomiting', 'loose'},
+  Department.skin: {'rash', 'itch', 'itching', 'acne', 'pimple', 'pimples', 'hair'},
+  Department.mind: {
+    'anxious', 'anxiety', 'panic', 'sad', 'low', 'stressed', 'lonely', 'overthinking', 'worried', 'worry', 'mood',
+    'sleep', 'angry', 'anger', 'focus',
+  },
+  Department.women: {'period', 'pregnant', 'pregnancy', 'breast', 'vaginal'},
+  Department.eyes: {'eye', 'vision', 'blurry'},
+  Department.teeth: {'tooth', 'toothache', 'gum'},
+  Department.ent: {'ear', 'throat', 'nose', 'sinus'},
+  Department.bones: {'bone', 'joint', 'knee', 'back', 'sprain', 'shoulder'},
+  Department.children: {'baby', 'child', 'kid', 'son', 'daughter'},
+};
+
+bool _fits(Set<String> kind, String w) =>
+    kind.contains(w) || (w.length > 3 && w.endsWith('s') && kind.contains(w.substring(0, w.length - 1)));
+
+/// F3-01, T4: the kinds of doctor that fit what was typed, from our own words only (never a diagnosis); when more than
+/// one fits, general medicine first. Nothing meaningful typed: none.
+List<Department> kindsTyped(String typed, [Iterable<Department> from = Department.values]) {
+  final words = typedWords(typed);
+  if (words.isEmpty) return const [];
+  final out = [
+    for (final d in from)
+      if (words.any((w) => _fits(kindWords(d), w))) d,
+  ];
+  out.sort((a, b) => (a == Department.general ? 0 : 1) - (b == Department.general ? 0 : 1));
+  return out;
+}
+
+/// F3-03: a private topic, for which a woman doctor is offered.
+bool privateWords(String typed) => typedWords(typed).any(const {
+  'period', 'periods', 'pregnant', 'pregnancy', 'breast', 'vaginal', 'sex', 'sexual', 'private', 'discharge',
+  'contraception',
+}.contains);
+
 /// A kind of doctor with how many doctors there are, and how many are still in today.
 @immutable
 class DepartmentCount {

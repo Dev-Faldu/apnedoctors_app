@@ -108,61 +108,17 @@ Widget _choice(String label, {required bool on, required VoidCallback onTap, boo
 class LiveDepartment extends StatefulWidget {
   const LiveDepartment({super.key});
 
-  /// The kinds whose own words share a word with what was typed (3 letters or more, never a filler word like "and");
-  /// when more than one fits, general medicine first (F3-01).
+  /// F3-01: the kinds that fit what was typed, general medicine first (`kindsTyped`).
   static List<DepartmentCount> matching(List<DepartmentCount> all, String typed) {
-    final words = typedWords(typed);
-    if (words.isEmpty) return all;
-    final out = [
-      for (final d in all)
-        if (words.any((w) => _fits(kindWords(d.department), w))) d,
+    final kinds = kindsTyped(typed, [for (final d in all) d.department]);
+    if (typedWords(typed).isEmpty) return all;
+    return [
+      for (final k in kinds) ...all.where((d) => d.department == k),
     ];
-    out.sort((a, b) => (a.department == Department.general ? 0 : 1) - (b.department == Department.general ? 0 : 1));
-    return out;
   }
 
-  /// A word, or its plain singular ("knees" as "knee").
-  static bool _fits(Set<String> kind, String w) =>
-      kind.contains(w) || (w.length > 3 && w.endsWith('s') && kind.contains(w.substring(0, w.length - 1)));
-
-  /// What was typed as plain words, without the ones that say nothing about where to go.
-  static List<String> typedWords(String typed) => [
-    for (final w in typed.toLowerCase().split(RegExp(r'[^a-z]+')))
-      if (w.length >= 3 && !_filler.contains(w)) w,
-  ];
-
-  static const _filler = {
-    'and', 'the', 'for', 'with', 'have', 'has', 'had', 'since', 'from', 'very', 'not', 'but', 'my', 'her', 'his',
-    'its', 'was', 'are', 'got', 'get', 'some', 'lot', 'bit', 'day', 'days', 'week', 'weeks', 'feel', 'feeling', 'like',
-    'also', 'too', 'all', 'any', 'can', 'cant', 'dont', 'what', 'when', 'how', 'this', 'that', 'there', 'want', 'need',
-  };
-
-  /// A kind's own words, and the everyday words people use for it (ours, never a condition's name).
-  static Set<String> kindWords(Department d) => {
-    for (final w in '${d.label} ${d.line}'.toLowerCase().split(RegExp(r'[^a-z]+')))
-      if (w.length >= 3 && !_filler.contains(w)) ...{w, if (w.endsWith('s')) w.substring(0, w.length - 1)},
-    ...?_everyday[d],
-  };
-
-  static const _everyday = {
-    Department.general: {'cold', 'cough', 'temperature', 'headache', 'tired', 'vomiting', 'loose'},
-    Department.skin: {'rash', 'itch', 'itching', 'acne', 'pimple', 'pimples', 'hair'},
-    Department.mind: {
-      'anxious', 'anxiety', 'panic', 'sad', 'low', 'stressed', 'lonely', 'overthinking', 'worried', 'worry', 'mood',
-      'sleep', 'angry', 'anger', 'focus',
-    },
-    Department.women: {'period', 'pregnant', 'pregnancy', 'breast', 'vaginal'},
-    Department.eyes: {'eye', 'vision', 'blurry'},
-    Department.teeth: {'tooth', 'toothache', 'gum'},
-    Department.ent: {'ear', 'throat', 'nose', 'sinus'},
-    Department.bones: {'bone', 'joint', 'knee', 'back', 'sprain', 'shoulder'},
-    Department.children: {'baby', 'child', 'kid', 'son', 'daughter'},
-  };
-
-  /// F3-03: private topics, for which a woman doctor is offered (only on this phone).
-  static bool privateTopic(String typed) =>
-      typedWords(typed).any(const {'period', 'periods', 'pregnant', 'pregnancy', 'breast', 'vaginal', 'sex', 'sexual',
-          'private', 'discharge', 'contraception'}.contains);
+  /// F3-03: a private topic, for which a woman doctor is offered (only on this phone).
+  static bool privateTopic(String typed) => privateWords(typed);
 
   @override
   State<LiveDepartment> createState() => _LiveDepartmentState();

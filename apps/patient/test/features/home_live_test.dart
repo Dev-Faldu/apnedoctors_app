@@ -61,8 +61,10 @@ void main() {
 
   test('UPD-04 T4: kinds of doctor from our own words only, three letters or more; nothing typed finds none', () {
     expect(kindsFor('skin'), [Department.skin]);
-    expect(kindsFor('my tooth hurts'), isEmpty, reason: 'only our words; “teeth” is ours, “tooth” is not');
+    expect(kindsFor('my tooth hurts'), [Department.teeth], reason: '“tooth” is one of our everyday words for teeth');
     expect(kindsFor('teeth'), [Department.teeth]);
+    expect(kindsFor('and the'), isEmpty, reason: 'filler words find nothing (F3-01)');
+    expect(kindsFor('skin rash and fever'), [Department.general, Department.skin]);
     expect(kindsFor('ab'), isEmpty);
     expect(kindsFor(''), isEmpty);
   });
