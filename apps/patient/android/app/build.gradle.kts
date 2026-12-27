@@ -1,8 +1,23 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The Play upload key: from android/key.properties on the founder's own computer, or from the CI secrets
+// (ANDROID_STORE_FILE, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Never in the repo
+// (key.properties and *.jks are ignored). Without it the release build is signed with the debug key, for testing only.
+val uploadProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) FileInputStream(f).use { load(it) }
+}
+
+fun keyValue(name: String, env: String): String? = uploadProps.getProperty(name) ?: System.getenv(env)?.ifBlank { null }
+
+val uploadStore: String? = keyValue("storeFile", "ANDROID_STORE_FILE")
 
 android {
     namespace = "app.apnedoctors"
@@ -33,11 +48,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        uploadStore?.let { store ->
+            create("upload") {
+                storeFile = file(store)
+                storePassword = keyValue("storePassword", "ANDROID_STORE_PASSWORD")
+                keyAlias = keyValue("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = keyValue("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // the upload key when it's there (Play), else the debug key so testing builds still install
+            signingConfig = signingConfigs.getByName(if (uploadStore != null) "upload" else "debug")
         }
     }
 }

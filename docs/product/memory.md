@@ -18,6 +18,16 @@ app is one AI agent, like Claude Duet, and its core is built; care in India from
 first; real people and real doctors, proved by the government; one screen at a time, faster; EN is the setup time for
 the whole app; ApneDoctors Mind is coming soon)
 
+## LAUNCH: WHAT'S LEFT AND WHO DOES IT (founder: "this is my last day … I need to launch", 2026-12-27)
+- **The checklist is [`launch.md`](launch.md).** Said honestly: about 174 of 477 screens aren't live yet, and none of them
+  blocks a first test launch. These do, and only the founder can do them: a way for real people to sign in (Google keys,
+  or an SMS provider; today only the three test numbers work), the Play upload key and Play Console (internal testing is
+  live within hours; a personal account needs a 14-day closed test with 12 testers before production), verified doctors
+  (0 live; add a reviewer by SQL first), the assistant off or on a paid private endpoint, and the notice's legal blanks.
+- **Release builds sign with the upload key when it's there** (`android/key.properties` on the founder's computer, or the
+  four `ANDROID_*` secrets in CI), else the debug key for testing. CI's new job **Build for Google Play** builds the app
+  bundle (.aab) only once the secrets exist, and says so when they don't. The key never goes in the repo or chat.
+
 ## MD7, MD8, MD9: WHAT A DOCTOR WRITES IN MORE DETAIL, LIVE (founder: "Next patient screens", 2026-12-27, newest)
 - **`20261226090000_medicine_detail`** (deployed; 571 database tests; MX-01–MX-09; every live check passes, two new: the
   public reads no injection site and logs none). On the pad (P18) the doctor writes, through `pad_save_line`: **doses in

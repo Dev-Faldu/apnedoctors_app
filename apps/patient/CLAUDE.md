@@ -27,7 +27,9 @@ flutter test                # logic, layout and golden tests
 ```
 
 Every push to `flutter-v1` runs `.github/workflows/android.yml`: analyze, every test and golden, and an APK (debug
-key, for testing) to download from the run's Artifacts. Goldens are rendered on Linux (the CI platform). After an approved design change:
+key, for testing) to download from the run's Artifacts; once the Play upload key is in the repository's secrets, also
+the app bundle for Google Play (`docs/product/launch.md`). Locally, `android/key.properties` (never committed) signs
+release builds with it. Goldens are rendered on Linux (the CI platform). After an approved design change:
 `flutter test --update-goldens test/goldens`, then look at every changed image before committing.
 
 ## Backend
