@@ -490,21 +490,16 @@ class _TodayHomeState extends State<TodayHome> {
               ],
             ),
           ),
-        if (!night)
+        // her space for women, your space for Something else and I'd rather not say; a man has no space tile (founder,
+        // 2026-12-27: his space is gone; the ordinary app is his)
+        if (!night && !his)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Drift(
                   phase: .3,
-                  child: his
-                      ? PastelTile(
-                          label: 'His space',
-                          body: 'Coming in its turn. Yours only.',
-                          palette: PorcelainKind.visit.palette(c),
-                          onTap: () => to(context, 'HIS'),
-                        )
-                      : yours
+                  child: yours
                       ? PastelTile(
                           label: 'Your space',
                           body: 'The topics you pick. Yours only.',

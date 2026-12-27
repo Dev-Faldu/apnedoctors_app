@@ -148,7 +148,7 @@ abstract final class SpaceCopy {
   /// What the a's choice line says on the gender step, for each choice.
   static String genderNote(String gender) => switch (gender) {
     'woman' => 'A space just for you is waiting.',
-    'man' => 'A space of your own is waiting too.',
+    'man' => 'Got it. Everything in ApneDoctors is here for you.',
     'another' => 'You’ll choose what your space is about.',
     _ => 'That’s okay. Your space is still yours.',
   };

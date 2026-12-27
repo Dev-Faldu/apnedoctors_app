@@ -237,7 +237,8 @@ List<RouteBase> appRoutes() => [
     pageBuilder: famLookedPage,
   ),
   GoRoute(path: Routes.spaceHome, pageBuilder: spaceHomePage),
-  GoRoute(path: Routes.quit, pageBuilder: quitPage),
+  // quit tobacco is for anyone now (founder, 2026-12-27): the real app opens the Porcelain page
+  GoRoute(path: Routes.quit, redirect: (context, state) => _famLive(context, '/s/QUIT'), pageBuilder: quitPage),
   GoRoute(path: Routes.card, pageBuilder: cardPage),
   GoRoute(path: Routes.notify, pageBuilder: notifyPage),
   // Today is the Porcelain TODAY on the account (the plan's home); the older Today stays only for the atlas build
@@ -895,7 +896,7 @@ Page<void> healthIdPage(BuildContext context, GoRouterState state) => _fadePage(
   ),
 );
 
-/// His space or your space (HM-01).
+/// Your space (HM-01), for Something else or I'd rather not say; his space is gone (founder, 2026-12-27).
 Page<void> spaceHomePage(BuildContext context, GoRouterState state) => _fadePage(
   state,
   Builder(

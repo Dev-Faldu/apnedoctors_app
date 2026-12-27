@@ -142,7 +142,9 @@ void main() {
     });
   }
 
-  testWidgets('G17-05 a teen: their parent’s okay first, no fam or medicine card, his own space', (tester) async {
+  testWidgets('G17-05 a teen: their parent’s okay first, no fam or medicine card, no space tile for him', (
+    tester,
+  ) async {
     setPhone(tester, const Size(390, 1400));
     await tester.pumpWidget(_screen('G17-teen'));
     await _wait(tester, 1200);
@@ -150,7 +152,7 @@ void main() {
     expect(find.text('Mumma’s okay is on its way'), findsOneWidget);
     expect(find.textContaining('to your fam'), findsNothing);
     expect(find.textContaining('refill'), findsNothing);
-    expect(find.text('His space'), findsOneWidget);
+    expect(find.text('His space'), findsNothing);
     expect(find.text('Her space'), findsNothing);
     await _wait(tester, 3000);
   });

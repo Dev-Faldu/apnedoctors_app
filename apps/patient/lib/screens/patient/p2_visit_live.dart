@@ -1553,6 +1553,14 @@ class LiveCare extends StatelessWidget {
               to(context, 'EQUIP');
             },
           ),
+          // quit tobacco, for anyone (founder, 2026-12-27: his space's useful parts are in the app for everyone)
+          kindRow(
+            'Quit tobacco',
+            sub: 'Your quit day, and the free quit line',
+            glyph: RisoGlyph.heart,
+            kind: PorcelainKind.now,
+            onTap: () => to(context, 'QUIT'),
+          ),
           // a stay already read says whether it needs them; nothing is read from here
           kindRow(
             'A hospital stay',

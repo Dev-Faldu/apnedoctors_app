@@ -181,9 +181,11 @@ class LiveProfileDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final me = LiveWorld.maybeOf(context)!.me;
+    // her space for women, your space for Something else and I'd rather not say; a man has no space of his own
+    // (founder, 2026-12-27): the ordinary app is his
     final (space, spaceId) = switch (me.gender) {
       'woman' => ('Her space', 'H1'),
-      'man' => ('His space', 'HIS'),
+      'man' => (null, null),
       _ => ('Your space', 'HIS'),
     };
     return DetailScaffold(
@@ -198,7 +200,8 @@ class LiveProfileDetailsPage extends StatelessWidget {
           onTap: () => to(context, 'PS7'),
         ),
         ListRow(title: 'Gender', subtitle: genderWords(me.gender), chevron: false),
-        ListRow(title: 'Your space', subtitle: space, onTap: () => to(context, spaceId)),
+        if (space != null && spaceId != null)
+          ListRow(title: 'Your space', subtitle: space, onTap: () => to(context, spaceId)),
         ListRow(
           title: 'Your medical ID',
           subtitle: 'Blood group, allergies, what a doctor told you, who to call',

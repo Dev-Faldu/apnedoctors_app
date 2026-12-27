@@ -243,7 +243,7 @@ void main() {
   group('the gender step', () {
     for (final (g, note) in [
       (Gender.woman, 'A space just for you is waiting.'),
-      (Gender.man, 'A space of your own is waiting too.'),
+      (Gender.man, 'Got it. Everything in ApneDoctors is here for you.'),
       (Gender.another, 'You’ll choose what your space is about.'),
       (Gender.undisclosed, 'That’s okay. Your space is still yours.'),
     ]) {

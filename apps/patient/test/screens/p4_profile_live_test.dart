@@ -270,7 +270,8 @@ void main() {
     final w = _World();
     await _open(tester, w, 'PF2', gender: 'man');
     expect(find.text('Man'), findsOneWidget);
-    expect(find.text('His space'), findsOneWidget);
+    expect(find.text('His space'), findsNothing); // his space is gone (founder, 2026-12-27)
+    expect(find.text('Your space'), findsNothing);
     expect(find.textContaining('March 2005 · it can’t change here'), findsOneWidget);
   });
 

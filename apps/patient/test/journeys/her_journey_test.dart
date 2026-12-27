@@ -176,8 +176,10 @@ void main() {
       gender: 'man',
       door: const GenderCheck(checked: false, woman: false, opens: false, needsCheck: false),
     );
-    expect(find.text('His space'), findsOneWidget);
+    // his space is gone (founder, 2026-12-27): a man's Today has no space tile at all
+    expect(find.text('His space'), findsNothing);
     expect(find.text('Her space'), findsNothing);
+    expect(find.text('Your space'), findsNothing);
     await _go(tester, f, 'H2');
     expect(find.text('This space is for women'), findsOneWidget);
     expect(find.text('Turn it on'), findsNothing);

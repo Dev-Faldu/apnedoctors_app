@@ -178,7 +178,10 @@ lib/
                        `EquipmentService` (`features/partners/equipment.dart`, `equipment_memory.dart`:
                        `MemoryEquipmentService` with the server's rules) through `LivePartners.equipment`; the patient's
                        side is `patient/p3_equipment_live.dart` (Care's Equipment at home → EQUIP → EQUIP-mine through
-                       `LiveWorld.equipment`, `LiveEquipment`)
+                       `LiveWorld.equipment`, `LiveEquipment`);
+                       `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
+                       `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
+                       His space is gone (founder, 2026-12-27): no space tile or row for a man
   app/                 app shell and routes; `account_flow.dart`: landing after the code, signing out, and
                        `SessionWatch` (the launch check, and sign-outs the system made, GI-10; it follows the account
                        through the live setup, `accountAhead`); `live_host.dart`: `LiveHost`, which makes the drawn
@@ -238,7 +241,8 @@ lib/
                        this time, ran out, welcome to 18), the marigold thread, the message bubble, the parent's answer
                        screen, and the real service (`request_parent_consent`, `my_parent_status`, `my_parent_requests`,
                        `answer_parent_request`)
-    space/             GS6 your space: her space, his space, your space, each a ring of dots in its colour; the
+    space/             GS6 your space: her space and your space (his space is gone, 2026-12-27; its `SpaceKind.his`
+                       stays only to read older accounts), each a ring of dots in its colour; the
                        pictures (`space_art.dart`: `SpaceSymbol`, `SpaceColours`, `LotusBloom` (now a small ring) for
                        the gender step, promise icons), the
                        welcome → where are you / topics → ready, and the real service (`set_my_space`)
