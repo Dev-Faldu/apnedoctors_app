@@ -340,6 +340,7 @@ Future<void> clearPhone(LaunchStore store, [JournalStore? journal]) async {
   await store.setMedGaps(null);
   await store.setGapAt(null);
   await store.setSetupDraft(null);
+  await store.setKeptReads(null);
 }
 
 // ---- the remembered account (Welcome back) --------------------------------------------------------------------

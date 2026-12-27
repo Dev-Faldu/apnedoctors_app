@@ -1541,6 +1541,7 @@ class LiveWorld extends InheritedWidget {
     required this.go,
     this.parentNow,
     this.agent,
+    this.yourDay,
     this.openLoop,
     this.book,
     this.meds,
@@ -1585,6 +1586,15 @@ class LiveWorld extends InheritedWidget {
   final AgentWorld? agent;
 
   AgentWorld get world => agent ?? AgentWorld(const []);
+
+  /// Your own wake and sleep, minutes from midnight, once you've set your day (MD17); null before.
+  final ({int wake, int sleep})? yourDay;
+
+  /// Whether India's [now] is your own night (NIGHT-01): Today then shows only what matters tonight.
+  bool nightAt(DateTime now) => switch (yourDay) {
+    final d? => Brief.asleep(now, wake: d.wake, sleep: d.sleep),
+    _ => false,
+  };
 
   /// Opens a loop's next step where the real app keeps it (a visit's live place, the doctor to book again); false lets
   /// the screen open the plan ID the loop names.

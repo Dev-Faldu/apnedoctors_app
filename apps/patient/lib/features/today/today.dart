@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../agent/agent.dart' show AgentWords;
 import '../../core/backend/backend.dart';
 
 /// Today (the whole app, decided, 2026-11-29): the home everything lives in. It has a day, India's day: dawn, day,
@@ -110,6 +111,23 @@ abstract final class TodayCopy {
 
   /// GI-11: signed in, the account can't be reached; Today opened from this phone.
   static const offline = 'Can’t reach ApneDoctors right now. Showing what’s saved on this phone.';
+
+  /// TODAY-02: the same, with when what Today shows was read ([at] any instant; said in India's time).
+  static String offlineAsOf(DateTime? at, DateTime now) {
+    if (at == null) return offline;
+    DateTime india(DateTime x) => x.toUtc().add(const Duration(hours: 5, minutes: 30));
+    final t = india(at), n = india(now);
+    final time = AgentWords.time(t);
+    final when = t.year == n.year && t.month == n.month && t.day == n.day
+        ? 'at $time'
+        : (n.difference(DateTime(t.year, t.month, t.day)).inDays == 1
+              ? 'yesterday at $time'
+              : 'on ${t.day} ${_month(t.month)} at $time');
+    return 'Can’t reach ApneDoctors right now. Showing what was read $when.';
+  }
+
+  static String _month(int m) =>
+      const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
 
   /// GI-33: Get started with a number that already had an account.
   static const alreadyHad = 'You already had an account, so we signed you in.';

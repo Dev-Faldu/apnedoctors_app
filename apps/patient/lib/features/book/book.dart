@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
+import '../../core/backend/kept_reads.dart';
 import '../pro/practice.dart' show HoursRange, clock12, myPracticeFrom;
 import 'messages.dart';
 
@@ -1372,12 +1373,15 @@ abstract class BookService {
 }
 
 class SupabaseBookService implements BookService {
-  SupabaseBookService(SupabaseClient this._client) : _call = null;
+  SupabaseBookService(SupabaseClient this._client, {this.kept}) : _call = null;
 
   /// Every call through [call] instead of a client (tests check each against the deployed functions).
-  SupabaseBookService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call)
+  SupabaseBookService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call, {this.kept})
     : _client = null,
       _call = call;
+
+  /// Where the last answer of `my_visits` is kept on this phone for Today (TODAY-02).
+  final KeptReads? kept;
 
   final SupabaseClient? _client;
   final Future<Object?> Function(String fn, Map<String, Object?> params)? _call;
@@ -1473,7 +1477,11 @@ class SupabaseBookService implements BookService {
       });
 
   @override
-  Future<List<Visit>> visits() async => visitsFrom(await _rpc('my_visits', const {}));
+  Future<List<Visit>> visits() async {
+    final raw = await _rpc('my_visits', const {});
+    await kept?.put('my_visits', raw);
+    return visitsFrom(raw);
+  }
 
   @override
   Future<Visit?> live(String visitId) async => visitFrom(await _rpc('visit_live', {'visit_id': visitId}));
@@ -1525,7 +1533,9 @@ class SupabaseBookService implements BookService {
   }
 }
 
-final bookServiceProvider = Provider<BookService>((ref) => SupabaseBookService(ref.read(supabaseProvider)));
+final bookServiceProvider = Provider<BookService>(
+  (ref) => SupabaseBookService(ref.read(supabaseProvider), kept: ref.read(keptReadsProvider)),
+);
 
 /// The clock the care screens read "now" from. Tests set their own.
 final bookClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

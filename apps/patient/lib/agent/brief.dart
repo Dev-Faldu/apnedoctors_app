@@ -110,6 +110,14 @@ final class Brief {
     return Brief._(at: at, now: now, today: today, soon: soon, more: more, news: world.newsAt(at), night: false);
   }
 
+  /// Whether [at] falls in your own night (NIGHT-01): from your sleep time to your wake time, in minutes from
+  /// midnight, as you set your day (MD17). A day that sleeps after midnight (a night shift) works the same way round.
+  static bool asleep(DateTime at, {required int wake, required int sleep}) {
+    final m = at.hour * 60 + at.minute;
+    if (wake == sleep) return false;
+    return sleep > wake ? (m >= sleep || m < wake) : (m >= sleep && m < wake);
+  }
+
   /// At night only what matters tonight (deep 02 NIGHT): safety first, tonight's doses and an early token tomorrow,
   /// in the order they come. Everything else waits for the morning's brief.
   factory Brief.night(AgentWorld world, DateTime at) {

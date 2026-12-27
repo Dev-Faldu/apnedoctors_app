@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
+import '../../core/backend/kept_reads.dart';
 import '../book/book.dart' show BookCopy, istDay;
 import '../pad/rx.dart';
 
@@ -909,12 +910,15 @@ String _day(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class SupabaseMedsService implements MedsService {
-  SupabaseMedsService(SupabaseClient this._client) : _call = null;
+  SupabaseMedsService(SupabaseClient this._client, {this.kept}) : _call = null;
 
   /// For tests: every call goes to [call] with exactly what would reach the server.
-  SupabaseMedsService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call)
+  SupabaseMedsService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call, {this.kept})
     : _client = null,
       _call = call;
+
+  /// Where the last answer of your own `my_medicines` is kept on this phone for Today (TODAY-02).
+  final KeptReads? kept;
 
   final SupabaseClient? _client;
   final Future<Object?> Function(String fn, Map<String, Object?> params)? _call;
@@ -936,8 +940,11 @@ class SupabaseMedsService implements MedsService {
   }
 
   @override
-  Future<MedsView> view({String? personId}) async =>
-      medsViewFrom(await _rpc('my_medicines', {'person_id': personId}), istDay(DateTime.now()));
+  Future<MedsView> view({String? personId}) async {
+    final raw = await _rpc('my_medicines', {'person_id': personId});
+    if (personId == null) await kept?.put('my_medicines', raw);
+    return medsViewFrom(raw, istDay(DateTime.now()));
+  }
 
   @override
   Future<String?> saveDay(String? personId, MedDay d) => _word('save_med_day', {
@@ -1011,4 +1018,6 @@ class SupabaseMedsService implements MedsService {
   Future<String?> undoSite(String siteId) => _word('med_site_undo', {'site_id': siteId});
 }
 
-final medsServiceProvider = Provider<MedsService>((ref) => SupabaseMedsService(ref.read(supabaseProvider)));
+final medsServiceProvider = Provider<MedsService>(
+  (ref) => SupabaseMedsService(ref.read(supabaseProvider), kept: ref.read(keptReadsProvider)),
+);

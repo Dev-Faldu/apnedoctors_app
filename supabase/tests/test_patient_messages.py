@@ -103,6 +103,50 @@ class PatientMessages(BookHelpers):
         self.call('select public.msg_thread(%s, null)', d)
         self.assertEqual(self.call('select public.msg_doctors(null)')[0]['unread'], 0)
 
+    def test_pm_08_opening_a_conversation_reads_the_patients_messages_once(self):
+        du, d = self.doctor()
+        p = self.patient()
+        self.seen_visit(p, d)
+        self.takes(du)
+        self.send(p, d, 'The rash is spreading')
+        self.send(p, d, 'And it itches at night')
+        self.as_user(du)
+        thread = self.call('select public.doctor_threads()')['threads'][0]
+        self.assertEqual(thread['unread'], 2)
+        t = self.call('select public.doctor_thread(%s)', thread['id'])
+        self.assertEqual(t['name'], 'Kamla Sharma')
+        self.assertTrue(all(m['seen_at'] for m in t['messages']))
+        first = [m['seen_at'] for m in t['messages']]
+        self.assertEqual(self.call('select public.doctor_threads()')['threads'][0]['unread'], 0)
+        # opening again changes nothing; her own reply stays unread until the patient opens it
+        self.call('select public.doctor_reply(%s, %s)', thread['id'], 'Keep it dry.')
+        again = self.call('select public.doctor_thread(%s)', thread['id'])['messages']
+        self.assertEqual([m['seen_at'] for m in again if not m['from_doctor']], first)
+        self.assertIsNone([m for m in again if m['from_doctor']][0]['seen_at'])
+        # the patient sees that the doctor read theirs
+        self.as_user(p)
+        mine = self.call('select public.msg_thread(%s, null)', d)['messages']
+        self.assertTrue(all(m['seen_at'] for m in mine if not m['from_doctor']))
+
+    def test_pm_09_every_reply_is_typed_by_the_doctor_as_written(self):
+        du, d = self.doctor()
+        p = self.patient()
+        self.seen_visit(p, d)
+        self.takes(du)
+        self.send(p, d, 'Can I stop the cream?')
+        self.as_user(du)
+        thread = self.call('select public.doctor_threads()')['threads'][0]['id']
+        for text in ('', '   ', 'x' * 1001):
+            self.assertEqual(self.error('select public.doctor_reply(%s, %s)', thread, text)[0], 'field_invalid')
+        self.call('select public.doctor_reply(%s, %s)', thread, '  Not yet. Use it for five more days.  ')
+        # she can still answer what was waiting after she stops taking messages
+        self.takes(du, False)
+        self.as_user(du)
+        self.call('select public.doctor_reply(%s, %s)', thread, 'x' * 1000)
+        self.as_user(p)
+        replies = [m['text'] for m in self.call('select public.msg_thread(%s, null)', d)['messages'] if m['from_doctor']]
+        self.assertEqual(replies, ['Not yet. Use it for five more days.', 'x' * 1000])
+
     def test_pm_04_only_their_own_doctor_reads_or_replies(self):
         du, d = self.doctor()
         ou, other = self.doctor(name='Kavya Iyer', practice=IYER)

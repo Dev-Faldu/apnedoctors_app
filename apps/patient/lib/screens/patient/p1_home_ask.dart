@@ -124,12 +124,17 @@ class _TodayHomeState extends State<TodayHome> {
     if (live != null) _now = indiaTime(clock.now());
     _decidedFrom = live?.agent;
     return _decided = switch (live) {
-      final live? when widget.mode == TodayMode.night => Brief.night(live.world, _now),
+      final live? when _night => Brief.night(live.world, _now),
       final live? => Brief.day(live.world, _now, adult: !live.me.teen),
       _ when widget.mode == TodayMode.night => Brief.night(SampleAgent.evening, SampleAgent.night),
       _ => Brief.day(widget.arriving ? SampleAgent.checking : SampleAgent.day, SampleAgent.morning),
     };
   }
+
+  /// Night: the atlas's night, or in the real app your own night by your day's sleep and wake (NIGHT-01).
+  bool get _night =>
+      widget.mode == TodayMode.night ||
+      (widget.mode == TodayMode.brief && (_live?.nightAt(indiaTime(clock.now())) ?? false));
 
   /// The real app's first read hasn't come back: Today's cards wait as skeletons (the only waiting after EN).
   bool get _waiting => _decided == null && (_live?.agent == null && _live != null);
@@ -297,7 +302,8 @@ class _TodayHomeState extends State<TodayHome> {
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
     final c = p.colors;
-    final night = widget.mode == TodayMode.night;
+    // as the brief was decided: a night that starts while Today is open waits for the next opening (AG-21)
+    final night = widget.mode == TodayMode.night || _brief.night;
     final first = widget.mode == TodayMode.firstTime;
     final live = LiveWorld.maybeOf(context);
     final name = first ? _setup.name : (live?.me.first ?? Sample.me);

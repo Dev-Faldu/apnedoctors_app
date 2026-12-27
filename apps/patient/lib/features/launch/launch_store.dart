@@ -100,6 +100,12 @@ abstract class LaunchStore {
   String? get setupDraft;
   Future<void> setSetupDraft(String? json);
 
+  /// The last answers of the reads Today needs (TODAY-02: visits, medicines, plans), exactly as the server sent them,
+  /// with when (JSON, see `KeptReads`), so a phone opened offline shows the last read, marked with its time. Cleared on
+  /// sign out.
+  String? get keptReads;
+  Future<void> setKeptReads(String? json);
+
   /// How the app looks on this phone (PF5): 'day', 'night' or 'auto' (follows the phone); null: never chosen (auto).
   /// A choice about the phone, not the person: kept on sign out.
   String? get look;
@@ -228,6 +234,14 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setSetupDraft(String? json) => json == null ? _prefs.remove(setupKey) : _prefs.setString(setupKey, json);
 
+  static const keptKey = 'apnedoctors.kept-reads';
+
+  @override
+  String? get keptReads => _prefs.getString(keptKey);
+
+  @override
+  Future<void> setKeptReads(String? json) => json == null ? _prefs.remove(keptKey) : _prefs.setString(keptKey, json);
+
   static const lookKey = 'apnedoctors.look';
   static const motionKey = 'apnedoctors.reduce-motion';
 
@@ -324,6 +338,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setSetupDraft(String? json) async => setupDraft = json;
+
+  @override
+  String? keptReads;
+
+  @override
+  Future<void> setKeptReads(String? json) async => keptReads = json;
 
   @override
   String? look;

@@ -24,7 +24,14 @@ class LiveDose {
 
 /// The agent's world, and where each of its loops leads in the real app.
 class LiveAgentRead {
-  const LiveAgentRead(this.world, {this.doses = const {}, this.visits = const {}, this.doctors = const {}});
+  const LiveAgentRead(
+    this.world, {
+    this.doses = const {},
+    this.visits = const {},
+    this.doctors = const {},
+    this.wake,
+    this.sleep,
+  });
 
   /// Nothing known yet, or nothing real: Today's brief stays empty and says so.
   static final empty = LiveAgentRead(AgentWorld(const []));
@@ -39,6 +46,10 @@ class LiveAgentRead {
 
   /// A follow-up loop's id → the doctor to book again.
   final Map<String, String> doctors;
+
+  /// Your own day's wake and sleep, minutes from midnight (MD17), when you've set it: Today's night follows it.
+  final int? wake;
+  final int? sleep;
 }
 
 /// The person's own reads at [now], as the agent's signals.
@@ -139,7 +150,14 @@ LiveAgentRead liveAgentFrom({
     if (again) signals.add(Acted(at, w, loop: loop));
   }
 
-  return LiveAgentRead(AgentWorld(signals), doses: doses, visits: byVisit, doctors: doctors);
+  return LiveAgentRead(
+    AgentWorld(signals),
+    doses: doses,
+    visits: byVisit,
+    doctors: doctors,
+    wake: meds?.day?.wake,
+    sleep: meds?.day?.sleep,
+  );
 }
 
 /// India's wall clock for a moment, as the agent reads it.

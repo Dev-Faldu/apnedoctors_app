@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
+import '../../core/backend/kept_reads.dart';
 
 /// In the room and after, and the doctor's pad (docs/product/specs/consult.md). Every medicine, dose and word of advice
 /// comes from the doctor; the app stores it, phrases it in plain words from the doctor's own fields, checks it and
@@ -898,8 +899,11 @@ class SupabasePadService implements PadService {
 }
 
 class SupabasePlanService implements PlanService {
-  SupabasePlanService(this._client);
+  SupabasePlanService(this._client, {this.kept});
   final SupabaseClient _client;
+
+  /// Where the last answers of `my_plans` and each running plan are kept on this phone for Today (TODAY-02).
+  final KeptReads? kept;
 
   Future<Object?> _rpc(String fn, Map<String, Object?> params) =>
       _client.rpc<dynamic>(fn, params: params).timeout(const Duration(seconds: 12));
@@ -922,10 +926,18 @@ class SupabasePlanService implements PlanService {
   }
 
   @override
-  Future<Prescription?> plan(String visitId) async => prescriptionFrom(await _rpc('visit_plan', {'visit_id': visitId}));
+  Future<Prescription?> plan(String visitId) async {
+    final raw = await _rpc('visit_plan', {'visit_id': visitId});
+    await kept?.put('visit_plan:$visitId', raw);
+    return prescriptionFrom(raw);
+  }
 
   @override
-  Future<List<RunningPlan>> plans() async => plansFrom(await _rpc('my_plans', const {}));
+  Future<List<RunningPlan>> plans() async {
+    final raw = await _rpc('my_plans', const {});
+    await kept?.put('my_plans', raw);
+    return plansFrom(raw);
+  }
 
   @override
   Future<List<Checkin>> checkins() async => checkinsFrom(await _rpc('my_checkins', const {}));
@@ -939,4 +951,6 @@ class SupabasePlanService implements PlanService {
 }
 
 final padServiceProvider = Provider<PadService>((ref) => SupabasePadService(ref.read(supabaseProvider)));
-final planServiceProvider = Provider<PlanService>((ref) => SupabasePlanService(ref.read(supabaseProvider)));
+final planServiceProvider = Provider<PlanService>(
+  (ref) => SupabasePlanService(ref.read(supabaseProvider), kept: ref.read(keptReadsProvider)),
+);

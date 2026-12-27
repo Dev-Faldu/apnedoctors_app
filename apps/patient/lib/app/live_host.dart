@@ -17,18 +17,19 @@ import 'package:go_router/go_router.dart';
 
 import '../agent/agent.dart' show Loop, LoopKind;
 import '../core/backend/backend.dart' show signedInProvider;
+import '../core/backend/kept_reads.dart';
 import '../features/about_you/basics.dart';
 import '../features/account/account.dart';
-import '../features/book/book.dart' show Visit, bookServiceProvider, locationSourceProvider;
+import '../features/book/book.dart' show Visit, bookServiceProvider, istDay, locationSourceProvider, visitsFrom;
 import '../features/card/card.dart';
 import '../features/companion/agent.dart' show AgentLink;
 import '../features/companion/companion.dart';
 import '../features/companion/sos_sheet.dart';
 import '../features/consent/consent_screen.dart' show ConsentArrival;
 import '../features/launch/launch_store.dart';
-import '../features/meds/meds.dart' show DoseStatus, MedCopy, MedDay, MedsView, medsServiceProvider;
+import '../features/meds/meds.dart' show DoseStatus, MedCopy, MedDay, MedsView, medsServiceProvider, medsViewFrom;
 import '../features/notify/notify.dart';
-import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider;
+import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider, plansFrom, prescriptionFrom;
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
 import '../features/trust/trust.dart' show SupabaseGrievanceService, SupabaseTrustService;
@@ -551,18 +552,64 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     _reading = false;
     if (!mounted || _store.onboardingStep != 'done') return;
     final kept = _cache;
+    // what couldn't be read now comes from the last read: this run's, else the one kept on the phone (TODAY-02),
+    // and Today says from when
+    final phone = ref.read(keptReadsProvider);
+    DateTime? asOf;
+    void from(DateTime? at) {
+      if (at != null && (asOf == null || at.isBefore(asOf!))) asOf = at;
+    }
+
+    T? fromPhone<T>(String key, T? Function(Object? raw) parse) {
+      final k = phone?.get(key);
+      if (k == null) return null;
+      from(k.at);
+      return parse(k.raw);
+    }
+
+    List<Visit>? keptVisits() {
+      if (kept != null) from(_freshAt);
+      return kept?.visits ?? fromPhone('my_visits', visitsFrom);
+    }
+
+    MedsView? keptMeds() {
+      if (kept?.meds != null) from(_freshAt);
+      return kept?.meds ?? fromPhone('my_medicines', (r) => medsViewFrom(r, istDay(clock.now())));
+    }
+
+    List<(RunningPlan, Prescription?)>? keptPlans() {
+      if (kept != null) {
+        from(_freshAt);
+        return kept.plans;
+      }
+      final running = fromPhone('my_plans', plansFrom);
+      return [
+        for (final p in (running ?? const <RunningPlan>[]).take(5))
+          (p, fromPhone('visit_plan:${p.visitId}', prescriptionFrom)),
+      ];
+    }
+
     final now = (
-      visits: visits ?? kept?.visits ?? const <Visit>[],
-      meds: meds ?? kept?.meds,
-      plans: running != null ? plans : (kept?.plans ?? const <(RunningPlan, Prescription?)>[]),
+      visits: visits ?? keptVisits() ?? const <Visit>[],
+      meds: meds ?? keptMeds(),
+      plans: running != null ? plans : (keptPlans() ?? const <(RunningPlan, Prescription?)>[]),
     );
     _cache = now;
+    final fresh = visits != null && meds != null && running != null;
     setState(() {
       _read = liveAgentFrom(now: clock.now(), first: _me().first, visits: now.visits, meds: now.meds, plans: now.plans);
       _readAt = clock.now();
+      if (fresh) _freshAt = clock.now();
+      _asOf = fresh ? null : asOf;
       _stale = false;
     });
   }
+
+  /// When the last read that fully came back was (this run).
+  DateTime? _freshAt;
+
+  /// Today shows an older read than now: from when (TODAY-02); null when what it shows was just read.
+  DateTime? _asOf;
 
   /// Doses marked from Today, by card, for Undo.
   final _doseUndo = <String, List<String>>{};
@@ -1369,6 +1416,10 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     go: _go,
     parentNow: _parentNow,
     agent: _stale ? null : _read?.world,
+    yourDay: switch ((_read?.wake, _read?.sleep)) {
+      (final w?, final s?) => (wake: w, sleep: s),
+      _ => null,
+    },
     openLoop: _openLoop,
     book: _book,
     meds: _meds,
@@ -1391,7 +1442,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     you: _you,
     trust: _trust,
     hello: ref.watch(alreadyHadProvider) ? TodayCopy.alreadyHad : null,
-    offline: ref.watch(accountReachProvider) == false ? TodayCopy.offline : null,
+    offline: ref.watch(accountReachProvider) == false || _asOf != null
+        ? TodayCopy.offlineAsOf(_asOf, clock.now())
+        : null,
     helloSeen: () => ref.read(alreadyHadProvider.notifier).set(false),
     child: widget.child,
   );
