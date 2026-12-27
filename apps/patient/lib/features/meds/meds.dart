@@ -542,11 +542,11 @@ StockState stockState(Medicine m, DateTime today) {
 /// The two weeks (MD-15): for each day and moment, how the doses at it stand.
 enum GridCell { none, taken, late, skipped, open }
 
-List<(DateTime, Map<Slot, GridCell>)> twoWeeks(MedsView v, DateTime now) {
+List<(DateTime, Map<Slot, GridCell>)> twoWeeks(MedsView v, DateTime now, {int days = 14}) {
   final today = istDay(now);
   final d = v.dayOrDefault;
   return [
-    for (var i = 13; i >= 0; i--)
+    for (var i = days - 1; i >= 0; i--)
       () {
         final day = today.subtract(Duration(days: i));
         final cells = <Slot, GridCell>{};
@@ -573,6 +573,30 @@ List<(DateTime, Map<Slot, GridCell>)> twoWeeks(MedsView v, DateTime now) {
         return (day, cells);
       }(),
   ];
+}
+
+/// A week of moments, counted as the two weeks draws them (WEEKLY): numbers only, never a judging word.
+typedef WeekCount = ({int taken, int late, int skipped, int open});
+
+WeekCount weekCount(MedsView v, DateTime now, {int days = 7}) {
+  var taken = 0, late = 0, skipped = 0, open = 0;
+  for (final (_, cells) in twoWeeks(v, now, days: days)) {
+    for (final c in cells.values) {
+      switch (c) {
+        case GridCell.taken:
+          taken++;
+        case GridCell.late:
+          late++;
+        case GridCell.skipped:
+          skipped++;
+        case GridCell.open:
+          open++;
+        case GridCell.none:
+          break;
+      }
+    }
+  }
+  return (taken: taken, late: late, skipped: skipped, open: open);
 }
 
 /// Taken of due over the two weeks, counted per medicine and moment (what the doctor sees).

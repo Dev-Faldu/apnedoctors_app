@@ -174,7 +174,7 @@ const liveRecords = ['R1', 'X9', 'R2', 'R3', 'R4', 'R4-read', 'REPORT-self', 'R5
 /// Fam, drawn and on the live fam service, booking and medicines: your fam ranked by what needs you (FAMHOME), someone
 /// who shares with you or someone you manage (MEMBER), add with a code (ADDFAM, ADDFAM-code), join with a code or change
 /// what someone sees of you (INVITE), their papers as printed (FAMREC, FAMREP), stop looking out for them (Y5c).
-const liveFam = ['FAMHOME', 'MEMBER', 'ADDFAM', 'ADDFAM-code', 'INVITE', 'FAMREC', 'FAMREP', 'Y5c'];
+const liveFam = ['FAMHOME', 'MEMBER', 'ADDFAM', 'ADDFAM-code', 'INVITE', 'FAMREC', 'FAMREP', 'Y5c', 'WEEKLY'];
 
 /// Her space, drawn and on the live her-space service, kept private in her account (founder, 2026-12-22): turn it on
 /// (H2, or why it doesn't open yet), her rhythm (H1), log today, her first period, tell someone, worth a doctor's look,

@@ -23,6 +23,7 @@ class FakeFamService implements FamService {
     Map<String, FamMember>? members,
     List<Looked>? looked,
     this.off = false,
+    this.week,
   }) : members = {...?members},
        lookOutFor = [...?lookOutFor],
        lookOutForMe = [...?lookOutForMe],
@@ -44,6 +45,15 @@ class FakeFamService implements FamService {
   bool off;
 
   String? get _no => off ? FamService.off : refuse;
+
+  /// What WEEKLY reads (null: it can't be read).
+  FamWeek? week;
+
+  @override
+  Future<FamWeek?> weekly() async {
+    calls.add('weekly');
+    return loads ? week : null;
+  }
 
   /// What a code answers: who asks, or a refusal word.
   Map<String, String> codes = {'ABCD2345': 'Priya'};

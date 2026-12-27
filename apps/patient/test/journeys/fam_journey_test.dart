@@ -540,4 +540,71 @@ void main() {
     expect(famRefusal('not_found'), FamCopy.notFound);
     expect(famRefusal('something odd'), FamCopy.notSaved);
   });
+  // ---- WEEKLY: the week in one place (FW-01 … FW-05) --------------------------------------------------------------
+  FamWeek week() => FamWeek(
+    from: herDay.subtract(const Duration(days: 6)),
+    today: herDay,
+    people: [
+      FamWeekPerson(
+        id: 'l1',
+        name: 'Papa',
+        relation: FamRelation.father,
+        shares: const {FamShare.okay, FamShare.visits, FamShare.records},
+        okayDays: 5,
+        visitsSeen: 1,
+        next: (at: DateTime.utc(2026, 12, 2, 5), doctor: 'Anand Mehta'),
+        papersAdded: 2,
+      ),
+      FamWeekPerson(
+        id: _ba.id,
+        name: _ba.name,
+        relation: FamRelation.grandmother,
+        managed: true,
+        visitsSeen: 0,
+        meds: MedsView(today: herDay, day: MedDay.defaults, medicines: const [], doses: const []),
+        papersAdded: 0,
+      ),
+    ],
+  );
+
+  _journey('J-201 FW-01: Fam → the week: each person in counts only, then their own page', (tester) async {
+    final fam = FakeFamService(lookOutFor: const [_papa], member_: _papaWithPaper())..week = week();
+    final f = await _open(tester, fam: fam, book: _bookedForBa(), meds: _baMeds());
+    await _toFam(tester, f);
+    await _tap(tester, find.text(WeeklyCopy.title));
+    await play(tester, 3);
+    expect(where(f), '/s/WEEKLY');
+    expect(fam.calls.where((c) => c == 'weekly').length, 1, reason: 'one look a reading, in their who looked');
+    expect(find.text(WeeklyCopy.okay(5)), findsOneWidget);
+    expect(find.text(WeeklyCopy.seen(1)), findsOneWidget);
+    expect(find.text(WeeklyCopy.papers(2)), findsOneWidget);
+    expect(find.textContaining('Next: Anand Mehta'), findsOneWidget);
+    await _visible(tester, find.text(WeeklyCopy.through));
+    await _visible(tester, find.text(WeeklyCopy.noMeds));
+    await _visible(tester, find.text(WeeklyCopy.asWas));
+    for (final judging in ['good', 'bad', 'well done', 'missed', 'poor']) {
+      expect(find.textContaining(RegExp(judging, caseSensitive: false)), findsNothing, reason: 'never a judging word');
+    }
+    await _tap(tester, find.text(WeeklyCopy.open('Papa')));
+    await play(tester, 3);
+    expect(where(f), '/s/MEMBER');
+  });
+
+  _journey('J-201 FW-04: nobody yet says so with Add someone; unread says Try again', (tester) async {
+    final fam = FakeFamService()..week = FamWeek(from: herDay.subtract(const Duration(days: 6)), today: herDay);
+    final f = await _open(tester, fam: fam);
+    await _toFam(tester, f);
+    await _tap(tester, find.text(WeeklyCopy.title));
+    await play(tester, 3);
+    expect(find.text(WeeklyCopy.nobody), findsOneWidget);
+    fam
+      ..week = null
+      ..loads = false;
+    LiveWorld.read(tester.element(find.byType(LiveFamWeekly)))!.fam!.week = null;
+    f.router.pop();
+    await play(tester, 2);
+    await _tap(tester, find.text(WeeklyCopy.title));
+    await play(tester, 3);
+    expect(find.text('Try again'), findsOneWidget);
+  });
 }

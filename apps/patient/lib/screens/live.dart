@@ -12,7 +12,7 @@ import '../features/apnedoctors_os/apnedoctors_os.dart' show ApneDoctorsOsServic
 import '../features/book/book.dart'
     show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit, VisitStatus, istDay;
 import '../features/card/card.dart' show EmergencyCard;
-import '../features/fam/fam.dart' show FamMember, FamService, FamView;
+import '../features/fam/fam.dart' show FamMember, FamService, FamView, FamWeek;
 import '../features/her/her.dart' show HerService, HerSpaceData;
 import '../features/her/her_deep.dart' show HerDeepService, HerMore;
 import '../features/meds/meds.dart' show Medicine, MedsService, MedsView;
@@ -544,6 +544,9 @@ class LiveFam {
   /// The person ADDFAM starts with (one you booked for), by name.
   String? suggest;
 
+  /// WEEKLY as last read (each reading is a look, written in their "who looked").
+  FamWeek? week;
+
   /// Everything of anyone's goes (signing out).
   void clear() {
     kept = null;
@@ -553,6 +556,7 @@ class LiveFam {
     members.clear();
     linkId = personId = paperId = watcherId = suggest = null;
     made = null;
+    week = null;
   }
 }
 

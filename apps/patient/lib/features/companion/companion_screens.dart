@@ -267,6 +267,7 @@ class _Row extends StatelessWidget {
     AutoKind.doseMissed => AdGlyph.clock,
     AutoKind.famJoined => AdGlyph.family,
     AutoKind.okayMissing => AdGlyph.sun,
+    AutoKind.famWeekly => AdGlyph.calendar,
   };
 }
 

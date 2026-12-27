@@ -132,6 +132,7 @@ List<UpdateThread> updateThreads(List<InboxMoment> moments) {
 String updateOpens(UpdateThread t) => switch (t.kind) {
   AutoKind.stockLow || AutoKind.doseMissed => 'MD1',
   AutoKind.famJoined || AutoKind.okayMissing => 'FAMHOME',
+  AutoKind.famWeekly => 'WEEKLY',
   _ => 'CARE',
 };
 
@@ -208,12 +209,12 @@ class _LiveUpdatesState extends State<LiveUpdates> {
                     ].join(' · '),
                     glyph: switch (t.kind) {
                       AutoKind.stockLow || AutoKind.doseMissed => RisoGlyph.capsule,
-                      AutoKind.famJoined || AutoKind.okayMissing => RisoGlyph.fam,
+                      AutoKind.famJoined || AutoKind.okayMissing || AutoKind.famWeekly => RisoGlyph.fam,
                       _ => RisoGlyph.ticket,
                     },
                     kind: switch (t.kind) {
                       AutoKind.stockLow || AutoKind.doseMissed => PorcelainKind.now,
-                      AutoKind.famJoined || AutoKind.okayMissing => PorcelainKind.fam,
+                      AutoKind.famJoined || AutoKind.okayMissing || AutoKind.famWeekly => PorcelainKind.fam,
                       _ => PorcelainKind.visit,
                     },
                     live: t.unseen,

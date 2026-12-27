@@ -86,8 +86,9 @@ lib/
                        last read kept per person; `RecordsView.on` false until the records migration is deployed);
                        `patient/p3_fam_live.dart`: fam (FAMHOME ranked by what needs you, MEMBER for someone who shares
                        or someone you manage, ADDFAM and its code, INVITE to join or change what someone sees, FAMREC,
-                       FAMREP, Y5c) on the live `FamService`, booking and medicines (when a LiveWorld carries `fam`,
-                       `LiveFam`; `FamView.on` false only for an account that can't reach fam's functions);
+                       FAMREP, Y5c, WEEKLY your fam's week from `fam_weekly`) on the live `FamService`, booking and
+                       medicines (when a LiveWorld carries `fam`, `LiveFam`; `FamView.on` false only for an account
+                       that can't reach fam's functions);
                        `patient/p3_her_live.dart`: her space (H2 turn on or why it doesn't open, H1 her ring with Undo,
                        H3–H6, H8–H14; H7 asks a woman doctor anonymously; H15 soon) on the live `HerService`,
                        `HerDeepService`, the door (`my_gender_check`: `opens`, `needs_check`) and the `improve` opt-in

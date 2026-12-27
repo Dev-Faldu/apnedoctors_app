@@ -680,7 +680,7 @@ Page<void> handledPage(BuildContext context, GoRouterState state) => _fadePage(
         AutoKind.newPlan ||
         AutoKind.stockLow ||
         AutoKind.doseMissed => context.push<void>(Routes.medicines, extra: m.personId),
-        AutoKind.famJoined || AutoKind.okayMissing => context.push<void>(Routes.fam),
+        AutoKind.famJoined || AutoKind.okayMissing || AutoKind.famWeekly => context.push<void>(Routes.fam),
       },
     ),
   ),

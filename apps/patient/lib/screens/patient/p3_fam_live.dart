@@ -14,7 +14,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/book/book.dart' show Person, Visit, istDay;
 import '../../features/fam/fam.dart';
-import '../../features/meds/meds.dart' show MedCopy, MedsView, Moment, MomentState, momentsOn;
+import '../../features/meds/meds.dart'
+    show GridCell, MedCopy, MedsView, Moment, MomentState, Slot, momentsOn, twoWeeks, weekCount;
 import '../../features/records/records.dart' show PaperRecord, RecordKind, RecordsCopy;
 import '../kit.dart';
 import 'p3_stay_live.dart' show stayLine;
@@ -521,6 +522,13 @@ class _LiveFamHomeState extends State<LiveFamHome> {
                   _f.watcherId = null;
                   _reopen('INVITE');
                 },
+              ),
+              kindRow(
+                WeeklyCopy.title,
+                sub: 'Each person’s last seven days, from what they share',
+                glyph: RisoGlyph.calendar,
+                kind: PorcelainKind.fam,
+                onTap: () => _reopen('WEEKLY'),
               ),
               kindRow(
                 FamCopy.whoLooked,
@@ -1652,6 +1660,168 @@ class _LiveUntieState extends State<LiveUntie> {
         ],
         onClose: () => back(context),
       ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------- WEEKLY
+
+/// Words for WEEKLY: counts only, as they were, never a judging word.
+abstract final class WeeklyCopy {
+  static const title = 'Your fam’s week';
+  static String range(DateTime from, DateTime to) =>
+      '${_days[from.weekday - 1].substring(0, 3)} ${from.day} ${_months[from.month - 1].substring(0, 3)} to '
+      '${_days[to.weekday - 1].substring(0, 3)} ${to.day} ${_months[to.month - 1].substring(0, 3)}. '
+      'Only what each person shares with you; each look is in their Who looked.';
+  static const reading = 'Reading the week';
+  static const through = 'Through you';
+  static String okay(int n) => 'Said I’m okay on $n of 7 days';
+  static const noMeds = 'No medicines this week';
+  static String doses(({int taken, int late, int skipped, int open}) w) => [
+    '${w.taken} taken',
+    if (w.late > 0) '${w.late} taken late',
+    if (w.skipped > 0) '${w.skipped} skipped',
+    if (w.open > 0) '${w.open} not marked',
+  ].join(' · ');
+  static String seen(int n) => n == 0 ? 'No visits seen this week' : (n == 1 ? '1 visit seen' : '$n visits seen');
+  static String next(String doctor, String when) => 'Next: $doctor, $when';
+  static String papers(int n) => n == 0 ? 'No papers added' : (n == 1 ? '1 paper added' : '$n papers added');
+  static String open(String first) => 'Open $first’s page';
+  static const nobody = 'Nobody in your fam yet';
+  static const nobodyLine = 'When someone shares with you, or you manage someone, their week shows here.';
+  static const asWas = 'Counts only, as they were. Nothing here is judged.';
+}
+
+/// WEEKLY: each person's last seven days in one place, from what they share (each look written in their Who looked)
+/// or, for someone you manage, from your own account.
+class LiveFamWeekly extends StatefulWidget {
+  const LiveFamWeekly({super.key});
+
+  @override
+  State<LiveFamWeekly> createState() => _LiveFamWeeklyState();
+}
+
+class _LiveFamWeeklyState extends State<LiveFamWeekly> {
+  late final LiveFam _f = _famOf(context);
+  var _failed = false;
+  var _stale = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    final w = await _soft(_f.service.weekly());
+    if (!mounted) return;
+    if (w != null) _f.week = w;
+    setState(() {
+      _failed = _f.week == null;
+      _stale = w == null && _f.week != null;
+    });
+  }
+
+  void _openPage(FamWeekPerson x) {
+    _f
+      ..linkId = x.managed ? null : x.id
+      ..personId = x.managed ? x.id : null;
+    to(context, 'MEMBER');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = _f.week;
+    final now = clock.now();
+    return DetailScaffold(
+      title: WeeklyCopy.title,
+      onBack: () => back(context),
+      hero: w == null ? null : Txt.sub(WeeklyCopy.range(w.from, w.today), muted: true),
+      sections: [
+        if (_stale) ...[const OfflinePill(label: _staleLine), const SizedBox(height: 14)],
+        if (w == null && _failed)
+          _CantReach(
+            onRetry: () {
+              setState(() => _failed = false);
+              _load();
+            },
+          )
+        else if (w == null) ...[
+          const _CardSkeleton(label: WeeklyCopy.reading),
+          const SizedBox(height: 14),
+          const _CardSkeleton(seed: 3),
+        ] else if (w.people.isEmpty)
+          PorcelainCard(
+            child: Stacked([
+              const Txt.title(WeeklyCopy.nobody),
+              const Txt.sub(WeeklyCopy.nobodyLine, muted: true),
+              CapsuleButton(
+                label: FamCopy.add,
+                icon: RisoGlyph.plus,
+                tone: CapsuleTone.white,
+                onPressed: () => to(context, 'ADDFAM'),
+              ),
+            ], gap: 10),
+          )
+        else ...[
+          for (final x in w.people) _person(context, x, now),
+          const Txt.caption(WeeklyCopy.asWas),
+        ],
+      ],
+    );
+  }
+
+  Widget _person(BuildContext context, FamWeekPerson x, DateTime now) {
+    final c = Porcelain.of(context).colors;
+    final m = x.meds;
+    final grid = m == null ? null : twoWeeks(m, now, days: 7);
+    int code(GridCell g) => switch (g) {
+      GridCell.taken => 1,
+      GridCell.late => 2,
+      GridCell.skipped => 3,
+      GridCell.open => 0,
+      GridCell.none => -1,
+    };
+    final rows = grid == null
+        ? const <(String, List<int>)>[]
+        : [
+            for (final s in Slot.fixed)
+              if (grid.any((d) => d.$2[s] != GridCell.none)) (MedCopy.meal(s), [for (final d in grid) code(d.$2[s]!)]),
+          ];
+    return PorcelainCard(
+      child: Stacked([
+        Row(
+          children: [
+            Initial(x.name, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Stacked([
+                Txt.title(x.name),
+                Txt.sub(x.managed ? WeeklyCopy.through : x.relation.label, color: c.muted),
+              ], gap: 2),
+            ),
+          ],
+        ),
+        if (x.empty) const Txt.sub(FamCopy.sharesNothing, muted: true),
+        if (x.okayDays case final n?) Txt.sub(WeeklyCopy.okay(n)),
+        if (m != null) ...[
+          if (m.medicines.isEmpty)
+            const Txt.sub(WeeklyCopy.noMeds, muted: true)
+          else ...[
+            if (rows.isNotEmpty) DoseGrid(rows),
+            Txt.sub(WeeklyCopy.doses(weekCount(m, now))),
+          ],
+        ],
+        if (x.visitsSeen case final n?) Txt.sub(WeeklyCopy.seen(n)),
+        if (x.next case final nx?) Txt.sub(WeeklyCopy.next(nx.doctor, _when(nx.at, now)), muted: true),
+        if (x.papersAdded case final n?) Txt.sub(WeeklyCopy.papers(n)),
+        CapsuleButton(
+          label: WeeklyCopy.open(_first(x.name)),
+          tone: CapsuleTone.white,
+          expand: true,
+          onPressed: () => _openPage(x),
+        ),
+      ], gap: 10),
     );
   }
 }

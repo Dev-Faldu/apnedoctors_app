@@ -227,6 +227,76 @@ class FamMember {
   }
 }
 
+/// WEEKLY: one person's last seven days, from what they share with you (or, for someone you manage, from your own
+/// account): counts only, as `fam_weekly` sends them. A part they don't share is null.
+@immutable
+class FamWeekPerson {
+  const FamWeekPerson({
+    required this.id,
+    required this.name,
+    required this.relation,
+    this.managed = false,
+    this.shares = const {},
+    this.okayDays,
+    this.visitsSeen,
+    this.next,
+    this.meds,
+    this.papersAdded,
+  });
+  final String id;
+  final String name;
+  final FamRelation relation;
+
+  /// Someone you manage (in your account), not someone who shares from theirs.
+  final bool managed;
+  final Set<FamShare> shares;
+  final int? okayDays;
+  final int? visitsSeen;
+  final ({DateTime at, String doctor})? next;
+  final MedsView? meds;
+  final int? papersAdded;
+
+  /// Nothing to show: they share none of what the week reads.
+  bool get empty => okayDays == null && visitsSeen == null && meds == null && papersAdded == null;
+
+  static FamWeekPerson? from(Object? r, DateTime today) {
+    if (r is! Map || r['id'] is! String) return null;
+    final v = r['visits'] is Map ? r['visits'] as Map : null;
+    final n = v?['next'] is Map ? v!['next'] as Map : null;
+    final nextAt = _at(n?['starts_at']);
+    return FamWeekPerson(
+      id: r['id'] as String,
+      name: '${r['name']}',
+      relation: FamRelation.of(r['relation']),
+      managed: r['kind'] == 'managed',
+      shares: FamShare.all(r['shares']),
+      okayDays: (r['okay_days'] as num?)?.toInt(),
+      visitsSeen: (v?['seen'] as num?)?.toInt(),
+      next: nextAt == null ? null : (at: nextAt, doctor: '${n!['doctor']}'),
+      meds: r['medicines'] is Map ? medsViewFrom(r['medicines'], today) : null,
+      papersAdded: r['records'] is Map ? ((r['records'] as Map)['added'] as num?)?.toInt() : null,
+    );
+  }
+}
+
+@immutable
+class FamWeek {
+  const FamWeek({required this.from, required this.today, this.people = const []});
+  final DateTime from;
+  final DateTime today;
+  final List<FamWeekPerson> people;
+
+  static FamWeek? fromReply(Object? r, {required DateTime fallbackToday}) {
+    if (r is! Map) return null;
+    final today = parseDay(r['today']) ?? fallbackToday;
+    return FamWeek(
+      from: parseDay(r['from']) ?? today.subtract(const Duration(days: 6)),
+      today: today,
+      people: [for (final x in (r['people'] is List ? r['people'] as List : const [])) ?FamWeekPerson.from(x, today)],
+    );
+  }
+}
+
 /// Someone's hospital stay as fam sees it: never the bill, the papers or what the doctors wrote.
 @immutable
 class FamStay {
@@ -399,6 +469,9 @@ abstract class FamService {
   Future<FamMember?> member(String linkId);
   Future<DateTime?> okayToday();
   Future<List<Looked>?> whoLooked();
+
+  /// WEEKLY: each person's last seven days; opening it is a look at what each shares, in their "who looked".
+  Future<FamWeek?> weekly();
 }
 
 class SupabaseFamService implements FamService {
@@ -481,6 +554,15 @@ class SupabaseFamService implements FamService {
   Future<FamMember?> member(String linkId) async {
     try {
       return FamMember.fromReply(await _rpc('fam_member', {'link_id': linkId}), fallbackToday: herToday(now()));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<FamWeek?> weekly() async {
+    try {
+      return FamWeek.fromReply(await _rpc('fam_weekly'), fallbackToday: herToday(now()));
     } catch (_) {
       return null;
     }
