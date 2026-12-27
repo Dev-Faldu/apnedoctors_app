@@ -86,6 +86,15 @@ abstract class LaunchStore {
   DateTime? get cupAt;
   Future<void> setCupAt(DateTime? at);
 
+  /// The gaps between drops or puffs a person set from what their doctor told them (MD8-set), as JSON (medicine key →
+  /// seconds), on this phone only. Cleared on sign out.
+  String? get medGaps;
+  Future<void> setMedGaps(String? json);
+
+  /// When a drop or puff gap they started ends (MD8), for its one reminder in private words. Null: none running.
+  DateTime? get gapAt;
+  Future<void> setGapAt(DateTime? at);
+
   /// Setup after your rules, as far as it got (JSON, see `LiveSetup`): what they told us on G8 and G9, their day, and
   /// the screen they were on, so closing the app loses nothing. Cleared on sign out.
   String? get setupDraft;
@@ -195,6 +204,22 @@ class PrefsLaunchStore implements LaunchStore {
   Future<void> setCupAt(DateTime? at) =>
       at == null ? _prefs.remove(cupKey) : _prefs.setString(cupKey, at.toUtc().toIso8601String());
 
+  static const gapsKey = 'apnedoctors.med-gaps';
+  static const gapAtKey = 'apnedoctors.gap-at';
+
+  @override
+  String? get medGaps => _prefs.getString(gapsKey);
+
+  @override
+  Future<void> setMedGaps(String? json) => json == null ? _prefs.remove(gapsKey) : _prefs.setString(gapsKey, json);
+
+  @override
+  DateTime? get gapAt => DateTime.tryParse(_prefs.getString(gapAtKey) ?? '')?.toUtc();
+
+  @override
+  Future<void> setGapAt(DateTime? at) =>
+      at == null ? _prefs.remove(gapAtKey) : _prefs.setString(gapAtKey, at.toUtc().toIso8601String());
+
   static const setupKey = 'apnedoctors.setup-draft';
 
   @override
@@ -281,6 +306,18 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setCupAt(DateTime? at) async => cupAt = at;
+
+  @override
+  String? medGaps;
+
+  @override
+  Future<void> setMedGaps(String? json) async => medGaps = json;
+
+  @override
+  DateTime? gapAt;
+
+  @override
+  Future<void> setGapAt(DateTime? at) async => gapAt = at;
 
   @override
   String? setupDraft;

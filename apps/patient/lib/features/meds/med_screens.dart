@@ -146,7 +146,10 @@ class _MedicineScreenState extends ConsumerState<MedicineScreen> {
                   const SizedBox(height: 8),
                   Text(m.item.howToRead, style: KpType.why.copyWith(color: AdColors.ink)),
                   const SizedBox(height: 10),
-                  Text(MedCopy.notationLine(m.item), style: KpType.tileTitle.copyWith(color: AdColors.vermilion)),
+                  Text(
+                    MedCopy.notationLine(m.item, amount: m.amountOn(today)),
+                    style: KpType.tileTitle.copyWith(color: AdColors.vermilion),
+                  ),
                 ],
               ),
             ),
@@ -252,7 +255,7 @@ class _MedicineScreenState extends ConsumerState<MedicineScreen> {
   }
 
   static String _stockLine(Medicine m, DateTime today) {
-    final days = daysLeft(m);
+    final days = daysLeft(m, today);
     return switch (stockState(m, today)) {
       StockState.unknown => 'We count down from it each time you tap Taken.',
       StockState.exact => MedCopy.exact,

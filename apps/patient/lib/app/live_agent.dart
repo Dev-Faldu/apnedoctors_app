@@ -8,7 +8,7 @@
 import '../agent/agent.dart';
 import '../features/book/book.dart' show Visit, VisitStatus, ist, istDay;
 import '../features/meds/meds.dart';
-import '../features/pad/rx.dart' show Prescription, RunningPlan, amountWord, unitWord;
+import '../features/pad/rx.dart' show Prescription, RunningPlan;
 
 /// The doses one of Today's dose cards stands for, so Taken, Later and Undo keep exactly those (TODAY-05).
 class LiveDose {
@@ -107,9 +107,8 @@ LiveAgentRead liveAgentFrom({
           meal: open.every((med) => med.item.food == item0.food)
               ? MedCopy.foodWord(item0.food, m.slot)
               : 'around ${MedCopy.mealLower(m.slot)}',
-          amount: open.length == 1
-              ? '${amountWord(item0.amount)} ${unitWord(item0.unit, item0.amount)}'
-              : '${open.length} medicines',
+          // a dose in steps: that day's step (MD7)
+          amount: open.length == 1 ? open.first.doseOn(day) : '${open.length} medicines',
           medicine: [for (final med in open) med.item.name].join(', '),
           doctor: doctorsHere.length == 1 ? doctorsHere.first : 'your doctor',
         ),

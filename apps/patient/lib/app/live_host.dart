@@ -162,7 +162,7 @@ const liveVisit = ['V6', 'MOVE', 'V13', 'V21', 'CARE'];
 
 /// Medicines, drawn and on the live medicines service: your day (MD1, with Taken, Later and a missed one in place),
 /// from the doctor, one medicine, adding one in your doctor's words, stock, large type, two weeks and course done.
-const liveMeds = ['MD1', 'MD4', 'MD5', 'MD6-words', 'MD10', 'MD13', 'MD15', 'MD16'];
+const liveMeds = ['MD1', 'MD4', 'MD5', 'MD6-words', 'MD7', 'MD8', 'MD8-set', 'MD9', 'MD10', 'MD13', 'MD15', 'MD16'];
 
 /// Your records, drawn and on the live services: the thread (your visits from booking; papers, vaccines and readings
 /// from the records service, or "switches on soon" while it isn't on), one visit, search the way you remember it, add a
@@ -400,12 +400,25 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     appReduceMotion.value = _store.reduceMotion;
     widget.router?.routerDelegate.addListener(_moved);
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _readAgent());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _readAgent();
+      _keepReminders();
+    });
+  }
+
+  /// The phone's reminders kept right when the app opens and whenever it comes back, as the older Today did
+  /// (`ReminderKeeper`, RE-05): they're planned three days ahead, so without this someone who only opens the app
+  /// would stop being reminded. Only once setup is done (notifications are asked for in setup).
+  void _keepReminders() {
+    if (_store.onboardingStep == 'done') unawaited(ref.read(reminderSyncProvider).sync());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _readAgent();
+    if (state == AppLifecycleState.resumed) {
+      _readAgent();
+      _keepReminders();
+    }
   }
 
   @override
@@ -607,7 +620,31 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       unawaited(ref.read(reminderSyncProvider).sync());
       unawaited(_readAgent(force: true));
     },
+    // the gap between drops a person set (MD8-set) and a gap running (MD8) live on this phone
+    gaps: _phoneGaps(_store.medGaps),
+    saveGap: (key, seconds) async {
+      _meds.gaps[key] = seconds;
+      await _store.setMedGaps(jsonEncode(_meds.gaps));
+    },
+    gapTimer: (at) async {
+      await _store.setGapAt(at);
+      await ref.read(reminderSyncProvider).sync();
+    },
+    gapEnds: _store.gapAt,
   );
+
+  static Map<String, int> _phoneGaps(String? json) {
+    try {
+      final m = jsonDecode(json ?? '{}');
+      return {
+        if (m is Map)
+          for (final e in m.entries)
+            if (e.key is String && e.value is int) e.key as String: e.value as int,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
 
   // ---- records ----------------------------------------------------------------------------------------------------
 

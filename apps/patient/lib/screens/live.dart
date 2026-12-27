@@ -401,7 +401,8 @@ class LiveBook {
 /// Medicines on the live service (MD1 →): whose day is open, the medicine open on one medicine's page (MD5), the course
 /// just finished (MD16), and the last good read, shown at once the next time (cache-first).
 class LiveMeds {
-  LiveMeds({required this._service, this.onChanged});
+  LiveMeds({required this._service, this.onChanged, Map<String, int>? gaps, this.saveGap, this.gapTimer, this.gapEnds})
+    : gaps = {...?gaps};
 
   final MedsService Function() _service;
   MedsService get service => _service();
@@ -424,6 +425,23 @@ class LiveMeds {
 
   /// The last read that came back, per person, kept when the next can't reach the account.
   final Map<String?, MedsView> kept = {};
+
+  /// The gap between drops or puffs the person set from what their doctor or pharmacist told them (MD8-set), by
+  /// medicine, kept on this phone. The doctor's own gap on the prescription always comes first; none is ever made up.
+  final Map<String, int> gaps;
+
+  /// Keeps [gaps] on this phone.
+  final Future<void> Function(String key, int seconds)? saveGap;
+
+  /// A gap started (MD8): its one reminder on this phone at the time given, or none.
+  final Future<void> Function(DateTime? at)? gapTimer;
+
+  /// When the gap running now ends, and for which medicine (MD8).
+  DateTime? gapEnds;
+  String? gapKey;
+
+  /// The gap for [m]: the doctor's, else the one the person set, else none.
+  int? gapFor(Medicine m) => m.item.gapSeconds ?? gaps[m.key];
 }
 
 /// Your records on the live service (R1 →): whose records are open, the paper, visit, test or reading kind a screen

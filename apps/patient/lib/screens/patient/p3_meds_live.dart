@@ -12,9 +12,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/book/book.dart' show BookCopy, istDay;
 import '../../features/meds/meds.dart';
-import '../../features/pad/rx.dart' show RxItem, amountWord, unitWord, units;
+import '../../features/pad/rx.dart' show RxItem, RxStep, amountWord, gapChoices, gapWord, siteLabel, unitWord, units;
 import '../../shared/safety_screen.dart' show screenText;
 import '../kit.dart';
+
+part 'p3_meds_detail_live.dart';
 
 /// The medicines holder of the real app; these screens are only built inside one.
 LiveMeds _medsOf(BuildContext context) => LiveWorld.read(context)!.meds!;
@@ -596,6 +598,26 @@ class _LiveMedsHomeState extends State<LiveMedsHome> {
             },
           ),
         ], gap: 8),
+      // MD7: the evening before a dose in steps changes, said as a lilac card, never the medicine on the lock screen
+      if (istMinute(now) >= 17 * 60)
+        for (final med in v.medicines)
+          if (med.changesTomorrow(today) case final next?)
+            Stacked([
+              KindPill(label: StepCopy.tomorrow, palette: PorcelainKind.later.palette(c)),
+              Txt.title(StepCopy.changes(med.item.name)),
+              Txt.sub(
+                StepCopy.changesLine('${amountWord(next)} ${unitWord(med.item.unit, next)}', med.by),
+                muted: true,
+              ),
+              CapsuleButton(
+                label: StepCopy.see,
+                tone: CapsuleTone.white,
+                onPressed: () {
+                  _m.medKey = med.key;
+                  _open(context, 'MD7', _load);
+                },
+              ),
+            ], gap: 8),
       if (focus == null && _justDone == null && moments.isNotEmpty)
         Stacked([
           KindPill(label: 'Today', palette: PorcelainKind.report.palette(c)),
@@ -632,12 +654,40 @@ class _LiveMedsHomeState extends State<LiveMedsHome> {
     return Stacked([
       Wrapped([pill, Txt.label('${MedCopy.meal(m.slot)} · ${MedCopy.time(m.minute)}', muted: true)]),
       Txt.title(MedCopy.what(m.meds)),
-      for (final (med, _) in m.meds)
+      for (final (med, _) in m.meds) ...[
         Txt.sub(
-          '${med.item.name} · ${amountWord(med.item.amount)} ${unitWord(med.item.unit, med.item.amount)}'
+          '${med.item.name} · ${med.doseOn(today)}'
           '${med.by == null ? '' : ', as ${med.by} wrote'}',
           muted: true,
         ),
+        // the detail the doctor wrote, one tap from the moment it matters (MD7, MD8, MD9)
+        if (med.changesTomorrow(today) case final next?)
+          Txt.caption('From tomorrow: ${amountWord(next)} ${unitWord(med.item.unit, next)}'),
+        // small white capsules, never underlined links (the founder, 2026-12-25)
+        if ((med.item.rotates && nextSite(med, v.sites) != null) || med.item.dropLike)
+          Wrapped([
+            if (med.item.rotates && nextSite(med, v.sites) != null)
+              CapsuleButton(
+                label: 'Next spot: ${_lower(siteLabel(nextSite(med, v.sites)!))}',
+                icon: RisoGlyph.pin,
+                tone: CapsuleTone.white,
+                onPressed: () {
+                  _m.medKey = med.key;
+                  _open(context, 'MD9', _load);
+                },
+              ),
+            if (med.item.dropLike)
+              CapsuleButton(
+                label: med.item.unit == 'puff' ? 'Time the gap between puffs' : 'Time the gap between drops',
+                icon: RisoGlyph.clock,
+                tone: CapsuleTone.white,
+                onPressed: () {
+                  _m.medKey = med.key;
+                  _open(context, 'MD8', _load);
+                },
+              ),
+          ]),
+      ],
       if (foods.length == 1) Txt.caption(MedCopy.foodWord(foods.first, m.slot)),
       if (m.state == MomentState.later && m.until != null)
         Txt.caption('Later, at ${BookCopy.time(m.until!)}. Nobody else is told.'),
@@ -775,7 +825,7 @@ class _LiveMedsHomeState extends State<LiveMedsHome> {
                 kindRow(
                   m.item.name,
                   sub: [
-                    MedCopy.notationLine(m.item),
+                    MedCopy.notationLine(m.item, amount: m.runsOn(today) ? m.amountOn(today) : null),
                     if (!m.needed) MedCopy.dayOf(m.course(today)),
                     if (!m.fromDoctor) 'added by you',
                   ].join(' · '),
@@ -1186,7 +1236,7 @@ class _LiveOneMedState extends State<LiveOneMed> {
     final course = m.course(today);
     final due = m.needed || m.endDay == null ? 0 : (m.endDay!.difference(m.startDay).inDays + 1) * m.slots.length;
     final taken = v.doses.where((d) => d.key == m.key && d.status == DoseStatus.taken).length;
-    final left = daysLeft(m);
+    final left = daysLeft(m, today);
     final state = stockState(m, today);
     final typed = _words.text.trim();
     final crisis = typed.isEmpty ? null : screenText(typed);
@@ -1209,7 +1259,7 @@ class _LiveOneMedState extends State<LiveOneMed> {
           final words = Stacked([
             Txt.caption(MedCopy.howWrote(m)),
             Txt.title(i.howToRead),
-            Txt.sub(MedCopy.notationLine(i), muted: true),
+            Txt.sub(MedCopy.notationLine(i, amount: m.runsOn(today) ? m.amountOn(today) : null), muted: true),
             // the doctor's own words, as written ("for the runny nose"), never "For: for …"
             if (i.purpose case final p?) Txt.sub(_sentence(p), muted: true),
             if (m.fromDoctor && m.doctor != null)
@@ -1270,6 +1320,37 @@ class _LiveOneMedState extends State<LiveOneMed> {
           'Also',
           child: ListCard(
             children: [
+              // what the doctor wrote in more detail (MD7, MD8, MD9)
+              if (i.stepped)
+                kindRow(
+                  'Doses in steps',
+                  sub: m.runsOn(today)
+                      ? 'Today: ${m.doseOn(today)}, step ${m.stepOn(today)! + 1} of ${i.steps.length}'
+                      : 'See the steps, as ${m.by ?? 'your doctor'} wrote them',
+                  glyph: RisoGlyph.steps,
+                  kind: PorcelainKind.later,
+                  onTap: () => _open(context, 'MD7', () => unawaited(again())),
+                ),
+              if (i.dropLike)
+                kindRow(
+                  i.unit == 'puff' ? 'Wait between puffs' : 'Wait between drops',
+                  sub: switch (_medsOf(context).gapFor(m)) {
+                    null => GapCopy.setQuestion,
+                    final g when i.gapSeconds != null => '${gapWord(g)}, as ${m.by ?? 'your doctor'} wrote',
+                    final g => '${gapWord(g)}, the gap you set',
+                  },
+                  glyph: RisoGlyph.clock,
+                  kind: PorcelainKind.later,
+                  onTap: () => _open(context, 'MD8', () => unawaited(again())),
+                ),
+              if (i.rotates && nextSite(m, v.sites) != null)
+                kindRow(
+                  'Where to give it',
+                  sub: SiteCopy.next(nextSite(m, v.sites)!),
+                  glyph: RisoGlyph.pin,
+                  kind: PorcelainKind.now,
+                  onTap: () => _open(context, 'MD9', () => unawaited(again())),
+                ),
               if (!m.needed)
                 kindRow(
                   MedCopy.missedOne,
@@ -1602,7 +1683,7 @@ class _LiveStockState extends State<LiveStock> {
                 if (m.stock == null)
                   const Txt.sub('Not counted yet.', muted: true)
                 else ...[
-                  if (daysLeft(m) case final left?)
+                  if (daysLeft(m, today) case final left?)
                     BeadLine(
                       count: (m.endDay == null
                           ? left.clamp(1, 30)
@@ -1616,7 +1697,7 @@ class _LiveStockState extends State<LiveStock> {
                       StockState.low => MedCopy.low,
                       StockState.exact => MedCopy.exact,
                       StockState.ended => MedCopy.fresh(m.by),
-                      _ => daysLeft(m) == null ? '' : MedCopy.enoughTill(today.add(Duration(days: daysLeft(m)!))),
+                      _ => daysLeft(m, today) == null ? '' : MedCopy.enoughTill(today.add(Duration(days: daysLeft(m, today)!))),
                     }}',
                   ),
                 ],

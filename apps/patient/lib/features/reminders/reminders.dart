@@ -21,7 +21,7 @@ import '../pro/practice.dart' show clock12;
 // ---------------------------------------------------------------------------------------------------------------------
 // what to remind
 
-enum ReminderKind { medicine, later, visit, cup, vaccine }
+enum ReminderKind { medicine, later, visit, cup, vaccine, gap, change }
 
 @immutable
 class Reminder {
@@ -95,6 +95,14 @@ abstract final class ReminderCopy {
   static const vaccineWeekBody = 'Something is due next week. Tap to see.';
   static const vaccineDayBody = 'Something is due today. Tap to see.';
   static const laterSet = 'We’ll remind you on this phone.';
+
+  /// The gap between drops or puffs is up (MD8): private words, never the medicine.
+  static const gapTitle = 'Time for the next one.';
+  static const gapBody = 'Tap when done.';
+
+  /// A dose in steps changes tomorrow (MD7), said the evening before at 7 pm; never the medicine or the amount.
+  static const changeTitle = 'A note for you.';
+  static const changeBody = 'One of your doses changes tomorrow. Tap to see.';
   static const laterWaits = 'It waits at the top of your day.';
 }
 
@@ -106,6 +114,7 @@ abstract final class ReminderCopy {
   List<Visit> visits = const [],
   NotifyChoices choices = const NotifyChoices(),
   DateTime? cupAt,
+  DateTime? gapAt,
   List<Vaccine> vaccines = const [],
   required DateTime now,
   int days = 3,
@@ -158,7 +167,34 @@ abstract final class ReminderCopy {
           ),
         );
       }
+      // MD7: the evening before a dose in steps changes, at 7 pm (one note for the day, whatever changes)
+      if (meds.medicines.any((x) => x.changesTomorrow(day) != null)) {
+        add(
+          Reminder(
+            id: _id('change', day, 0),
+            kind: ReminderKind.change,
+            at: atMinute(day, 19 * 60),
+            title: ReminderCopy.changeTitle,
+            body: ReminderCopy.changeBody,
+            route: '/care/medicines',
+          ),
+        );
+      }
     }
+  }
+
+  // MD8: the gap they started is up; they asked for it this minute, so quiet nights don't hold it back
+  if (gapAt != null && gapAt.isAfter(now)) {
+    out.add(
+      Reminder(
+        id: _id('gap', istDay(gapAt), 0),
+        kind: ReminderKind.gap,
+        at: gapAt,
+        title: ReminderCopy.gapTitle,
+        body: ReminderCopy.gapBody,
+        route: '/care/medicines',
+      ),
+    );
   }
 
   if (choices.visits) {
@@ -395,6 +431,7 @@ class ReminderSync {
         visits: r[1] as List<Visit>,
         choices: r[2] as NotifyChoices,
         cupAt: _ref.read(launchStoreProvider).cupAt,
+        gapAt: _ref.read(launchStoreProvider).gapAt,
         vaccines: (r[3] as RecordsView?)?.vaccines ?? const [],
         now: now,
       );

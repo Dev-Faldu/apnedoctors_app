@@ -10,7 +10,6 @@ import '../../shared/widgets/primary_button.dart';
 import '../book/book.dart' show BookCopy, bookClockProvider, istDay;
 import '../book/book_kit.dart';
 import '../get_started/get_started_a.dart' show GsMood;
-import '../pad/rx.dart' show amountWord, unitWord;
 import 'meds.dart';
 import 'sun_arc.dart';
 import '../reminders/reminders.dart' show reminderSyncProvider;
@@ -593,7 +592,7 @@ class _MedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final i = medicine.item;
-    final line = '${amountWord(i.amount)} ${unitWord(i.unit, i.amount)}, ${MedCopy.foodWord(i.food, slot)}';
+    final line = '${medicine.doseOn(today)}, ${MedCopy.foodWord(i.food, slot)}';
     final done = dose?.status == DoseStatus.taken;
     return Semantics(
       button: true,
@@ -901,7 +900,7 @@ class _LargeMedsScreenState extends ConsumerState<LargeMedsScreen> {
               for (final (med, _) in focus.meds) ...[
                 Text(med.item.name, style: big.copyWith(fontWeight: FontWeight.w700)),
                 Text(
-                  '${amountWord(med.item.amount)} ${unitWord(med.item.unit, med.item.amount)}, '
+                  '${med.doseOn(istDay(now))}, '
                   '${MedCopy.foodWord(med.item.food, focus.slot)}',
                   style: big,
                 ),

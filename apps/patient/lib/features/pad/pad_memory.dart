@@ -35,7 +35,7 @@ class MemoryPadService implements PadService {
   final List<_Template> _templates = [];
   int _ids = 0;
 
-  /// Every step that reached "the server", in order (`pad_sign`, `pad_save_item` …), for tests.
+  /// Every step that reached "the server", in order (`pad_sign`, `pad_save_line` …), for tests.
   final List<String> calls = [];
 
   String _id(String kind) => '$kind-${++_ids}';
@@ -108,6 +108,9 @@ class MemoryPadService implements PadService {
     missedNote: i.missedNote,
     checked: checked,
     noSwap: noSwap ?? i.noSwap,
+    steps: i.steps,
+    gapSeconds: i.gapSeconds,
+    sites: i.sites,
   );
 
   PadResult _no(String word, [String? what]) => (rx: null, word: word, what: what);
@@ -220,8 +223,35 @@ class MemoryPadService implements PadService {
     return null;
   }
 
+  /// The server's checks of a line's steps, gap and sites (`pad_save_line`, MX-01–MX-03), first.
+  static String? detailIssue(RxItem i) {
+    if (i.steps.isNotEmpty) {
+      if (i.needed || i.steps.length < 2 || i.steps.length > 6) return 'steps';
+      num? prev;
+      var total = 0;
+      for (final s in i.steps) {
+        if (s.amount < .25 || s.amount > 50 || s.days < 1 || s.days > 90 || s.amount == prev) return 'steps';
+        prev = s.amount;
+        total += s.days;
+      }
+      if (total > 90) return 'steps';
+    }
+    if (i.gapSeconds != null && (!i.dropLike || i.gapSeconds! < 15 || i.gapSeconds! > 1800)) return 'gap_seconds';
+    if (i.sites.isNotEmpty &&
+        (!i.injectable ||
+            i.sites.length < 2 ||
+            i.sites.length > 6 ||
+            i.sites.toSet().length != i.sites.length ||
+            !i.sites.every(injectionSites.contains))) {
+      return 'sites';
+    }
+    return null;
+  }
+
   @override
-  Future<PadResult> saveItem(String rxId, RxItem item) => _step('pad_save_item', () {
+  Future<PadResult> saveItem(String rxId, RxItem item) => _step('pad_save_line', () {
+    if (detailIssue(item) case final what?) return _no('field_invalid', what);
+    final stepped = item.steps.isNotEmpty;
     final (r, no) = _draft(rxId);
     if (r == null) return no!;
     if (fieldIssue(item) case final what?) return _no('field_invalid', what);
@@ -229,7 +259,8 @@ class MemoryPadService implements PadService {
     final clean = RxItem(
       id: item.id ?? _id('i'),
       name: item.name.trim(),
-      amount: item.amount,
+      // a stepped line's amount is its first step, its days the steps' total, whatever was sent
+      amount: stepped ? item.steps.first.amount : item.amount,
       unit: item.unit,
       schedule: item.schedule,
       morning: !needed && item.morning,
@@ -239,9 +270,13 @@ class MemoryPadService implements PadService {
       maxPerDay: needed ? item.maxPerDay : null,
       gapHours: needed ? item.gapHours : null,
       food: item.food,
-      days: item.days,
+      days: stepped ? item.steps.fold<int>(0, (a, s) => a + s.days) : item.days,
       purpose: (item.purpose?.trim().isEmpty ?? true) ? null : item.purpose!.trim(),
       missedNote: (item.missedNote?.trim().isEmpty ?? true) ? null : item.missedNote!.trim(),
+      noSwap: item.noSwap,
+      steps: item.steps,
+      gapSeconds: item.gapSeconds,
+      sites: item.sites,
     );
     if (item.id == null) {
       if (r.items.length >= 20) return _no('too_many');

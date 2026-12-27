@@ -100,6 +100,9 @@ abstract final class PadWords {
     'max_per_day' => 'At most 1 to 12 a day.',
     'gap_hours' => 'From 1 to 24 hours apart.',
     'days' => 'From 1 to 90 days, or until you say stop.',
+    'steps' => 'Steps: 2 to 6, each its own amount for 1 to 90 days, 90 days in all. Two in a row can’t be the same.',
+    'gap_seconds' => 'A gap from 15 seconds to 30 minutes, only for drops or puffs.',
+    'sites' => 'Pick 2 to 6 sites, each once, only for a medicine in units or ml.',
     'review_days' => 'See them again within 90 days, or not needed.',
     'note' => 'Keep your note to 600 letters.',
     'advice' => 'Up to 12 lines of advice.',
@@ -231,6 +234,23 @@ abstract final class PadWords {
   static const missedHint = 'Your words. They see this when they miss one, and nothing else.';
   static const noSwap = 'No substitute';
   static const noSwapLine = 'A pharmacy can’t offer another brand of this one.';
+
+  // MD7 doses in steps, MD8 the gap between drops, MD9 injection sites: written by the doctor, never filled in
+  static const inSteps = 'Doses in steps';
+  static const inStepsLine = 'The amount changes day by day, step by step. Their app follows it exactly.';
+  static String step(int n) => 'Step $n';
+  static const stepAmount = 'How much in this step';
+  static const stepDays = 'For how many days';
+  static const addStep = 'Add a step';
+  static const removeStep = 'Take this step off';
+  static String inAll(int d) => 'In all: ${d == 1 ? '1 day' : '$d days'}';
+  static String gapTitle(String unit) => unit == 'puff' ? 'Wait between puffs' : 'Wait between drops';
+  static const gapNone = 'None written';
+  static const gapLine = 'None written: their app asks them for the gap you tell them. It never makes one up.';
+  static const injected = 'It’s an injection';
+  static const injectedLine = 'Pick the sites to take turns through, in order. Their app picks the next in turn.';
+  static const sitesTitle = 'Sites, in turn';
+  static String siteChip(int n, String label) => '$n · $label';
   static String howRead(String name) => 'How ${name.split(' ').first} will read it';
   static const addIt = 'Add to the prescription';
   static const saveIt = 'Save the change';
@@ -1137,6 +1157,9 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
   String? _said;
   bool _busy = false;
 
+  /// "It's an injection" switched on before any site is picked (MD9).
+  bool _injected = false;
+
   bool get _editing => _item.id != null;
 
   @override
@@ -1236,6 +1259,9 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
     missedNote: _missed.text.trim().isEmpty ? null : _missed.text.trim(),
     checked: _item.checked,
     noSwap: _item.noSwap,
+    steps: _item.needed ? const [] : _item.steps,
+    gapSeconds: _item.dropLike ? _item.gapSeconds : null,
+    sites: _item.injectable ? _item.sites : const [],
   );
 
   void _leave() {
@@ -1252,7 +1278,7 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
       setState(() => _step = MedStep.allergy);
       return;
     }
-    if (MemoryPadService.fieldIssue(item) case final what?) {
+    if (MemoryPadService.detailIssue(item) ?? MemoryPadService.fieldIssue(item) case final what?) {
       setState(() => _said = PadWords.field(what));
       return;
     }
@@ -1371,12 +1397,13 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
       Section(
         PadWords.howMuch,
         child: Stacked([
-          _Stepper(
-            label: PadWords.howMuch,
-            value: '${amountWord(i.amount)} ${unitWord(i.unit, i.amount)}',
-            onLess: i.amount <= .25 ? null : () => _set(i.copyWith(amount: _amountStep(i.amount, up: false))),
-            onMore: i.amount >= 50 ? null : () => _set(i.copyWith(amount: _amountStep(i.amount, up: true))),
-          ),
+          if (!i.stepped)
+            _Stepper(
+              label: PadWords.howMuch,
+              value: '${amountWord(i.amount)} ${unitWord(i.unit, i.amount)}',
+              onLess: i.amount <= .25 ? null : () => _set(i.copyWith(amount: _amountStep(i.amount, up: false))),
+              onMore: i.amount >= 50 ? null : () => _set(i.copyWith(amount: _amountStep(i.amount, up: true))),
+            ),
           Wrapped([
             for (final u in units)
               _chip(
@@ -1385,6 +1412,23 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
                 onTap: () => _set(i.copyWith(unit: u)),
               ),
           ]),
+          if (!needed)
+            ListCard(
+              children: [
+                ToggleRow(
+                  PadWords.inSteps,
+                  subtitle: PadWords.inStepsLine,
+                  on: i.stepped,
+                  // the second step starts as the first: the doctor sets it, nothing is guessed
+                  onChanged: (on) => _set(
+                    on
+                        ? _withSteps(i, [RxStep(i.amount, i.days ?? 5), RxStep(i.amount, i.days ?? 5)])
+                        : _withSteps(i, const []),
+                  ),
+                ),
+              ],
+            ),
+          if (i.stepped) _stepsEditor(i),
         ], gap: 14),
       ),
       Section(
@@ -1441,18 +1485,67 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
           onChanged: (v) => _set(i.copyWith(food: v)),
         ),
       ),
-      Section(
-        PadWords.howLong,
-        child: Stacked([
-          _Stepper(
-            label: PadWords.howLong,
-            value: i.days == null ? PadWords.untilStop : PadWords.days(i.days!),
-            onLess: i.days == null || i.days! <= 1 ? null : () => _set(i.copyWith(days: i.days! - 1)),
-            onMore: (i.days ?? 0) >= 90 ? null : () => _set(i.copyWith(days: (i.days ?? 0) + 1)),
+      if (i.dropLike)
+        Section(
+          PadWords.gapTitle(i.unit),
+          child: Stacked([
+            Wrapped([
+              for (final g in gapChoices)
+                _chip(
+                  gapWord(g),
+                  on: i.gapSeconds == g,
+                  onTap: () => _set(i.copyWith(gapSeconds: g)),
+                ),
+              _chip(PadWords.gapNone, on: i.gapSeconds == null, onTap: () => _set(_noGap(i))),
+            ]),
+            if (i.gapSeconds == null) const Txt.caption(PadWords.gapLine),
+          ], gap: 10),
+        ),
+      if (i.injectable)
+        Stacked([
+          ListCard(
+            children: [
+              ToggleRow(
+                PadWords.injected,
+                subtitle: PadWords.injectedLine,
+                on: i.sites.isNotEmpty || _injected,
+                onChanged: (on) => setState(() {
+                  _injected = on;
+                  if (!on) _item = i.copyWith(sites: const []);
+                }),
+              ),
+            ],
           ),
-          Wrapped([_chip(PadWords.untilStop, on: i.days == null, onTap: () => _set(i.copyWith(clearDays: true)))]),
-        ], gap: 12),
-      ),
+          if (i.sites.isNotEmpty || _injected)
+            Section(
+              PadWords.sitesTitle,
+              child: Wrapped([
+                for (final site in injectionSites)
+                  _chip(
+                    i.sites.contains(site)
+                        ? PadWords.siteChip(i.sites.indexOf(site) + 1, siteLabel(site))
+                        : siteLabel(site),
+                    on: i.sites.contains(site),
+                    onTap: () => _set(
+                      i.copyWith(sites: i.sites.contains(site) ? ([...i.sites]..remove(site)) : [...i.sites, site]),
+                    ),
+                  ),
+              ]),
+            ),
+        ], gap: 10),
+      if (!i.stepped)
+        Section(
+          PadWords.howLong,
+          child: Stacked([
+            _Stepper(
+              label: PadWords.howLong,
+              value: i.days == null ? PadWords.untilStop : PadWords.days(i.days!),
+              onLess: i.days == null || i.days! <= 1 ? null : () => _set(i.copyWith(days: i.days! - 1)),
+              onMore: (i.days ?? 0) >= 90 ? null : () => _set(i.copyWith(days: (i.days ?? 0) + 1)),
+            ),
+            Wrapped([_chip(PadWords.untilStop, on: i.days == null, onTap: () => _set(i.copyWith(clearDays: true)))]),
+          ], gap: 12),
+        ),
       Section(
         PadWords.purpose,
         child: PzInput(controller: _purpose, hint: PadWords.purposeHint, onChanged: (_) => setState(() {})),
@@ -1504,6 +1597,9 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
     missedNote: i.missedNote,
     checked: i.checked,
     noSwap: i.noSwap,
+    steps: i.steps,
+    gapSeconds: i.gapSeconds,
+    sites: i.sites,
   );
 
   RxItem _withGap(RxItem i, int? gap) => RxItem(
@@ -1524,7 +1620,68 @@ class _MedicineScreenState extends State<MedicineScreen> with _ReadsRx {
     missedNote: i.missedNote,
     checked: i.checked,
     noSwap: i.noSwap,
+    steps: i.steps,
+    gapSeconds: i.gapSeconds,
+    sites: i.sites,
   );
+
+  /// The drop gap off: copyWith keeps it, this clears it (MD8).
+  RxItem _noGap(RxItem i) => i.copyWith(clearGap: true);
+
+  /// Steps set: the line's amount is the first step and its days their total, as the server keeps them (MX-01).
+  RxItem _withSteps(RxItem i, List<RxStep> steps) => steps.isEmpty
+      ? i.copyWith(steps: const [])
+      : i.copyWith(steps: steps, amount: steps.first.amount, days: steps.fold<int>(0, (a, s) => a + s.days));
+
+  /// MD7: each step its own amount and days, set with Less and More; 2 to 6 steps; the total shown.
+  Widget _stepsEditor(RxItem i) {
+    final steps = i.steps;
+    return Stacked([
+      for (final (n, st) in steps.indexed)
+        PorcelainCard(
+          key: ValueKey('step-$n'),
+          child: Stacked([
+            Row(
+              children: [
+                Expanded(child: Txt.row(PadWords.step(n + 1))),
+                if (steps.length > 2)
+                  TextLink(label: PadWords.removeStep, onPressed: () => _set(_withSteps(i, [...steps]..removeAt(n)))),
+              ],
+            ),
+            _Stepper(
+              label: '${PadWords.step(n + 1)}, ${PadWords.stepAmount}',
+              value: '${amountWord(st.amount)} ${unitWord(i.unit, st.amount)}',
+              onLess: st.amount <= .25
+                  ? null
+                  : () => _set(_withSteps(i, [...steps]..[n] = RxStep(_amountStep(st.amount, up: false), st.days))),
+              onMore: st.amount >= 50
+                  ? null
+                  : () => _set(_withSteps(i, [...steps]..[n] = RxStep(_amountStep(st.amount, up: true), st.days))),
+            ),
+            _Stepper(
+              label: '${PadWords.step(n + 1)}, ${PadWords.stepDays}',
+              value: PadWords.days(st.days),
+              onLess: st.days <= 1 ? null : () => _set(_withSteps(i, [...steps]..[n] = RxStep(st.amount, st.days - 1))),
+              onMore: st.days >= 90
+                  ? null
+                  : () => _set(_withSteps(i, [...steps]..[n] = RxStep(st.amount, st.days + 1))),
+            ),
+          ], gap: 10),
+        ),
+      Row(
+        children: [
+          Expanded(child: Txt.sub(PadWords.inAll(steps.fold<int>(0, (a, s) => a + s.days)), muted: true)),
+          if (steps.length < 6)
+            CapsuleButton(
+              label: PadWords.addStep,
+              icon: RisoGlyph.plus,
+              tone: CapsuleTone.white,
+              onPressed: () => _set(_withSteps(i, [...steps, RxStep(steps.last.amount, steps.last.days)])),
+            ),
+        ],
+      ),
+    ], gap: 10);
+  }
 
   @override
   Widget build(BuildContext context) {

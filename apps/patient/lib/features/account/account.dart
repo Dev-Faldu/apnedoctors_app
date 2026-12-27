@@ -329,6 +329,8 @@ Future<void> clearPhone(LaunchStore store, [JournalStore? journal]) async {
   await store.setAssistantOff(false);
   await store.setProKind(null);
   await store.setCupAt(null);
+  await store.setMedGaps(null);
+  await store.setGapAt(null);
   await store.setSetupDraft(null);
 }
 

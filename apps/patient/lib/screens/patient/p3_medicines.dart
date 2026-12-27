@@ -30,10 +30,10 @@ final List<ScreenEntry> medicinesScreens = [
   _e('RIGHT-match', 'The right strip: match', (c) => const _RightResult(_Strip.match)),
   _e('RIGHT-brand', 'The right strip: another brand', (c) => const _RightResult(_Strip.brand)),
   _e('RIGHT-no', 'The right strip: doesn’t match', (c) => const _RightResult(_Strip.no)),
-  _e('MD7', 'Changing doses', (c) => const _Steps()),
-  _e('MD8', 'Eye drops and inhalers', (c) => const _Gap()),
-  _e('MD8-set', 'Set the gap your doctor told you', (c) => const _GapSet()),
-  _e('MD9', 'Injections', (c) => const _Injections()),
+  _e('MD7', 'Changing doses', (c) => _live(c, const LiveSteps(), const _Steps())),
+  _e('MD8', 'Eye drops and inhalers', (c) => _live(c, const LiveGap(), const _Gap())),
+  _e('MD8-set', 'Set the gap your doctor told you', (c) => _live(c, const LiveGapSet(), const _GapSet())),
+  _e('MD9', 'Injections', (c) => _live(c, const LiveInjections(), const _Injections())),
   _e('MD10', 'Stock and refill', (c) => _live(c, const LiveStock(), const _Stock())),
   _e('MD12', 'Missed one', (c) => const _Missed()),
   _e('MD11', 'Fam buddy', (c) => const _Buddy()),
@@ -620,10 +620,10 @@ class _Gap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FullMoment(
-    hero: const CountdownRing(
+    hero: CountdownRing(
       left: .62,
       child: Stacked([
-        Txt.display('3:06', tabular: true, center: true),
+        FittedBox(fit: BoxFit.scaleDown, child: Txt.display('3:06', tabular: true, center: true)),
         Txt.caption('of 5 minutes', center: true),
       ], gap: 2),
     ),

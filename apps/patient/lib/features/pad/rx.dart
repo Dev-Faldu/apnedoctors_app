@@ -11,6 +11,7 @@ import '../../core/backend/backend.dart';
 DateTime? _time(Object? raw) => raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
 String? _text(Object? raw) => raw is String && raw.trim().isNotEmpty ? raw : null;
 int? _int(Object? raw) => raw is int ? raw : (raw is num ? raw.toInt() : null);
+num? _num(Object? raw) => raw is num ? raw : (raw is String ? num.tryParse(raw) : null);
 List<String> _texts(Object? raw) => [
   for (final l in (raw is List ? raw : const [])) ?(l is String && l.trim().isNotEmpty ? l : null),
 ];
@@ -37,9 +38,64 @@ String amountWord(num a) {
   final frac = a - whole;
   if ((frac - .5).abs() < .001) return whole == 0 ? '½' : '$whole½';
   if ((frac - .25).abs() < .001) return whole == 0 ? '¼' : '$whole¼';
+  if ((frac - .75).abs() < .001) return whole == 0 ? '¾' : '$whole¾';
   if (frac.abs() < .001) return '$whole';
-  return a.toStringAsFixed(1);
+  // any other amount exactly as written, never rounded (0.8 is not 0.75)
+  final exact = a.toString();
+  return exact.contains('.') ? exact.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '') : exact;
 }
+
+/// One step of a dose that changes (MD7): this amount, for these days, exactly as the doctor wrote it.
+@immutable
+class RxStep {
+  const RxStep(this.amount, this.days);
+  final num amount;
+  final int days;
+
+  Map<String, Object?> toJson() => {'amount': amount, 'days': days};
+
+  @override
+  bool operator ==(Object other) => other is RxStep && other.amount == amount && other.days == days;
+
+  @override
+  int get hashCode => Object.hash(amount, days);
+}
+
+/// The six sites the body map draws (MD9); the doctor picks the ones to take turns through.
+const injectionSites = ['belly_left', 'belly_right', 'thigh_left', 'thigh_right', 'arm_left', 'arm_right'];
+
+/// A site in a sentence: "the left side of your belly".
+String siteWord(String site) => switch (site) {
+  'belly_left' => 'the left side of your belly',
+  'belly_right' => 'the right side of your belly',
+  'thigh_left' => 'your left thigh',
+  'thigh_right' => 'your right thigh',
+  'arm_left' => 'your left upper arm',
+  'arm_right' => 'your right upper arm',
+  _ => site,
+};
+
+/// A site as a label: "Belly, left".
+String siteLabel(String site) => switch (site) {
+  'belly_left' => 'Belly, left',
+  'belly_right' => 'Belly, right',
+  'thigh_left' => 'Left thigh',
+  'thigh_right' => 'Right thigh',
+  'arm_left' => 'Left upper arm',
+  'arm_right' => 'Right upper arm',
+  _ => site,
+};
+
+/// A gap between drops or puffs, as people say it: "30 seconds", "1 minute", "5 minutes".
+String gapWord(int seconds) {
+  if (seconds < 60) return '$seconds seconds';
+  final m = seconds ~/ 60, rest = seconds % 60;
+  final mins = m == 1 ? '1 minute' : '$m minutes';
+  return rest == 0 ? mins : '$mins $rest seconds';
+}
+
+/// The gaps the pad offers (MD8), as the doctor would write them.
+const gapChoices = [30, 60, 120, 300, 600, 900];
 
 /// One line of a prescription: the doctor's own fields.
 @immutable
@@ -62,6 +118,9 @@ class RxItem {
     this.missedNote,
     this.checked = true,
     this.noSwap = false,
+    this.steps = const [],
+    this.gapSeconds,
+    this.sites = const [],
   });
   final String? id;
   final String name;
@@ -95,7 +154,43 @@ class RxItem {
   /// The doctor's "no substitute" (P18): a pharmacy can't offer another brand of this line (Q4).
   final bool noSwap;
 
+  /// Doses in steps (MD7), 2 to 6, in order; empty for one amount all through. A stepped line's [amount] is its first
+  /// step and its [days] the steps' total, as the server keeps them.
+  final List<RxStep> steps;
+
+  /// The gap between drops or puffs, in seconds, as the doctor wrote it (MD8). Null: none written.
+  final int? gapSeconds;
+
+  /// The sites an injection takes turns through, in the doctor's order (MD9). Empty: not an injection, or none listed.
+  final List<String> sites;
+
   bool get needed => schedule == 'needed';
+
+  /// Doses in steps, at fixed times (MD7).
+  bool get stepped => !needed && steps.length >= 2;
+
+  /// Drops or puffs: a gap between them can be written (MD8).
+  bool get dropLike => unit == 'drop' || unit == 'puff';
+
+  /// Measured in units or ml: it can be an injection with sites to take turns through (MD9).
+  bool get injectable => unit == 'unit' || unit == 'ml';
+
+  /// An injection with sites to take turns through (MD9).
+  bool get rotates => injectable && sites.length >= 2;
+
+  /// The step a day of the course falls in (0 is the day it started), the last one after them; null when not stepped.
+  int? stepOn(int dayOfCourse) {
+    if (!stepped) return null;
+    var upto = 0;
+    for (final (i, s) in steps.indexed) {
+      upto += s.days;
+      if (dayOfCourse < upto) return i;
+    }
+    return steps.length - 1;
+  }
+
+  /// The amount for a day of the course, exactly as written: its step's, or the one amount.
+  num amountOn(int dayOfCourse) => stepped ? steps[stepOn(dayOfCourse)!].amount : amount;
 
   RxItem copyWith({
     String? name,
@@ -113,6 +208,10 @@ class RxItem {
     bool clearDays = false,
     String? purpose,
     bool? noSwap,
+    List<RxStep>? steps,
+    int? gapSeconds,
+    bool clearGap = false,
+    List<String>? sites,
   }) => RxItem(
     id: id,
     name: name ?? this.name,
@@ -131,6 +230,9 @@ class RxItem {
     missedNote: missedNote,
     checked: checked,
     noSwap: noSwap ?? this.noSwap,
+    steps: steps ?? this.steps,
+    gapSeconds: clearGap ? null : (gapSeconds ?? this.gapSeconds),
+    sites: sites ?? this.sites,
   );
 
   Map<String, Object?> toJson() => {
@@ -148,6 +250,9 @@ class RxItem {
     'days': days,
     'purpose': (purpose?.trim().isEmpty ?? true) ? null : purpose!.trim(),
     'missed_note': (missedNote?.trim().isEmpty ?? true) ? null : missedNote!.trim(),
+    'steps': stepped ? [for (final s in steps) s.toJson()] : null,
+    'gap_seconds': dropLike ? gapSeconds : null,
+    'sites': injectable ? sites : const <String>[],
   };
 
   /// The times in a day, in words: "Morning · Night".
@@ -155,6 +260,17 @@ class RxItem {
 
   /// How the patient will read it (P18): exactly what their app shows, made only from the doctor's fields.
   String get howToRead {
+    final more = [
+      if (dropLike && gapSeconds != null) 'Wait ${gapWord(gapSeconds!)} between ${unit == 'drop' ? 'drops' : 'puffs'}.',
+      if (rotates) 'Take turns in this order: ${[for (final s in sites) siteWord(s)].join(', then ')}.',
+    ];
+    return [_howToRead, ...more].join(' ');
+  }
+
+  /// "for 5 days", "for 1 day".
+  static String _forDays(int d) => 'for ${d == 1 ? '1 day' : '$d days'}';
+
+  String get _howToRead {
     final take = 'Take ${amountWord(amount)} ${unitWord(unit, amount)}';
     final foodWord = switch (food) {
       'after' => 'after food',
@@ -178,6 +294,15 @@ class RxItem {
       3 => ' every morning, afternoon and night',
       _ => '',
     };
+    if (stepped) {
+      // MD7: the steps in order, each its own amount and days, never rounded
+      final first = steps.first;
+      final rest = [
+        for (final s in steps.skip(1)) 'then ${amountWord(s.amount)} ${unitWord(unit, s.amount)} ${_forDays(s.days)}',
+      ];
+      return 'Take ${amountWord(first.amount)} ${unitWord(unit, first.amount)}$when'
+          '${foodWord == null ? '' : ', $foodWord'}, ${_forDays(first.days)}, ${rest.join(', ')}.';
+    }
     return '$take$when${foodWord == null ? '' : ', $foodWord'}. $length';
   }
 }
@@ -210,6 +335,16 @@ RxItem? _item(Object? r) {
     missedNote: _text(r['missed_note']),
     checked: r['checked'] != false,
     noSwap: r['no_swap'] == true,
+    steps: [
+      for (final x in (r['steps'] is List ? r['steps'] as List : const []))
+        if (x is Map && _num(x['amount']) != null && _int(x['days']) != null)
+          RxStep(_num(x['amount'])!, _int(x['days'])!),
+    ],
+    gapSeconds: _int(r['gap_seconds']),
+    sites: [
+      for (final x in (r['sites'] is List ? r['sites'] as List : const []))
+        if (x is String && injectionSites.contains(x)) x,
+    ],
   );
 }
 
@@ -661,11 +796,18 @@ abstract class PlanService {
 }
 
 class SupabasePadService implements PadService {
-  SupabasePadService(this._client);
-  final SupabaseClient _client;
+  SupabasePadService(SupabaseClient this._client) : _call = null;
+
+  /// For tests: every call goes to [call] with exactly what would reach the server.
+  SupabasePadService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call)
+    : _client = null,
+      _call = call;
+
+  final SupabaseClient? _client;
+  final Future<Object?> Function(String fn, Map<String, Object?> params)? _call;
 
   Future<Object?> _rpc(String fn, Map<String, Object?> params) =>
-      _client.rpc<dynamic>(fn, params: params).timeout(const Duration(seconds: 15));
+      (_call?.call(fn, params) ?? _client!.rpc<dynamic>(fn, params: params)).timeout(const Duration(seconds: 15));
 
   Future<PadResult> _rx(String fn, Map<String, Object?> params) async {
     try {
@@ -688,9 +830,10 @@ class SupabasePadService implements PadService {
   @override
   Future<PadResult> open(String visitId) => _rx('pad_open', {'visit_id': visitId});
 
+  /// A line with its steps, gap and sites, in one go (`pad_save_line`, which checks everything `pad_save_item` does).
   @override
   Future<PadResult> saveItem(String rxId, RxItem item) =>
-      _rx('pad_save_item', {'prescription_id': rxId, 'item': item.toJson(), 'item_id': item.id});
+      _rx('pad_save_line', {'prescription_id': rxId, 'item': item.toJson(), 'item_id': item.id});
 
   @override
   Future<PadResult> removeItem(String itemId) => _rx('pad_remove_item', {'item_id': itemId});

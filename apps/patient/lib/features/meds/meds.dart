@@ -157,6 +157,27 @@ class Medicine {
       endDay == null ? null : (today.difference(startDay).inDays + 1, endDay!.difference(startDay).inDays + 1);
 
   bool doneBy(DateTime today) => endDay != null && today.isAfter(endDay!);
+
+  /// The amount on a day, exactly as the doctor wrote it: that day's step for doses in steps (MD7), else the one amount.
+  num amountOn(DateTime day) => item.amountOn(day.difference(startDay).inDays);
+
+  /// The step a day falls in (0-based), or null when it isn't stepped.
+  int? stepOn(DateTime day) => item.stepOn(day.difference(startDay).inDays);
+
+  /// "1½ tablets" on that day.
+  String doseOn(DateTime day) {
+    final a = amountOn(day);
+    return '${amountWord(a)} ${unitWord(item.unit, a)}';
+  }
+
+  /// Tomorrow's amount when it changes from today's (the evening-before line, MD7); null when nothing changes.
+  num? changesTomorrow(DateTime today) {
+    if (!item.stepped) return null;
+    final tomorrow = today.add(const Duration(days: 1));
+    if (!runsOn(tomorrow) || !runsOn(today)) return null;
+    final next = amountOn(tomorrow);
+    return next == amountOn(today) ? null : next;
+  }
 }
 
 Medicine? medicineFrom(Object? r) {
@@ -224,6 +245,50 @@ Dose? doseFrom(Object? r) {
   return Dose(id: r['id'] as String, key: r['key'] as String, day: day, slot: slot, status: status, at: at);
 }
 
+/// Where an injection went (MD9), newest first in [MedsView.sites].
+@immutable
+class MedSite {
+  const MedSite({required this.id, required this.key, required this.site, required this.at, this.doseId});
+  final String id;
+  final String key;
+  final String site;
+  final DateTime at;
+
+  /// The dose it marked taken, when it marked one.
+  final String? doseId;
+}
+
+MedSite? medSiteFrom(Object? r) {
+  if (r is! Map || r['id'] is! String || r['key'] is! String || r['site'] is! String) return null;
+  final at = _time(r['at']);
+  if (at == null) return null;
+  return MedSite(
+    id: r['id'] as String,
+    key: r['key'] as String,
+    site: r['site'] as String,
+    at: at,
+    doseId: _text(r['dose_id']),
+  );
+}
+
+/// The next site in the doctor's order after the last one given, never the same twice in a row (MD9); the first site
+/// when none was given yet; null when the medicine has no sites.
+String? nextSite(Medicine m, List<MedSite> log) {
+  final sites = m.item.sites;
+  if (sites.length < 2) return null;
+  final last = lastSite(m, log);
+  if (last == null || !sites.contains(last.site)) return sites.first;
+  return sites[(sites.indexOf(last.site) + 1) % sites.length];
+}
+
+/// The last site given for this medicine.
+MedSite? lastSite(Medicine m, List<MedSite> log) {
+  for (final s in log) {
+    if (s.key == m.key) return s;
+  }
+  return null;
+}
+
 @immutable
 class MedNote {
   const MedNote({required this.key, required this.text, required this.at});
@@ -261,6 +326,7 @@ class MedsView {
     this.doses = const [],
     this.arrived = const [],
     this.notes = const [],
+    this.sites = const [],
   });
   final DateTime today;
 
@@ -274,6 +340,9 @@ class MedsView {
   final List<Dose> doses;
   final List<Arrived> arrived;
   final List<MedNote> notes;
+
+  /// Where injections went, newest first (MD9).
+  final List<MedSite> sites;
 
   MedDay get dayOrDefault => day ?? MedDay.defaults;
 
@@ -305,6 +374,7 @@ class MedsView {
     doses: next,
     arrived: arrived,
     notes: notes,
+    sites: sites,
   );
 }
 
@@ -335,6 +405,7 @@ MedsView medsViewFrom(Object? raw, DateTime fallbackToday) {
         if (n is Map && n['key'] is String && n['text'] is String && _time(n['at']) != null)
           MedNote(key: n['key'] as String, text: n['text'] as String, at: _time(n['at'])!),
     ],
+    sites: [for (final x in (raw['sites'] is List ? raw['sites'] as List : const [])) ?medSiteFrom(x)],
   );
 }
 
@@ -424,20 +495,30 @@ List<(DateTime, Moment)> earlierOpen(MedsView v, DateTime now) {
   return out;
 }
 
-/// The amount per moment, as Indian prescriptions write it: "1–0–1", "½–0–½".
-String notation(RxItem i) {
+/// The amount per moment, as Indian prescriptions write it: "1–0–1", "½–0–½" (a stepped line: that day's step).
+String notation(RxItem i, {num? amount}) {
   if (i.needed) return 'when needed';
-  String a(bool on) => on ? amountWord(i.amount) : '0';
+  String a(bool on) => on ? amountWord(amount ?? i.amount) : '0';
   return '${a(i.morning)}–${a(i.afternoon)}–${a(i.night)}';
 }
 
 /// Units a strip can count down.
 bool countable(String unit) => const {'tablet', 'capsule', 'sachet', 'puff'}.contains(unit);
 
-/// How many days the strip lasts at the doctor's times (MD-08), or null when it can't be counted.
-int? daysLeft(Medicine m) {
+/// How many days the strip lasts at the doctor's times (MD-08), or null when it can't be counted. Doses in steps are
+/// walked day by day from [today], each day at its own step (MD7).
+int? daysLeft(Medicine m, [DateTime? today]) {
   final st = m.stock;
   if (st == null || m.needed || !countable(m.item.unit)) return null;
+  if (m.item.stepped && today != null) {
+    var left = st.left;
+    for (var d = 0; d < 400; d++) {
+      final perDay = m.amountOn(today.add(Duration(days: d))) * m.slots.length;
+      if (perDay <= 0 || left < perDay) return d;
+      left -= perDay;
+    }
+    return 400;
+  }
   final perDay = m.item.amount * m.slots.length;
   if (perDay <= 0) return null;
   return (st.left / perDay).floor();
@@ -447,7 +528,7 @@ int? daysLeft(Medicine m) {
 enum StockState { unknown, low, enough, exact, ended }
 
 StockState stockState(Medicine m, DateTime today) {
-  final left = daysLeft(m);
+  final left = daysLeft(m, today);
   if (left == null) return StockState.unknown;
   if (m.endDay != null) {
     final remainingDays = m.endDay!.difference(today).inDays + 1;
@@ -678,8 +759,11 @@ abstract final class MedCopy {
   static String howWrote(Medicine m) => m.fromDoctor
       ? 'How ${m.doctor ?? 'your doctor'} wrote it'
       : (m.toldBy == null ? 'As you wrote it' : 'As ${m.toldBy} told you, written by you');
-  static String notationLine(RxItem i) => [
-    notation(i),
+
+  /// "1–0–1 · after food · 5 days"; a dose in steps at that day's step, "in 3 steps" (MD7), never the first step's.
+  static String notationLine(RxItem i, {num? amount}) => [
+    notation(i, amount: amount),
+    if (i.stepped) 'in ${i.steps.length} steps',
     switch (i.food) {
       'after' => 'after food',
       'before' => 'before food',
@@ -762,6 +846,7 @@ abstract final class MedCopy {
   static String refused(String word) => switch (word) {
     'not_in_course' => 'That day isn’t part of this course.',
     'not_yours_to_stop' => 'Only your doctor can change their medicines.',
+    'same_site' => 'That’s where the last one went. Pick another spot.',
     'too_many' => 'That’s as many as we can keep for one person.',
     _ => notSaved,
   };
@@ -774,6 +859,9 @@ abstract final class MedCopy {
 /// A write's outcome: the dose kept, or the refusal's word.
 typedef DoseResult = ({Dose? dose, String? word});
 
+/// Given here (MD9): the site kept (its id, for Undo), or the refusal's word.
+typedef SiteResult = ({String? id, String? word});
+
 abstract class MedsService {
   /// Throws when unreachable.
   Future<MedsView> view({String? personId});
@@ -785,18 +873,32 @@ abstract class MedsService {
   Future<String?> addOwn(String? personId, RxItem item, {String? toldBy});
   Future<String?> stop(String key);
   Future<void> seen(String prescriptionId);
+
+  /// Where an injection went (MD9); with a moment, its dose is marked taken too, unless it already was.
+  Future<SiteResult> site(String key, String site, {DateTime? day, Slot? slot});
+
+  /// Undo, for 12 hours: the site and the dose it marked.
+  Future<String?> undoSite(String siteId);
 }
 
 String _day(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class SupabaseMedsService implements MedsService {
-  SupabaseMedsService(this._client);
-  final SupabaseClient _client;
+  SupabaseMedsService(SupabaseClient this._client) : _call = null;
+
+  /// For tests: every call goes to [call] with exactly what would reach the server.
+  SupabaseMedsService.withRpc(Future<Object?> Function(String fn, Map<String, Object?> params) call)
+    : _client = null,
+      _call = call;
+
+  final SupabaseClient? _client;
+  final Future<Object?> Function(String fn, Map<String, Object?> params)? _call;
 
   static const _limit = Duration(seconds: 12);
 
-  Future<Object?> _rpc(String fn, Map<String, Object?> params) => _client.rpc(fn, params: params).timeout(_limit);
+  Future<Object?> _rpc(String fn, Map<String, Object?> params) =>
+      (_call?.call(fn, params) ?? _client!.rpc(fn, params: params)).timeout(_limit);
 
   Future<String?> _word(String fn, Map<String, Object?> params) async {
     try {
@@ -862,6 +964,27 @@ class SupabaseMedsService implements MedsService {
   Future<void> seen(String prescriptionId) async {
     await _word('meds_seen', {'prescription_id': prescriptionId});
   }
+
+  @override
+  Future<SiteResult> site(String key, String site, {DateTime? day, Slot? slot}) async {
+    try {
+      final r = await _rpc('med_site', {
+        'key': key,
+        'site': site,
+        'day': day == null ? null : _day(day),
+        'slot': slot?.name,
+      });
+      final id = r is Map ? _text(r['id']) : null;
+      return (id: id, word: id == null ? 'failed' : null);
+    } on PostgrestException catch (e) {
+      return (id: null, word: e.message);
+    } catch (_) {
+      return (id: null, word: 'failed');
+    }
+  }
+
+  @override
+  Future<String?> undoSite(String siteId) => _word('med_site_undo', {'site_id': siteId});
 }
 
 final medsServiceProvider = Provider<MedsService>((ref) => SupabaseMedsService(ref.read(supabaseProvider)));

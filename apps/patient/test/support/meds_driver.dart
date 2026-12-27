@@ -66,9 +66,11 @@ class FakeMedsService implements MedsService {
     Map<String?, MedDay> days = const {},
     List<Arrived> arrived = const [],
     List<MedNote> notes = const [],
+    List<MedSite> sites = const [],
     this.now,
     this.unreachable = false,
-  }) : _meds = {
+  }) : sites = [...sites],
+       _meds = {
          null: [...medicines],
          for (final e in forPeople.entries) e.key: [...e.value],
        },
@@ -83,6 +85,9 @@ class FakeMedsService implements MedsService {
   final Map<String?, MedDay> days;
   final List<Arrived> arrived;
   final List<MedNote> notes;
+
+  /// Where injections went, newest first (MD9).
+  final List<MedSite> sites;
   final Map<String, (int, int)> stockSet = {}; // key → (count, doses already taken when set)
   final DateTime? now;
   bool unreachable;
@@ -103,6 +108,15 @@ class FakeMedsService implements MedsService {
   }
 
   int _taken(String key) => doses.where((d) => d.key == key && d.status == DoseStatus.taken).length;
+
+  /// What was taken since the count, each dose at its own day's step (MX-05).
+  num _usedSince(Medicine m, int already) {
+    final taken = [
+      for (final d in doses)
+        if (d.key == m.key && d.status == DoseStatus.taken) d,
+    ];
+    return taken.skip(already).fold<num>(0, (sum, d) => sum + m.amountOn(d.day));
+  }
 
   @override
   Future<MedsView> view({String? personId}) async {
@@ -127,7 +141,7 @@ class FakeMedsService implements MedsService {
                     startMinute: m.startMinute,
                     endDay: m.endDay,
                     toldBy: m.toldBy,
-                    stock: Stock(count: st.$1, left: st.$1 - m.item.amount * (_taken(m.key) - st.$2)),
+                    stock: Stock(count: st.$1, left: st.$1 - _usedSince(m, st.$2)),
                   );
           }(),
     ];
@@ -150,6 +164,10 @@ class FakeMedsService implements MedsService {
       notes: [
         for (final n in notes)
           if (keys.contains(n.key)) n,
+      ],
+      sites: [
+        for (final x in sites)
+          if (keys.contains(x.key)) x,
       ],
     );
   }
@@ -248,5 +266,37 @@ class FakeMedsService implements MedsService {
   Future<void> seen(String prescriptionId) async {
     seenRx.add(prescriptionId);
     arrived.removeWhere((a) => a.prescriptionId == prescriptionId);
+  }
+
+  /// The server's rules (MX-06): only the doctor's sites, never the same as the last; with a moment, its dose marked
+  /// taken unless it already was.
+  @override
+  Future<SiteResult> site(String key, String site, {DateTime? day, Slot? slot}) async {
+    if (unreachable) return (id: null, word: 'failed');
+    final m = _find(key);
+    if (m == null || !m.key.startsWith('rx:')) return (id: null, word: 'not_found');
+    if (!m.item.sites.contains(site)) return (id: null, word: 'field_invalid');
+    if (lastSite(m, sites)?.site == site) return (id: null, word: 'same_site');
+    String? doseId;
+    if (slot != null && day != null) {
+      final already = doses.any((d) => d.key == key && d.day == day && d.slot == slot && d.status == DoseStatus.taken);
+      if (!already || slot == Slot.needed) {
+        final r = await log(key, day, slot, DoseStatus.taken);
+        if (r.word != null) return (id: null, word: r.word);
+        doseId = r.dose!.id;
+      }
+    }
+    final x = MedSite(id: 'site-${_n++}', key: key, site: site, at: _now, doseId: doseId);
+    sites.insert(0, x);
+    return (id: x.id, word: null);
+  }
+
+  @override
+  Future<String?> undoSite(String siteId) async {
+    final i = sites.indexWhere((x) => x.id == siteId);
+    if (i < 0) return 'not_found';
+    final x = sites.removeAt(i);
+    if (x.doseId != null) doses.removeWhere((d) => d.id == x.doseId);
+    return null;
   }
 }

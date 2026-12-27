@@ -558,12 +558,15 @@ class _QrPainter extends CustomPainter {
 
 /// A ring counting down: the ink stroke draws down as time passes; what's inside sits in the middle.
 class CountdownRing extends StatelessWidget {
-  const CountdownRing({super.key, required this.left, this.size = 220, this.child});
+  const CountdownRing({super.key, required this.left, this.size = 220, this.child, this.running});
 
   /// 1 full … 0 done.
   final double left;
   final double size;
   final Widget? child;
+
+  /// What's left as it runs down (1 … 0), painted from it at paint time, never a rebuild (MD8); wins over [left].
+  final Animation<double>? running;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -572,18 +575,33 @@ class CountdownRing extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         Positioned.fill(
-          child: ExcludeSemantics(child: CustomPaint(painter: _CountPainter(Porcelain.of(context).colors, left))),
+          child: ExcludeSemantics(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: _CountPainter(Porcelain.of(context).colors, left, running)),
+            ),
+          ),
         ),
-        ?child,
+        // the words always inside the ring, shrinking at large text rather than spilling out
+        if (child != null)
+          SizedBox.square(
+            dimension: size * .7,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(width: size * .7, child: child),
+            ),
+          ),
       ],
     ),
   );
 }
 
 class _CountPainter extends CustomPainter {
-  _CountPainter(this.c, this.left);
+  _CountPainter(this.c, this._left, this.running) : super(repaint: running);
   final PorcelainColors c;
-  final double left;
+  final double _left;
+  final Animation<double>? running;
+
+  double get left => running?.value ?? _left;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -605,13 +623,13 @@ class _CountPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CountPainter old) => old.left != left;
+  bool shouldRepaint(_CountPainter old) => old._left != _left || old.running != running || old.c != c;
 }
 
 /// A body outline in riso (ink line, a peach print offset) with injection sites as beads: done ones faint, the last
 /// one ink, the suggested next with a soft halo.
 class BodyMap extends StatelessWidget {
-  const BodyMap({super.key, required this.sites, this.last, this.next, this.height = 300});
+  const BodyMap({super.key, required this.sites, this.last, this.next, this.height = 300, this.pulse});
 
   /// Sites as fractions of the drawing (x, y).
   final List<Offset> sites;
@@ -619,21 +637,28 @@ class BodyMap extends StatelessWidget {
   final int? next;
   final double height;
 
+  /// The suggested next site's soft pulse (0 … 1, repeating), painted at paint time on its own layer; none with
+  /// reduced motion (6c MD9).
+  final Animation<double>? pulse;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       height: height,
-      child: CustomPaint(painter: _BodyPainter(Porcelain.of(context).colors, sites, last, next)),
+      child: RepaintBoundary(
+        child: CustomPaint(painter: _BodyPainter(Porcelain.of(context).colors, sites, last, next, pulse)),
+      ),
     ),
   );
 }
 
 class _BodyPainter extends CustomPainter {
-  _BodyPainter(this.c, this.sites, this.last, this.next);
+  _BodyPainter(this.c, this.sites, this.last, this.next, this.pulse) : super(repaint: pulse);
   final PorcelainColors c;
   final List<Offset> sites;
   final int? last;
   final int? next;
+  final Animation<double>? pulse;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -673,7 +698,11 @@ class _BodyPainter extends CustomPainter {
     );
     for (var i = 0; i < sites.length; i++) {
       final o = p(sites[i].dx, sites[i].dy);
-      if (i == next) canvas.drawCircle(o, 14, Paint()..color = c.peachPrint.withValues(alpha: .35));
+      if (i == next) {
+        // a soft breath outward and back, or the still halo
+        final t = pulse == null ? .5 : math.sin(pulse!.value * math.pi);
+        canvas.drawCircle(o, 12 + 6 * t, Paint()..color = c.peachPrint.withValues(alpha: .45 - .2 * t));
+      }
       canvas.drawCircle(o, 7, Paint()..color = c.card);
       canvas.drawCircle(
         o,
@@ -687,5 +716,6 @@ class _BodyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BodyPainter old) => old.last != last || old.next != next;
+  bool shouldRepaint(_BodyPainter old) =>
+      old.last != last || old.next != next || old.pulse != pulse || old.c != c || old.sites != sites;
 }

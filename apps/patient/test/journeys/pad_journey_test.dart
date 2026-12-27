@@ -137,6 +137,71 @@ Future<void> _meeraIn(WidgetTester tester, AppFlow f, FakeBookService book) asyn
 }
 
 void main() {
+  _journey('J-190 Asha writes doses in steps, the gap between drops and injection sites, each exactly as she sets '
+      'them; two equal steps in a row are refused in words, nothing is filled in', (tester) async {
+    final book = FakeBookService(day: tuesdayTokens(), now: bookNow);
+    final pad = _pad(book);
+    final f = await _doctor(tester, book: book, pad: pad);
+    await _meeraIn(tester, f, book);
+
+    // MD7: doses in steps; both steps start as what she set, and two equal ones in a row can't be saved
+    await _tap(tester, find.text(PadWords.add));
+    await play(tester, 2);
+    await _type(tester, PadWords.nameHint, 'Prednisolone 10 mg');
+    await _tap(tester, find.text(PadWords.next));
+    await play(tester, 1);
+    await _tap(tester, find.text(PadWords.inSteps));
+    expect(find.text(PadWords.step(2)), findsOneWidget);
+    expect(find.text(PadWords.inAll(10)), findsOneWidget);
+    await _tap(tester, find.text(PadWords.addIt));
+    await play(tester, 1);
+    expect(find.text(PadWords.field('steps')), findsOneWidget);
+    expect(pad.calls.where((c) => c == 'pad_save_line'), isEmpty);
+    await _tap(tester, find.bySemanticsLabel('Less, ${PadWords.step(2)}, ${PadWords.stepAmount}'), 200);
+    await _tap(tester, find.bySemanticsLabel('Less, ${PadWords.step(2)}, ${PadWords.stepDays}'), 200);
+    expect(find.text(PadWords.inAll(9)), findsOneWidget);
+    expect(find.textContaining('then ¾ tablet for 4 days.'), findsWidgets, reason: 'how Meera will read it, live');
+    await _tap(tester, find.text(PadWords.addIt));
+    await play(tester, 2);
+    expect(where(f), '/s/P12');
+    var line = (await pad.open('v-meera')).rx!.items.last;
+    expect(line.steps, const [RxStep(1, 5), RxStep(.75, 4)]);
+    expect((line.amount, line.days), (1, 9), reason: 'the first step and the steps’ total, as the server keeps them');
+
+    // MD8: eye drops, a gap she picks; none is written unless she picks one
+    await _tap(tester, find.text(PadWords.add));
+    await play(tester, 2);
+    await _type(tester, PadWords.nameHint, 'Moxifloxacin 0.5% eye drops');
+    await _tap(tester, find.text(PadWords.next));
+    await play(tester, 1);
+    await _tap(tester, find.text(PadWords.unit('drop')));
+    expect(find.text(PadWords.gapTitle('drop')), findsOneWidget);
+    expect(find.text(PadWords.gapLine), findsOneWidget);
+    await _tap(tester, find.text(gapWord(300)));
+    await _tap(tester, find.text(PadWords.addIt));
+    await play(tester, 2);
+    line = (await pad.open('v-meera')).rx!.items.last;
+    expect((line.unit, line.gapSeconds), ('drop', 300));
+
+    // MD9: an injection, the sites in the order she taps them
+    await _tap(tester, find.text(PadWords.add));
+    await play(tester, 2);
+    await _type(tester, PadWords.nameHint, 'Insulin glargine');
+    await _tap(tester, find.text(PadWords.next));
+    await play(tester, 1);
+    await _tap(tester, find.text(PadWords.unit('unit')));
+    await _tap(tester, find.text(PadWords.injected));
+    await _tap(tester, find.text(siteLabel('thigh_left')));
+    await _tap(tester, find.text(siteLabel('belly_left')));
+    expect(find.text(PadWords.siteChip(1, siteLabel('thigh_left'))), findsOneWidget);
+    await _tap(tester, find.text(PadWords.addIt));
+    await play(tester, 2);
+    line = (await pad.open('v-meera')).rx!.items.last;
+    expect(line.sites, ['thigh_left', 'belly_left']);
+    expect(pad.calls.where((c) => c == 'pad_save_line'), hasLength(3));
+    expect(tester.takeException(), isNull);
+  });
+
   _journey('J-94 Asha writes for Meera in her own words, checks it once, signs, and it goes to Meera', (tester) async {
     final book = FakeBookService(day: tuesdayTokens(), now: bookNow);
     final pad = _pad(book);
@@ -172,11 +237,11 @@ void main() {
     await _tap(tester, find.text(PadWords.night));
     await _tap(tester, find.text(PadWords.after));
     await _type(tester, PadWords.purposeHint, 'for the sore throat');
-    expect(pad.calls, isNot(contains('pad_save_item')), reason: 'nothing saved until Add');
+    expect(pad.calls, isNot(contains('pad_save_line')), reason: 'nothing saved until Add');
     await _tap(tester, find.text(PadWords.addIt));
     await play(tester, 2);
     expect(where(f), '/s/P12');
-    expect(pad.calls.where((c) => c == 'pad_save_item'), hasLength(1));
+    expect(pad.calls.where((c) => c == 'pad_save_line'), hasLength(1));
     final rx = (await pad.open('v-meera')).rx!;
     final line = rx.items.single;
     expect(line.name, 'Azithromycin 500 mg');
