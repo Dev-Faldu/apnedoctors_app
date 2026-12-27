@@ -207,6 +207,13 @@ status, body = public('GET', '/rest/v1/blood_units?select=*')
 check('the public cannot read a blood centre’s bags', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/blood_banks', {})
 check('the public cannot list blood centres’ stock without an account', status in (401, 403, 404), f'{status} {body}')
+status, body = public('GET', '/rest/v1/abroad_cases?select=*')
+status2, body2 = public('GET', '/rest/v1/abroad_quotes?select=*')
+check('the public cannot read anyone’s case from abroad or a hospital’s quote',
+      status in (401, 403, 404) and status2 in (401, 403, 404), f'{status} {body} {status2} {body2}')
+status, body = public('POST', '/rest/v1/rpc/desk_abroad_pass', {'p_org': '00000000-0000-0000-0000-000000000000',
+                                                                'p_code': 'ABCDEF'})
+check('the public cannot look up a care pass at a hospital’s desk', status in (401, 403, 404), f'{status} {body}')
 for table in ('net_messages', 'referrals'):
     status, body = public('GET', f'/rest/v1/{table}?select=*')
     check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')
