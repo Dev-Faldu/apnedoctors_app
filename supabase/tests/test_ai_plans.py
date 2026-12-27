@@ -67,7 +67,7 @@ class AiPlans(AiBase):
     def test_aip_01_only_a_running_paid_plan_gives_the_assistant(self):
         u = self.adult()
         self.assertEqual(self.allow(u), {'allowed': False, 'why': 'no_plan'})
-        self.assertEqual(self.mine(u), {'plan': None})
+        self.assertEqual(self.mine(u), {'plan': None, 'credit_rupees': 0})
         # one that hasn't started, one that ended, one stopped: still nothing
         self.plan(u, starts=2, ends=30)
         self.plan(u, starts=-40, ends=-1)
@@ -205,7 +205,8 @@ class AiPlans(AiBase):
         self.plan(v)
         self.use(v, i=6000, o=4000)
         m = self.mine(u)
-        self.assertEqual(set(m), {'plan', 'ends_at', 'cancelled', 'session', 'week', 'model', 'models', 'credit_rupees'})
+        self.assertEqual(set(m), {'plan', 'ends_at', 'cancelled', 'session', 'week', 'model', 'models', 'credit_rupees',
+                                  'shared_by', 'members'})
         self.assertEqual(m['session']['used'], 0)
         self.assertNotIn('paise', json.dumps(m))
         self.as_anon()

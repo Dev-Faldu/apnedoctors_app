@@ -118,6 +118,7 @@ class _AskSheetState extends ConsumerState<AskSheet> {
             'consent_needed' => TodayCopy.consentNeeded,
             'slow_down' => TodayCopy.slowDown,
             'needs_plan' => '${AiPlanCopy.comesWith} ${AiPlanCopy.payingSoon}',
+            'needs_credit' => AiPlanCopy.needsCredit,
             'limit' => AiPlanCopy.spent(which, resetsAt, ref.read(bookClockProvider)()),
             _ => TodayCopy.failed,
           },

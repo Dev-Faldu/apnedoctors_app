@@ -141,6 +141,7 @@ class _WordsSheetState extends ConsumerState<WordsSheet> {
             'consent_needed' => WordsCopy.consent,
             'slow_down' => WordsCopy.slowDown,
             'needs_plan' => AiPlanCopy.cardByHand,
+            'needs_credit' => AiPlanCopy.needsCredit,
             'limit' => AiPlanCopy.spent(which, resetsAt, DateTime.now()),
             _ => WordsCopy.failed,
           };

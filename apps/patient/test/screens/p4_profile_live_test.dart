@@ -102,6 +102,52 @@ class _Companion implements CompanionService {
 
   @override
   Future<AiUse> aiUse() async => use;
+
+  FamilyPlan family = const FamilyPlan();
+  final aiCalls = <String>[];
+
+  @override
+  Future<String?> setAiModel(String id) async {
+    aiCalls.add('model $id');
+    use = AiUse(
+      plan: use.plan,
+      endsAt: use.endsAt,
+      cancelled: use.cancelled,
+      session: use.session,
+      week: use.week,
+      model: id,
+      models: use.models,
+      creditRupees: use.creditRupees,
+      sharedBy: use.sharedBy,
+      members: use.members,
+    );
+    return null;
+  }
+
+  @override
+  Future<FamilyPlan> familyPlan() async => family;
+
+  @override
+  Future<String?> familyPlanSet(String linkId, {required bool on}) async {
+    aiCalls.add('family $linkId $on');
+    final all = [...family.on, ...family.canAdd];
+    final who = all.firstWhere((p) => p.linkId == linkId);
+    final onPlan = [...family.on.where((p) => p.linkId != linkId), if (on) who];
+    family = FamilyPlan(
+      family: true,
+      room: 4 - onPlan.length,
+      on: onPlan,
+      canAdd: [...family.canAdd.where((p) => p.linkId != linkId), if (!on) who],
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> familyPlanLeave() async {
+    aiCalls.add('leave');
+    use = const AiUse();
+    return null;
+  }
 }
 
 const _card = EmergencyCard(
@@ -148,6 +194,7 @@ class _World {
     List overrides = const [],
     double textScale = 1,
     PorcelainMode mode = PorcelainMode.day,
+    bool nav = false,
   }) => phone(
     LiveWorld(
       me: LiveMe(first: 'Priya', full: 'Priya Sharma', born: 'March 2005', phone: '+91 98••• ••214', gender: gender),
@@ -160,7 +207,12 @@ class _World {
       you: live,
       child: PorcelainScope(
         mode: mode,
-        child: Builder(builder: screenById(id)!.build),
+        child: nav
+            ? Navigator(
+                onGenerateRoute: (_) =>
+                    PageRouteBuilder<void>(pageBuilder: (context, _, _) => Builder(builder: screenById(id)!.build)),
+              )
+            : Builder(builder: screenById(id)!.build),
       ),
     ),
     overrides: overrides,
@@ -174,9 +226,10 @@ Future<void> _open(
   String id, {
   String gender = 'woman',
   List overrides = const [],
+  bool nav = false,
 }) async {
   setPhone(tester, const Size(390, 844));
-  await tester.pumpWidget(w.at(id, gender: gender, overrides: overrides));
+  await tester.pumpWidget(w.at(id, gender: gender, overrides: overrides, nav: nav));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
 }
@@ -293,6 +346,62 @@ void main() {
     expect(find.textContaining('₹'), findsNothing); // a share used, never money
   });
 
+  testWidgets('AIPF-08 AI settings: pick a model, extra usage, a family plan shared or yours to fill', (tester) async {
+    final w = _World();
+    final now = DateTime.now().toUtc();
+    const models = [
+      AiModel(id: 'claude-haiku-5-5', label: 'Fast'),
+      AiModel(id: 'claude-sonnet-5-6', label: 'Deeper', faster: 20),
+      AiModel(id: 'claude-opus-5-6', label: 'Deepest', faster: 40),
+    ];
+    w.companion.use = AiUse(
+      plan: 'pro',
+      endsAt: now.add(const Duration(days: 20)),
+      model: 'claude-haiku-5-5',
+      models: models,
+    );
+    await _open(tester, w, 'PF6', nav: true);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('In use. Quick answers'), findsOneWidget);
+    await _tapText(tester, 'Deeper');
+    expect(w.companion.aiCalls, ['model claude-sonnet-5-6']);
+    expect(find.textContaining('In use. Thinks deeper'), findsOneWidget);
+    expect(find.text(AiPlanCopy.extra), findsOneWidget);
+    expect(find.textContaining('Adding credit switches on soon'), findsOneWidget);
+
+    // on someone else's Family plan: whose it is, and leaving asks first
+    w.companion.use = AiUse(
+      plan: 'family',
+      endsAt: now.add(const Duration(days: 9)),
+      sharedBy: 'Priya',
+      models: models,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, w, 'PF6', nav: true);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(AiPlanCopy.sharedPlan('Priya')), findsOneWidget);
+    await _tapText(tester, AiPlanCopy.leave('Priya'));
+    expect(w.companion.aiCalls, isNot(contains('leave')), reason: 'asked first');
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.tap(find.widgetWithText(CapsuleButton, AiPlanCopy.leave('Priya')).last);
+    await tester.pumpAndSettle();
+    expect(w.companion.aiCalls.last, 'leave');
+    expect(find.text(AiPlanCopy.comesWith), findsOneWidget);
+
+    // your own Family plan: add someone from your fam
+    w.companion.use = AiUse(plan: 'family', endsAt: now.add(const Duration(days: 9)), models: models, members: 0);
+    w.companion.family = const FamilyPlan(family: true, room: 4, canAdd: [(linkId: 'l1', name: 'Papa')]);
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, w, 'PF6', nav: true);
+    await tester.pump(const Duration(milliseconds: 50));
+    await _tapText(tester, AiPlanCopy.peopleOn);
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.tap(find.widgetWithText(CapsuleButton, AiPlanCopy.add));
+    await tester.pumpAndSettle();
+    expect(w.companion.aiCalls.last, 'family l1 true');
+    expect(find.text('Papa · 3 more can join'), findsWidgets);
+  });
+
   testWidgets('PF-L09 what it remembers is the account’s own, and Forget forgets it', (tester) async {
     final w = _World();
     await _open(tester, w, 'REMEMBER');
@@ -397,5 +506,4 @@ void main() {
     );
     expect(cardWords('Priya Sharma', null), 'Priya Sharma.');
   });
-
 }

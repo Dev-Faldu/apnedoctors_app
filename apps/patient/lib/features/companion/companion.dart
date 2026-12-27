@@ -289,10 +289,31 @@ class AiLimit {
   final DateTime? resetsAt;
 }
 
-/// Your plan's assistant: which plan, until when, and the 5-hour window and the week.
+/// A model a person may pick (Fast, Deeper, Deepest), and how much faster than Fast it uses the plan's included use.
+@immutable
+class AiModel {
+  const AiModel({required this.id, required this.label, this.faster = 1});
+  final String id;
+  final String label;
+  final int faster;
+}
+
+/// Your plan's assistant: which plan, until when, the 5-hour window and the week, the model you picked, your own credit
+/// for extra usage, and whose plan it is when it's a family's (`sharedBy`) or how many you added to yours (`members`).
 @immutable
 class AiUse {
-  const AiUse({this.plan, this.endsAt, this.cancelled = false, this.session = const AiLimit(), this.week = const AiLimit()});
+  const AiUse({
+    this.plan,
+    this.endsAt,
+    this.cancelled = false,
+    this.session = const AiLimit(),
+    this.week = const AiLimit(),
+    this.model,
+    this.models = const [],
+    this.creditRupees = 0,
+    this.sharedBy,
+    this.members,
+  });
 
   /// plus, family or pro; null when there's no paid plan (the assistant comes with one).
   final String? plan;
@@ -300,12 +321,18 @@ class AiUse {
   final bool cancelled;
   final AiLimit session;
   final AiLimit week;
+  final String? model;
+  final List<AiModel> models;
+  final double creditRupees;
+  final String? sharedBy;
+  final int? members;
 }
 
 AiUse aiUseFrom(Object? raw) {
   if (raw is! Map) return const AiUse();
+  final credit = raw['credit_rupees'] is num ? (raw['credit_rupees'] as num).toDouble() : 0.0;
   final plan = raw['plan'];
-  if (plan is! String || !const {'plus', 'family', 'pro'}.contains(plan)) return const AiUse();
+  if (plan is! String || !const {'plus', 'family', 'pro'}.contains(plan)) return AiUse(creditRupees: credit);
   DateTime? at(Object? x) => x is String ? DateTime.tryParse(x)?.toUtc() : null;
   AiLimit limit(Object? x) => x is Map
       ? AiLimit(used: x['used'] is num ? (x['used'] as num).round().clamp(0, 100) : 0, resetsAt: at(x['resets_at']))
@@ -316,6 +343,44 @@ AiUse aiUseFrom(Object? raw) {
     cancelled: raw['cancelled'] == true,
     session: limit(raw['session']),
     week: limit(raw['week']),
+    model: raw['model'] is String ? raw['model'] as String : null,
+    models: [
+      for (final m in raw['models'] is List ? raw['models'] as List : const [])
+        if (m is Map && m['id'] is String && m['label'] is String)
+          AiModel(
+            id: m['id'] as String,
+            label: m['label'] as String,
+            faster: m['faster'] is num ? (m['faster'] as num).round().clamp(1, 999) : 1,
+          ),
+    ],
+    creditRupees: credit,
+    sharedBy: raw['shared_by'] is String ? raw['shared_by'] as String : null,
+    members: raw['members'] is num ? (raw['members'] as num).round() : null,
+  );
+}
+
+/// The payer's Family plan: who's on it from their fam, who could be added, and how many more fit (four besides them).
+@immutable
+class FamilyPlan {
+  const FamilyPlan({this.family = false, this.room = 0, this.on = const [], this.canAdd = const []});
+  final bool family;
+  final int room;
+  final List<({String linkId, String name})> on;
+  final List<({String linkId, String name})> canAdd;
+}
+
+FamilyPlan familyPlanFrom(Object? raw) {
+  if (raw is! Map || raw['family'] != true) return const FamilyPlan();
+  List<({String linkId, String name})> people(Object? x) => [
+    for (final p in x is List ? x : const [])
+      if (p is Map && p['link_id'] is String && p['name'] is String)
+        (linkId: p['link_id'] as String, name: p['name'] as String),
+  ];
+  return FamilyPlan(
+    family: true,
+    room: raw['room'] is num ? (raw['room'] as num).round().clamp(0, 4) : 0,
+    on: people(raw['on']),
+    canAdd: people(raw['can_add']),
   );
 }
 
@@ -329,6 +394,32 @@ abstract final class AiPlanCopy {
   static const window = 'This 5-hour window';
   static const week = 'This week';
   static const fresh = 'Starts with your next question';
+  static const model = 'Model';
+  static String modelLine(AiModel m) => m.faster <= 1
+      ? 'Quick answers for every day.'
+      : 'Thinks deeper. Uses your plan’s limits about ${m.faster} times faster.';
+  static const extra = 'Extra usage';
+  static String extraLine(double rupees) => rupees > 0
+      ? '₹${rupees.toStringAsFixed(2)} of credit left. Once your plan’s use is spent, questions go on it.'
+      : 'Once your plan’s use is spent, questions can go on paid credit. Adding credit switches on soon.';
+  static const needsCredit =
+      'Deepest goes past what your plan holds, so it runs on extra usage. Pick Fast or Deeper in AI settings. Adding '
+      'credit switches on soon.';
+  static String sharedPlan(String name) => 'Family, $name’s plan';
+  static const sharedLine = 'You share its 5-hour window and week with your family.';
+  static String leave(String name) => 'Leave $name’s plan';
+  static const leaveWhy = 'You go back to having no plan. Your own credit stays yours.';
+  static const peopleOn = 'People on your plan';
+  static String peopleLine(FamilyPlan f) {
+    if (f.on.isEmpty) return 'Add up to 4 people from your fam. They share this plan’s windows.';
+    final names = f.on.map((p) => p.name).join(', ');
+    return f.room > 0 ? '$names · ${f.room} more can join' : '$names · the plan is full';
+  }
+
+  static const add = 'Add';
+  static const remove = 'Take off';
+  static const nobodyToAdd = 'Everyone in your fam is on it. Add someone to your fam first.';
+  static const familyFull = 'Your plan has room for four besides you.';
 
   static String plan(AiUse u, DateTime now) {
     final n = name[u.plan] ?? 'Your plan';
@@ -372,6 +463,14 @@ abstract class CompanionService {
 
   /// Your plan's assistant and how much of its limits is used (my_ai_usage).
   Future<AiUse> aiUse();
+
+  /// Null when saved; otherwise the refusal's word.
+  Future<String?> setAiModel(String id);
+
+  /// The payer's Family plan and who's on it (family_plan).
+  Future<FamilyPlan> familyPlan();
+  Future<String?> familyPlanSet(String linkId, {required bool on});
+  Future<String?> familyPlanLeave();
 }
 
 class SupabaseCompanionService implements CompanionService {
@@ -398,6 +497,19 @@ class SupabaseCompanionService implements CompanionService {
 
   @override
   Future<AiUse> aiUse() async => aiUseFrom(await _rpc('my_ai_usage'));
+
+  @override
+  Future<String?> setAiModel(String id) => _write('set_ai_model', {'model': id});
+
+  @override
+  Future<FamilyPlan> familyPlan() async => familyPlanFrom(await _rpc('family_plan'));
+
+  @override
+  Future<String?> familyPlanSet(String linkId, {required bool on}) =>
+      _write('family_plan_set', {'link_id': linkId, 'on_plan': on});
+
+  @override
+  Future<String?> familyPlanLeave() => _write('family_plan_leave', const {});
 
   @override
   Future<String?> saveSettings(AiSettings s) =>

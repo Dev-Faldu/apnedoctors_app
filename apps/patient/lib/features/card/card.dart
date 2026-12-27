@@ -447,7 +447,14 @@ CardRead cardReadFrom(Object? data) {
         resetsAt: data['resets_at'] is String ? DateTime.tryParse(data['resets_at'] as String)?.toUtc() : null,
       );
     case final String word
-        when const {'not_ready', 'consent_needed', 'slow_down', 'needs_parent', 'needs_plan'}.contains(word):
+        when const {
+          'not_ready',
+          'consent_needed',
+          'slow_down',
+          'needs_parent',
+          'needs_plan',
+          'needs_credit',
+        }.contains(word):
       return CardReadProblem(word);
     default:
       return const CardReadProblem('failed');

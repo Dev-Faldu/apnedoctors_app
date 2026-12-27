@@ -329,3 +329,14 @@ Deno.test('AI-23 only a paid plan within its limits reaches Claude; what each an
   // the crisis screen still comes before the plan: help never waits for a payment
   assert(index.indexOf('earlyAnswer(last') < index.indexOf("admin.rpc('ai_allowance'"));
 });
+
+Deno.test('AI-24: a model that only fits extra usage asks for credit, in words the app reads', () => {
+  assertEquals(gateFrom({ allowed: false, why: 'needs_credit', plan: 'plus', model: 'claude-opus-5-6' }), {
+    go: false,
+    status: 402,
+    body: { kind: 'needs_credit' },
+  });
+  // paid from credit is still a go: who pays is the server's to record
+  const g = gateFrom({ allowed: true, plan: 'plus', model: 'claude-opus-5-6', max_tokens: 4000, paid_from: 'credit' });
+  assertEquals(g.go, true);
+});

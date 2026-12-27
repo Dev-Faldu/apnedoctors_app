@@ -123,4 +123,50 @@ class FakeCompanionService implements CompanionService {
 
   @override
   Future<AiUse> aiUse() async => use;
+
+  FamilyPlan family = const FamilyPlan();
+  final aiCalls = <String>[];
+
+  @override
+  Future<String?> setAiModel(String id) async {
+    aiCalls.add('model $id');
+    use = AiUse(
+      plan: use.plan,
+      endsAt: use.endsAt,
+      cancelled: use.cancelled,
+      session: use.session,
+      week: use.week,
+      model: id,
+      models: use.models,
+      creditRupees: use.creditRupees,
+      sharedBy: use.sharedBy,
+      members: use.members,
+    );
+    return null;
+  }
+
+  @override
+  Future<FamilyPlan> familyPlan() async => family;
+
+  @override
+  Future<String?> familyPlanSet(String linkId, {required bool on}) async {
+    aiCalls.add('family $linkId $on');
+    final all = [...family.on, ...family.canAdd];
+    final who = all.firstWhere((p) => p.linkId == linkId);
+    final onPlan = [...family.on.where((p) => p.linkId != linkId), if (on) who];
+    family = FamilyPlan(
+      family: true,
+      room: 4 - onPlan.length,
+      on: onPlan,
+      canAdd: [...family.canAdd.where((p) => p.linkId != linkId), if (!on) who],
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> familyPlanLeave() async {
+    aiCalls.add('leave');
+    use = const AiUse();
+    return null;
+  }
 }

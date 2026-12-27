@@ -212,14 +212,20 @@ class _LiveAnonAskState extends State<LiveAnonAsk> {
         if (q.via == AnonVia.her) q,
     ];
     final herList = _her && mine.isNotEmpty
-        ? Section(AnonCopy.herYours, child: Stacked([for (final q in mine) AnonCard(q: q, onChanged: _read)]))
+        ? Section(
+            AnonCopy.herYours,
+            child: Stacked([for (final q in mine) AnonCard(q: q, onChanged: _read)]),
+          )
         : null;
     // crisis words: the numbers take the page's place, so they're never below the fold; the question can still go
     if (crisis) {
       return DetailScaffold(
         title: _her ? AnonCopy.herTitle : AnonCopy.title,
         onBack: () => setState(() => _crisisShown = null),
-        sections: [_crisis(), Section(AnonCopy.reads, child: AnonQuote(s.text))],
+        sections: [
+          _crisis(),
+          Section(AnonCopy.reads, child: AnonQuote(s.text)),
+        ],
         action: CapsuleButton(
           label: AnonCopy.sendToo,
           tone: CapsuleTone.white,

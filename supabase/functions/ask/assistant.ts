@@ -70,6 +70,8 @@ export function gateFrom(a: unknown): Gate {
     return { go: true, model: x.model, maxTokens: x.max_tokens, plan: x.plan };
   }
   if (x.why === 'no_plan') return { go: false, status: 402, body: { kind: 'needs_plan' } };
+  // the model picked costs more than the plan's window holds: it runs only on extra usage (credit)
+  if (x.why === 'needs_credit') return { go: false, status: 402, body: { kind: 'needs_credit' } };
   if (x.why === 'week' || x.why === 'window') {
     return {
       go: false,

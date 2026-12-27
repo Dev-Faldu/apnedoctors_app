@@ -518,24 +518,107 @@ class _LiveProfileAiPageState extends State<LiveProfileAiPage> with _CompanionRe
       final u = await live.companion.aiUse();
       if (!mounted) return;
       setState(() => _use = live.aiUseKept = u);
+      if (u.plan == 'family' && u.sharedBy == null) await _readFamily();
     } catch (_) {}
   }
 
   /// The assistant comes with a paid plan: which one and how much of the 5-hour window and the week is used, as
-  /// Anthropic shows it; with no plan, where the plans are.
+  /// Anthropic shows it; the model you pick and your credit for extra usage; a Family plan's people. With no plan,
+  /// where the plans are.
   List<Widget> _plan(DateTime now) {
     final u = _use;
     if (u == null) return const [];
     if (u.plan == null) {
-      return [
-        ListRow(title: AiPlanCopy.comesWith, subtitle: AiPlanCopy.payingSoon, onTap: () => to(context, 'PL1')),
-      ];
+      return [ListRow(title: AiPlanCopy.comesWith, subtitle: AiPlanCopy.payingSoon, onTap: () => to(context, 'PL1'))];
     }
+    final shared = u.sharedBy;
+    final family = _family;
     return [
-      ListRow(title: AiPlanCopy.yourPlan, subtitle: AiPlanCopy.plan(u, now), chevron: false),
+      ListRow(
+        title: shared == null ? AiPlanCopy.yourPlan : AiPlanCopy.sharedPlan(shared),
+        subtitle: shared == null ? AiPlanCopy.plan(u, now) : AiPlanCopy.sharedLine,
+        chevron: false,
+      ),
       ListRow(title: AiPlanCopy.window, subtitle: AiPlanCopy.used(u.session, now), chevron: false),
       ListRow(title: AiPlanCopy.week, subtitle: AiPlanCopy.used(u.week, now), chevron: false),
+      if (shared == null && u.plan == 'family' && family != null)
+        ListRow(title: AiPlanCopy.peopleOn, subtitle: AiPlanCopy.peopleLine(family), onTap: _people),
+      if (shared != null) ListRow(title: AiPlanCopy.leave(shared), subtitle: AiPlanCopy.leaveWhy, onTap: _leave),
+      if (u.models.isNotEmpty)
+        Section(
+          AiPlanCopy.model,
+          child: Stacked([
+            for (final m in u.models)
+              ListRow(
+                title: m.label,
+                subtitle: m.id == u.model ? 'In use. ${AiPlanCopy.modelLine(m)}' : AiPlanCopy.modelLine(m),
+                chevron: false,
+                onTap: m.id == u.model || _saving ? null : () => unawaited(_pick(m)),
+              ),
+          ], gap: 0),
+        ),
+      ListRow(title: AiPlanCopy.extra, subtitle: AiPlanCopy.extraLine(u.creditRupees), chevron: false),
     ];
+  }
+
+  FamilyPlan? _family;
+
+  Future<void> _readFamily() async {
+    try {
+      final f = await live.companion.familyPlan();
+      if (mounted) setState(() => _family = f);
+    } catch (_) {}
+  }
+
+  Future<void> _pick(AiModel m) async {
+    setState(() => _saving = true);
+    final wrong = await live.companion.setAiModel(m.id);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _note = wrong == null ? null : YouCopy.notSaved;
+    });
+    await _readUse();
+  }
+
+  Future<void> _leave() async {
+    final shared = _use?.sharedBy;
+    if (shared == null) return;
+    final yes =
+        await showPorcelainSheet<bool>(
+          context,
+          title: AiPlanCopy.leave(shared),
+          builder: (context) => Stacked([
+            const Txt.sub(AiPlanCopy.leaveWhy),
+            CapsuleButton(
+              label: AiPlanCopy.leave(shared),
+              onPressed: () => Navigator.of(context).pop(true),
+              expand: true,
+            ),
+            CapsuleButton(
+              label: 'Not now',
+              tone: CapsuleTone.white,
+              onPressed: () => Navigator.of(context).pop(false),
+              expand: true,
+            ),
+          ], gap: 12),
+        ) ??
+        false;
+    if (!yes || !mounted) return;
+    final wrong = await live.companion.familyPlanLeave();
+    if (!mounted) return;
+    setState(() => _note = wrong == null ? null : YouCopy.notSaved);
+    await _readUse();
+  }
+
+  Future<void> _people() async {
+    await showPorcelainSheet<void>(
+      context,
+      title: AiPlanCopy.peopleOn,
+      builder: (context) => _FamilyPeople(companion: live.companion, start: _family ?? const FamilyPlan()),
+    );
+    await _readFamily();
+    await _readUse();
   }
 
   Future<void> _save(AiSettings next) async {
@@ -1033,4 +1116,60 @@ class _LiveGrievancePageState extends State<LiveGrievancePage> {
       ],
     );
   }
+}
+
+/// A Family plan's people: those on it (Take off) and those in your fam who could be (Add), four besides you.
+class _FamilyPeople extends StatefulWidget {
+  const _FamilyPeople({required this.companion, required this.start});
+  final CompanionService companion;
+  final FamilyPlan start;
+
+  @override
+  State<_FamilyPeople> createState() => _FamilyPeopleState();
+}
+
+class _FamilyPeopleState extends State<_FamilyPeople> {
+  late var _f = widget.start;
+  var _busy = false;
+  String? _note;
+
+  Future<void> _set(String linkId, {required bool on}) async {
+    setState(() => _busy = true);
+    final wrong = await widget.companion.familyPlanSet(linkId, on: on);
+    final f = wrong == null ? await widget.companion.familyPlan() : _f;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _f = f;
+      _note = wrong == null ? null : (wrong == 'family_full' ? AiPlanCopy.familyFull : YouCopy.notSaved);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Stacked([
+    Txt.sub(AiPlanCopy.peopleLine(_f)),
+    for (final p in _f.on)
+      ListRow(
+        title: p.name,
+        chevron: false,
+        trailing: CapsuleButton(
+          label: AiPlanCopy.remove,
+          tone: CapsuleTone.white,
+          onPressed: _busy ? null : () => unawaited(_set(p.linkId, on: false)),
+        ),
+      ),
+    if (_f.room > 0)
+      for (final p in _f.canAdd)
+        ListRow(
+          title: p.name,
+          chevron: false,
+          trailing: CapsuleButton(
+            label: AiPlanCopy.add,
+            tone: CapsuleTone.white,
+            onPressed: _busy ? null : () => unawaited(_set(p.linkId, on: true)),
+          ),
+        ),
+    if (_f.canAdd.isEmpty && _f.room > 0) const Txt.sub(AiPlanCopy.nobodyToAdd, muted: true),
+    if (_note != null) Txt.sub(_note!),
+  ], gap: 12);
 }

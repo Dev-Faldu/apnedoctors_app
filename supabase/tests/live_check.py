@@ -187,6 +187,13 @@ status, body = public('POST', '/rest/v1/rpc/ai_allowance', {'uid': '00000000-000
 status2, body2 = public('POST', '/rest/v1/rpc/my_ai_usage', {})
 check('the public cannot give anyone the assistant or read its limits', status in (401, 403, 404)
       and status2 in (401, 403, 404), f'{status} {body} {status2} {body2}')
+status, body = public('GET', '/rest/v1/subscription_members?select=*')
+status2, body2 = public('POST', '/rest/v1/rpc/family_plan', {})
+status3, body3 = public('POST', '/rest/v1/rpc/ai_credit_topup', {'uid': '00000000-0000-0000-0000-000000000000',
+                        'paid_paise': 100000, 'ref': 'live_check'})
+check('the public cannot read a Family plan, add credit or see whose pool is whose',
+      status in (401, 403, 404) and status2 in (401, 403, 404) and status3 in (401, 403, 404),
+      f'{status} {body} {status2} {body2} {status3} {body3}')
 status, body = public('GET', '/rest/v1/anon_questions?select=*')
 check('the public cannot read anyone’s anonymous questions', status in (401, 403, 404), f'{status} {body}')
 status, body = public('POST', '/rest/v1/rpc/anon_ask',
