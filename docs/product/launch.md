@@ -79,9 +79,12 @@ Doctors apply in the app (Join here → I'm a doctor); you approve them in Profi
 
 ## 5. The assistant
 
-It runs on NVIDIA's free trial, which isn't for real people's health questions. For launch either switch it off
-(remove the `AI_API_KEY` secret in Supabase → Edge Functions; the crisis screen still answers with 14416 and 112) or move
-it to a paid private endpoint.
+It moves from NVIDIA's free trial to Claude through Anthropic's paid API (the code is written and tested; founder,
+2026-12-27). Two steps are yours: create an API key in the Claude Console (platform.claude.com, a paid account) and save
+it in Supabase → Edge Functions → Secrets as `ANTHROPIC_API_KEY`; then say yes to deploying `ask`. Until then the live
+function still runs on NVIDIA's trial. Once Claude is live, remove the old `AI_API_KEY` secret. The default model,
+Claude Opus 5.6, needs your Anthropic organization to keep data for 30 days (not zero retention); `AI_MODEL` changes the
+model without a new build.
 
 ## 6. Legal blanks
 

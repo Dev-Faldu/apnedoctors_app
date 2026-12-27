@@ -60,8 +60,8 @@ abstract final class YouCopy {
   static const aiLink = 'What it may read and do, its memory, automations';
   static const forgets = 'It forgets your questions when you close Ask.';
   static const runsOn =
-      'While we’re testing, it runs on NVIDIA’s trial service. Don’t type anything you’d rather '
-      'keep private.';
+      'It runs on Claude, through Anthropic’s paid service: only the lines above and what you type in Ask are '
+      'sent to it.';
   static const sos = 'SOS on Today always works, with or without it.';
 
   // your data

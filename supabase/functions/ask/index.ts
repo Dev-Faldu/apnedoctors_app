@@ -5,48 +5,49 @@
 // Other answers: {kind: "not_ready" | "sign_in" | "consent_needed" | "needs_parent" | "slow_down" | "failed"}.
 // The crisis screen runs first, even before the model is set up: a match never reaches the model, and help is never
 // withheld for a missing key, the consent or the hourly cap. Replies are checked for diagnosis, condition and
-// medicine words before anyone sees them. The model is any OpenAI-compatible endpoint (NVIDIA's free one today), set by
-// AI_BASE_URL / AI_MODEL; its key is the AI_API_KEY (or NVIDIA_API_KEY) secret, never in the app.
+// medicine words before anyone sees them. The model is Claude through Anthropic's own SDK (AI_MODEL, else DEFAULT_MODEL);
+// its key is the ANTHROPIC_API_KEY secret, never in the app. A refusal left after the fallback models is never shown:
+// a chat gets the safe line, a card or a step fails.
+import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import {
   actPrompt,
   cardPrompt,
   chatPrompt,
   checkReply,
-  DEFAULT_BASE_URL,
   DEFAULT_MODEL,
   earlyAnswer,
+  EFFORT,
+  forClaude,
+  type Mode,
   readCard,
+  readClaude,
   readPlan,
   type Turn,
 } from './assistant.ts';
+import { SAFE_INSTEAD } from '../_shared/safety.ts';
 
 const PER_HOUR = 40;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-async function complete(system: string, turns: Turn[], json: boolean): Promise<string> {
-  const base = Deno.env.get('AI_BASE_URL') || DEFAULT_BASE_URL;
-  const model = Deno.env.get('AI_MODEL') || DEFAULT_MODEL;
-  const key = Deno.env.get('AI_API_KEY') || Deno.env.get('NVIDIA_API_KEY') || '';
-  const r = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'system', content: system }, ...turns],
-      temperature: json ? 0 : 0.5,
-      max_tokens: json ? 600 : 300,
-      stream: false,
-      // NVIDIA's Nemotron models think before answering unless told not to: off, for quick, complete replies
-      ...(base.includes('nvidia.com') ? { chat_template_kwargs: { enable_thinking: false } } : {}),
-    }),
-    signal: AbortSignal.timeout(25_000),
+let claude: Anthropic | null = null;
+
+/** One answer from Claude: 25 s at most a try, one retry (the SDK's), and the server's own fallback models when the
+ * first declines (refusals are routed by their kind, "default"). */
+async function complete(mode: Mode, system: string, turns: Turn[]): Promise<{ text: string; refused: boolean }> {
+  claude ??= new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') ?? '', timeout: 25_000, maxRetries: 1 });
+  const r = await claude.beta.messages.create({
+    model: Deno.env.get('AI_MODEL') || DEFAULT_MODEL,
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: EFFORT[mode] },
+    system,
+    messages: forClaude(turns),
   });
-  if (!r.ok) throw new Error(`model ${r.status}`);
-  const data = await r.json();
-  return String(data?.choices?.[0]?.message?.content ?? '');
+  return readClaude(r);
 }
 
 Deno.serve(async (req) => {
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const key = Deno.env.get('AI_API_KEY') || Deno.env.get('NVIDIA_API_KEY') || '';
+  const key = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
   if (!url || !anon) return json({ kind: 'not_ready' }, 503);
 
   const asUser = createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
@@ -121,7 +122,12 @@ Deno.serve(async (req) => {
 
   try {
     if (mode === 'card') {
-      const card = readCard(await complete(cardPrompt(), turns, true), last);
+      const said = await complete('card', cardPrompt(), turns);
+      if (said.refused) {
+        await log('failed');
+        return json({ kind: 'failed' }, 502);
+      }
+      const card = readCard(said.text, last);
       await log('card');
       return json({ kind: 'card', card });
     }
@@ -134,8 +140,13 @@ Deno.serve(async (req) => {
       const now = new Date(Date.now() + 5.5 * 3600_000); // India time, as a UTC date
       const todayIst = now.toISOString().slice(0, 10);
       const todayLine = `${now.toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' })} ${todayIst}`;
-      const plan = readPlan(
-        await complete(actPrompt({ first: p?.first_name ?? '', teen }, (mem ?? []).map((r) => String(r.text)), todayLine), turns, true),
+      const said = await complete(
+        'act',
+        actPrompt({ first: p?.first_name ?? '', teen }, (mem ?? []).map((r) => String(r.text)), todayLine),
+        turns,
+      );
+      const plan = said.refused ? null : readPlan(
+        said.text,
         last,
         todayIst,
       );
@@ -146,9 +157,8 @@ Deno.serve(async (req) => {
       await log('plan');
       return json({ kind: 'plan', plan });
     }
-    const { reply, replaced } = checkReply(
-      await complete(chatPrompt({ first: p?.first_name ?? '', teen }), turns, false),
-    );
+    const said = await complete('chat', chatPrompt({ first: p?.first_name ?? '', teen }), turns);
+    const { reply, replaced } = said.refused ? { reply: SAFE_INSTEAD, replaced: true } : checkReply(said.text);
     await log(replaced ? 'replaced' : 'reply');
     return json({ kind: 'reply', reply });
   } catch {

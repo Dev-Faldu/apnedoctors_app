@@ -146,8 +146,9 @@ void main() {
       final table = RegExp(r'create table public\.assistant_log \(([\s\S]*?)\);').firstMatch(log)!.group(1)!;
       final columns = RegExp(r'^\s*(\w+)\s', multiLine: true).allMatches(table).map((m) => m.group(1)).toSet();
       expect(columns.intersection({'text', 'words', 'content', 'message', 'reply', 'question'}), isEmpty);
-      // the model named in the code is NVIDIA's (what You says while testing)
-      expect(assistant, contains("DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1'"));
+      // the model named in the code is Claude, as You says (AI-22)
+      expect(assistant, contains("DEFAULT_MODEL = 'claude-"));
+      expect(YouCopy.runsOn, contains('Claude'));
     });
   });
 

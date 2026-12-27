@@ -3,7 +3,19 @@
 //   deno test --allow-env --allow-read supabase/functions
 import { assertEquals, assert } from 'jsr:@std/assert@1';
 import { offLimits, plain, screen } from '../_shared/safety.ts';
-import { actPrompt, chatPrompt, checkReply, earlyAnswer, readCard, readPlan, resolveDay } from './assistant.ts';
+import {
+  actPrompt,
+  chatPrompt,
+  checkReply,
+  DEFAULT_MODEL,
+  earlyAnswer,
+  EFFORT,
+  forClaude,
+  readCard,
+  readClaude,
+  readPlan,
+  resolveDay,
+} from './assistant.ts';
 
 Deno.test('AI-01 crisis words never reach the model; each gets real help in India', () => {
   assertEquals(screen('i want to die')?.kind, 'crisis');
@@ -240,4 +252,46 @@ Deno.test('AI-19: curly apostrophes and quotes from phone keyboards are screened
   assertEquals(screen('I want to end it with him, he lies all the time'), null);
   assertEquals(offLimits('It’s probably a migraine.'), true);
   assertEquals(offLimits('I can’t diagnose that. A doctor can.'), false);
+});
+
+Deno.test('AI-21 a Claude reply is read by its fields: text only, and a refusal is never shown as words', () => {
+  assertEquals(
+    readClaude({
+      stop_reason: 'end_turn',
+      content: [
+        { type: 'thinking', text: 'not for anyone' },
+        { type: 'fallback' },
+        { type: 'text', text: ' Please see a general physician. ' },
+        { type: 'text', text: 'If it gets worse, call 112.' },
+      ],
+    }),
+    { text: 'Please see a general physician. If it gets worse, call 112.', refused: false },
+  );
+  assertEquals(readClaude({ stop_reason: 'refusal', content: [{ type: 'text', text: 'partial words' }] }), {
+    text: '',
+    refused: true,
+  });
+  assertEquals(readClaude({ stop_reason: 'end_turn' }), { text: '', refused: false });
+  // an empty reply is replaced by the safe line before anyone sees it
+  assertEquals(checkReply('').replaced, true);
+});
+
+Deno.test('AI-22 Claude is the model, the conversation starts with the person, and the key is the server’s own', async () => {
+  assert(DEFAULT_MODEL.startsWith('claude-'));
+  assertEquals(EFFORT, { chat: 'medium', card: 'low', act: 'low' });
+  assertEquals(
+    forClaude([
+      { role: 'assistant', content: 'Hi, how can I help?' },
+      { role: 'user', content: 'my throat hurts' },
+      { role: 'assistant', content: 'Since when?' },
+      { role: 'user', content: 'two days' },
+    ]).map((t) => t.role),
+    ['user', 'assistant', 'user'],
+  );
+  assertEquals(forClaude([{ role: 'assistant', content: 'Hi' }]), []);
+  const index = await Deno.readTextFile(new URL('./index.ts', import.meta.url));
+  assert(index.includes("npm:@anthropic-ai/sdk@"));
+  assert(index.includes("Deno.env.get('ANTHROPIC_API_KEY')"));
+  assert(index.includes("fallbacks: 'default'"));
+  assert(!/nvidia|AI_API_KEY|AI_BASE_URL|temperature/i.test(index));
 });

@@ -5,11 +5,37 @@ import { offLimits, SAFE_INSTEAD, SAFE_URGENT, screen } from '../_shared/safety.
 export type Who = { first: string; teen: boolean };
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
-/** The free NVIDIA endpoint today (build.nvidia.com); any OpenAI-compatible provider tomorrow, by settings only.
- * Chosen 2026-11-29 by testing the live catalogue against these rules: Nemotron 3.5 Super kept every rule, read both
- * spoken cards perfectly and answered in about 0.7 s with thinking off; it also reads images (reports, later). */
-export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
-export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+/** Claude, through Anthropic's own API (founder, 2026-12-27: "Yes, Claude API now"), in place of NVIDIA's free trial,
+ * which isn't for real people's health. The model can be changed by the AI_MODEL setting alone; the key is the
+ * ANTHROPIC_API_KEY secret on the server, never in the app. */
+export const DEFAULT_MODEL = 'claude-opus-5-6';
+
+export type Mode = 'chat' | 'card' | 'act';
+
+/** How hard the model thinks before it answers: a short reply in a conversation at medium; reading a card or one step
+ * out of someone's words at low (it only reads; every item is checked against their words after). */
+export const EFFORT: Record<Mode, 'low' | 'medium'> = { chat: 'medium', card: 'low', act: 'low' };
+
+/** The turns as Claude takes them: the conversation must start with the person, so anything the app said first goes. */
+export function forClaude(turns: Turn[]): Turn[] {
+  const first = turns.findIndex((t) => t.role === 'user');
+  return first < 0 ? [] : turns.slice(first);
+}
+
+/** What a reply says, read by its fields: the text blocks joined (thinking and fallback markers skipped), and whether
+ * the model declined (a refusal left after the fallback models had their turn). A refusal is never shown as words. */
+export function readClaude(r: {
+  stop_reason?: string | null;
+  content?: { type: string; text?: unknown }[];
+}): { text: string; refused: boolean } {
+  if (r.stop_reason === 'refusal') return { text: '', refused: true };
+  const text = (r.content ?? [])
+    .filter((b) => b.type === 'text' && typeof b.text === 'string')
+    .map((b) => b.text as string)
+    .join('')
+    .trim();
+  return { text, refused: false };
+}
 
 /** What the function says before anything else, if anything: the crisis screen always comes first, even when the model
  * isn't set up yet (help is never withheld, AI-15); then "not switched on yet" if it isn't. Null: carry on. */
