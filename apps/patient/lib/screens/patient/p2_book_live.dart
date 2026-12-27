@@ -112,9 +112,7 @@ class LiveDepartment extends StatefulWidget {
   static List<DepartmentCount> matching(List<DepartmentCount> all, String typed) {
     final kinds = kindsTyped(typed, [for (final d in all) d.department]);
     if (typedWords(typed).isEmpty) return all;
-    return [
-      for (final k in kinds) ...all.where((d) => d.department == k),
-    ];
+    return [for (final k in kinds) ...all.where((d) => d.department == k)];
   }
 
   /// F3-03: a private topic, for which a woman doctor is offered (only on this phone).
@@ -181,8 +179,7 @@ class _LiveDepartmentState extends State<LiveDepartment> {
             }
             return Stacked([
               // F3-02: a mind phrase that isn't a crisis: the kind of doctor for it, and someone to talk to now
-              if (mind)
-                const Txt.sub(BookCopy.mindLine),
+              if (mind) const Txt.sub(BookCopy.mindLine),
               if (mind)
                 CapsuleButton(
                   label: 'Call 14416, Tele-MANAS',

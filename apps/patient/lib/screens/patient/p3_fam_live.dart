@@ -1309,7 +1309,7 @@ class _LiveInviteState extends State<LiveInvite> {
         _from = from;
         _shares = {};
       } else {
-        _wrong = famRefusal(r.word);
+        _wrong = famRefusal(r.word, sentBy: r.sentBy);
       }
     });
   }

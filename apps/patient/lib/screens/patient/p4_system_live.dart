@@ -314,6 +314,28 @@ class LiveRequirementPage extends ConsumerStatefulWidget {
 class _LiveRequirementPageState extends ConsumerState<LiveRequirementPage> {
   bool _busy = false;
 
+  /// OP0-05: a pause asks again by itself once its time has come (or every few minutes when no time is known), so the
+  /// app moves on without anyone tapping.
+  Timer? _wake;
+
+  /// How often a pause with no time known asks again.
+  static const every = Duration(minutes: 3);
+
+  @override
+  void dispose() {
+    _wake?.cancel();
+    super.dispose();
+  }
+
+  void _schedule(DateTime? until) {
+    if (_wake != null) return;
+    final left = until == null ? every : until.difference(clock.now()) + const Duration(seconds: 5);
+    _wake = Timer(left < const Duration(seconds: 30) ? const Duration(seconds: 30) : left, () {
+      _wake = null;
+      if (mounted) unawaited(_again());
+    });
+  }
+
   Future<void> _again() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -327,6 +349,7 @@ class _LiveRequirementPageState extends ConsumerState<LiveRequirementPage> {
     final android = defaultTargetPlatform != TargetPlatform.iOS;
     if (widget.paused) {
       final until = r is PausedUntil ? r.until : null;
+      _schedule(until);
       return _SystemMoment(
         disc: const _ADisc(mood: AMood.asleep, kind: PorcelainKind.later, label: 'ApneDoctors, asleep for now'),
         title: until == null ? SystemWords.backSoon : SystemWords.backBy(until, clock.now()),

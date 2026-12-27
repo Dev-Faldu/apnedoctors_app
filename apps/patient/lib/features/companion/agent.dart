@@ -20,10 +20,14 @@ class AgentLink {
 
 @immutable
 class AgentOutcome {
-  const AgentOutcome({required this.ok, required this.text, this.link, this.undo});
+  const AgentOutcome({required this.ok, required this.text, this.link, this.undo, this.next});
   final bool ok;
   final String text;
   final AgentLink? link;
+
+  /// AI4-02, APPROVE-02: the facts changed on the way (the token was taken); the new best step, which waits for its own
+  /// yes. Never run on its own.
+  final Proposal? next;
 
   /// Undo what was just done; null when undone, otherwise the refusal's word.
   final Future<String?> Function()? undo;
@@ -96,12 +100,15 @@ abstract final class AgentCopy {
   static String switched(bool on) => on ? 'Turned on.' : 'Turned off.';
   static const failed = 'That didn’t go through. Check your connection, then try again.';
   static String refused(String word) => switch (word) {
-    'token_taken' => 'Someone just took that token. Ask again for the next one.',
+    'token_taken' || 'time_taken' => 'Someone just took that token. Ask again for the next one.',
     'already_remembered' => 'It already remembers that.',
     'memory_full' => 'Its memory is full. Forget something in You first.',
     'too_soon' || 'too_late' => 'That time can’t be booked any more. Ask again for another.',
     _ => failed,
   };
+
+  /// AI4-02: the token went while the yes was on its way; the next one is offered, never taken on its own.
+  static const takenNext = 'Someone just took that token. Here’s the next free one. Book it?';
   static String rememberTitle(String fact) => 'Remember: “$fact”';
   static String autoTitle(AutoKind k, bool on, String? person) =>
       '${on ? 'Turn on' : 'Turn off'}: ${k.label.toLowerCase()}${person == null ? '' : ' for ${person.split(' ').first}'}';
@@ -232,6 +239,14 @@ class Agent {
                   text: AgentCopy.booked(visit.token, BookCopy.time(visit.startsAt)),
                   link: AgentLink(AgentCopy.openToken, '/care/visit', visit),
                 ),
+                BookRefused(word: 'time_taken' || 'token_taken') => await () async {
+                  final again = await _care(p);
+                  return AgentOutcome(
+                    ok: false,
+                    text: again.run == null ? AgentCopy.refused('time_taken') : AgentCopy.takenNext,
+                    next: again.run == null ? null : again,
+                  );
+                }(),
                 BookRefused(:final word) => AgentOutcome(ok: false, text: AgentCopy.refused(word)),
               };
             },

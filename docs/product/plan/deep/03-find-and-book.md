@@ -151,6 +151,10 @@ days of tokens.
   (their visit is theirs).
 - F6-02: a child under 13. Booked only by their parent, as someone they manage.
 
+**Said honestly (2026-12-28):** F6-01: booking for an adult with their own account isn't offered (only you and the people you manage); they
+book on their own phone. It comes with fam's booking share, after the founder decides it. F6-02 is built (a database
+test).
+
 ---
 
 ## F7. Confirm and pay
@@ -174,6 +178,8 @@ days of tokens.
 - F7-01: the app is closed during payment. The webhook finishes the booking; the app shows it when opened.
 - F7-02: paid, but the slot was lost (two people at once). Refunded in full at once and told; another slot offered.
 - F7-03: a teen paying. Parent's rules (the parent may pay).
+
+**Said honestly (2026-12-28):** F7-01–F7-03 wait for payments (Razorpay); a token is paid at the desk until then.
 
 **Needs:** Razorpay keys and a merchant account (KYC). Our platform fee carries 18% GST; a consultation by a clinic is
 exempt. The founder's accountant confirms.

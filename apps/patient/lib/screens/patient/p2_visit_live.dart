@@ -533,10 +533,7 @@ class _LiveVisitDayState extends State<LiveVisitDay> {
             Txt.row(BookCopy.steppedOut(v.doctor.fullName, out.at)),
             const Txt.sub(BookCopy.steppedOutLine, muted: true),
           ],
-          if (emergency) ...[
-            const Txt.row(BookCopy.emergency),
-            const Txt.sub(BookCopy.emergencyLine, muted: true),
-          ],
+          if (emergency) ...[const Txt.row(BookCopy.emergency), const Txt.sub(BookCopy.emergencyLine, muted: true)],
           Txt.sub(
             seeing == null
                 ? 'The doctor hasn’t started yet. Yours is ${v.token}.'

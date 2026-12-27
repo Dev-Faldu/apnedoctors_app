@@ -280,7 +280,9 @@ void main() {
       return f;
     }
 
-    testWidgets('GI-33 Get started with an account that is all set up: signed in, told so, Today', (tester) async {
+    testWidgets('GI-33 G3-07 Get started with an account that is all set up: signed in, told so, Today', (
+      tester,
+    ) async {
       final f = await signIn(
         tester,
         account: FakeAccountService(answer: AccountLoaded(doneAccount())),
@@ -538,7 +540,7 @@ void main() {
       ..onboardingStep = 'done'
       ..savedBasics = jsonEncode({'first': 'Priya', 'gender': 'woman', 'teen': false, 'space': 'her'});
 
-    testWidgets('GI-04 GI-11 signed in: Today at once from the phone; can\'t reach the account, Today says so', (
+    testWidgets('GI-04 GI-11 OP0-01 signed in: Today at once from the phone; can\'t reach the account, Today says so', (
       tester,
     ) async {
       final f = await pumpFlow(

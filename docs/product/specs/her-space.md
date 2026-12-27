@@ -115,9 +115,9 @@ App (`test/features/her_rhythm_test.dart`, `her_home_test.dart`, `space_test.dar
 - [x] HS-36 Reduced motion: everything still, nothing keeps ticking.
 - [x] HS-38 A start inside a period she already logged changes nothing and offers no undo.
 - [x] HS-39 Your space is ready → Open my space opens the lotus; back returns; Later goes on with setup.
-- [ ] HS-40 The day changes while her space is open (midnight in India): today moves on its own (not yet; it reads the
-  day when it opens).
-- [ ] HS-41 Lock screen reminders read "A note for you", never the topic (with notifications, GS8).
+- [x] HS-40 The day changes while her space is open (midnight in India): today moves on its own (read again at
+  India's midnight, a journey test).
+- [x] HS-41 Lock screen reminders read "A note for you", never the topic (with notifications, GS8; HD-01 HS-41).
 
 ## Who opens it (HO, migration `20261208090000_her_space_open`, live since 2026-12-22; proved live, J-79)
 

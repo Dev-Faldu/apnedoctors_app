@@ -629,7 +629,12 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
                     LiveDayWords.steppedOutOff,
                     LiveDayWords.steppedOutOn,
                   ),
-                  (QueueNoteKind.emergency, LiveDayWords.emergency, LiveDayWords.emergencyOff, LiveDayWords.emergencyOn),
+                  (
+                    QueueNoteKind.emergency,
+                    LiveDayWords.emergency,
+                    LiveDayWords.emergencyOff,
+                    LiveDayWords.emergencyOn,
+                  ),
                 ])
                   ListRow(
                     title: title,

@@ -87,7 +87,9 @@ void main() {
     );
   });
 
-  testWidgets('TODAY-02 reopened offline: Today shows the dose from the last read, marked with its time', (tester) async {
+  testWidgets('TODAY-02 reopened offline: Today shows the dose from the last read, marked with its time', (
+    tester,
+  ) async {
     await withClock(_tuesday(), () async {
       final store = MemoryLaunchStore()
         ..openedBefore = true
@@ -103,7 +105,9 @@ void main() {
         store: store,
         porcelainHome: true,
         meds: _Unreachable(),
-        account: FakeAccountService(answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya'))),
+        account: FakeAccountService(
+          answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya')),
+        ),
       );
       await play(tester, 3);
       expect(find.text('Your morning dose'), findsOneWidget);

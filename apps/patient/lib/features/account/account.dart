@@ -117,11 +117,18 @@ abstract class AccountService {
 
   /// Signs out on this phone. The session is deleted here first, then the server is told if it can be (GI-51).
   Future<void> signOut();
+
+  /// GI-51: tells the server to end a session that was signed out while offline, once it can be reached. Quiet: a
+  /// failure keeps it for next time; a session the server no longer knows is done.
+  Future<void> revokePending();
 }
 
 class SupabaseAccountService implements AccountService {
-  SupabaseAccountService(this.client, {this.timeout = const Duration(seconds: 8)});
+  SupabaseAccountService(this.client, {this.timeout = const Duration(seconds: 8), this.store});
   final SupabaseClient client;
+
+  /// Where a session signed out offline waits to be ended on the server (GI-51).
+  final LaunchStore? store;
 
   /// One try, then the caller decides (GI-66, GI-114).
   final Duration timeout;
@@ -173,10 +180,29 @@ class SupabaseAccountService implements AccountService {
 
   @override
   Future<void> signOut() async {
+    final token = client.auth.currentSession?.accessToken;
     try {
       await client.auth.signOut(scope: SignOutScope.local).timeout(timeout);
     } catch (_) {
-      // gotrue deletes the session on this phone before it calls the server, so offline still signs out here
+      // gotrue deletes the session on this phone before it calls the server, so offline still signs out here; the
+      // server is told when it can be reached (GI-51)
+      if (token != null) await store?.setPendingRevoke(token);
+    }
+  }
+
+  @override
+  Future<void> revokePending() async {
+    final s = store;
+    final token = s?.pendingRevoke;
+    if (s == null || token == null) return;
+    try {
+      await client.auth.admin.signOut(token, scope: SignOutScope.local).timeout(timeout);
+      await s.setPendingRevoke(null);
+    } on AuthException catch (e) {
+      // the server no longer takes it (it ended, or its hour ran out): nothing left to tell
+      if (e.statusCode == '401' || e.statusCode == '403' || e.statusCode == '404') await s.setPendingRevoke(null);
+    } catch (_) {
+      // still offline: next time
     }
   }
 }
@@ -193,7 +219,7 @@ AccountLoad accountLoadFor(PostgrestException e) {
 
 final accountServiceProvider = Provider<AccountService>((ref) {
   try {
-    return SupabaseAccountService(ref.read(supabaseProvider));
+    return SupabaseAccountService(ref.read(supabaseProvider), store: _storeOrNull(ref));
   } catch (_) {
     return const UnreachableAccountService(); // the backend hasn't started (tests, or a broken install)
   }
@@ -211,6 +237,9 @@ class UnreachableAccountService implements AccountService {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<void> revokePending() async {}
 }
 
 /// Where someone lands once the account has answered.
@@ -475,3 +504,11 @@ class AlreadyHadNotifier extends Notifier<bool> {
 }
 
 final alreadyHadProvider = NotifierProvider<AlreadyHadNotifier, bool>(AlreadyHadNotifier.new);
+
+LaunchStore? _storeOrNull(Ref ref) {
+  try {
+    return ref.read(launchStoreProvider);
+  } catch (_) {
+    return null;
+  }
+}

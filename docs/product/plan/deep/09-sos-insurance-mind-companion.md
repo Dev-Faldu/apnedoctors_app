@@ -29,6 +29,9 @@ The emergency card is built (GS7).
 - SOS1-01: no SIM. The phone can still call 112.
 - SOS1-02: the app isn't running. The OS-level shortcut starts the call directly.
 
+**Said honestly (2026-12-28):** SOS1-01 is built (a test). SOS1-02 waits for a native shortcut on a real phone (Android's app shortcut, iOS's
+Shortcuts), built and checked on a device.
+
 ---
 
 ## SOS2. Calling 108 or 112

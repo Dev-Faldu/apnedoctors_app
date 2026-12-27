@@ -116,6 +116,9 @@ You can't edit it.
 - DID-02: an action for Ba. Shown under Ba.
 - DID-03: a failed step. The reason in plain words and Try again.
 
+**Said honestly (2026-12-28):** DID in the real app is still the older Handled page. DID-01–DID-03 need the agent's log to keep whose step it
+was, its undo window and why it failed; they come with WORK, the agent's desk (next in the order), not before.
+
 ---
 
 ## APPROVE. Approve (NEW)
@@ -134,6 +137,10 @@ the bank supports NPCI's biometric UPI. We never replace it.
 - APPROVE-02: the facts change while the sheet is open (the slot is taken). The sheet updates and the Yes is disabled
   until it's re-read.
 - APPROVE-03: two approvals at once. One sheet at a time.
+
+**Said honestly (2026-12-28):** the yes sits on its card in the Ask sheet. APPROVE-02 is built (a token taken on the way is read again and the
+next one waits for its own yes). APPROVE-03 is built (one yes runs at a time). APPROVE-01 waits for `local_auth` (a yes
+with the phone's face, fingerprint or PIN, as G5).
 
 ---
 
@@ -377,6 +384,9 @@ steps that need it; it runs each step, shows progress and reports back. A step t
 - AI4-01: a step needs a different yes (a payment inside a booking plan). It stops at that step and asks.
 - AI4-02: the plan changes on the way (the slot is gone). It comes back with the new best option, never chooses on its
   own.
+
+**Said honestly (2026-12-28):** AI4-02 is built (`time_taken` is read again, the next free token is offered and waits). AI4-01 waits for
+payments: no step pays yet (Razorpay).
 
 ---
 

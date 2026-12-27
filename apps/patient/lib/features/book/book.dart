@@ -92,9 +92,51 @@ List<String> typedWords(String typed) => [
 ];
 
 const _filler = {
-  'and', 'the', 'for', 'with', 'have', 'has', 'had', 'since', 'from', 'very', 'not', 'but', 'her', 'his', 'its',
-  'was', 'are', 'got', 'get', 'some', 'lot', 'bit', 'day', 'days', 'week', 'weeks', 'feel', 'feeling', 'like', 'also',
-  'too', 'all', 'any', 'can', 'cant', 'dont', 'what', 'when', 'how', 'this', 'that', 'there', 'want', 'need', 'lately',
+  'and',
+  'the',
+  'for',
+  'with',
+  'have',
+  'has',
+  'had',
+  'since',
+  'from',
+  'very',
+  'not',
+  'but',
+  'her',
+  'his',
+  'its',
+  'was',
+  'are',
+  'got',
+  'get',
+  'some',
+  'lot',
+  'bit',
+  'day',
+  'days',
+  'week',
+  'weeks',
+  'feel',
+  'feeling',
+  'like',
+  'also',
+  'too',
+  'all',
+  'any',
+  'can',
+  'cant',
+  'dont',
+  'what',
+  'when',
+  'how',
+  'this',
+  'that',
+  'there',
+  'want',
+  'need',
+  'lately',
 };
 
 /// A kind's own words, and the everyday words people use for it (ours, never a condition's name).
@@ -108,8 +150,21 @@ const _everyday = {
   Department.general: {'cold', 'cough', 'temperature', 'headache', 'tired', 'vomiting', 'loose'},
   Department.skin: {'rash', 'itch', 'itching', 'acne', 'pimple', 'pimples', 'hair'},
   Department.mind: {
-    'anxious', 'anxiety', 'panic', 'sad', 'low', 'stressed', 'lonely', 'overthinking', 'worried', 'worry', 'mood',
-    'sleep', 'angry', 'anger', 'focus',
+    'anxious',
+    'anxiety',
+    'panic',
+    'sad',
+    'low',
+    'stressed',
+    'lonely',
+    'overthinking',
+    'worried',
+    'worry',
+    'mood',
+    'sleep',
+    'angry',
+    'anger',
+    'focus',
   },
   Department.women: {'period', 'pregnant', 'pregnancy', 'breast', 'vaginal'},
   Department.eyes: {'eye', 'vision', 'blurry'},
@@ -136,10 +191,21 @@ List<Department> kindsTyped(String typed, [Iterable<Department> from = Departmen
 }
 
 /// F3-03: a private topic, for which a woman doctor is offered.
-bool privateWords(String typed) => typedWords(typed).any(const {
-  'period', 'periods', 'pregnant', 'pregnancy', 'breast', 'vaginal', 'sex', 'sexual', 'private', 'discharge',
-  'contraception',
-}.contains);
+bool privateWords(String typed) => typedWords(typed).any(
+  const {
+    'period',
+    'periods',
+    'pregnant',
+    'pregnancy',
+    'breast',
+    'vaginal',
+    'sex',
+    'sexual',
+    'private',
+    'discharge',
+    'contraception',
+  }.contains,
+);
 
 /// A kind of doctor with how many doctors there are, and how many are still in today.
 @immutable
@@ -217,6 +283,7 @@ class DoctorToday {
     final india = now.toUtc().add(const Duration(hours: 5, minutes: 30));
     return india.hour * 60 + india.minute < from;
   }
+
   final int seen;
   final int booked;
 }

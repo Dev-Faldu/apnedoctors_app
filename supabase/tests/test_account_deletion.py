@@ -87,6 +87,32 @@ class AccountDeletion(GettingIn):
         for table in ('emergency_cards', 'spaces', 'gender_checks', 'notification_choices', 'assistant_log'):
             self.assertEqual(self.q(f'select count(*) from public.{table} where person_id = %s', u)[0][0], 0, table)
 
+    def test_gi_38_signing_up_again_after_deletion_is_a_fresh_account_and_nothing_old_comes_back(self):
+        phone = '919822222222'
+        old = self.new_user(phone)
+        self.basics(old, *self.years_ago(30))
+        self.agreed(old)
+        self.as_owner()
+        self.q("update public.profiles set onboarding_step = 'health' where id = %s", old)
+        self.as_user(old)
+        self.call("select public.save_emergency_card('B+', array['Penicillin'], array[]::text[], '[]'::jsonb, 'indigo')")
+        self.as_user(old)
+        self.call('select public.request_account_deletion()')
+        self.as_owner()
+        self.q("update public.profiles set deletion_scheduled_for = now() - interval '1 second' where id = %s", old)
+        self.one('select private.erase_due_accounts()')
+        # the same number signs up again: a new account, starting at the first step, with nothing of the old one
+        new = self.new_user(phone)
+        self.assertNotEqual(new, old)
+        self.as_user(new)
+        state = self.call('select public.my_launch_state()')
+        self.assertEqual(state['onboarding_step'], 'basics')
+        self.as_user(new)
+        self.assertIsNone(self.call('select public.my_emergency_card()'))
+        self.as_owner()
+        self.assertEqual(self.q('select count(*) from public.profiles where id = %s', old)[0][0], 0)
+        self.assertEqual(self.q('select count(*) from public.consents where user_id = %s', new)[0][0], 0)
+
     def test_you_21_an_account_on_hold_writes_to_the_grievance_officer_instead(self):
         u = self.ready()
         self.as_owner()

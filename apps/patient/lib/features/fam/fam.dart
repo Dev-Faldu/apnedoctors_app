@@ -416,6 +416,9 @@ abstract final class FamCopy {
   static String joined(String from) => 'You joined $from’s fam.';
   static const notFound = 'That code doesn’t work. Check it with the person who sent it.';
   static const codeExpired = 'That code ran out. Ask them for a new one.';
+
+  /// OP2-02: a code that ran out, with who sent it.
+  static String codeExpiredFrom(String who) => '$who’s code ran out. Ask $who for a new one.';
   static const ownCode = 'That’s your own code. Send it to the person you want to look out for.';
   static const already = 'You’re already in their fam.';
   static const notForAge = 'Fam is for 18 and over. Under 18, a parent looks after your care with you.';
@@ -462,7 +465,9 @@ abstract class FamService {
 
   /// The code, or null with the refusal's word in [FamResult.word].
   Future<({String? code, String? word})> invite(String name, FamRelation relation);
-  Future<({String? from, String? word})> preview(String code);
+
+  /// Who asks, or the refusal's word; a code that ran out still names who sent it in `sentBy` (OP2-02).
+  Future<({String? from, String? word, String? sentBy})> preview(String code);
   Future<String?> join(String code, Set<FamShare> shares);
   Future<String?> setShares(String linkId, Set<FamShare> shares);
   Future<String?> leave(String linkId);
@@ -528,14 +533,15 @@ class SupabaseFamService implements FamService {
   }
 
   @override
-  Future<({String? from, String? word})> preview(String code) async {
+  Future<({String? from, String? word, String? sentBy})> preview(String code) async {
     try {
       final r = await _rpc('fam_preview', {'code': code});
-      return (from: r is Map ? r['from'] as String? : null, word: null);
+      return (from: r is Map ? r['from'] as String? : null, word: null, sentBy: null);
     } on PostgrestException catch (e) {
-      return (from: null, word: _word(e));
+      final by = e.details is String && (e.details as String).trim().isNotEmpty ? (e.details as String).trim() : null;
+      return (from: null, word: _word(e), sentBy: e.message == 'expired' ? by : null);
     } catch (_) {
-      return (from: null, word: 'failed');
+      return (from: null, word: 'failed', sentBy: null);
     }
   }
 
@@ -596,8 +602,9 @@ class SupabaseFamService implements FamService {
 final famServiceProvider = Provider<FamService>((ref) => SupabaseFamService(ref.read(supabaseProvider)));
 
 /// The refusal words, in the screen's words.
-String famRefusal(String? word) => switch (word) {
+String famRefusal(String? word, {String? sentBy}) => switch (word) {
   'not_found' => FamCopy.notFound,
+  'expired' when sentBy != null => FamCopy.codeExpiredFrom(sentBy),
   'expired' => FamCopy.codeExpired,
   'own_invite' => FamCopy.ownCode,
   'already' => FamCopy.already,

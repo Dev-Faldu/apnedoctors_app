@@ -123,6 +123,9 @@ class FakeBookService implements BookService {
   final paused = <DateTime?>[];
   final takenElsewhere = <DateTime>{};
 
+  /// When on, a token taken elsewhere also reads as taken (the next read after someone else took it).
+  bool seeTakenElsewhere = false;
+
   /// How the queue looks for a visit read live: (now seeing, ahead). Tests move it along.
   ({int? nowSeeing, int ahead}) queue = (nowSeeing: 12, ahead: 2);
 
@@ -149,6 +152,7 @@ class FakeBookService implements BookService {
         final free =
             !full.contains(d.id) &&
             !taken &&
+            !(seeTakenElsewhere && takenElsewhere.contains(at)) &&
             !at.isBefore(_now.add(const Duration(minutes: 15))) &&
             (d.pausedUntil == null || !at.isBefore(d.pausedUntil!));
         out.add(TokenTime(n, at, free: free));

@@ -511,7 +511,7 @@ class _JoinFamScreenState extends ConsumerState<JoinFamScreen> {
     setState(() {
       _busy = false;
       _from = r.from;
-      _bad = r.from == null ? famRefusal(r.word) : null;
+      _bad = r.from == null ? famRefusal(r.word, sentBy: r.sentBy) : null;
     });
   }
 

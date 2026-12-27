@@ -155,6 +155,23 @@ void main() {
     expect(where(f), '/s/TODAY');
   });
 
+  _journey('J-187b OP0-05 the pause ends while X14 is open: it asks again by itself and opens the app', (tester) async {
+    final server = _Server()..answer = AppRequirements(pausedUntil: bookNow.add(const Duration(minutes: 20)));
+    final f = await _signedIn(tester, server: server, dialled: <String>[]);
+    expect(where(f), '/s/X14');
+    // the team stretches the pause to 40 minutes: at the first time it asks again by itself and stays, with the new time
+    final later = bookNow.add(const Duration(minutes: 40));
+    server.answer = AppRequirements(pausedUntil: later);
+    await tester.pump(const Duration(minutes: 21));
+    await play(tester, 2);
+    expect(where(f), '/s/X14');
+    expect(find.text(SystemWords.backBy(later, clock.now())), findsOneWidget);
+    // its new time comes: nobody taps anything, and the app opens
+    await tester.pump(const Duration(minutes: 20));
+    await play(tester, 2);
+    expect(where(f), '/s/TODAY');
+  });
+
   _journey('J-188 a link to nowhere: X15 says it didn’t open and nothing changed, then Today', (tester) async {
     final f = await _signedIn(tester);
     expect(where(f), '/s/TODAY');

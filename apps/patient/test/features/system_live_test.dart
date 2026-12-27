@@ -34,7 +34,7 @@ void main() {
     );
   });
 
-  test('SYSF-02 an update that’s needed comes first; a pause only while its time is still to come', () {
+  test('SYSF-02 OP0-02 an update that’s needed comes first; a pause only while its time is still to come', () {
     final now = DateTime.utc(2026, 12, 25, 8);
     const app = AppVersion(0, 1, 0);
     expect(

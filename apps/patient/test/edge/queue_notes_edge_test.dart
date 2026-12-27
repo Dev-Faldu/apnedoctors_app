@@ -5,6 +5,7 @@
 // in: times moved, never who or why; F12-01 cancelling says nothing was paid in the app; F12-02 the doctor's own cancel
 // says sorry. And the doctor tells everyone waiting from their day (P5).
 import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ import 'package:apnedoctors/screens/live.dart' show LiveWorld;
 import 'package:apnedoctors/screens/patient/p1_home_ask.dart' show TodayHome, TodayLiveWords;
 import 'package:apnedoctors/screens/pro/pro1_getting_in.dart' show LiveProWords;
 import 'package:apnedoctors/screens/pro/pro2_the_day.dart' show LiveDayWords;
+
 import '../journeys/pro_journey_test.dart' show doctorStore, tuesdayTokens;
 import '../support/returning_driver.dart';
 import '../support/review_driver.dart';
@@ -42,7 +44,9 @@ Future<AppFlow> _today(WidgetTester tester, FakeBookService book) async {
     store: _done(),
     porcelainHome: true,
     book: book,
-    account: FakeAccountService(answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya'))),
+    account: FakeAccountService(
+      answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya')),
+    ),
   );
   await play(tester, 2);
   expect(find.byType(TodayHome), findsOneWidget);
@@ -152,7 +156,9 @@ void main() {
     expect(find.textContaining('Your turn about'), findsOneWidget, reason: 'the clock goes on, from the queue’s pace');
   });
 
-  _case('F12-01 cancelling says nothing was paid in the app; F12-02 the doctor’s own cancel says sorry', (tester) async {
+  _case('F12-01 cancelling says nothing was paid in the app; F12-02 the doctor’s own cancel says sorry', (
+    tester,
+  ) async {
     final book = FakeBookService(visits: [visitOf(ashaRao(), _today1045, token: 8)])..queue = (nowSeeing: 6, ahead: 1);
     await _today(tester, book);
     await _tap(tester, find.text('Your place in line'));

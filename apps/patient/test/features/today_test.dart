@@ -150,7 +150,12 @@ void main() {
 
   testWidgets('AIPF-06 a spent limit says which one and when it is back, as Anthropic does', (tester) async {
     final at = DateTime.now().toUtc().add(const Duration(hours: 2));
-    await pumpToday(tester, ask: FakeAskService(answer: AskProblem('limit', which: 'window', resetsAt: at)));
+    await pumpToday(
+      tester,
+      ask: FakeAskService(
+        answer: AskProblem('limit', which: 'window', resetsAt: at),
+      ),
+    );
     await tapToday(tester, find.bySemanticsLabel(TodayCopy.suggestions.first), const Duration(milliseconds: 1500));
     expect(find.text(AiPlanCopy.spent('window', at, DateTime.now())), findsOneWidget);
     expect(find.textContaining('SOS works any time'), findsOneWidget);
@@ -179,7 +184,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('TD-18 a tap skips the welcome in', (tester) async {
+  testWidgets('TD-18 OP1-01 a tap skips the welcome in', (tester) async {
     setPhone(tester, const Size(390, 844));
     await pumpToday(tester, doors: true, reduced: false);
     await tester.pump(const Duration(milliseconds: 600));

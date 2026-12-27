@@ -72,7 +72,7 @@ void main() {
       expect(find.byType(SoonCard), findsNothing);
     });
 
-    testWidgets('closed: nothing changes and nothing is said', (tester) async {
+    testWidgets('GI-36 closed: nothing changes and nothing is said', (tester) async {
       var landed = 0;
       await pumpGetStarted(tester, google: _Google(const GoogleCancelled()), onGoogle: () => landed++);
       await tester.tap(find.text(PzNumberCopy.google));

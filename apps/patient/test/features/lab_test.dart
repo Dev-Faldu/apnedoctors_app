@@ -168,6 +168,21 @@ void main() {
     expect((await s.labs(prescription: 'rx-nobody')).word, 'not_found');
   });
 
+  test(
+    'M6-01 a test no lab names: each lab says it checks that one itself, the one that does the most first',
+    () async {
+      final s = MemoryLabService.sample()..addPrescription('rx-rare', 'Asha Rao', 'Kamla', ['CBC', 'Serum zinc']);
+      final labs = (await s.labs(prescription: 'rx-rare')).value!;
+      expect(labs, isNotEmpty);
+      for (final l in labs) {
+        final zinc = l.tests.firstWhere((t) => t.written == 'Serum zinc');
+        expect(zinc.name, isNull, reason: 'no lab names it, so none claims it; a person there checks it');
+        expect(l.does, lessThan(l.tests.length));
+      }
+      expect(labs.first.does, greaterThanOrEqualTo(labs.last.does));
+    },
+  );
+
   test('LF-05 M6: sending refuses a past window, a short address and a second order for the same tests', () async {
     await _at(_morning, () async {
       final s = MemoryLabService.sample();

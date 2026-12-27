@@ -143,6 +143,23 @@ class Abroad(HospitalOs):
         self.assertEqual(self.err('select public.abroad_case_open(%s, %s, %s, null, null)', 'dental_other',
                                   'My dentist says braces.', []), 'adults_only')
 
+    def test_ab0_02_ab0_07_they_choose_their_home_and_changing_it_later_deletes_nothing(self):
+        u = self.person('Maya')
+        self.agreed(u, None)
+        self.as_user(u)
+        self.call('select public.abroad_home_set(%s)', 'US')
+        c = self.open_case(u, 'knee_replacement', cities=())
+        # home to India (they moved back): the case and its file stay, only the home changes
+        self.as_user(u)
+        self.assertEqual(self.call('select public.abroad_home_set(%s)', 'IN'), {'country': 'IN'})
+        self.assertEqual(self.call('select public.my_abroad()')['home'], 'IN')
+        self.as_owner()
+        self.assertEqual(self.q('select count(*) from public.abroad_cases where id = %s', c)[0][0], 1)
+        # and back abroad: the same case, still theirs
+        self.as_user(u)
+        self.call('select public.abroad_home_set(%s)', 'GB')
+        self.assertEqual(self.mine(u)['treatment'], 'knee_replacement')
+
     # ---- AB-02 · a named person on every case ---------------------------------------------------------
     def test_ab_02_the_case_manager_with_fewest_open_cases_takes_it(self):
         nobody = self.patient('Ana')

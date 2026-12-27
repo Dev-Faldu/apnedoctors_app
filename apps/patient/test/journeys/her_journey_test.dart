@@ -234,6 +234,20 @@ void main() {
     expect(her.calls.last, 'day ${dayWord(herDay)} calm,cramps');
   });
 
+  testWidgets('HS-40 midnight in India while her space is open: today moves on by itself', (tester) async {
+    // 11:58 pm in India on 1 December
+    await withClock(_from(DateTime.utc(2026, 12, 1, 18, 28)), () async {
+      final her = herWithCycles();
+      final f = await _open(tester, her: her);
+      await _go(tester, f, 'H1');
+      final before = her.calls.where((c) => c == 'load').length;
+      await tester.pump(const Duration(minutes: 3));
+      await play(tester, 2);
+      expect(her.calls.where((c) => c == 'load').length, greaterThan(before), reason: 'read again for the new day');
+      expect(where(f), '/s/H1');
+    });
+  });
+
   _journey('J-71 HD-03: log today with a cup: kept, and its 8-hour nudge set on this phone; without a cup it goes', (
     tester,
   ) async {

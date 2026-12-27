@@ -3,6 +3,7 @@
 // doctor for it and Tele-MANAS to talk to now (a crisis still gets the crisis numbers first); F3-03 a private topic: only
 // women doctors, a choice kept on this phone, said on the place page with Show every doctor.
 import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/screens/patient/p1_home_ask.dart' show TodayLiveWords;
 import 'package:apnedoctors/screens/patient/p2_book_live.dart' show LiveDepartment;
 import 'package:apnedoctors/features/pro/practice.dart' show HoursRange;
+
 import '../support/returning_driver.dart';
 
 Clock _tuesday() {
@@ -39,7 +41,9 @@ Future<AppFlow> _f3(WidgetTester tester, FakeBookService book, {bool teen = fals
       ..savedBasics = jsonEncode({'first': 'Priya', 'full': 'Priya Sharma', 'gender': 'woman', 'teen': teen}),
     porcelainHome: true,
     book: book,
-    account: FakeAccountService(answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya', teen: teen))),
+    account: FakeAccountService(
+      answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya', teen: teen)),
+    ),
   );
   await play(tester, 2);
   await tester.tap(find.text(TodayLiveWords.findDoctor));

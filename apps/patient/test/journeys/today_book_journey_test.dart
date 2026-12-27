@@ -127,7 +127,7 @@ void main() {
     expect(find.text(MedCopy.refused('failed')), findsOneWidget);
   });
 
-  _journey('J-19 the first read is slow: Today waits as a skeleton, then ranks what came', (tester) async {
+  _journey('J-19 OP1-02 the first read is slow: Today waits as a skeleton, then ranks what came', (tester) async {
     final meds = _SlowMeds(medicines: [docMed(orsItem)]);
     await _today(tester, meds: meds);
     expect(find.text(TodayLiveWords.reading), findsWidgets);

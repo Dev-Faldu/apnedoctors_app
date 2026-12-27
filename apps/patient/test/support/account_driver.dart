@@ -31,6 +31,12 @@ class FakeAccountService implements AccountService {
 
   @override
   Future<void> signOut() async => signedOut++;
+
+  /// GI-51: how many times the server was told about a session signed out offline.
+  int revoked = 0;
+
+  @override
+  Future<void> revokePending() async => revoked++;
 }
 
 /// An account as the server would describe it.

@@ -3,6 +3,7 @@
 // (nothing adult is searched); W6-01 nothing today says so once, and calling family stays; W6-02 a dose not marked is
 // said kindly, with the doctor's own missed-dose note only (or the pharmacist line).
 import 'dart:convert';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ import 'package:apnedoctors/features/launch/launch_state.dart' show OnboardingSt
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pad/rx.dart' show RxItem;
 import 'package:apnedoctors/screens/patient/p1_home_live.dart' show HomeCopy;
+
 import '../support/companion_driver.dart';
 import '../support/returning_driver.dart';
 
@@ -50,7 +52,9 @@ Future<AppFlow> _open(
     book: FakeBookService(),
     meds: meds ?? FakeMedsService(),
     companion: companion ?? FakeCompanionService(),
-    account: FakeAccountService(answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya', teen: teen))),
+    account: FakeAccountService(
+      answer: AccountLoaded(account(step: OnboardingStep.done, first: 'Priya', teen: teen)),
+    ),
   );
   await play(tester, 2);
   return f;
@@ -122,23 +126,29 @@ void main() {
     expect(find.text(HomeCopy.call('Asha')), findsOneWidget);
   });
 
-  _case('W6-02 a dose not marked: kindly, with the doctor’s own note only', at: bookNow.add(const Duration(hours: 13, minutes: 45)),
-      (tester) async {
-    final f = await _open(tester, meds: FakeMedsService(medicines: [docMed(_morning)]));
-    f.router.push('/s/W6');
-    await play(tester, 3);
-    // 11:45 pm, past bedtime: breakfast's dose was never marked (a dose stays open until then)
-    expect(find.textContaining('That’s okay.'), findsOneWidget);
-    expect(find.textContaining(_morning.missedNote!), findsOneWidget);
-    expect(find.textContaining(HomeCopy.missedHelp), findsNothing, reason: 'the doctor’s note, not ours');
-  });
+  _case(
+    'W6-02 a dose not marked: kindly, with the doctor’s own note only',
+    at: bookNow.add(const Duration(hours: 13, minutes: 45)),
+    (tester) async {
+      final f = await _open(tester, meds: FakeMedsService(medicines: [docMed(_morning)]));
+      f.router.push('/s/W6');
+      await play(tester, 3);
+      // 11:45 pm, past bedtime: breakfast's dose was never marked (a dose stays open until then)
+      expect(find.textContaining('That’s okay.'), findsOneWidget);
+      expect(find.textContaining(_morning.missedNote!), findsOneWidget);
+      expect(find.textContaining(HomeCopy.missedHelp), findsNothing, reason: 'the doctor’s note, not ours');
+    },
+  );
 
-  _case('W6-02 without a note from the doctor, the pharmacist line', at: bookNow.add(const Duration(hours: 13, minutes: 45)),
-      (tester) async {
-    const plain = RxItem(id: 'i-am2', name: 'Vitamin D3 1000 IU', morning: true, days: 10);
-    final f = await _open(tester, meds: FakeMedsService(medicines: [docMed(plain)]));
-    f.router.push('/s/W6');
-    await play(tester, 3);
-    expect(find.textContaining(HomeCopy.missedHelp), findsOneWidget);
-  });
+  _case(
+    'W6-02 without a note from the doctor, the pharmacist line',
+    at: bookNow.add(const Duration(hours: 13, minutes: 45)),
+    (tester) async {
+      const plain = RxItem(id: 'i-am2', name: 'Vitamin D3 1000 IU', morning: true, days: 10);
+      final f = await _open(tester, meds: FakeMedsService(medicines: [docMed(plain)]));
+      f.router.push('/s/W6');
+      await play(tester, 3);
+      expect(find.textContaining(HomeCopy.missedHelp), findsOneWidget);
+    },
+  );
 }

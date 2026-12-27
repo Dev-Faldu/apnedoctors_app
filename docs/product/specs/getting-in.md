@@ -657,7 +657,7 @@ Same Kalighat pop base, calmer: no mascot jokes.
 ### Account exists or not
 - **GI-33** Get started with a number that already has an account → after the code, sign in with "Welcome back! You already had an account, so we signed you in." No duplicate, no onboarding redo.
 - **GI-34** I already have an account with any number → the code screen says "We've sent a code if this number has an account." with **Create an account** beside it (Get started with the number prefilled). The app never says whether a number is registered, and never reveals a role (doctor, pharmacy). Supabase rate-limits the sends.
-- **GI-35** Google email already used by a phone account → link to the same user (Supabase identity linking), never a duplicate.
+- **GI-35** Google email already used by a phone account → link to the same user (Supabase identity linking), never a duplicate. *Waits (2026-12-28): the founder's Google client IDs; GI-36 (closed) and GI-37 are built.*
 - **GI-36** Google sign-in cancelled → stay on the screen, no error.
 - **GI-37** Google fails (no Play Services, network, misconfigured SHA-1) → "Google sign-in isn't working right now. Use your phone number instead."
 - **GI-38** Account deleted earlier, signing up again → a fresh account; nothing old comes back.
@@ -684,7 +684,7 @@ Same Kalighat pop base, calmer: no mascot jokes.
 - **GI-62** Reduced motion → no splash writing animation and no confetti; cross-fades only.
 - **GI-63** Small screen (360×640) and keyboard open → the primary button stays visible above the keyboard. Nothing hides under it.
 - **GI-64** Android back on Welcome → leaves the app. On every other screen → the previous step, keeping what was typed.
-- **GI-65** Portrait only. Light theme only for now (the paper look); dark mode is a later decision.
+- **GI-65** Portrait only, on both phones. Day, Night or Auto (PF5), following the phone by default (Porcelain, 2026-12-25); the earlier "light theme only" is replaced.
 - **GI-66** Poor network → every call has a timeout and a retry. Spinners never run forever. After 10 s: "This is taking longer than usual." with Retry.
 - **GI-67** Server or Supabase down → "We can't reach ApneDoctors right now. Try again in a minute."
 

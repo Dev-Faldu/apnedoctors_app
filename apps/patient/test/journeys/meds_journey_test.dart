@@ -213,6 +213,36 @@ void main() {
     expect(find.text('Check them'), findsNothing);
   });
 
+  _journey('J-35b MD4-01 the same medicine in two prescriptions: both shown, the newer named, which is current asked', (
+    tester,
+  ) async {
+    final older = docMed(cetItem, daysAgo: 2, doctor: 'Anjali Mehta');
+    final meds = FakeMedsService(
+      medicines: [
+        docMed(cetItem, daysAgo: 0),
+        Medicine(
+          key: 'rx:old-cet',
+          item: cetItem,
+          doctor: 'Anjali Mehta',
+          doctorId: 'doc-anjali',
+          prescriptionId: 'rx-0',
+          visitId: 'visit-0',
+          startDay: older.startDay,
+          endDay: older.startDay.add(const Duration(days: 9)),
+        ),
+      ],
+      arrived: [const Arrived(prescriptionId: 'rx-1', doctor: 'Asha Rao', medicines: 1)],
+    );
+    final f = await _open(tester, meds: meds);
+    await _toDay(tester, f);
+    f.router.push('/s/MD4');
+    await play(tester, 2);
+    expect(find.text(MedCopy.alsoElsewhere), findsOneWidget);
+    expect(find.textContaining('From Anjali Mehta, since'), findsOneWidget);
+    expect(find.textContaining('Which one is current? Ask your doctor. The newer one is Asha Rao’s.'), findsOneWidget);
+    expect(meds.seenRx, isEmpty, reason: 'nothing is stopped or marked by us');
+  });
+
   _journey('J-36 one medicine (MD5): the doctor’s words, the course, the strip counted, your words for the doctor, '
       'a crisis line answered with the numbers first', (tester) async {
     final meds = FakeMedsService(medicines: [docMed(orsItem), docMed(cetItem)]);
@@ -284,6 +314,26 @@ void main() {
     await _tap(tester, find.text(MedCopy.stop));
     await _tap(tester, find.text(MedCopy.stop).last);
     expect(meds.stopped.single, startsWith('own:'));
+  });
+
+  _journey('J-37b MD6-01 an over-the-counter medicine, as on the pack: kept as said, never a dose of ours', (
+    tester,
+  ) async {
+    final meds = FakeMedsService(medicines: [docMed(orsItem)]);
+    final f = await _open(tester, meds: meds);
+    await _toDay(tester, f);
+    await _tap(tester, find.text('Add'));
+    expect(where(f), '/s/MD6-words');
+    await tester.enterText(find.byType(TextField).first, 'Antacid chewable');
+    await tester.pump();
+    await _tap(tester, find.text('tablets'));
+    await _tap(tester, find.text('Night'));
+    await _tap(tester, find.text('3 days'));
+    await _visible(tester, find.text(MedCopy.asOnPack));
+    await _tap(tester, find.text(MedCopy.asOnPack));
+    await _tap(tester, find.text('Add to my day'));
+    final (_, item, by) = meds.added.single;
+    expect((item.name, item.night, item.days, by), ('Antacid chewable', true, 3, MedCopy.asOnPack));
   });
 
   _journey('J-38 the course’s last dose: course done (MD16), how it went as it was, leftovers to the pharmacist', (

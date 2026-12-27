@@ -22,6 +22,9 @@ so this part builds what needs none: reminders set **on the phone itself**, whic
 | RE-07 | A tapped reminder | opens your medicines or your care, also when the app was closed |
 | RE-08 | Native setup | Android: desugaring, the boot receiver (reminders come back after a restart), a white status-bar a; iOS: the notification delegate. Not built or run on a device from the cloud (no Android SDK, no Mac): check on a phone before release |
 
+**Said honestly (2026-12-28):** RE-07 and RE-08 need a real phone: a reminder tapped with the app closed and the native
+setup are checked on a device before release (no Android emulator or Mac in the cloud).
+
 ## Still waiting
 Push (a Firebase project): a doctor calling you in, Handled for you, your turn on the lock screen as a live activity,
 widgets (need a phone or a Mac to build), Safety mode (opt-in background location, the founder's call).

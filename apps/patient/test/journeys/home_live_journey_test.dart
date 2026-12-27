@@ -146,7 +146,11 @@ void main() {
         ),
       ],
     );
-    final f = await _today(tester, companion: companion, meds: FakeMedsService(medicines: [docMed(orsItem)]));
+    final f = await _today(
+      tester,
+      companion: companion,
+      meds: FakeMedsService(medicines: [docMed(orsItem)]),
+    );
     f.router.push('/s/T3');
     await play(tester, 2);
     expect(find.text('How are you feeling today?'), findsOneWidget);

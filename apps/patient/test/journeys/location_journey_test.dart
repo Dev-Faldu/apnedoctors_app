@@ -70,31 +70,32 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 double _y(WidgetTester tester, String text) => tester.getTopLeft(find.text(text)).dy;
 
 void main() {
-  _journey('J-169 Nearest says what location is for first; Allow asks the phone once and places sort by distance', (
-    tester,
-  ) async {
-    final location = FakeLocation(const Here(23.03, 72.56));
-    final f = await _places(tester, location);
-    // by shortest wait, Desai Skin Care (nobody waiting) comes first
-    expect(_y(tester, 'Desai Skin Care') < _y(tester, 'Rao Clinic'), isTrue);
-    await _tap(tester, find.text(BookCopy.nearest));
-    expect(where(f), '/s/LP');
-    expect(find.text(LpWords.askTitle), findsOneWidget);
-    expect(find.text(LpWords.liveAskLine), findsOneWidget);
-    // nothing behind the sheet is a sample wait
-    expect(find.text('10–20 min'), findsNothing);
-    expect(location.asked, 0);
-    await _tap(tester, find.text(LpWords.allow));
-    await play(tester, 2);
-    expect(location.asked, 1);
-    expect(where(f), '/s/F1-list');
-    expect(_y(tester, 'Rao Clinic') < _y(tester, 'Desai Skin Care'), isTrue);
-    // asked again by the person, the phone isn't asked twice: where they are is kept on this phone
-    await _tap(tester, find.text(BookCopy.shortestWait));
-    await _tap(tester, find.text(BookCopy.nearest));
-    expect(where(f), '/s/F1-list');
-    expect(location.asked, 1);
-  });
+  _journey(
+    'J-169 LP-06 Nearest says what location is for first; Allow asks the phone once and places sort by distance',
+    (tester) async {
+      final location = FakeLocation(const Here(23.03, 72.56));
+      final f = await _places(tester, location);
+      // by shortest wait, Desai Skin Care (nobody waiting) comes first
+      expect(_y(tester, 'Desai Skin Care') < _y(tester, 'Rao Clinic'), isTrue);
+      await _tap(tester, find.text(BookCopy.nearest));
+      expect(where(f), '/s/LP');
+      expect(find.text(LpWords.askTitle), findsOneWidget);
+      expect(find.text(LpWords.liveAskLine), findsOneWidget);
+      // nothing behind the sheet is a sample wait
+      expect(find.text('10–20 min'), findsNothing);
+      expect(location.asked, 0);
+      await _tap(tester, find.text(LpWords.allow));
+      await play(tester, 2);
+      expect(location.asked, 1);
+      expect(where(f), '/s/F1-list');
+      expect(_y(tester, 'Rao Clinic') < _y(tester, 'Desai Skin Care'), isTrue);
+      // asked again by the person, the phone isn't asked twice: where they are is kept on this phone
+      await _tap(tester, find.text(BookCopy.shortestWait));
+      await _tap(tester, find.text(BookCopy.nearest));
+      expect(where(f), '/s/F1-list');
+      expect(location.asked, 1);
+    },
+  );
 
   _journey('J-170 refused: never asked again on our own; Settings one tap; an area typed instead, no location used', (
     tester,

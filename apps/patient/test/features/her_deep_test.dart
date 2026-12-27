@@ -340,7 +340,7 @@ void main() {
   });
 
   // ---- her cup's nudge ----------------------------------------------------------------------------------------
-  test('HD-01 the cup nudge: 8 hours on, private words, kept quiet at night', () {
+  test('HD-01 HS-41 the cup nudge: 8 hours on, private words ("A note for you."), kept quiet at night', () {
     final at = DateTime.utc(2026, 11, 29, 6); // 11:30 am in India
     final p = planReminders(cupAt: at, now: at);
     final cup = p.set.single;

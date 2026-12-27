@@ -31,7 +31,7 @@ Widget _page(Widget child, List<String> called) => phone(
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('SOS1 holding for 3 seconds calls 112; letting go early calls nobody', (tester) async {
+  testWidgets('SOS1 SOS1-01 holding for 3 seconds calls 112; letting go early calls nobody', (tester) async {
     setPhone(tester, const Size(390, 844));
     final called = <String>[];
     await tester.pumpWidget(_page(const SosHoldPage(), called));

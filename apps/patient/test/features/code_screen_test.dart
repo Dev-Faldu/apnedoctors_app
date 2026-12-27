@@ -263,7 +263,7 @@ void main() {
       expect(field.autofillHints, contains('oneTimeCode'));
     });
 
-    testWidgets('G4-03 Change: the number comes back to edit, this code is forgotten, a late text is ignored', (
+    testWidgets('G4-03 GI-32 Change: the number comes back to edit, this code is forgotten, a late text is ignored', (
       tester,
     ) async {
       final reader = FakeSmsReader(fill: CodeFill.consent);

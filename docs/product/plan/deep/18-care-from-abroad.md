@@ -63,6 +63,11 @@ GPS stays "only when used" (the nearest emergency room), as everywhere in the ap
 | AB0-07 | Changing home later | Profile → Where you live. Nothing is deleted. What changes: the home screen, how you prove it's you (Aadhaar or passport), and how you pay. |
 | AB0-08 | The time zone changes with medicines due | The app asks once which clock to keep for reminders and never moves a dose by itself; for medicines with set hours, "ask your doctor or pharmacist before you change the times". |
 
+**Said honestly (2026-12-28):** AB0-02 and AB0-07 are built (where you live is the person's answer; changing it
+deletes nothing, a database test and ABL-01). AB0-05 holds by construction: no abroad page reads location. AB0-01
+("You're in London, call 999") and AB0-08 (which clock to keep) wait for AB0's phone signals; AB0 is asked from Care and
+Profile today, and the app keeps India's clock and never moves a dose by itself.
+
 **The website stays the front door abroad:** people find us by search and word of mouth, then download the same app,
 which opens on the abroad home.
 

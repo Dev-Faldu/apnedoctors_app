@@ -58,12 +58,17 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  testWidgets('OPD-L07 the slip’s code typed any way; who asks, never the name; then the place follows', (
+  testWidgets('OPD-L07 G19-06 the slip’s code typed any way; who asks, never the name; then the place follows', (
     tester,
   ) async {
     final w = _World(MemoryOpdService());
     await _open(tester, w, 'G19');
     expect(find.text(OpdCopy.lead), findsOneWidget);
+    // G19-06: a token's number alone is never the claim: typing someone's number shows nothing about their token
+    await tester.enterText(find.byType(EditableText), '20');
+    await _tap(tester, find.text(OpdCopy.find));
+    expect(find.textContaining('Dr Karan Shah'), findsNothing);
+    expect(find.textContaining('Sahyog'), findsNothing);
     await tester.enterText(find.byType(EditableText), 'nope12');
     await _tap(tester, find.text(OpdCopy.find));
     expect(find.text(OpdCopy.refusal('code_wrong')), findsOneWidget);

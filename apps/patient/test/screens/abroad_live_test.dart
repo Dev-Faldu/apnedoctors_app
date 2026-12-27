@@ -69,7 +69,7 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  testWidgets('ABL-01 where you live: the answer wins, India keeps the ordinary app', (tester) async {
+  testWidgets('ABL-01 AB0-02 AB0-07 where you live: the answer wins, India keeps the ordinary app', (tester) async {
     final s = MemoryAbroadService(fees: (fee: 2500000, share: 0.08));
     final w = _World(s);
     await _open(tester, w, 'AB0');

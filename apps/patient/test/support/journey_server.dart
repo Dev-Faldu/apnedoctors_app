@@ -148,6 +148,9 @@ class _Account implements AccountService {
     s.log.add('sign out');
     s.signedIn = false;
   }
+
+  @override
+  Future<void> revokePending() async {}
 }
 
 class _Basics implements BasicsSaver {

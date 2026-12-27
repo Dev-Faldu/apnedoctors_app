@@ -78,7 +78,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('GI-62: reduced motion skips the opening and nothing keeps moving', (tester) async {
+  testWidgets('GI-62 OP1-03: reduced motion skips the opening and nothing keeps moving', (tester) async {
     setPhone(tester, const Size(390, 844));
     await tester.pumpWidget(gate(LaunchKind.firstOpen, reduced: true));
     expect(tester.widget<PzWelcome>(find.byType(PzWelcome)).start, PzWelcomeStart.settled);

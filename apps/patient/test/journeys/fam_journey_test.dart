@@ -245,39 +245,50 @@ void main() {
     expect(find.text(FamCopy.invited('WXYZ6789')), findsOneWidget);
   });
 
-  _journey('J-56 FM-03: join with a code as it was sent: nothing pre-ticked, only what you turn on', (tester) async {
-    final fam = FakeFamService();
-    final f = await _open(tester, fam: fam);
-    await _toFam(tester, f);
-    await _tap(tester, find.text(FamCopy.haveCode));
-    await play(tester, 2);
-    expect(where(f), '/s/INVITE');
+  _journey(
+    'J-56 FM-03 OP2-02: join with a code as it was sent (one that ran out names who sent it): nothing pre-ticked, only what you turn on',
+    (tester) async {
+      final fam = FakeFamService();
+      final f = await _open(tester, fam: fam);
+      await _toFam(tester, f);
+      await _tap(tester, find.text(FamCopy.haveCode));
+      await play(tester, 2);
+      expect(where(f), '/s/INVITE');
 
-    // a code nobody sent
-    await _type(tester, 'zzzz-9999');
-    await _tap(tester, find.text(FamCopy.check));
-    await play(tester, 1);
-    expect(find.text(FamCopy.notFound), findsOneWidget);
+      // a code nobody sent
+      await _type(tester, 'zzzz-9999');
+      await _tap(tester, find.text(FamCopy.check));
+      await play(tester, 1);
+      expect(find.text(FamCopy.notFound), findsOneWidget);
 
-    // the code as it arrived on WhatsApp, any case, with its dash
-    await _type(tester, 'abcd-2345');
-    await _tap(tester, find.text(FamCopy.check));
-    await play(tester, 2);
-    expect(fam.calls, contains('preview ABCD2345'));
-    expect(find.text('Priya wants to look out for you'), findsOneWidget);
-    for (final s in FamShare.values) {
-      expect(find.text(s.label), findsOneWidget);
-    }
-    // nothing pre-ticked: turn on only medicines today
-    await _tap(tester, find.text(FamShare.medicines.label));
-    await _tap(tester, find.text(FamCopy.join('Priya')));
-    await play(tester, 2);
-    expect(fam.calls, contains('join ABCD2345 medicines'));
-    expect(find.text(FamCopy.joined('Priya')), findsOneWidget);
-    await _tap(tester, find.text('Back to your fam'));
-    await play(tester, 2);
-    expect(where(f), '/s/FAMHOME');
-  });
+      // OP2-02: a code that ran out says who sent it, and opens nothing
+      fam.expired['QRST3456'] = 'Mumma';
+      await _type(tester, 'qrst-3456');
+      await _tap(tester, find.text(FamCopy.check));
+      await play(tester, 1);
+      expect(find.text(FamCopy.codeExpiredFrom('Mumma')), findsOneWidget);
+      expect(find.text(FamShare.visits.label), findsNothing);
+
+      // the code as it arrived on WhatsApp, any case, with its dash
+      await _type(tester, 'abcd-2345');
+      await _tap(tester, find.text(FamCopy.check));
+      await play(tester, 2);
+      expect(fam.calls, contains('preview ABCD2345'));
+      expect(find.text('Priya wants to look out for you'), findsOneWidget);
+      for (final s in FamShare.values) {
+        expect(find.text(s.label), findsOneWidget);
+      }
+      // nothing pre-ticked: turn on only medicines today
+      await _tap(tester, find.text(FamShare.medicines.label));
+      await _tap(tester, find.text(FamCopy.join('Priya')));
+      await play(tester, 2);
+      expect(fam.calls, contains('join ABCD2345 medicines'));
+      expect(find.text(FamCopy.joined('Priya')), findsOneWidget);
+      await _tap(tester, find.text('Back to your fam'));
+      await play(tester, 2);
+      expect(where(f), '/s/FAMHOME');
+    },
+  );
 
   _journey('J-57 FM-04: what Rohan sees of you, changed at once; stopping asks first', (tester) async {
     final fam = FakeFamService(

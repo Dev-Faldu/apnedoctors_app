@@ -1,5 +1,6 @@
 // The companion, wave A (docs/product/specs/companion.md): Ask that does things (AG), Handled for you (CO), AI and
 // automation in You (AI, AU), and SOS done properly (CO-05–CO-08).
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
@@ -11,6 +12,7 @@ import 'package:apnedoctors/features/account/account.dart';
 import 'package:apnedoctors/features/book/book.dart';
 import 'package:apnedoctors/features/companion/agent.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
+import 'package:apnedoctors/features/companion/plan_card.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/meds/meds.dart';
 import 'package:apnedoctors/features/pro/practice.dart' show HoursRange;
@@ -178,6 +180,28 @@ void main() {
       expect(o.link?.route, Routes.visit);
     });
 
+    test(
+      'AI4-02 APPROVE-02 the token goes on the way: the next free one is offered and waits for its own yes',
+      () async {
+        final book = FakeBookService(people: [_ba]);
+        final p = (await _agent(book: book).propose(_plan('book', kind: 'general', day: _tomorrow, part: 'morning')))!;
+        expect(p.title, 'Token 1 with Asha Rao');
+        // someone else takes token 1 while the yes is on its way
+        book.takenElsewhere.add(DateTime.utc(2026, 12, 2, 3, 30));
+        book.seeTakenElsewhere = true;
+        final o = await p.run!();
+        expect(o.ok, isFalse);
+        expect(o.text, AgentCopy.takenNext);
+        expect(book.booked, isEmpty, reason: 'never chooses on its own');
+        final next = o.next!;
+        expect(next.title, 'Token 2 with Asha Rao');
+        expect(next.yes, AgentCopy.bookIt);
+        final o2 = await next.run!();
+        expect(o2.ok, isTrue);
+        expect(book.booked.single.at, DateTime.utc(2026, 12, 2, 3, 45));
+      },
+    );
+
     test('someone she doesn’t manage, or no free token, is said honestly', () async {
       final a = _agent();
       expect(
@@ -298,6 +322,66 @@ void main() {
     await _tap(tester, find.text(AgentCopy.notNow));
     expect(c.memory_, isEmpty);
     expect(c.logged.last.$3, 'declined');
+  });
+
+  testWidgets('AI4-02 APPROVE-02 on the card: a taken token turns into the next one, and only a second yes books it', (
+    tester,
+  ) async {
+    final c = FakeCompanionService();
+    final book = FakeBookService(people: [_ba]);
+    final ask = FakeAskService(
+      answer: AskPlan(_plan('book', kind: 'general', day: _tomorrow, part: 'morning')),
+    );
+    await _today(tester, ask: ask, c: c, book: book);
+    await _ask(tester, 'book me a doctor tomorrow morning');
+    expect(find.text('Token 1 with Asha Rao'), findsOneWidget);
+    book.takenElsewhere.add(DateTime.utc(2026, 12, 2, 3, 30));
+    book.seeTakenElsewhere = true;
+    await _tap(tester, find.bySemanticsLabel(AgentCopy.bookIt));
+    expect(find.text(AgentCopy.takenNext), findsOneWidget);
+    expect(find.text('Token 2 with Asha Rao'), findsOneWidget);
+    expect(book.booked, isEmpty);
+    expect(c.logged.last.$3, 'failed');
+    await _tap(tester, find.bySemanticsLabel(AgentCopy.bookIt));
+    expect(book.booked.single.at, DateTime.utc(2026, 12, 2, 3, 45));
+    expect(find.textContaining('Booked. Token 2'), findsOneWidget);
+  });
+
+  testWidgets('APPROVE-03 one yes at a time: while one step runs, another card’s yes waits', (tester) async {
+    final gate = Completer<AgentOutcome>();
+    var second = 0;
+    final first = Proposal(intent: 'book', title: 'First', yes: 'Yes, first', run: () => gate.future);
+    final other = Proposal(
+      intent: 'remember',
+      title: 'Second',
+      yes: 'Yes, second',
+      run: () async {
+        second++;
+        return const AgentOutcome(ok: true, text: 'Done.');
+      },
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            PlanCard(proposal: first, onLink: (_) {}, onLog: (_, _) {}),
+            PlanCard(proposal: other, onLink: (_) {}, onLog: (_, _) {}),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Yes, first'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Yes, second'));
+    await tester.pump();
+    expect(second, 0, reason: 'the second waits while the first runs');
+    gate.complete(const AgentOutcome(ok: true, text: 'Booked.'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Yes, second'));
+    await tester.pump();
+    expect(second, 1);
   });
 
   // ---- CO · Handled for you -------------------------------------------------------------------------------------

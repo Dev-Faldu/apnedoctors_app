@@ -87,12 +87,16 @@ class FakeFamService implements FamService {
   }
 
   @override
-  Future<({String? from, String? word})> preview(String code) async {
+  Future<({String? from, String? word, String? sentBy})> preview(String code) async {
     calls.add('preview $code');
-    if (_no != null) return (from: null, word: _no);
+    if (_no != null) return (from: null, word: _no, sentBy: null);
+    if (expired[code] case final by?) return (from: null, word: 'expired', sentBy: by);
     final from = codes[code];
-    return from == null ? (from: null, word: 'not_found') : (from: from, word: null);
+    return from == null ? (from: null, word: 'not_found', sentBy: null) : (from: from, word: null, sentBy: null);
   }
+
+  /// Codes that ran out, with who sent each (OP2-02).
+  final expired = <String, String>{};
 
   @override
   Future<String?> join(String code, Set<FamShare> shares) async {

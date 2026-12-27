@@ -67,6 +67,10 @@ can't be read: carry on, check again in the background. OP0-03 a notification fo
 back with "Sign in to see it", never its contents. OP0-04 a link for a teen's private area opened on a parent's phone:
 nothing about it is shown. OP0-05 maintenance ends while the screen is open: it moves on by itself.
 
+**Said honestly (2026-12-28):** OP0-05 is built (X14 asks again at its time, or every 3 minutes, J-187b). OP0-03 waits for push (Firebase):
+no notification reaches the phone yet. OP0-04 waits for a link domain: no link opens the app yet. OP0-01 and OP0-02 are
+built (GI-04, SYSF-02).
+
 **Done when:** a table test covers every row (the existing GI table plus OP0-01–05); each real input (version, flag,
 link, notification) is wired and tested on Android and iOS builds.
 
@@ -102,6 +106,9 @@ and stays hidden when it is zero.
 **Edge cases:** OP2-01 a link to a hospital that has left ApneDoctors: "This hospital isn't on ApneDoctors any more"
 with Find care. OP2-02 an expired invite: who sent it and "ask them for a new code".
 
+**Said honestly (2026-12-28):** OP2-02 is built for a fam code typed on INVITE ("Priya’s code ran out. Ask Priya for a new one.", the first
+name from the server, J-56). OP2-01 and the invite link itself wait for a link domain.
+
 ---
 
 ## G3. Sign up
@@ -134,6 +141,9 @@ G3-04 the SIM number picked belongs to someone else (a shared phone): it's only 
 it. G3-05 offline: "You're offline. We'll send the code when you're back", and the button waits. G3-06 the device check
 fails three times: "We couldn't check this phone. Try again on Wi-Fi or mobile data", plus help from a person. G3-07 an
 already-registered number on Get started: signed in to that account after the code (GI-33), never a second account.
+
+**Said honestly (2026-12-28):** G3-06 waits for the device check itself (Play Integrity, App Attest; the founder's Play Console and Apple
+account). G3-07 is built (GI-33).
 
 **Done when:** a table test covers every number shape; the hint and integrity flows run on a real Android build; the
 fraud threshold has a database test.
@@ -365,6 +375,9 @@ contacts permission and gives us only the one contact picked.
 **Edge cases:** G9-01 a cut strip with half the name: highlighted, typed by hand. G9-02 a bottle or tube: the same
 flow, with the label. G9-03 the same medicine twice: merged, with "2 strips". G9-04 a contact without a mobile number:
 "Pick a mobile number". G9-05 the person picks themselves as the contact: "Pick someone else".
+
+**Said honestly (2026-12-28):** G9-02 waits for the camera's reading (the private AI endpoint); strips are typed as printed until then. G8-03:
+a parent's yes opens nothing of a teen's card (a database test); the teen shares it from their own phone.
 
 **Drawn (2026-12-14, `p1_your_medicines.dart`):** the camera collects your strips: each strip (drawn as it is, its pills
 in their blisters, batch and expiry on the edge) slides in, the words it reads light up as a band of light passes,

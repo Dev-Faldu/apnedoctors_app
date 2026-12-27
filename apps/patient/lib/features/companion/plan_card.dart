@@ -23,7 +23,12 @@ class PlanCard extends StatefulWidget {
 
 enum _Stage { waiting, running, done, declined }
 
+/// APPROVE-03: one yes runs at a time across every card; another card's yes waits until it's done.
+final _running = ValueNotifier<int>(0);
+
 class _PlanCardState extends State<PlanCard> {
+  /// The step on the card: the one proposed, or the new best one when the facts changed on the way (AI4-02).
+  late Proposal _p = widget.proposal;
   late _Stage _stage = widget.proposal.done != null ? _Stage.done : _Stage.waiting;
   late AgentOutcome? _outcome = widget.proposal.done;
   bool _undone = false;
@@ -35,28 +40,37 @@ class _PlanCardState extends State<PlanCard> {
   }
 
   Future<void> _yes() async {
-    final run = widget.proposal.run;
-    if (run == null || _stage != _Stage.waiting) return;
+    final run = _p.run;
+    if (run == null || _stage != _Stage.waiting || _running.value > 0) return;
     HapticFeedback.mediumImpact();
     setState(() => _stage = _Stage.running);
+    _running.value++;
     AgentOutcome o;
     try {
       o = await run();
     } catch (_) {
       o = const AgentOutcome(ok: false, text: AgentCopy.failed);
+    } finally {
+      _running.value--;
     }
     if (!mounted) return;
-    widget.onLog(widget.proposal, o.ok ? 'done' : 'failed');
+    widget.onLog(_p, o.ok ? 'done' : 'failed');
     setState(() {
       _outcome = o;
       _stage = o.ok ? _Stage.done : _Stage.waiting;
+      // the new best step waits for its own yes; a failure with nothing new left ends the card's yes
+      if (o.next case final next?) {
+        _p = next;
+      } else if (!o.ok && (o.text == AgentCopy.refused('time_taken'))) {
+        _p = Proposal(intent: _p.intent, title: _p.title, lines: _p.lines, link: _p.link);
+      }
     });
     if (o.ok) HapticFeedback.heavyImpact();
   }
 
   void _no() {
     HapticFeedback.selectionClick();
-    widget.onLog(widget.proposal, 'declined');
+    widget.onLog(_p, 'declined');
     setState(() => _stage = _Stage.declined);
   }
 
@@ -65,13 +79,13 @@ class _PlanCardState extends State<PlanCard> {
     if (u == null || _undone) return;
     final w = await u();
     if (!mounted || w != null) return;
-    widget.onLog(widget.proposal, 'undone');
+    widget.onLog(_p, 'undone');
     setState(() => _undone = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.proposal;
+    final p = _p;
     final o = _outcome;
     final done = _stage == _Stage.done && o != null;
     return Semantics(
@@ -123,7 +137,10 @@ class _PlanCardState extends State<PlanCard> {
               ),
             const SizedBox(height: 12),
             if (_stage == _Stage.waiting && p.yes != null) ...[
-              _YesButton(label: p.yes!, onTap: _yes),
+              ValueListenableBuilder<int>(
+                valueListenable: _running,
+                builder: (context, n, _) => _YesButton(label: p.yes!, onTap: n > 0 ? null : _yes),
+              ),
               Center(
                 child: TextLinkButton(label: AgentCopy.notNow, onTap: _no),
               ),

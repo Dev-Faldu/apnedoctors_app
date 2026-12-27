@@ -23,6 +23,10 @@ silently.
 - MD1-02: travel to another time zone. The arc follows the phone's zone and says so.
 - MD1-03: ticks done late in one go (a busy day). Ignored for learning (5 or more ticks within 2 minutes).
 
+**Said honestly (2026-12-28):** the app learns nothing from ticks yet, so MD1-01 (a weekend time suggested) and MD1-03 wait for learning
+from your ticks. MD1-02: the arc and reminders keep India's clock and never move a dose by themselves; following the
+phone's zone, asked once (AB0-08), waits with AB0's phone signals.
+
 ---
 
 ## MD2. Taken
@@ -55,6 +59,9 @@ reminders start.
 - MD4-01: two prescriptions with the same medicine. Shown together; "Which one is current?" goes to the person, and the
   doctor's newer one is suggested.
 - MD4-02: a prescription with a field we can't read. Not placed; "Ask your doctor when to take this".
+
+**Said honestly (2026-12-28):** MD4-01 is built (both shown, the newer named, "Which one is current? Ask your doctor.", J-35b). MD4-02 waits for
+prescriptions from other systems (ABHA, FHIR): one written on the pad has no field we can't read.
 
 ---
 
@@ -91,6 +98,8 @@ labelled with its source.
 - MD6-01: an over-the-counter medicine. Added with your own words, or "as on the pack" if the pack says how.
 - MD6-02: an expired strip. "This strip expired in March 2026". Nothing more.
 - MD6-03: a strip from another country. Read as printed; "We can't check this one".
+
+**Said honestly (2026-12-28):** MD6-01 is built ("As on the pack", J-37b). MD6-02 and MD6-03 wait for the camera's reading of a strip.
 
 **Needs:** the private AI endpoint; a drug database for the schedule class.
 

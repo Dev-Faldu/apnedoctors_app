@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/backend/backend.dart';
+import '../core/backend/online.dart';
 import '../features/account/account.dart';
 import '../features/get_started/door.dart';
 import '../features/launch/launch_state.dart';
@@ -262,10 +263,15 @@ class _SessionWatchState extends ConsumerState<SessionWatch> {
     super.initState();
     _expired = ref.read(authExpiredProvider).listen((_) => _signedOutForSafety());
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_launchChecks()));
+    // GI-51: a session signed out while offline is ended on the server once the phone is back online
+    ref.listenManual(onlineProvider, (was, now) {
+      if (now.value == true && was?.value != true) unawaited(ref.read(accountServiceProvider).revokePending());
+    });
   }
 
   /// What the server asks first; then, signed in, the account (as before, a beat after the first frame).
   Future<void> _launchChecks() async {
+    unawaited(ref.read(accountServiceProvider).revokePending());
     if (await checkRequirements(ref, widget.router)) return;
     if (!mounted) return;
     if (ref.read(signedInProvider)) Timer(const Duration(milliseconds: 400), _check);

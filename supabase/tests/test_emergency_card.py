@@ -95,6 +95,25 @@ class EmergencyCard(GettingIn):
                     'select * from public.emergency_cards'):
             self.assertIsNotNone(self.error(sql))
 
+    def test_g8_03_a_teens_card_is_the_same_and_never_reaches_the_parent_who_said_yes(self):
+        t = self.teen('919811111111')
+        self.as_user(t)
+        self.call('select public.request_parent_consent(%s)', '9876543210')
+        parent = self.new_user('919876543210')
+        self.as_user(parent)
+        [r] = self.call('select public.my_parent_requests()')
+        self.call('select public.answer_parent_request(%s, true)', r['request_id'])
+        self.agreed(t)
+        self.as_owner()
+        self.q("update public.profiles set onboarding_step = 'health' where id = %s", t)
+        self.as_user(t)
+        self.save('O-', ['Penicillin'], contacts=[MUMMA])
+        self.assertEqual(self.card()['blood_group'], 'O-')
+        # the parent's yes opens nothing of the card: they read only their own (none)
+        self.as_user(parent)
+        self.assertIsNone(self.card())
+        self.assertIsNotNone(self.error('select * from public.emergency_cards'))
+
     def test_gi_77_deleting_the_account_deletes_the_card(self):
         u = self.ready()
         self.save('B-')

@@ -60,6 +60,10 @@ of its own). Then the backup choice. Then where she is (H8).
 - H2-02: forgot the PIN. Without a backup there's no way back in, by design; with a backup, restore with the
   passphrase.
 
+**Said honestly (2026-12-28):** her space is kept private in her account (the founder's decision, 2026-12-22), so a lost phone loses nothing
+and no backup passphrase is needed. Her space's own lock (H2-01, H2-02) waits for `local_auth`; it says switches on
+soon.
+
 ---
 
 ## H1. The lotus

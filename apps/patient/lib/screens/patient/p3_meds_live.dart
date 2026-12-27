@@ -1099,6 +1099,26 @@ class _LiveFromDoctorState extends State<LiveFromDoctor> {
                     ],
                   ),
           ),
+          // MD4-01: the same medicine in another prescription still running: both shown, the newer one named,
+          // and which one is current is the person's question for their doctor (nothing is stopped by us)
+          if (_twice(v, meds, id) case final twice when twice.isNotEmpty)
+            Section(
+              MedCopy.alsoElsewhere,
+              child: ListCard(
+                children: [
+                  for (final (now, before) in twice)
+                    ListRow(
+                      title: now.item.name,
+                      subtitle: MedCopy.whichCurrent(
+                        before.doctor ?? 'another doctor',
+                        BookCopy.date(before.startDay),
+                        newer: now.startDay.isBefore(before.startDay) ? before.doctor : now.doctor,
+                      ),
+                      leading: const BeadDot(Bead.later),
+                    ),
+                ],
+              ),
+            ),
           const Txt.caption(MedCopy.doseRule),
         ],
         action: dock2(
@@ -1117,6 +1137,17 @@ class _LiveFromDoctorState extends State<LiveFromDoctor> {
       );
     },
   );
+}
+
+/// MD4-01: each medicine of prescription [id] that is also in another prescription still running, with that one.
+List<(Medicine, Medicine)> _twice(MedsView v, List<Medicine> meds, String? id) {
+  final today = istDay(clock.now());
+  String name(Medicine x) => x.item.name.trim().toLowerCase();
+  return [
+    for (final x in meds)
+      for (final o in v.medicines)
+        if (o.prescriptionId != id && o.prescriptionId != null && name(o) == name(x) && !o.doneBy(today)) (x, o),
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------- MD5 one medicine
@@ -1607,6 +1638,16 @@ class _LiveAddMedState extends State<LiveAddMed> {
           hint: '${MedCopy.toldByLabel}: ${MedCopy.toldByHint}',
           onChanged: (_) => setState(() {}),
         ),
+        // MD6-01: an over-the-counter medicine, as the pack says (still typed by the person, never filled in by us)
+        Wrapped([
+          _choice(
+            MedCopy.asOnPack,
+            on: _by.text.trim() == MedCopy.asOnPack,
+            onTap: () {
+              setState(() => _by.text = _by.text.trim() == MedCopy.asOnPack ? '' : MedCopy.asOnPack);
+            },
+          ),
+        ]),
         if (it.name.length >= 2)
           PorcelainCard(
             color: c.surface,

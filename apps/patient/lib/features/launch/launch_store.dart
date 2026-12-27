@@ -106,6 +106,11 @@ abstract class LaunchStore {
   String? get keptReads;
   Future<void> setKeptReads(String? json);
 
+  /// GI-51: a session signed out while offline, as its access token, so the server can be told to end it once the
+  /// phone is back online. Kept through sign out on purpose (that's when it's set); cleared once the server is told.
+  String? get pendingRevoke;
+  Future<void> setPendingRevoke(String? token);
+
   /// How the app looks on this phone (PF5): 'day', 'night' or 'auto' (follows the phone); null: never chosen (auto).
   /// A choice about the phone, not the person: kept on sign out.
   String? get look;
@@ -242,6 +247,15 @@ class PrefsLaunchStore implements LaunchStore {
   @override
   Future<void> setKeptReads(String? json) => json == null ? _prefs.remove(keptKey) : _prefs.setString(keptKey, json);
 
+  static const revokeKey = 'apnedoctors.pending-revoke';
+
+  @override
+  String? get pendingRevoke => _prefs.getString(revokeKey);
+
+  @override
+  Future<void> setPendingRevoke(String? token) =>
+      token == null ? _prefs.remove(revokeKey) : _prefs.setString(revokeKey, token);
+
   static const lookKey = 'apnedoctors.look';
   static const motionKey = 'apnedoctors.reduce-motion';
 
@@ -344,6 +358,12 @@ class MemoryLaunchStore implements LaunchStore {
 
   @override
   Future<void> setKeptReads(String? json) async => keptReads = json;
+
+  @override
+  String? pendingRevoke;
+
+  @override
+  Future<void> setPendingRevoke(String? token) async => pendingRevoke = token;
 
   @override
   String? look;

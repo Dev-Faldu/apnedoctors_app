@@ -659,6 +659,12 @@ bool courseComplete(MedsView v, Medicine m) {
 // the words
 
 abstract final class MedCopy {
+  /// MD4-01: the same medicine in two prescriptions.
+  static const alsoElsewhere = 'Also in another prescription';
+  static String whichCurrent(String doctor, String since, {String? newer}) =>
+      'From $doctor, since $since. Which one is current? Ask your doctor.'
+      '${newer == null ? '' : ' The newer one is $newer’s.'}';
+
   static const label = 'YOUR MEDICINES';
   static const doseRule = 'Doses change only when your doctor changes them.';
   static String time(int minute) => BookCopy.time(atMinute(DateTime.utc(2026, 1, 1), minute));
@@ -822,6 +828,7 @@ abstract final class MedCopy {
   static const name = 'Medicine, as on the strip';
   static const toldByLabel = 'Who told you (optional)';
   static const toldByHint = 'Like “Dr Iyer”.';
+  static const asOnPack = 'As on the pack';
   static const add = 'Add it';
   static const addOne = 'Add one you take';
 

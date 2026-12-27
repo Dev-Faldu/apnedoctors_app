@@ -80,6 +80,17 @@ class Fam(GettingIn):
         self.person('Bhai')
         self.assertEqual(self.error("select public.fam_join(%s, array['diary'])", fresh), ('field_invalid', None))
 
+    def test_op2_02_a_code_that_ran_out_says_who_sent_it_and_still_opens_nothing(self):
+        priya = self.person('Priya')
+        code = self.invite(priya)['code']
+        self.as_owner()
+        self.q("update public.fam_links set code_expires_at = now() - interval '1 minute' where code = %s", code)
+        self.person('Rakesh')
+        self.assertEqual(self.error('select public.fam_preview(%s)', code), ('expired', 'Priya'))
+        self.assertEqual(self.error("select public.fam_join(%s, '{}'::text[])", code), ('expired', None))
+        # a code that never existed names nobody
+        self.assertEqual(self.error('select public.fam_preview(%s)', 'ZZZZ2222'), ('not_found', None))
+
     # ---- FM-06, FM-07 · what you see, and who looked ----------------------------------------------------------------
     def test_fm_06_only_what_they_share_and_every_look_is_written_down(self):
         priya, papa, link = self.joined(shares=('records', 'okay'))

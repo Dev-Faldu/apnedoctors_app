@@ -337,15 +337,30 @@ class _LiveHerHomeState extends State<LiveHerHome> with _HerReads {
   Timer? _undoTimer;
   Set<Feeling>? _feelings;
 
+  /// HS-40: midnight in India while her space is open: today moves on by itself (her day, the ring, what's asked).
+  Timer? _midnight;
+
   @override
   void initState() {
     super.initState();
     unawaited(read());
+    _atMidnight();
+  }
+
+  void _atMidnight() {
+    final india = clock.now().toUtc().add(const Duration(hours: 5, minutes: 30));
+    final next = DateTime.utc(india.year, india.month, india.day + 1).subtract(const Duration(hours: 5, minutes: 30));
+    _midnight = Timer(next.difference(clock.now()) + const Duration(seconds: 5), () {
+      if (!mounted) return;
+      unawaited(_again());
+      _atMidnight();
+    });
   }
 
   @override
   void dispose() {
     _undoTimer?.cancel();
+    _midnight?.cancel();
     super.dispose();
   }
 
