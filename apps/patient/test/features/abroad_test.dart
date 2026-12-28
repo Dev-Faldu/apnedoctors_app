@@ -130,6 +130,23 @@ void main() {
     await svc.decline('o', 'r', 'We don’t do this one');
     await svc.planSign('o', 'q', plan);
     await svc.pass('o', 'ABCDEF');
+    // part 2, the trip (AB-16 … AB-25)
+    await svc.setTravel('c', {'passport_name': 'MAYA PATEL'});
+    await svc.landed('c');
+    await svc.checkIn('c', okay: false, words: 'Sore');
+    await svc.homeAgain('c');
+    await svc.followupDone('f', done: true);
+    await svc.cmLanding('c', pickup: 'Suresh at gate 4', stay: 'Riverfront Residency');
+    await svc.deskInvite('o', 'r', words: 'An invitation', signedName: 'Dr Meera Shah');
+    await svc.deskFit('o', 'r', earliest: day, words: 'Fit to fly', signedName: 'Dr Meera Shah');
+    await svc.deskRecords(
+      'o',
+      'r',
+      AbRecordsDraft(procedureOn: day, opNote: 'Done as planned'),
+      signedName: 'Dr Meera Shah',
+    );
+    await svc.deskFollowupAdd('o', 'r', due: day, kind: AbFollowupKind.video, words: 'A video check');
+    await svc.deskFollowupRemove('o', 'f');
     expect(sent.map((s) => s.$1).toSet(), hasLength(sent.length), reason: 'each function once');
     for (final (fn, params) in sent) {
       expect(fns[fn], params, reason: fn);

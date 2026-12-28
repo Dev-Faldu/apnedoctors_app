@@ -82,3 +82,25 @@ Every PDF is made on the phone from its own record (`apps/patient/lib/core/pdf/`
 - [x] PDF-12 **A report with values still waiting** → stamped so, only released values printed. (`papers_test.dart`)
 - [x] PDF-15 **A paper that can still change** (an older quote, a running bill) → stamped at the top. (`paper_pdf_test.dart`,
   `papers_test.dart`)
+
+## 9. Care from abroad, the trip (AB)
+After the person's yes to the plan (`20261228120000_abroad_trip`; screens in `p5_abroad_trip_live.dart`).
+- [x] AB-16 **Papers and flights as typed** → the passport name and expiry, attendants (two at most), the visa and its
+  dates, flights in India's time; a passport number is never kept; a visa "not yet" with dates is refused.
+  (`test_abroad_trip.py`, ABT-03)
+- [x] AB-17 **The invitation letter** → written by the hospital's owner, admin or doctor, only once the passport name is
+  there, for the names as printed; names changed since show "ask for a new letter". (`test_abroad_trip.py`, ABT-03)
+- [x] AB-18 **Only the agreed hospital writes the trip, only while the case is open.** (`test_abroad_trip.py`)
+- [x] AB-19 **Landing** → the case manager writes who meets them and where they stay; "I've landed" once.
+  (`test_abroad_trip.py`, ABT-03)
+- [x] AB-20 **A check-in a day** → one per India day; not okay reaches the case manager once a change; crisis words get
+  the numbers first (India's here, theirs at home); not okay and missed lead the case manager's list.
+  (`test_abroad_trip.py`, ABT-03, ABT-05)
+- [x] AB-21 **Fit to fly** → the treating doctor only, never before the plan's first day; a flight home before it is said.
+  (`test_abroad_trip.py`, ABT-01, ABT-03)
+- [x] AB-22 **Records for home** → the doctor's pack every word as written; images only as https links; shared as a PDF
+  and as text. (`test_abroad_trip.py`, ABT-04)
+- [x] AB-23 **Follow-ups** → dated by the hospital (today or later, 20 waiting at most), marked done by the person, a
+  done one can't be taken off. (`test_abroad_trip.py`)
+- [x] AB-24 **"I'm home"** → the person's own, only after landing, once, asked first. (`test_abroad_trip.py`, ABT-03)
+- [x] AB-25 **Nobody else reads the trip; it goes with the account.** (`test_abroad_trip.py`, `live_check.py`)

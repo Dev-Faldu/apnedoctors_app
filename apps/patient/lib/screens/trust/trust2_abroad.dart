@@ -29,6 +29,11 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(
 final List<ScreenEntry> trustAbroadScreens = [
   _e('TS16', 'Cases from abroad', (c) => CmCasesPage(sample: LiveAbroad.sample(manager: true))),
   _e('TS16-one', 'One case from abroad', (c) => CmCasePage(sample: LiveAbroad.sample(manager: true))),
+  _e(
+    'TS16-trip',
+    'A case in India, the check-ins',
+    (c) => CmCasePage(sample: LiveAbroad.sample(manager: true, stage: AbStage.inIndia)),
+  ),
 ];
 
 LiveAbroad _abOf(BuildContext context, LiveAbroad? sample) =>
@@ -41,6 +46,13 @@ abstract final class CmCopy {
   static const waiting = 'Waiting for someone';
   static const none = 'No case is yours yet.';
   static const take = 'Take it';
+  static const notOkay = 'Not okay today';
+  static const missed = 'No check-in today';
+  static const landing = 'Their landing';
+  static const landingLine = 'Who meets them and where they stay, in your words. They read it on their landing page.';
+  static const landingWrite = 'Write who meets them';
+  static const landingChange = 'Change their landing';
+  static const today = 'Today’s check-in';
   static String unread(int n) => n == 1 ? '1 new message' : '$n new messages';
   static String late(int n) => n == 1 ? '1 hospital past its time' : '$n hospitals past their time';
   static const words = 'In their words';
@@ -129,9 +141,11 @@ class _CmCasesPageState extends State<CmCasesPage> {
                   children: [
                     for (final r in b.ranked)
                       ListRow(
-                        leading: r.unread > 0 ? const NewDot() : null,
+                        leading: r.unread > 0 || r.notOkay || r.missed ? const NewDot() : null,
                         title: '${r.firstName ?? 'Someone'} · ${countryName(r.country)}',
                         subtitle: [
+                          if (r.notOkay) CmCopy.notOkay,
+                          if (r.missed) CmCopy.missed,
                           r.treatment.label,
                           AbroadWords.stage(r.stage),
                           if (r.unread > 0) CmCopy.unread(r.unread),
@@ -262,6 +276,52 @@ class _CmCasePageState extends State<CmCasePage> {
     if (r.ok) await _read();
   }
 
+  Future<void> _setLanding(AbCase k) async {
+    final t = k.journey.travel;
+    final got = await showPorcelainSheet<(String, String)>(
+      context,
+      title: CmCopy.landing,
+      builder: (c) => _Landing(pickup: t?.pickupWords ?? '', stay: t?.stayWords ?? ''),
+    );
+    if (got == null || !mounted) return;
+    final r = await _o!.service.cmLanding(k.id, pickup: got.$1, stay: got.$2);
+    if (!mounted) return;
+    setState(() => _bad = r.ok ? null : TripWords.refusal(r.word));
+    if (r.ok) await _read();
+  }
+
+  Widget _landing(AbCase k) {
+    final c = Porcelain.of(context).colors;
+    final t = k.journey.travel;
+    final today = k.journey.today(clock.now());
+    final set = t?.pickupWords != null || t?.stayWords != null;
+    return Section(
+      CmCopy.landing,
+      child: Stacked([
+        ListCard(
+          children: [
+            ListRow(title: TripWords.pickup, subtitle: t?.pickupWords ?? 'Not written yet', chevron: false),
+            ListRow(title: TripWords.stay, subtitle: t?.stayWords ?? 'Not written yet', chevron: false),
+            if (k.journey.landed)
+              ListRow(
+                title: CmCopy.today,
+                subtitle: today == null
+                    ? CmCopy.missed
+                    : '${today.okay ? 'Okay' : CmCopy.notOkay}${today.words == null ? '' : ' · “${today.words}”'}',
+                chevron: false,
+              ),
+          ],
+        ),
+        Txt.caption(CmCopy.landingLine, color: c.muted),
+        CapsuleButton(
+          label: set ? CmCopy.landingChange : CmCopy.landingWrite,
+          tone: CapsuleTone.white,
+          onPressed: () => unawaited(_setLanding(k)),
+        ),
+      ], gap: 8),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
@@ -344,6 +404,7 @@ class _CmCasePageState extends State<CmCasePage> {
             subtitle: '${p.signedName} · ${abDay(p.firstDay)}',
             chevron: false,
           ),
+        if (k.agreedPlan != null) _landing(k),
         Section(
           CmCopy.trip,
           child: Stacked([
@@ -376,6 +437,37 @@ class _CmCasePageState extends State<CmCasePage> {
       ),
     );
   }
+}
+
+class _Landing extends StatefulWidget {
+  const _Landing({required this.pickup, required this.stay});
+  final String pickup;
+  final String stay;
+
+  @override
+  State<_Landing> createState() => _LandingState();
+}
+
+class _LandingState extends State<_Landing> {
+  late final _pickup = TextEditingController(text: widget.pickup);
+  late final _stay = TextEditingController(text: widget.stay);
+
+  @override
+  void dispose() {
+    _pickup.dispose();
+    _stay.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stacked([
+    const Txt.sub(CmCopy.landingLine, muted: true),
+    const Txt.row(TripWords.pickup),
+    PzInput(controller: _pickup, hint: 'Suresh, at gate 4 with a sign', lines: 2),
+    const Txt.row(TripWords.stay),
+    PzInput(controller: _stay, hint: 'Riverfront Residency, 10 minutes from the hospital', lines: 2),
+    CapsuleButton(label: 'Save', onPressed: () => Navigator.of(context).pop((_pickup.text.trim(), _stay.text.trim()))),
+  ], gap: 10);
 }
 
 class _Estimate extends StatefulWidget {

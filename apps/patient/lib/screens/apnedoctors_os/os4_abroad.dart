@@ -12,12 +12,15 @@ import 'package:flutter/widgets.dart';
 
 import '../../features/abroad/abroad.dart';
 import '../../features/apnedoctors_os/apnedoctors_os.dart' show OsModule;
+import '../../features/partners/bloodbank.dart' show readBagDate;
 import '../../features/partners/orders.dart' show rupees;
 import '../atlas.dart';
 import '../kit.dart';
 import '../patient/p5_abroad.dart' show abroadLineIsClean;
-import '../patient/p5_abroad_live.dart' show QuotePaper, AbSum;
+import '../patient/p5_abroad_live.dart' show QuotePaper, AbSum, indiaWhen;
 import 'os_kit.dart';
+
+part 'os4_abroad_trip.dart';
 
 const _part = 'From abroad';
 
@@ -37,6 +40,11 @@ final List<ScreenEntry> osAbroadScreens = [
     (c) => DeskPlanPage(sample: LiveAbroad.sample(stage: AbStage.chosen, deskFirst: true)),
   ),
   _e('OS27-pass', 'A care pass at the desk', (c) => DeskPassPage(sample: LiveAbroad.sample(stage: AbStage.going))),
+  _e(
+    'OS27-trip',
+    'Their trip, at the desk',
+    (c) => DeskCasePage(sample: LiveAbroad.sample(stage: AbStage.inIndia, deskFirst: true)),
+  ),
 ];
 
 LiveAbroad _abOf(BuildContext context, LiveAbroad? sample) =>
@@ -524,15 +532,16 @@ class _DeskCasePageState extends State<DeskCasePage> with _DeskReads {
             subtitle: '${p.signedName} · ${abDay(p.firstDay)}${p.code == null ? '' : ' · pass ${p.code}'}',
             chevron: false,
           ),
+        if (r.agreed) _DeskTrip(reads: this, request: r, onChanged: _one),
         refusal(),
-        if (mayWrite)
+        if (mayWrite && !r.agreed)
           CapsuleButton(
             label: DeskCopy.decline,
             tone: CapsuleTone.white,
             onPressed: busy ? null : () => unawaited(_decline(r)),
           ),
       ],
-      action: !mayWrite
+      action: !mayWrite || r.agreed
           ? null
           : r.chosen != null && (r.plan == null || r.plan!.answer == 'no') && o.desk?.maySign != false
           ? dock2(

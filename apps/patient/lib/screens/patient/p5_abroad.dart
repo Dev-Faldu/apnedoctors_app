@@ -19,18 +19,12 @@ const _part = 'Care from abroad';
 
 ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name, b, part: _part);
 
-/// The drawn screens still on sample data (AB0, AB1–AB5, AB7, AB8 and AB11 run on the live server, in
-/// `p5_abroad_live.dart`): AB6 waits for video, AB9 for payments, AB10 and AB12–AB16 are part 2.
+/// The drawn screens still on sample data (AB0–AB5, AB7, AB8, AB10–AB16 run on the live server, in
+/// `p5_abroad_live.dart`): AB6 waits for video, AB9 for payments.
 final List<ScreenEntry> abroadScreens = [
   _e('AB0-away', 'Home stays India, abroad on holiday', (c) => const AwayLinePage()),
   _e('AB6', 'Meet your doctor before you fly', (c) => const MeetDoctorPage()),
   _e('AB9', 'Pay in steps', (c) => const PayStepsPage()),
-  _e('AB10', 'Visa and papers', (c) => const VisaPage()),
-  _e('AB12', 'Landing', (c) => const LandingPage()),
-  _e('AB13', 'In India', (c) => const InIndiaPage()),
-  _e('AB14', 'Fit to fly', (c) => const FitToFlyPage()),
-  _e('AB15', 'Records for home', (c) => const RecordsHomePage()),
-  _e('AB16', 'Home, your doctor came too', (c) => const HomeAgainPage()),
 ];
 
 // ------------------------------------------------------------------------------------------------------ the rules

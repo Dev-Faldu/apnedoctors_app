@@ -181,11 +181,15 @@ lib/
                        `LiveWorld.equipment`, `LiveEquipment`);
                        `patient/p5_abroad_live.dart`: care in India from abroad (AB0 where you live, AB1 the abroad
                        home, AB1-new, AB2 your own sums, AB3, AB4 the case file, AB4-send, AB5 the case manager, AB7 and
-                       AB7-one the quote as paper, AB8 the plan, AB11 the care pass) on `AbroadService`
+                       AB7-one the quote as paper, AB8 the plan, AB11 the care pass; its part
+                       `p5_abroad_trip_live.dart`: AB10 visa and papers, AB12 landing and a check-in a day, AB13, AB14
+                       fit to fly, AB15 records for home, AB16 home again, `invitationDoc`, `recordsHomeDoc`; the trip's
+                       models and words in `features/abroad/abroad_trip.dart`) on `AbroadService`
                        (`features/abroad/abroad.dart`, `abroad_memory.dart`: `MemoryAbroadService` with the server's
                        rules) through `LiveWorld.abroad` (`LiveAbroad`); the hospital's side is
                        `apnedoctors_os/os4_abroad.dart` (OS27 the international desk, a quote line by line, the plan,
-                       the pass by its code), the case manager's `trust/trust2_abroad.dart` (TS16, TS16-one). Both fees
+                       the pass by its code; its part `os4_abroad_trip.dart`: the trip once agreed, the invitation, fit
+                       to fly and records for home by a doctor, follow-ups), the case manager's `trust/trust2_abroad.dart` (TS16, TS16-one). Both fees
                        are written on every quote; quotes in the order they arrived, never by who pays;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).

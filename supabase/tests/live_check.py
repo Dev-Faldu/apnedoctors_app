@@ -216,6 +216,13 @@ check('the public cannot read anyone’s case from abroad or a hospital’s quot
 status, body = public('POST', '/rest/v1/rpc/desk_abroad_pass', {'p_org': '00000000-0000-0000-0000-000000000000',
                                                                 'p_code': 'ABCDEF'})
 check('the public cannot look up a care pass at a hospital’s desk', status in (401, 403, 404), f'{status} {body}')
+statuses = [public('GET', f'/rest/v1/{t}?select=*')[0]
+            for t in ('abroad_travel', 'abroad_invitations', 'abroad_checkins', 'abroad_fit', 'abroad_records')]
+check('the public cannot read anyone’s trip, papers, check-ins or records for home',
+      all(s in (401, 403, 404) for s in statuses), f'{statuses}')
+status, body = public('POST', '/rest/v1/rpc/abroad_check_in', {'p_case': '00000000-0000-0000-0000-000000000000',
+                                                               'p_okay': True, 'p_words': None})
+check('the public cannot check in for anyone abroad', status in (401, 403, 404), f'{status} {body}')
 for table in ('net_messages', 'referrals'):
     status, body = public('GET', f'/rest/v1/{table}?select=*')
     check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')

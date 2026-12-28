@@ -16,11 +16,14 @@ import 'package:flutter/widgets.dart';
 import '../../core/pdf/paper.dart';
 import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/abroad/abroad.dart';
+import '../../features/partners/bloodbank.dart' show readBagDate;
 import '../../features/partners/orders.dart' show rupees;
 import '../../shared/safety_screen.dart' show screenText;
 import '../atlas.dart';
 import '../kit.dart';
 import 'p5_abroad.dart' show LocalHelp, homeFromSignals;
+
+part 'p5_abroad_trip_live.dart';
 
 const _part = 'Care from abroad';
 
@@ -48,6 +51,28 @@ final List<ScreenEntry> abroadLiveScreens = [
   _e('AB7-one', 'One quote, as written', (c) => LiveQuotePaper(sample: LiveAbroad.sample(openFirst: true))),
   _e('AB8', 'Your plan, in writing', (c) => LivePlan(sample: LiveAbroad.sample(stage: AbStage.plan))),
   _e('AB11', 'Your care pass', (c) => LiveCarePass(sample: LiveAbroad.sample(stage: AbStage.going))),
+  _e('AB10', 'Visa and papers', (c) => LiveVisaPapers(sample: LiveAbroad.sample(stage: AbStage.inIndia))),
+  _e(
+    'AB10-new',
+    'Visa and papers, nothing added',
+    (c) => LiveVisaPapers(sample: LiveAbroad.sample(stage: AbStage.going)),
+  ),
+  _e('AB12', 'Landing', (c) => LiveLanding(sample: LiveAbroad.sample(stage: AbStage.going))),
+  _e('AB12-landed', 'Landed, a check-in a day', (c) => LiveLanding(sample: LiveAbroad.sample(stage: AbStage.inIndia))),
+  _e('AB13', 'In India', (c) => LiveInIndia(sample: LiveAbroad.sample(stage: AbStage.inIndia))),
+  _e('AB14', 'Fit to fly', (c) => LiveFitToFly(sample: LiveAbroad.sample(stage: AbStage.home))),
+  _e(
+    'AB14-none',
+    'Fit to fly, not written yet',
+    (c) => LiveFitToFly(sample: LiveAbroad.sample(stage: AbStage.inIndia)),
+  ),
+  _e('AB15', 'Records for home', (c) => LiveRecordsHome(sample: LiveAbroad.sample(stage: AbStage.home))),
+  _e(
+    'AB15-none',
+    'Records for home, not signed yet',
+    (c) => LiveRecordsHome(sample: LiveAbroad.sample(stage: AbStage.inIndia)),
+  ),
+  _e('AB16', 'Home, your doctor came too', (c) => LiveHomeAgain(sample: LiveAbroad.sample(stage: AbStage.home))),
 ];
 
 LiveAbroad _abOf(BuildContext context, LiveAbroad? sample) =>
@@ -523,7 +548,30 @@ class _LiveAbroadHomeState extends State<LiveAbroadHome> with _AbReads {
       return _floatRow(RisoGlyph.chat, '${k.manager?.name ?? 'Your case manager'} replied', 'AB5', dot: true);
     }
     if (k.stage == AbStage.plan) return _floatRow(RisoGlyph.records, 'Your plan waits for your yes', 'AB8', dot: true);
-    if (k.stage == AbStage.going) return _floatRow(RisoGlyph.ticket, 'Your care pass is ready', 'AB11');
+    if (k.stage == AbStage.home) {
+      final next = k.journey.waiting.firstOrNull;
+      return _floatRow(
+        RisoGlyph.today,
+        next == null ? TripWords.home : '${next.words}, ${abDay(next.dueOn)}',
+        'AB16',
+        dot: k.journey.today(clock.now()) == null,
+      );
+    }
+    if (k.stage == AbStage.inIndia) {
+      final today = k.journey.today(clock.now());
+      return _floatRow(
+        RisoGlyph.today,
+        today == null ? TripWords.checkIn : TripWords.inIndia,
+        today == null ? 'AB12' : 'AB13',
+        dot: today == null,
+      );
+    }
+    if (k.stage == AbStage.going) {
+      if (k.journey.travel?.passportName == null) {
+        return _floatRow(RisoGlyph.records, 'Add your passport name for the invitation letter', 'AB10', dot: true);
+      }
+      return _floatRow(RisoGlyph.ticket, 'Your care pass is ready', 'AB11');
+    }
     if (k.stage == AbStage.quotes) {
       final n = [
         for (final r in k.requests)
@@ -631,12 +679,45 @@ class _LiveAbroadHomeState extends State<LiveAbroadHome> with _AbReads {
               ),
               if (k.plan != null)
                 ListRow(title: AbCopy.planTitle, subtitle: AbroadWords.stage(k.stage), onTap: () => to(context, 'AB8')),
-              if (k.agreedPlan != null)
+              if (k.agreedPlan != null) ...[
                 ListRow(
                   title: AbCopy.passTitle,
                   subtitle: abDay(k.agreedPlan!.firstDay),
                   onTap: () => to(context, 'AB11'),
                 ),
+                ListRow(
+                  title: TripWords.papers,
+                  subtitle: switch (k.journey) {
+                    final j when j.invitation != null =>
+                      'The invitation letter is in · visa ${(j.travel?.visa ?? AbVisa.notYet).label.toLowerCase()}',
+                    final j when j.travel?.passportName != null =>
+                      'Visa ${(j.travel?.visa ?? AbVisa.notYet).label.toLowerCase()}',
+                    _ => 'Your passport name, your visa, your flights',
+                  },
+                  onTap: () => to(context, 'AB10'),
+                ),
+                ListRow(
+                  title: k.journey.landed ? TripWords.inIndia : TripWords.landing,
+                  subtitle: k.journey.landed ? 'Your check-in, your visit day' : 'Who meets you, where you stay',
+                  onTap: () => to(context, k.journey.landed ? 'AB13' : 'AB12'),
+                ),
+                if (k.journey.landed)
+                  ListRow(
+                    title: TripWords.fit,
+                    subtitle: k.journey.fit == null
+                        ? 'Not written yet'
+                        : TripWords.earliest(abDay(k.journey.fit!.earliest)),
+                    onTap: () => to(context, 'AB14'),
+                  ),
+                if (k.journey.records != null)
+                  ListRow(
+                    title: TripWords.records,
+                    subtitle: TripWords.forHomeDoctor,
+                    onTap: () => to(context, 'AB15'),
+                  ),
+                if (k.journey.home)
+                  ListRow(title: TripWords.home, subtitle: TripWords.followups, onTap: () => to(context, 'AB16')),
+              ],
               ListRow(
                 title: AbCopy.sumsTitle,
                 subtitle: k.homeQuote == null ? 'Your quote at home, your trip' : 'Side by side, apart',
@@ -649,7 +730,11 @@ class _LiveAbroadHomeState extends State<LiveAbroadHome> with _AbReads {
         CapsuleButton(label: AbCopy.close, tone: CapsuleTone.white, onPressed: () => unawaited(_close(k))),
       ]);
     }
-    if (where != null && where != 'IN') {
+    if (k?.stage == AbStage.inIndia) {
+      sections
+        ..add(const SizedBox(height: 16))
+        ..add(const LocalHelp(country: 'IN', where: 'India'));
+    } else if (where != null && where != 'IN') {
       sections
         ..add(const SizedBox(height: 16))
         ..add(LocalHelp(country: where, where: countryIn(where)));

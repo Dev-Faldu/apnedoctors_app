@@ -171,6 +171,21 @@ by its code); **TS16**, the case manager's desk in the trust console. The fees a
 this repository), stamped on every quote, the same for every hospital, never changing the order (quotes in the order
 they arrived). Waiting: video (AB6), payments (AB9), part 2 (AB10, AB12–AB16), sign-in for numbers outside India.
 
+## Built, part 2 (2026-12-28)
+
+Live on `20261228120000_abroad_trip` (AB-16–AB-25), all of it only after the person's yes to the plan: **AB10** the
+passport name as printed (never its number), its expiry, up to two people coming with them, the e-Medical visa as they
+have it, their flights in India's time, and the hospital's invitation letter in its own words for those names, shared
+as a PDF; **AB12** who meets them and where they stay in the case manager's words, "I've landed", then one check-in a
+day (not okay reaches the case manager at once; crisis words get the numbers first); **AB13** the ordinary visit day;
+**AB14** fit to fly written and signed by the treating doctor alone, never before the plan, "I'm home" theirs and asked
+first; **AB15** records for home, one pack signed by the treating doctor (the operation note, implants as printed,
+images in the hospital's own viewer, medicines by generic name, come back straight away if), shared as a PDF and as
+text; **AB16** home again with their country's numbers first and the follow-ups the hospital dated, each marked done by
+them. The desk (OS27) writes the letter, fit to fly, the pack and the follow-ups; the case manager (TS16) writes the
+landing and sees not okay and missed check-ins first. Still waiting: video (AB6), payments (AB9), sign-in for numbers
+outside India, push to the case manager.
+
 ## What only the founder can decide
 
 1. **The first wedge:** full-mouth dental for Indian-Americans (the deep dive's pick), or hip and knee.

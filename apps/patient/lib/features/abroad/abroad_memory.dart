@@ -168,6 +168,13 @@ class MemoryAbroadService implements AbroadService {
   final _trip = <({String id, AbTripKind what, String words, int paise, bool manager})>[];
   final _msgs = <({String id, bool manager, String words, DateTime at, DateTime? seen})>[];
   final _looks = <({String who, String? file, DateTime at})>[];
+  // part 2, the trip
+  AbTravel? _travel;
+  final _invites = <AbInvitation>[];
+  final _checkins = <AbCheckin>[];
+  final _fits = <AbFit>[];
+  final _records = <AbRecords>[];
+  final _followups = <AbFollowup>[];
   var _n = 0;
   String _id(String p) => '$p-${++_n}';
 
@@ -304,6 +311,105 @@ class MemoryAbroadService implements AbroadService {
       ..answer = 'yes'
       ..answered = _now
       ..code = 'MP7K4M';
+    if (stage == AbStage.going) return;
+    final first = _today.subtract(Duration(days: stage == AbStage.home ? 20 : 3));
+    _plans.last =
+        _Plan(
+            p.id,
+            p.quote,
+            AbPlanDraft(
+              words: p.draft.words,
+              mayChange: p.draft.mayChange,
+              firstDay: first,
+              firstTime: '10:30',
+              nightsHospital: 0,
+              nightsCity: 15,
+              signedName: 'Dr Kavya Desai',
+            ),
+          )
+          ..answer = 'yes'
+          ..answered = _now.subtract(const Duration(days: 30))
+          ..code = 'MP7K4M';
+    _travel = AbTravel(
+      passportName: 'MAYA PATEL',
+      passportUntil: DateTime.utc(2031, 3, 14),
+      attendants: const ['RAVI PATEL'],
+      visa: AbVisa.granted,
+      visaOn: first.subtract(const Duration(days: 20)),
+      visaUntil: first.add(const Duration(days: 40)),
+      flyInAt: first.subtract(const Duration(days: 1, hours: 2)),
+      flyInWords: 'AI 102 from Newark',
+      flyHomeAt: first.add(const Duration(days: 15, hours: 14)),
+      flyHomeWords: 'AI 101 to Newark',
+      pickupWords: 'Suresh meets you at Arrivals, gate 4, with a sign that says Maya.',
+      stayWords: 'Riverfront Residency, Ashram Road, 10 minutes from the hospital',
+      landedAt: first.subtract(const Duration(hours: 20)),
+      homeAt: stage == AbStage.home ? _now.subtract(const Duration(days: 4)) : null,
+    );
+    _invites.add(
+      AbInvitation(
+        id: 'inv-1',
+        hospital: 'Sabarmati Dental Hospital',
+        city: 'Ahmedabad',
+        forNames: const ['MAYA PATEL', 'RAVI PATEL'],
+        words:
+            'Sabarmati Dental Hospital, Ahmedabad, invites Maya Patel for dental treatment planned by Dr Kavya Desai, '
+            'from the plan’s first day, and Ravi Patel as her attendant. The hospital will care for her as written in '
+            'her plan.',
+        signedName: 'Dr Kavya Desai',
+        signedAt: first.subtract(const Duration(days: 25)),
+      ),
+    );
+    _checkins.add(AbCheckin(day: _today.subtract(const Duration(days: 1)), okay: true, at: _now));
+    if (stage == AbStage.inIndia) return;
+    _fits.add(
+      AbFit(
+        id: 'fit-1',
+        hospital: 'Sabarmati Dental Hospital',
+        earliest: first.add(const Duration(days: 12)),
+        words: 'Healing well at today’s check. Fit to fly from the day above, as I examined.',
+        signedName: 'Dr Kavya Desai',
+        signedAt: first.add(const Duration(days: 11, hours: 6)),
+      ),
+    );
+    _records.add(
+      AbRecords(
+        id: 'rec-1',
+        hospital: 'Sabarmati Dental Hospital',
+        city: 'Ahmedabad',
+        procedureOn: first,
+        opNote:
+            'Eight implants placed on both jaws under local anaesthesia. Temporary fixed teeth fitted the same day, as '
+            'written.',
+        implants: const [
+          AbImplant(name: 'Dental implant 4.1 × 10 mm', maker: 'As printed on the card', model: 'BL 4.1', lot: 'L2391'),
+        ],
+        imaging: const [AbImage(what: 'OPG after the implants', link: 'https://pacs.sabarmati.example/study/1.2.840')],
+        medicines: const [
+          AbHomeMed(generic: 'Amoxicillin', how: '500 mg three times a day after food', days: '5 days'),
+        ],
+        warnIf: const ['Bleeding that doesn’t stop with pressure', 'A fever above 101°F'],
+        signedName: 'Dr Kavya Desai',
+        signedAt: _now.subtract(const Duration(days: 6)),
+      ),
+    );
+    _followups
+      ..add(
+        AbFollowup(
+          id: 'fu-1',
+          dueOn: _today.add(const Duration(days: 3)),
+          kind: AbFollowupKind.video,
+          words: 'A video check of the healing',
+        ),
+      )
+      ..add(
+        AbFollowup(
+          id: 'fu-2',
+          dueOn: _today.add(const Duration(days: 70)),
+          kind: AbFollowupKind.homeDoctor,
+          words: 'An X-ray with your dentist at home, then the permanent teeth',
+        ),
+      );
   }
 
   void _sampleQuote(
@@ -348,6 +454,8 @@ class MemoryAbroadService implements AbroadService {
   AbCase _view({bool forManager = false}) {
     String? stage() {
       if (!_open) return 'closed';
+      if (_travel?.homeAt != null) return 'home';
+      if (_travel?.landedAt != null) return 'in_india';
       if (_plans.any((p) => p.answer == 'yes')) return 'going';
       if (_plans.any((p) => p.answer == null)) return 'plan';
       if (_reqs.any((r) => r.status == AbAsk.chosen)) return 'chosen';
@@ -420,8 +528,18 @@ class MemoryAbroadService implements AbroadService {
       looks: [for (final l in _looks.reversed) AbLook(who: l.who, file: l.file, at: l.at)],
       firstName: forManager ? 'Maya' : null,
       age: forManager ? 34 : null,
+      journey: _journey(),
     );
   }
+
+  AbJourney _journey() => AbJourney(
+    travel: _travel,
+    invitation: _invites.lastOrNull,
+    checkins: [..._checkins]..sort((a, b) => b.day.compareTo(a.day)),
+    fit: _fits.lastOrNull,
+    records: _records.lastOrNull,
+    followups: [..._followups]..sort((a, b) => a.dueOn.compareTo(b.dueOn)),
+  );
 
   MAnswer<T>? _mineRefuse<T>(String kase) {
     if (!cared) return _no('consent_needed');
@@ -462,6 +580,7 @@ class MemoryAbroadService implements AbroadService {
         (to != null && (from == null || to.isBefore(from) || to.difference(from).inDays > 365))) {
       return _no('field_invalid');
     }
+    _clearTrip();
     _files.clear();
     _reqs.clear();
     _quotes.clear();
@@ -547,6 +666,7 @@ class MemoryAbroadService implements AbroadService {
   Future<MAnswer<bool>> delete(String kase) async {
     if (_mineRefuse<bool>(kase) case final no?) return no;
     _case = null;
+    _clearTrip();
     _files.clear();
     _reqs.clear();
     _quotes.clear();
@@ -777,6 +897,8 @@ class MemoryAbroadService implements AbroadService {
               updatedAt: _now,
               unread: _msgs.where((m) => !m.manager && (lastManager == null || m.at.isAfter(lastManager))).length,
               late: _reqs.where((r) => r.status == AbAsk.asked && r.dueAt.isBefore(_now)).length,
+              notOkay: _checkins.any((c) => c.day == _today && !c.okay),
+              missed: _missed,
             ),
         ],
         waiting: [
@@ -929,12 +1051,16 @@ class MemoryAbroadService implements AbroadService {
             if (q.request == r.id) q.view(),
         ]..sort((a, b) => a.version.compareTo(b.version)),
         plan: plan?.view(),
-        fullName: _plans.any((p) => p.answer == 'yes' && _quotes.any((q) => q.id == p.quote && q.request == r.id))
-            ? 'Maya Patel'
-            : null,
+        fullName: _agreedHere(r) ? 'Maya Patel' : null,
+        stage: v.stage,
+        journey: _agreedHere(r) ? _journey() : const AbJourney(),
       ),
     );
   }
+
+  bool _agreedHere(_Req r) =>
+      r.status == AbAsk.chosen &&
+      _plans.any((p) => p.answer == 'yes' && _quotes.any((q) => q.id == p.quote && q.request == r.id));
 
   @override
   Future<MAnswer<String>> quoteSave(String org, String request, AbQuoteDraft quote, List<AbQuoteLine> lines) async {
@@ -1040,4 +1166,320 @@ class MemoryAbroadService implements AbroadService {
       DeskPass(fullName: 'Maya Patel', country: home ?? 'US', treatment: _treatment, plan: p.view(), quote: q.view()),
     );
   }
+
+  // ------------------------------------------------------------------------------------------------ part 2, the trip
+
+  void _clearTrip() {
+    _travel = null;
+    _invites.clear();
+    _checkins.clear();
+    _fits.clear();
+    _records.clear();
+    _followups.clear();
+  }
+
+  bool get _missed {
+    final t = _travel;
+    if (t == null || t.landedAt == null || t.homeAt != null) return false;
+    final noon = _now.add(const Duration(hours: 5, minutes: 30)).hour >= 12;
+    return noon && abIndiaDay(t.landedAt!).isBefore(_today) && !_checkins.any((c) => c.day == _today);
+  }
+
+  _Plan? get _agreed => _plans.where((p) => p.answer == 'yes').lastOrNull;
+
+  AbTravel _with(
+    AbTravel t, {
+    Object? passportName = _keep,
+    Object? passportUntil = _keep,
+    Object? attendants = _keep,
+    Object? visa = _keep,
+    Object? visaOn = _keep,
+    Object? visaUntil = _keep,
+    Object? flyInAt = _keep,
+    Object? flyInWords = _keep,
+    Object? flyHomeAt = _keep,
+    Object? flyHomeWords = _keep,
+    Object? pickupWords = _keep,
+    Object? stayWords = _keep,
+    Object? landedAt = _keep,
+    Object? homeAt = _keep,
+  }) => AbTravel(
+    passportName: passportName == _keep ? t.passportName : passportName as String?,
+    passportUntil: passportUntil == _keep ? t.passportUntil : passportUntil as DateTime?,
+    attendants: attendants == _keep ? t.attendants : attendants! as List<String>,
+    visa: visa == _keep ? t.visa : visa! as AbVisa,
+    visaOn: visaOn == _keep ? t.visaOn : visaOn as DateTime?,
+    visaUntil: visaUntil == _keep ? t.visaUntil : visaUntil as DateTime?,
+    flyInAt: flyInAt == _keep ? t.flyInAt : flyInAt as DateTime?,
+    flyInWords: flyInWords == _keep ? t.flyInWords : flyInWords as String?,
+    flyHomeAt: flyHomeAt == _keep ? t.flyHomeAt : flyHomeAt as DateTime?,
+    flyHomeWords: flyHomeWords == _keep ? t.flyHomeWords : flyHomeWords as String?,
+    pickupWords: pickupWords == _keep ? t.pickupWords : pickupWords as String?,
+    stayWords: stayWords == _keep ? t.stayWords : stayWords as String?,
+    landedAt: landedAt == _keep ? t.landedAt : landedAt as DateTime?,
+    homeAt: homeAt == _keep ? t.homeAt : homeAt as DateTime?,
+  );
+
+  static String? _clean(Object? v) {
+    final s = v == null ? '' : '$v'.trim();
+    return s.isEmpty ? null : s;
+  }
+
+  static DateTime? _date(Object? v) => v == null ? null : DateTime.parse('$v');
+
+  @override
+  Future<MAnswer<bool>> setTravel(String kase, Map<String, Object?> fields) async {
+    if (_mineRefuse<bool>(kase) case final no?) return no;
+    if (!_open) return _no('case_closed');
+    const keys = {
+      'passport_name',
+      'passport_until',
+      'attendants',
+      'visa',
+      'visa_on',
+      'visa_until',
+      'fly_in_at',
+      'fly_in_words',
+      'fly_home_at',
+      'fly_home_words',
+    };
+    if (fields.keys.any((k) => !keys.contains(k))) return _no('field_invalid');
+    try {
+      var t = _travel ?? const AbTravel();
+      final f = fields;
+      final names = f.containsKey('attendants')
+          ? [for (final a in (f['attendants'] as List? ?? const [])) ?_clean(a)]
+          : t.attendants;
+      final visa = f.containsKey('visa') ? AbVisa.values.firstWhere((v) => v.key == (f['visa'] ?? 'not_yet')) : t.visa;
+      t = _with(
+        t,
+        passportName: f.containsKey('passport_name') ? _clean(f['passport_name']) : _keep,
+        passportUntil: f.containsKey('passport_until') ? _date(f['passport_until']) : _keep,
+        attendants: names,
+        visa: visa,
+        visaOn: f.containsKey('visa_on') ? _date(f['visa_on']) : _keep,
+        visaUntil: f.containsKey('visa_until') ? _date(f['visa_until']) : _keep,
+        flyInAt: f.containsKey('fly_in_at') ? _date(f['fly_in_at']) : _keep,
+        flyInWords: f.containsKey('fly_in_words') ? _clean(f['fly_in_words']) : _keep,
+        flyHomeAt: f.containsKey('fly_home_at') ? _date(f['fly_home_at']) : _keep,
+        flyHomeWords: f.containsKey('fly_home_words') ? _clean(f['fly_home_words']) : _keep,
+      );
+      bool len(String? s, int a, int b) => s == null || (s.length >= a && s.length <= b);
+      final ok =
+          len(t.passportName, 3, 80) &&
+          t.attendants.length <= 2 &&
+          t.attendants.every((a) => a.length >= 3 && a.length <= 80) &&
+          len(t.flyInWords, 2, 80) &&
+          len(t.flyHomeWords, 2, 80) &&
+          (t.flyInAt == null || t.flyHomeAt == null || t.flyHomeAt!.isAfter(t.flyInAt!)) &&
+          (t.visaOn == null || t.visaUntil == null || !t.visaUntil!.isBefore(t.visaOn!)) &&
+          !(t.visa == AbVisa.notYet && (t.visaOn != null || t.visaUntil != null));
+      if (!ok) return _no('field_invalid');
+      _travel = t;
+      return const MAnswer.ok(true);
+    } catch (_) {
+      return _no('field_invalid');
+    }
+  }
+
+  @override
+  Future<MAnswer<DateTime>> landed(String kase) async {
+    if (_mineRefuse<DateTime>(kase) case final no?) return no;
+    if (!_open) return _no('case_closed');
+    if (_agreed == null) return _no('not_agreed');
+    final t = _travel ?? const AbTravel();
+    if (t.landedAt != null) return _no('already_landed');
+    _travel = _with(t, landedAt: _now);
+    return MAnswer.ok(_now);
+  }
+
+  @override
+  Future<MAnswer<bool>> checkIn(String kase, {required bool okay, String? words}) async {
+    if (_mineRefuse<bool>(kase) case final no?) return no;
+    final w = _clean(words);
+    if (w != null && w.length > 300) return _no('field_invalid');
+    if (!_open) return _no('case_closed');
+    if (_travel?.landedAt == null) return _no('not_landed');
+    final was = _checkins.where((c) => c.day == _today).firstOrNull;
+    _checkins
+      ..removeWhere((c) => c.day == _today)
+      ..add(AbCheckin(day: _today, okay: okay, words: w, at: _now));
+    if (!okay && (was == null || was.okay)) {
+      _msgs.add((
+        id: _id('m'),
+        manager: false,
+        words: 'Today’s check-in: not okay.${w == null ? '' : ' $w'}',
+        at: _now,
+        seen: null,
+      ));
+    }
+    return const MAnswer.ok(true);
+  }
+
+  @override
+  Future<MAnswer<DateTime>> homeAgain(String kase) async {
+    if (_mineRefuse<DateTime>(kase) case final no?) return no;
+    if (!_open) return _no('case_closed');
+    final t = _travel;
+    if (t?.landedAt == null) return _no('not_landed');
+    if (t!.homeAt != null) return _no('already_home');
+    _travel = _with(t, homeAt: _now);
+    return MAnswer.ok(_now);
+  }
+
+  @override
+  Future<MAnswer<bool>> followupDone(String followup, {required bool done}) async {
+    final i = _followups.indexWhere((f) => f.id == followup);
+    if (i < 0 || !cared) return _no('not_found');
+    final f = _followups[i];
+    _followups[i] = AbFollowup(id: f.id, dueOn: f.dueOn, kind: f.kind, words: f.words, doneAt: done ? _now : null);
+    return const MAnswer.ok(true);
+  }
+
+  @override
+  Future<MAnswer<bool>> cmLanding(String kase, {required String pickup, required String stay}) async {
+    if (_managerRefuse<bool>() case final no?) return no;
+    if (_case != kase || _manager != asManager || !_open) return _no('not_found');
+    final p = _clean(pickup), st = _clean(stay);
+    if ((p != null && (p.length < 5 || p.length > 400)) || (st != null && (st.length < 5 || st.length > 400))) {
+      return _no('field_invalid');
+    }
+    _travel = _with(_travel ?? const AbTravel(), pickupWords: p, stayWords: st);
+    return const MAnswer.ok(true);
+  }
+
+  /// The request a desk may write the trip for (agreed, open), or its refusal.
+  MAnswer<T>? _tripRefuse<T>(String org, String request, Set<String> parts) {
+    if (_deskRefuse<T>(org) case final no?) return no;
+    if (!parts.contains(role)) return _no('not_your_part');
+    final r = _reqs.where((x) => x.id == request && x.org == org).firstOrNull;
+    if (r == null) return _no('not_found');
+    if (!_open || !_agreedHere(r)) return _no('not_agreed');
+    return null;
+  }
+
+  String get _hospital => _orgName(_reqs.firstWhere((r) => r.status == AbAsk.chosen).org) ?? '';
+
+  @override
+  Future<MAnswer<String>> deskInvite(
+    String org,
+    String request, {
+    required String words,
+    required String signedName,
+  }) async {
+    if (_tripRefuse<String>(org, request, const {'owner', 'admin', 'doctor'}) case final no?) return no;
+    final t = _travel;
+    if (t?.passportName == null) return _no('passport_name_needed');
+    final w = words.trim(), n = signedName.trim();
+    if (w.length < 50 || w.length > 3000 || n.length < 3 || n.length > 80) return _no('field_invalid');
+    final i = AbInvitation(
+      id: _id('inv'),
+      hospital: _hospital,
+      city: desks.where((h) => h.org == org).firstOrNull?.city,
+      forNames: [t!.passportName!, ...t.attendants],
+      words: w,
+      signedName: n,
+      signedAt: _now,
+    );
+    _invites.add(i);
+    return MAnswer.ok(i.id);
+  }
+
+  @override
+  Future<MAnswer<String>> deskFit(
+    String org,
+    String request, {
+    required DateTime earliest,
+    required String words,
+    required String signedName,
+  }) async {
+    if (_tripRefuse<String>(org, request, const {'doctor'}) case final no?) return no;
+    final w = words.trim(), n = signedName.trim();
+    if (earliest.isBefore(_agreed!.draft.firstDay) ||
+        w.length < 10 ||
+        w.length > 1000 ||
+        n.length < 3 ||
+        n.length > 80) {
+      return _no('field_invalid');
+    }
+    final f = AbFit(id: _id('fit'), hospital: _hospital, earliest: earliest, words: w, signedName: n, signedAt: _now);
+    _fits.add(f);
+    return MAnswer.ok(f.id);
+  }
+
+  @override
+  Future<MAnswer<String>> deskRecords(
+    String org,
+    String request,
+    AbRecordsDraft pack, {
+    required String signedName,
+  }) async {
+    if (_tripRefuse<String>(org, request, const {'doctor'}) case final no?) return no;
+    final n = signedName.trim(), note = pack.opNote.trim();
+    bool between(String s, int a, int b) => s.trim().length >= a && s.trim().length <= b;
+    final warn = [
+      for (final w in pack.warnIf)
+        if (w.trim().isNotEmpty) w.trim(),
+    ];
+    final ok =
+        between(note, 20, 6000) &&
+        between(n, 3, 80) &&
+        pack.implants.length <= 10 &&
+        pack.imaging.length <= 10 &&
+        pack.medicines.length <= 20 &&
+        warn.length <= 10 &&
+        warn.every((w) => w.length <= 200) &&
+        pack.implants.every((i) => between(i.name, 2, 120)) &&
+        pack.imaging.every((i) => between(i.what, 2, 120) && RegExp(r'^https://\S{4,}$').hasMatch(i.link)) &&
+        pack.medicines.every((m) => between(m.generic, 2, 120) && between(m.how, 2, 200)) &&
+        !pack.procedureOn.isAfter(_today) &&
+        !pack.procedureOn.isBefore(_agreed!.draft.firstDay.subtract(const Duration(days: 30)));
+    if (!ok) return _no('field_invalid');
+    final r = AbRecords(
+      id: _id('rec'),
+      hospital: _hospital,
+      city: desks.where((h) => h.org == org).firstOrNull?.city,
+      procedureOn: pack.procedureOn,
+      opNote: note,
+      implants: pack.implants,
+      imaging: pack.imaging,
+      medicines: pack.medicines,
+      warnIf: warn,
+      signedName: n,
+      signedAt: _now,
+    );
+    _records.add(r);
+    return MAnswer.ok(r.id);
+  }
+
+  @override
+  Future<MAnswer<String>> deskFollowupAdd(
+    String org,
+    String request, {
+    required DateTime due,
+    required AbFollowupKind kind,
+    required String words,
+  }) async {
+    if (_tripRefuse<String>(org, request, const {'owner', 'admin', 'doctor'}) case final no?) return no;
+    final w = words.trim();
+    if (due.isBefore(_today) || w.length < 5 || w.length > 300) return _no('field_invalid');
+    if (_followups.where((f) => !f.done).length >= 20) return _no('too_many');
+    final f = AbFollowup(id: _id('fu'), dueOn: due, kind: kind, words: w);
+    _followups.add(f);
+    return MAnswer.ok(f.id);
+  }
+
+  @override
+  Future<MAnswer<bool>> deskFollowupRemove(String org, String followup) async {
+    final f = _followups.where((x) => x.id == followup).firstOrNull;
+    if (f == null) return _no('not_found');
+    final r = _reqs.where((x) => x.org == org && x.status == AbAsk.chosen).firstOrNull;
+    if (r == null) return _no('not_found');
+    if (_tripRefuse<bool>(org, r.id, const {'owner', 'admin', 'doctor'}) case final no?) return no;
+    if (f.done) return _no('already_done');
+    _followups.remove(f);
+    return const MAnswer.ok(true);
+  }
 }
+
+const _keep = Object();

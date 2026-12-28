@@ -8,6 +8,8 @@ import '../pro/pro.dart' show PickedDoc;
 
 export '../partners/partners.dart' show MAnswer;
 
+part 'abroad_trip.dart';
+
 // Care in India, from abroad (plan deep 18), on `20261227160000_abroad_care` (AB-01–AB-15). Where you live (AB0); a case
 // in your words for an adult who lives abroad; its file in your own folder of the private records bucket; a named case
 // manager; the hospitals that take cases from abroad, the metros you chose first, then every other city, each group by
@@ -130,6 +132,8 @@ enum AbStage {
   chosen('chosen'),
   plan('plan'),
   going('going'),
+  inIndia('in_india'),
+  home('home'),
   closed('closed');
 
   const AbStage(this.key);
@@ -538,6 +542,7 @@ class AbCase {
     this.looks = const [],
     this.firstName,
     this.age,
+    this.journey = const AbJourney(),
   });
 
   factory AbCase.from(Map<String, dynamic> r) => AbCase(
@@ -567,6 +572,7 @@ class AbCase {
     looks: [for (final l in _maps(r['looks'])) AbLook.from(l)],
     firstName: r['first_name'] as String?,
     age: (r['age'] as num?)?.toInt(),
+    journey: AbJourney.from(r),
   );
 
   final String id;
@@ -603,6 +609,9 @@ class AbCase {
   /// Only in the case manager's read.
   final String? firstName;
   final int? age;
+
+  /// The trip after the plan's yes (part 2).
+  final AbJourney journey;
 
   bool get canSend => open && passportOk == true && awayOk == true;
   List<AbRequest> get openRequests => [
@@ -684,6 +693,8 @@ class CmRow {
     this.updatedAt,
     this.unread = 0,
     this.late = 0,
+    this.notOkay = false,
+    this.missed = false,
   });
   factory CmRow.from(Map<String, dynamic> r) => CmRow(
     id: '${r['id']}',
@@ -694,6 +705,8 @@ class CmRow {
     updatedAt: _t(r['updated_at']),
     unread: _i(r['unread']),
     late: _i(r['late']),
+    notOkay: r['not_okay'] == true,
+    missed: r['missed'] == true,
   );
   final String id;
   final String? firstName;
@@ -703,6 +716,12 @@ class CmRow {
   final DateTime? updatedAt;
   final int unread;
   final int late;
+
+  /// Today's check-in isn't okay (AB-20).
+  final bool notOkay;
+
+  /// In India, past noon, and no check-in yet today.
+  final bool missed;
 }
 
 class CmBoard {
@@ -727,9 +746,14 @@ class CmBoard {
   /// Cases with nobody yet: only what it is, where from and when, until it's taken.
   final List<CmRow> waiting;
 
-  /// What needs the case manager first: unread messages, then a hospital past its time.
+  /// What needs the case manager first: a check-in that isn't okay, one missed, unread messages, then a hospital past
+  /// its time.
   List<CmRow> get ranked => [...mine]
     ..sort((a, b) {
+      final n = (b.notOkay ? 1 : 0).compareTo(a.notOkay ? 1 : 0);
+      if (n != 0) return n;
+      final m = (b.missed ? 1 : 0).compareTo(a.missed ? 1 : 0);
+      if (m != 0) return m;
       final u = (b.unread > 0 ? 1 : 0).compareTo(a.unread > 0 ? 1 : 0);
       if (u != 0) return u;
       final l = (b.late > 0 ? 1 : 0).compareTo(a.late > 0 ? 1 : 0);
@@ -827,6 +851,8 @@ class DeskRequest {
     this.quotes = const [],
     this.plan,
     this.fullName,
+    this.stage = AbStage.file,
+    this.journey = const AbJourney(),
   });
   factory DeskRequest.from(Map<String, dynamic> r) => DeskRequest(
     id: '${r['id']}',
@@ -847,6 +873,8 @@ class DeskRequest {
     quotes: [for (final q in _maps(r['quotes'])) AbQuote.from(q)],
     plan: AbPlan.from(r['plan']),
     fullName: r['full_name'] as String?,
+    stage: AbStage.from(r['stage']),
+    journey: AbJourney.from(r),
   );
   final String id;
   final String role;
@@ -870,6 +898,13 @@ class DeskRequest {
 
   /// The whole name, only once the person said yes to a plan here.
   final String? fullName;
+  final AbStage stage;
+
+  /// The trip, only once the person said yes to a plan here.
+  final AbJourney journey;
+  bool get agreed => fullName != null;
+  bool get isDoctor => role == 'doctor';
+  bool get mayWrite => role == 'owner' || role == 'admin' || role == 'doctor';
 
   AbQuote? get draft => quotes.where((q) => q.status == AbQuoteStatus.draft).firstOrNull;
   AbQuote? get chosen => quotes.where((q) => q.status == AbQuoteStatus.chosen).firstOrNull;
@@ -1041,6 +1076,8 @@ abstract final class AbroadWords {
     AbStage.chosen => 'A quote chosen; the plan comes next',
     AbStage.plan => 'A plan waits for your yes',
     AbStage.going => 'Your plan, agreed',
+    AbStage.inIndia => 'In India',
+    AbStage.home => 'Home again',
     AbStage.closed => 'Closed',
   };
 
@@ -1163,6 +1200,31 @@ abstract class AbroadService {
   Future<MAnswer<bool>> decline(String org, String request, String words);
   Future<MAnswer<String>> planSign(String org, String quote, AbPlanDraft plan);
   Future<MAnswer<DeskPass>> pass(String org, String code);
+
+  // Part 2, the trip (AB-16 … AB-25).
+  Future<MAnswer<bool>> setTravel(String kase, Map<String, Object?> fields);
+  Future<MAnswer<DateTime>> landed(String kase);
+  Future<MAnswer<bool>> checkIn(String kase, {required bool okay, String? words});
+  Future<MAnswer<DateTime>> homeAgain(String kase);
+  Future<MAnswer<bool>> followupDone(String followup, {required bool done});
+  Future<MAnswer<bool>> cmLanding(String kase, {required String pickup, required String stay});
+  Future<MAnswer<String>> deskInvite(String org, String request, {required String words, required String signedName});
+  Future<MAnswer<String>> deskFit(
+    String org,
+    String request, {
+    required DateTime earliest,
+    required String words,
+    required String signedName,
+  });
+  Future<MAnswer<String>> deskRecords(String org, String request, AbRecordsDraft pack, {required String signedName});
+  Future<MAnswer<String>> deskFollowupAdd(
+    String org,
+    String request, {
+    required DateTime due,
+    required AbFollowupKind kind,
+    required String words,
+  });
+  Future<MAnswer<bool>> deskFollowupRemove(String org, String followup);
 }
 
 class SupabaseAbroadService implements AbroadService {
@@ -1380,6 +1442,82 @@ class SupabaseAbroadService implements AbroadService {
   @override
   Future<MAnswer<DeskPass>> pass(String org, String code) =>
       _call('desk_abroad_pass', {'p_org': org, 'p_code': code}, (r) => DeskPass.from(_map(r)));
+
+  @override
+  Future<MAnswer<bool>> setTravel(String kase, Map<String, Object?> fields) =>
+      _call('abroad_travel_set', {'p_case': kase, 'p_fields': fields}, (_) => true);
+
+  @override
+  Future<MAnswer<DateTime>> landed(String kase) =>
+      _call('abroad_landed', {'p_case': kase}, (r) => DateTime.tryParse('$r') ?? DateTime.now());
+
+  @override
+  Future<MAnswer<bool>> checkIn(String kase, {required bool okay, String? words}) =>
+      _call('abroad_check_in', {'p_case': kase, 'p_okay': okay, 'p_words': words}, (_) => true);
+
+  @override
+  Future<MAnswer<DateTime>> homeAgain(String kase) =>
+      _call('abroad_home_again', {'p_case': kase}, (r) => DateTime.tryParse('$r') ?? DateTime.now());
+
+  @override
+  Future<MAnswer<bool>> followupDone(String followup, {required bool done}) =>
+      _call('abroad_followup_done', {'p_followup': followup, 'p_done': done}, (_) => true);
+
+  @override
+  Future<MAnswer<bool>> cmLanding(String kase, {required String pickup, required String stay}) =>
+      _call('cm_landing_set', {'p_case': kase, 'p_pickup': pickup, 'p_stay': stay}, (_) => true);
+
+  @override
+  Future<MAnswer<String>> deskInvite(String org, String request, {required String words, required String signedName}) =>
+      _call('desk_abroad_invite', {
+        'p_org': org,
+        'p_request': request,
+        'p_words': words,
+        'p_signed_name': signedName,
+      }, (r) => '$r');
+
+  @override
+  Future<MAnswer<String>> deskFit(
+    String org,
+    String request, {
+    required DateTime earliest,
+    required String words,
+    required String signedName,
+  }) => _call('desk_abroad_fit', {
+    'p_org': org,
+    'p_request': request,
+    'p_earliest': dayKey(earliest),
+    'p_words': words,
+    'p_signed_name': signedName,
+  }, (r) => '$r');
+
+  @override
+  Future<MAnswer<String>> deskRecords(String org, String request, AbRecordsDraft pack, {required String signedName}) =>
+      _call('desk_abroad_records', {
+        'p_org': org,
+        'p_request': request,
+        'p_pack': pack.json,
+        'p_signed_name': signedName,
+      }, (r) => '$r');
+
+  @override
+  Future<MAnswer<String>> deskFollowupAdd(
+    String org,
+    String request, {
+    required DateTime due,
+    required AbFollowupKind kind,
+    required String words,
+  }) => _call('desk_abroad_followup_add', {
+    'p_org': org,
+    'p_request': request,
+    'p_due': dayKey(due),
+    'p_kind': kind.key,
+    'p_words': words,
+  }, (r) => '$r');
+
+  @override
+  Future<MAnswer<bool>> deskFollowupRemove(String org, String followup) =>
+      _call('desk_abroad_followup_remove', {'p_org': org, 'p_followup': followup}, (_) => true);
 }
 
 final abroadServiceProvider = Provider<AbroadService>((ref) => SupabaseAbroadService(ref.watch(supabaseProvider)));

@@ -9,6 +9,9 @@ import 'package:apnedoctors/core/porcelain/porcelain.dart';
 import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/screens/patient/p5_abroad.dart';
+import 'package:apnedoctors/features/abroad/abroad.dart' show AbStage;
+import 'package:apnedoctors/screens/live.dart' show LiveAbroad;
+import 'package:apnedoctors/screens/patient/p5_abroad_live.dart';
 
 import '../support/fonts.dart';
 import '../support/harness.dart';
@@ -59,7 +62,7 @@ void main() {
   testWidgets('AB16 home again: 911 first, a direct dial; nothing on the page promises an outcome', (tester) async {
     setPhone(tester, const Size(390, 844));
     final called = <String>[];
-    await tester.pumpWidget(_page(const HomeAgainPage(), called));
+    await tester.pumpWidget(_page(LiveHomeAgain(sample: LiveAbroad.sample(stage: AbStage.home)), called));
     await tester.pump(const Duration(seconds: 2));
     await tester.tap(find.text('Call 911'));
     await tester.tap(find.text('Call 988'));

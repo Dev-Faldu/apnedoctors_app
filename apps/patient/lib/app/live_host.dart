@@ -340,10 +340,12 @@ const liveYou = [
 const liveEquipment = ['EQUIP', 'EQUIP-mine', 'E1', 'E1-req', 'E1-one'];
 
 /// Care in India from abroad (AB0 …), the case manager's desk (TS16) and a hospital's international desk (OS27), on
-/// `20261227160000_abroad_care`. AB6 (video), AB9 (payments), AB10 and AB12–AB16 stay drawn and say soon.
+/// `20261227160000_abroad_care` and the trip (AB10, AB12–AB16) on `20261228120000_abroad_trip`. AB6 (video) and AB9
+/// (payments) stay drawn and say soon.
 const liveAbroad = [
   'AB0', 'AB1', 'AB1-none', 'AB1-new', 'AB2', 'AB3', 'AB4', 'AB4-send', 'AB5', 'AB7', 'AB7-asked', 'AB7-one', 'AB8', //
-  'AB11', 'OS27', 'OS27-one', 'OS27-quote', 'OS27-plan', 'OS27-pass', 'TS16', 'TS16-one',
+  'AB10', 'AB10-new', 'AB11', 'AB12', 'AB12-landed', 'AB13', 'AB14', 'AB14-none', 'AB15', 'AB15-none', 'AB16', //
+  'OS27', 'OS27-one', 'OS27-quote', 'OS27-plan', 'OS27-pass', 'OS27-trip', 'TS16', 'TS16-one', 'TS16-trip',
 ];
 
 /// A hospital stay linked with the patient's yes (Y7 …, HOME), on `20261225130000_hospital_stay`.
