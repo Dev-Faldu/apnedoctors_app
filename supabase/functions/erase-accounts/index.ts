@@ -1,5 +1,5 @@
 // POST (from the daily job, 00:30 IST): erases the accounts whose day has come, their files first (a partner's documents
-// in pro-docs, the photos of their records in records).
+// in pro-docs, the photos of their records in records, a doctor's shorts in shorts).
 // It takes no input and only ever acts on accounts the database itself says are due, so calling it early does nothing
 // that wasn't already due. Answers counts only. Runs as the service role (Supabase sets SUPABASE_SERVICE_ROLE_KEY for
 // every function); deploy with verify_jwt off, since the job calls it without a person's token.
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   if (!url || !key) return json({ kind: 'not_ready' }, 503);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   // each account's folder in each bucket, one bucket at a time: the next is read once the one before is empty
-  const buckets = ['pro-docs', 'records'];
+  const buckets = ['pro-docs', 'records', 'shorts'];
   let from = buckets[0];
   try {
     const r = await eraseDue({

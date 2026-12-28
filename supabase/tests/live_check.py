@@ -231,6 +231,11 @@ status, body = public('POST', '/rest/v1/rpc/my_care_threads', {})
 check('the public reads no one’s care threads', status in (401, 403, 404), f'{status} {body}')
 status, body = public('GET', '/rest/v1/care_threads?select=*')
 check('the public cannot read care_threads', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/discover_today', {})
+check('the public reads no one’s shorts', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/short_post', {'p_topic': 'Skin', 'p_title': 'x', 'p_captions': 'x',
+                                                          'p_video_path': 'x', 'p_duration_s': 30})
+check('the public posts no short', status in (401, 403, 404), f'{status} {body}')
 for table in ('net_messages', 'referrals'):
     status, body = public('GET', f'/rest/v1/{table}?select=*')
     check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')

@@ -128,3 +128,25 @@ The agent's log in full (`20261228140000_agent_log`; screens in `p1_desk_live.da
 - [x] CT-04 **Merged** → never into itself, never into a merged thread, never a thread others are merged into (no
   chains); taken apart any time. (`test_care_threads.py` CT-04, CTF-04, CTL-03)
 - [x] CT-05 **Private** → nobody else reads them; they go with the account. (`test_care_threads.py` CT-05)
+
+## 11. Discover's shorts (SHORT, T1, DOC, T7, T9, P8a–P8c)
+Recorded and compressed on the phone, kept in the private `shorts` bucket, played as a file (`20261228180000_shorts`).
+- [x] SH-01 **Only a verified doctor posts, only her own uploaded file** → a patient can't put a file in the bucket;
+  another doctor's file or one never uploaded is refused. (`test_shorts.py` SH-01)
+- [x] SH-02 **The rules on the server** → a listed topic, a title of 3–80, captions of 20–3,000, 5–90 seconds, 40 MB at
+  most, no patient's details (`looks_like_patient`), a kept line only one of her own lines with her reason; once a file.
+  (`test_shorts.py` SH-02)
+- [x] SH-03 **First five and kept lines wait for the trust team** → then out at once. (`test_shorts.py` SH-03)
+- [x] SH-04 **Deleted by her alone** → the file's path given back for her phone to remove. (`test_shorts.py` SH-04)
+- [x] SH-05 **Five a day, the same five all day** → followed doctors first, then her stage, then the newest; never by
+  who pays. (`test_shorts.py` SH-05)
+- [x] SH-06 **A short waiting is seen by nobody** but her and the team. (`test_shorts.py` SH-06, SH-10)
+- [x] SH-07 **A teen sees only teen topics; quiet mode after a loss** → no pregnancy or children for 60 days.
+  (`test_shorts.py` SH-07)
+- [x] SH-08 **Following never names a follower.** (`test_shorts.py` SH-08)
+- [x] SH-09 **Report in two taps, once, told the outcome;** the team never sees who reported. (`test_shorts.py` SH-09)
+- [x] SH-10 **The team publishes, or takes down with a reason, never its own;** every decision in the trust log.
+  (`test_shorts.py` SH-10)
+- [x] SH-11 **The public reads and writes nothing.** (`test_shorts.py` SH-11, live checks)
+- [x] SH-12 **Everything goes with the account** once her folder is empty. (`test_shorts.py` SH-12)
+- [ ] SH-13 **No comments:** patients never talk to other patients, so shorts have none (T6 stays closed).
