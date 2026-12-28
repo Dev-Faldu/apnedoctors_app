@@ -12,8 +12,9 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../agent/agent.dart' show Loop;
-import '../../features/book/book.dart' show BookCopy, Msg, MsgDoctor;
+import '../../features/book/book.dart' show BookCopy, Msg, MsgDoctor, Visit;
 import '../../features/companion/did.dart';
+import '../../features/companion/threads.dart';
 import '../../features/companion/work.dart';
 import '../../features/network/network.dart' show Referral;
 import '../../features/partners/homecare.dart' show CareStatus, MyCareVisit;
@@ -621,6 +622,13 @@ class _LiveWorkState extends State<LiveWork> {
                 kind: PorcelainKind.later,
                 onTap: () => to(context, 'DID'),
               ),
+              kindRow(
+                ThreadWords.title,
+                sub: ThreadWords.lede,
+                glyph: RisoGlyph.care,
+                kind: PorcelainKind.visit,
+                onTap: () => to(context, 'CT'),
+              ),
             ],
           ),
         ],
@@ -631,7 +639,17 @@ class _LiveWorkState extends State<LiveWork> {
 
 /// The empty desk: the a asleep in its white disc, nothing moving, and Ask.
 class _Asleep extends StatelessWidget {
-  const _Asleep();
+  const _Asleep({
+    this.title = WorkWords.empty,
+    this.line = WorkWords.emptyLine,
+    this.action = WorkWords.ask,
+    this.opens = 'AI2',
+  });
+
+  final String title;
+  final String line;
+  final String action;
+  final String opens;
 
   @override
   Widget build(BuildContext context) {
@@ -653,13 +671,494 @@ class _Asleep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          const Txt.title(WorkWords.empty, center: true),
+          Txt.title(title, center: true),
           const SizedBox(height: 4),
-          Txt.sub(WorkWords.emptyLine, muted: true, center: true),
+          Txt.sub(line, muted: true, center: true),
           const SizedBox(height: 14),
-          CapsuleButton(label: WorkWords.ask, tone: CapsuleTone.white, onPressed: () => to(context, 'AI2')),
+          CapsuleButton(label: action, tone: CapsuleTone.white, onPressed: () => to(context, opens)),
         ],
       ),
     );
   }
+}
+
+// --------------------------------------------------------------------------------------------------------------- CT
+
+/// CT on the account when there is one, else Priya's sample threads.
+Widget threads(BuildContext c) =>
+    LiveWorld.maybeOf(c)?.you != null ? const LiveThreads() : LiveThreads(sample: ThreadSample.priya());
+
+/// CT-one on the account, else Priya's thread with Dr Asha Rao.
+Widget thread(BuildContext c) =>
+    LiveWorld.maybeOf(c)?.you != null ? const LiveThread() : LiveThread(sample: ThreadSample.priya());
+
+/// CT with nothing yet.
+Widget threadsNone(BuildContext c) => LiveThreads(sample: ThreadSample(const []));
+
+/// The atlas's threads: Priya's own with Dr Asha Rao (a visit tomorrow, a plan, messages), one with Dr Rahul Desai
+/// closed, and Ba's care.
+class ThreadSample {
+  ThreadSample(this.threads);
+
+  final List<CareThread> threads;
+
+  factory ThreadSample.priya() {
+    final now = DeskSample.morning;
+    final rao = Sample.doctors.first.name;
+    final desai = Sample.doctors[1].name;
+    DateTime ago(int days) => now.subtract(Duration(days: days));
+    return ThreadSample([
+      CareThread(
+        key: 'doctor:sample-rao',
+        ownName: ThreadWords.withDoctor(rao),
+        name: 'My skin',
+        with_: ['$rao · Shalby Hospital'],
+        next: [
+          ThreadEvent(
+            kind: ThreadEventKind.visit,
+            at: now.add(const Duration(days: 1, hours: 1)),
+            title: 'Token 14 with $rao',
+            line: '${BookCopy.when(now.add(const Duration(days: 1, hours: 1)), now)} · Booked',
+          ),
+        ],
+        timeline: [
+          ThreadEvent(
+            kind: ThreadEventKind.message,
+            at: ago(1),
+            title: ThreadWords.messages(rao),
+            line: BookCopy.when(ago(1), now),
+          ),
+          ThreadEvent(
+            kind: ThreadEventKind.plan,
+            at: ago(12),
+            title: ThreadWords.plan(rao),
+            line: '${BookCopy.when(ago(12), now)} · ${ThreadWords.lines(3)}',
+          ),
+          ThreadEvent(
+            kind: ThreadEventKind.visit,
+            at: ago(12),
+            title: 'Token 9 with $rao',
+            line: '${BookCopy.when(ago(12), now)} · Seen',
+          ),
+        ],
+      ),
+      CareThread(
+        key: 'person:sample-ba',
+        ownName: ThreadWords.personCare(Sample.ba),
+        whose: Sample.ba,
+        with_: ['$rao · Shalby Hospital'],
+        timeline: [
+          ThreadEvent(
+            kind: ThreadEventKind.visit,
+            at: ago(5),
+            title: 'Token 3 with $rao',
+            line: '${BookCopy.when(ago(5), now)} · Seen',
+          ),
+        ],
+      ),
+      CareThread(
+        key: 'doctor:sample-desai',
+        ownName: ThreadWords.withDoctor(desai),
+        closed: true,
+        with_: ['$desai · Desai Skin Care'],
+        timeline: [
+          ThreadEvent(
+            kind: ThreadEventKind.visit,
+            at: ago(40),
+            title: 'Token 6 with $desai',
+            line: '${BookCopy.when(ago(40), now)} · Seen',
+          ),
+        ],
+      ),
+    ]);
+  }
+}
+
+/// Reads the person's threads from their own visits, plans and messages and what they chose for them; kept on LiveYou.
+Future<List<CareThread>?> readThreads(LiveWorld w) async {
+  final y = w.you;
+  final book = w.book;
+  if (y == null || book == null) return null;
+  try {
+    final (visits, plans, messages, picks) = await (
+      book.service.visits(),
+      book.plans.plans(),
+      book.service.msgDoctors(),
+      y.companion.threadPicks(),
+    ).wait;
+    return y.threadsKept = careThreads(
+      now: clock.now(),
+      visits: visits,
+      plans: plans,
+      messages: messages,
+      picks: picks,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+(RisoGlyph, PorcelainKind) _threadLook(CareThread t) =>
+    t.isPerson ? (RisoGlyph.fam, PorcelainKind.fam) : (RisoGlyph.care, PorcelainKind.visit);
+
+class LiveThreads extends StatefulWidget {
+  const LiveThreads({super.key, this.sample});
+
+  final ThreadSample? sample;
+
+  @override
+  State<LiveThreads> createState() => _LiveThreadsState();
+}
+
+class _LiveThreadsState extends State<LiveThreads> {
+  LiveWorld? _w;
+  var _failed = false;
+  var _reading = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final w = LiveWorld.maybeOf(context);
+    if (_w != null || w == null || w.you == null) return;
+    _w = w;
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final w = _w;
+    if (w == null || _reading) return;
+    setState(() => _reading = true);
+    final t = await readThreads(w);
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _failed = t == null;
+    });
+  }
+
+  void _open(CareThread t) {
+    LiveWorld.read(context)?.you?.threadOpen = t.key;
+    to(context, 'CT-one');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = widget.sample?.threads ?? _w?.you?.threadsKept;
+    final now = widget.sample != null ? DeskSample.morning : clock.now();
+    ListRow row(CareThread t) {
+      final (glyph, kind) = _threadLook(t);
+      final sub = t.next.isNotEmpty
+          ? '${ThreadWords.next}: ${t.next.first.title}'
+          : (t.last == null ? t.with_.firstOrNull ?? '' : ThreadWords.last(t.last!, now));
+      return kindRow(t.shown, sub: sub, glyph: glyph, kind: kind, onTap: () => _open(t));
+    }
+
+    final open = [
+      for (final t in all ?? const <CareThread>[])
+        if (!t.closed) t,
+    ];
+    final closed = [
+      for (final t in all ?? const <CareThread>[])
+        if (t.closed) t,
+    ];
+    return PlainPage(
+      title: ThreadWords.title,
+      children: [
+        const Txt.sub(ThreadWords.lede, muted: true),
+        if (all == null)
+          _waiting(ThreadWords.reading, failed: _failed, busy: _reading, again: () => unawaited(_read()))
+        else ...[
+          if (_failed) const Txt.caption(DeskWords.stale),
+          if (all.isEmpty)
+            const _Asleep(title: ThreadWords.noneTitle, line: ThreadWords.none, action: ThreadWords.find, opens: 'F3'),
+          if (open.isNotEmpty) Section(ThreadWords.open, child: ListCard(children: [for (final t in open) row(t)])),
+          if (closed.isNotEmpty)
+            Section(ThreadWords.closed, child: ListCard(children: [for (final t in closed) row(t)])),
+        ],
+      ],
+    );
+  }
+}
+
+class LiveThread extends StatefulWidget {
+  const LiveThread({super.key, this.sample});
+
+  final ThreadSample? sample;
+
+  @override
+  State<LiveThread> createState() => _LiveThreadState();
+}
+
+class _LiveThreadState extends State<LiveThread> {
+  LiveWorld? _w;
+  late final List<CareThread>? _sample = widget.sample?.threads.toList();
+  String? _sampleOpen;
+  var _busy = false;
+  String? _said;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final w = LiveWorld.maybeOf(context);
+    if (_w != null || w == null || w.you == null) return;
+    _w = w;
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final w = _w;
+    if (w == null) return;
+    await readThreads(w);
+    if (mounted) setState(() {});
+  }
+
+  List<CareThread> get _all => _sample ?? _w?.you?.threadsKept ?? const [];
+
+  CareThread? get _t {
+    final key = _sample != null ? (_sampleOpen ?? _sample.first.key) : _w?.you?.threadOpen;
+    return _all.where((t) => t.key == key).firstOrNull;
+  }
+
+  /// One choice kept on the server, then the threads read again; in the atlas, kept in memory.
+  Future<void> _keep(Future<String?> Function() call, CareThread Function(CareThread t) sample) async {
+    if (_busy) return;
+    final t = _t;
+    if (t == null) return;
+    if (_sample != null) {
+      setState(() => _sample[_sample.indexOf(t)] = sample(t));
+      return;
+    }
+    setState(() => _busy = true);
+    final w = await call();
+    if (!mounted) return;
+    if (w == null) await _read();
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _said = w == null ? null : ThreadWords.refusal(w);
+      });
+    }
+  }
+
+  CareThread _with(CareThread t, {String? name, bool? closed, bool clearName = false}) => CareThread(
+    key: t.key,
+    ownName: t.ownName,
+    name: clearName ? null : (name ?? t.name),
+    closed: closed ?? t.closed,
+    whose: t.whose,
+    with_: t.with_,
+    next: t.next,
+    timeline: t.timeline,
+    merged: t.merged,
+  );
+
+  Future<void> _rename(CareThread t) async {
+    final picked = await showPorcelainSheet<({String? name})>(
+      context,
+      title: ThreadWords.renameTitle,
+      builder: (c) => _RenameSheet(current: t.shown, own: t.ownName),
+    );
+    if (picked == null || !mounted) return;
+    final c = _w?.you?.companion;
+    await _keep(
+      () => c!.threadName(t.key, picked.name),
+      (t) => picked.name == null ? _with(t, clearName: true) : _with(t, name: picked.name),
+    );
+  }
+
+  Future<void> _merge(CareThread t) async {
+    final others = [
+      for (final o in _all)
+        if (o.key != t.key && !o.closed && o.merged.isEmpty) o,
+    ];
+    final into = await showPorcelainSheet<String>(
+      context,
+      title: ThreadWords.mergeTitle,
+      builder: (c) => Stacked([
+        Txt.sub(others.isEmpty ? ThreadWords.nothingToMerge : ThreadWords.mergeLine, muted: true),
+        if (others.isNotEmpty)
+          ListCard(
+            children: [
+              for (final o in others)
+                kindRow(
+                  o.shown,
+                  glyph: _threadLook(o).$1,
+                  kind: _threadLook(o).$2,
+                  onTap: () => Navigator.of(c).pop(o.key),
+                ),
+            ],
+          ),
+      ]),
+    );
+    if (into == null || !mounted) return;
+    final c = _w?.you?.companion;
+    if (_sample != null) {
+      setState(() {
+        _sample.remove(t);
+        _sampleOpen = into;
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    final w = await c!.threadMerge(t.key, into);
+    if (!mounted) return;
+    if (w == null) {
+      _w?.you?.threadOpen = into;
+      await _read();
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _said = w == null ? null : ThreadWords.refusal(w);
+      });
+    }
+  }
+
+  Future<void> _unmerge(CareThread t) async {
+    final c = _w?.you?.companion;
+    if (c == null || _busy) return;
+    setState(() => _busy = true);
+    String? w;
+    for (final k in t.merged) {
+      w = await c.threadMerge(k, null) ?? w;
+    }
+    if (!mounted) return;
+    await _read();
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _said = w == null ? null : ThreadWords.refusal(w);
+      });
+    }
+  }
+
+  void _openEvent(ThreadEvent e) {
+    final w = LiveWorld.read(context);
+    switch (e.source) {
+      case final Visit v:
+        w?.book?.following = v;
+        to(context, e.kind == ThreadEventKind.plan ? 'V13' : 'V6');
+      case final MsgDoctor d:
+        w?.book
+          ?..msgDoctor = d.id
+          ..msgPerson = null;
+        to(context, 'MSG-one');
+    }
+  }
+
+  ListRow _event(ThreadEvent e) {
+    final (glyph, kind) = switch (e.kind) {
+      ThreadEventKind.visit => (RisoGlyph.ticket, PorcelainKind.visit),
+      ThreadEventKind.plan => (RisoGlyph.records, PorcelainKind.report),
+      ThreadEventKind.message => (RisoGlyph.chat, PorcelainKind.visit),
+    };
+    return kindRow(
+      e.title,
+      sub: e.line,
+      glyph: glyph,
+      kind: kind,
+      onTap: e.source == null ? null : () => _openEvent(e),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _t;
+    if (t == null) {
+      return PlainPage(
+        title: ThreadWords.title,
+        children: [_waiting(ThreadWords.reading, failed: _w != null, busy: false, again: () => unawaited(_read()))],
+      );
+    }
+    final c = Porcelain.of(context).colors;
+    return PlainPage(
+      title: t.shown,
+      children: [
+        Txt.sub(t.name == null ? ThreadWords.private : '${t.ownName}. ${ThreadWords.private}', muted: true),
+        if (t.next.isNotEmpty)
+          Section(ThreadWords.next, child: ListCard(children: [for (final e in t.next) _event(e)])),
+        if (t.timeline.isNotEmpty)
+          Section(ThreadWords.timeline, child: ListCard(children: [for (final e in t.timeline) _event(e)])),
+        if (t.with_.isNotEmpty)
+          Section(
+            ThreadWords.withWhom,
+            child: ListCard(
+              children: [for (final who in t.with_) kindRow(who, glyph: RisoGlyph.care, kind: PorcelainKind.visit)],
+            ),
+          ),
+        // what was read first; the thread's own choices at its foot
+        Section(
+          ThreadWords.thisThread,
+          child: Stacked([
+            if (t.merged.isNotEmpty) Txt.sub(ThreadWords.merged(t.merged.length), muted: true),
+            Wrapped([
+              CapsuleButton(label: ThreadWords.rename, tone: CapsuleTone.white, onPressed: () => unawaited(_rename(t))),
+              CapsuleButton(
+                label: t.closed ? ThreadWords.reopen : ThreadWords.close,
+                tone: CapsuleTone.white,
+                busy: _busy,
+                onPressed: () => unawaited(
+                  _keep(
+                    () => _w!.you!.companion.threadClose(t.key, closed: !t.closed),
+                    (t) => _with(t, closed: !t.closed),
+                  ),
+                ),
+              ),
+              if (t.merged.isEmpty)
+                CapsuleButton(label: ThreadWords.merge, tone: CapsuleTone.white, onPressed: () => unawaited(_merge(t)))
+              else
+                CapsuleButton(
+                  label: ThreadWords.unmerge,
+                  tone: CapsuleTone.white,
+                  onPressed: () => unawaited(_unmerge(t)),
+                ),
+            ]),
+            if (_said != null && _said!.isNotEmpty)
+              Semantics(liveRegion: true, child: Txt.sub(_said!, color: c.errorDeep)),
+          ], gap: 10),
+        ),
+      ],
+    );
+  }
+}
+
+class _RenameSheet extends StatefulWidget {
+  const _RenameSheet({required this.current, required this.own});
+
+  final String current;
+  final String own;
+
+  @override
+  State<_RenameSheet> createState() => _RenameSheetState();
+}
+
+class _RenameSheetState extends State<_RenameSheet> {
+  late final _field = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stacked([
+    const Txt.sub(ThreadWords.renameLine, muted: true),
+    PzInput(controller: _field, hint: ThreadWords.rename, autofocus: true),
+    CapsuleButton(
+      label: ThreadWords.save,
+      expand: true,
+      onPressed: () {
+        final t = _field.text.trim();
+        final n = t.length > 40 ? t.substring(0, 40).trim() : t;
+        Navigator.of(context).pop((name: n.isEmpty || n == widget.own ? null : n));
+      },
+    ),
+    CapsuleButton(
+      label: ThreadWords.ownName(widget.own),
+      tone: CapsuleTone.white,
+      expand: true,
+      onPressed: () => Navigator.of(context).pop((name: null)),
+    ),
+  ]);
 }

@@ -521,6 +521,16 @@ skin", "Ba's medicines", "Rohan's okay".
 - **Private by default;** each item can be shared to fam on its own, never the whole thread by default.
 - **Closed** when you say it's done; kept, searchable, reopened by a new loop.
 - **Her space never makes a thread outside her space.**
+- **Built (2026-12-28):** CT and CT-one in the real app (`p1_desk_live.dart`, the rules in
+  `features/companion/threads.dart`), from Care and from WORK's foot. Threads are worked out on the phone from the
+  account's own visits, signed plans and messages: one per doctor you see, one per person you manage (their visits in
+  their thread, not yours), named "With Dr Asha Rao" or "Savitaben’s care" until you name it yourself. One thread: what
+  comes next (a visit still to come, a doctor's reply not read), what happened (visits, plans, messages, newest first),
+  who's in it, then rename, it's done (a visit booked later opens it again), put it with another (never a chain) and take
+  them apart. The server keeps only what you chose (`20261228160000_care_threads`: `my_care_threads`,
+  `care_thread_name`, `care_thread_close`, `care_thread_merge`; only your own doctors and people). Said honestly: a
+  thread per goal ("Mumma's knee" across two doctors) is made by merging, not by the agent yet; papers, the agent's
+  notes and sharing one item to fam come with the agent's server-side jobs.
 
 ---
 

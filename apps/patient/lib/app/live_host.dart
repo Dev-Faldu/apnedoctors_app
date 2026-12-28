@@ -251,8 +251,9 @@ const liveDrawn = {
   ...liveDesk,
 };
 
-/// What the agent did (DID) and its desk (WORK), on `my_ai_log` and the account's own reads.
-const liveDesk = ['DID', 'WORK'];
+/// What the agent did (DID), its desk (WORK) and care threads (CT), on `my_ai_log`, `my_care_threads` and the
+/// account's own reads.
+const liveDesk = ['DID', 'WORK', 'CT', 'CT-one'];
 
 /// Medicines from a pharmacy (V15, M4, PICKUP) and the pharmacy's side (Q3–Q5), on `20261224140000_pharmacy_orders`.
 const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register', 'Q6', 'Q6-med', 'EXPIRY', 'PAI4', 'Q7'];
@@ -803,7 +804,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         ..kept = null
         ..companionKept = null
         ..didKept = null
-        ..workKept = const WorkReads();
+        ..workKept = const WorkReads()
+        ..threadsKept = null
+        ..threadOpen = null;
       await signOutHere(context, forget: forget);
     },
     assistantOff: () => _store.assistantOff,

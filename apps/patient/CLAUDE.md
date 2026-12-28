@@ -194,7 +194,10 @@ lib/
                        `patient/p1_desk_live.dart`: DID what I did for you (`my_ai_log`: yours, then each person you
                        manage; Undo on the server, `undo_ai_step`; why it failed, Try again) and WORK the agent's desk
                        (`workDesk` in `features/companion/work.dart`: needs you, moving with who it waits on, done this
-                       week, from the account's own reads); `DeskSample` is Priya's in the atlas;
+                       week, from the account's own reads) and CT care threads (`careThreads` in
+                       `features/companion/threads.dart`: one per doctor and per person you manage, from the account's
+                       visits, plans and messages; the person's names, closes and merges on `my_care_threads`);
+                       `DeskSample` and `ThreadSample` are Priya's in the atlas;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man

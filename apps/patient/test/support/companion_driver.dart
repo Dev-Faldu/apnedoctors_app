@@ -1,5 +1,6 @@
 import 'package:apnedoctors/features/companion/companion.dart';
 import 'package:apnedoctors/features/companion/did.dart';
+import 'package:apnedoctors/features/companion/threads.dart';
 
 import 'book_driver.dart' show bookNow;
 
@@ -164,6 +165,54 @@ class FakeCompanionService implements CompanionService {
     steps.add(
       AiStep(id: 'act-${_n++}', intent: s.intent, summary: s.summary, outcome: 'undone', at: bookNow, undoes: id),
     );
+    return null;
+  }
+
+  /// CT: what the person chose for their threads, the server's rules (never into itself, no chains).
+  final picks = <String, ThreadPick>{};
+
+  @override
+  Future<List<ThreadPick>> threadPicks() async {
+    if (unreachable) throw StateError('unreachable');
+    return [...picks.values];
+  }
+
+  ThreadPick _pick(String key) => picks[key] ?? ThreadPick(key: key);
+
+  @override
+  Future<String?> threadName(String key, String? name) async {
+    final p = _pick(key);
+    final n = name?.trim();
+    if (n != null && n.length > 40) return 'field_invalid';
+    picks[key] = ThreadPick(
+      key: key,
+      name: n == null || n.isEmpty ? null : n,
+      closedAt: p.closedAt,
+      mergedInto: p.mergedInto,
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> threadClose(String key, {required bool closed}) async {
+    final p = _pick(key);
+    picks[key] = ThreadPick(
+      key: key,
+      name: p.name,
+      closedAt: closed ? (p.closedAt ?? bookNow) : null,
+      mergedInto: p.mergedInto,
+    );
+    return null;
+  }
+
+  @override
+  Future<String?> threadMerge(String key, String? into) async {
+    if (into != null &&
+        (into == key || picks[into]?.mergedInto != null || picks.values.any((p) => p.mergedInto == key))) {
+      return 'field_invalid';
+    }
+    final p = _pick(key);
+    picks[key] = ThreadPick(key: key, name: p.name, closedAt: p.closedAt, mergedInto: into);
     return null;
   }
 

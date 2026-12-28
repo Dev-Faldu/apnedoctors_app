@@ -53,6 +53,7 @@ import '../features/trust/trust.dart' show GrievanceService, TrustService, Trust
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/companion/companion.dart' show AiUse, CompanionService, CompanionView;
 import '../features/companion/did.dart' show AiStep;
+import '../features/companion/threads.dart' show CareThread;
 import '../features/companion/work.dart' show WorkReads;
 import '../features/you/you.dart' show YouData, YouService;
 import '../features/abroad/abroad.dart'
@@ -1822,6 +1823,10 @@ class LiveYou {
   /// The agent's log (DID) and the desk's reads (WORK), as last read.
   List<AiStep>? didKept;
   WorkReads workKept = const WorkReads();
+
+  /// The care threads (CT) as last worked out, and the one open (CT-one).
+  List<CareThread>? threadsKept;
+  String? threadOpen;
 }
 
 /// The trust and safety console on the live server, and a person's own grievances and hold. The services are made

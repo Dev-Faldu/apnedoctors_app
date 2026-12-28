@@ -8,6 +8,7 @@ import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
 import 'package:apnedoctors/features/companion/did.dart';
+import 'package:apnedoctors/features/companion/threads.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/you/you.dart';
@@ -107,6 +108,14 @@ class _Companion implements CompanionService {
   Future<List<AiStep>> aiLog() async => const [];
   @override
   Future<String?> undoStep(String id) async => null;
+  @override
+  Future<List<ThreadPick>> threadPicks() async => const [];
+  @override
+  Future<String?> threadName(String key, String? name) async => null;
+  @override
+  Future<String?> threadClose(String key, {required bool closed}) async => null;
+  @override
+  Future<String?> threadMerge(String key, String? into) async => null;
   @override
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId}) async => null;
   @override

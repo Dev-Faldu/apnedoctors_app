@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/backend/backend.dart';
 import '../book/book.dart' show BookCopy, istDay;
 import 'did.dart';
+import 'threads.dart';
 
 /// The companion, wave A (docs/product/specs/companion.md: CO, AU, AI): what the assistant may read and remember, what
 /// it did for you, and the built-in automations that leave moments in your inbox.
@@ -477,6 +478,15 @@ abstract class CompanionService {
 
   /// DID-01: undoes a step on the server, which keeps a new line saying so; null when undone, else the refusal's word.
   Future<String?> undoStep(String id);
+
+  /// CT: what the person chose for their threads (`my_care_threads`).
+  Future<List<ThreadPick>> threadPicks();
+
+  /// CT: a thread's name in their words (null gives it its own name back), closed or open, merged into another (null
+  /// takes it apart). Null when kept, else the refusal's word.
+  Future<String?> threadName(String key, String? name);
+  Future<String?> threadClose(String key, {required bool closed});
+  Future<String?> threadMerge(String key, String? into);
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId});
   Future<void> seen();
 
@@ -593,6 +603,19 @@ class SupabaseCompanionService implements CompanionService {
 
   @override
   Future<String?> undoStep(String id) => _write('undo_ai_step', {'action_id': id});
+
+  @override
+  Future<List<ThreadPick>> threadPicks() async => ThreadPick.list(await _rpc('my_care_threads'));
+
+  @override
+  Future<String?> threadName(String key, String? name) => _write('care_thread_name', {'key': key, 'name': name});
+
+  @override
+  Future<String?> threadClose(String key, {required bool closed}) =>
+      _write('care_thread_close', {'key': key, 'closed': closed});
+
+  @override
+  Future<String?> threadMerge(String key, String? into) => _write('care_thread_merge', {'key': key, 'into_key': into});
 
   @override
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId}) =>

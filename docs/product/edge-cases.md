@@ -119,3 +119,12 @@ The agent's log in full (`20261228140000_agent_log`; screens in `p1_desk_live.da
   (`test_agent_log.py`)
 - [x] WRK-01 **The desk only from the account's own reads** → needs you, moving with who it waits on, done this week;
   nothing made up; an empty desk says so. (WRK-01–WRK-04, WRKL-01, WRKL-02)
+- [x] CT-01 **A thread's name in their words** → 1–40 letters, kept on the server; null gives its own name back; never a
+  condition of ours. (`test_care_threads.py` CT-01, CTL-02)
+- [x] CT-02 **Only their own doctors and people** → a doctor never seen or booked, someone else's person, or anything of
+  her space is no thread of theirs. (`test_care_threads.py` CT-02, CTF-02)
+- [x] CT-03 **Done, then a new visit** → closed when they say; a visit booked after it opens it again; closing twice
+  keeps when. (`test_care_threads.py` CT-03, CTF-03, CTL-03)
+- [x] CT-04 **Merged** → never into itself, never into a merged thread, never a thread others are merged into (no
+  chains); taken apart any time. (`test_care_threads.py` CT-04, CTF-04, CTL-03)
+- [x] CT-05 **Private** → nobody else reads them; they go with the account. (`test_care_threads.py` CT-05)

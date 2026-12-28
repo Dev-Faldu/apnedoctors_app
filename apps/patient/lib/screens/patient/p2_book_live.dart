@@ -4,6 +4,8 @@
 // read waits as a skeleton and, when it can't reach the account, says what to do (Try again), never a sample.
 import 'dart:async';
 
+import '../../features/companion/threads.dart' show ThreadWords;
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

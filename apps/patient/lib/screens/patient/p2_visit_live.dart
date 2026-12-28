@@ -1517,6 +1517,14 @@ class LiveCare extends StatelessWidget {
                 to(context, 'MSG');
               },
             ),
+            // CT: one thread per doctor and per person you manage, worked out from these same visits
+            kindRow(
+              ThreadWords.title,
+              sub: ThreadWords.lede,
+              glyph: RisoGlyph.care,
+              kind: PorcelainKind.visit,
+              onTap: () => to(context, 'CT'),
+            ),
           ],
         ),
       if (doctors.isNotEmpty)

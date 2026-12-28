@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../../agent/agent.dart';
 import '../../features/her/her.dart' show HerRhythm;
 import '../atlas.dart';
-import 'p1_desk_live.dart' show did, work, workEmpty;
+import 'p1_desk_live.dart' show did, thread, threads, threadsNone, work, workEmpty;
 import 'p1_home_live.dart' show t3, t4, w6;
 import '../kit.dart';
 import '../sample.dart';
@@ -38,6 +38,9 @@ final List<ScreenEntry> homeAskScreens = [
   _e('DID', 'What I did for you', did),
   _e('WORK', 'Your desk', work),
   _e('WORK-empty', 'Your desk, nothing moving', workEmpty),
+  _e('CT', 'Care threads', threads),
+  _e('CT-one', 'One care thread', thread),
+  _e('CT-none', 'Care threads, none yet', threadsNone),
   _e('APPROVE', 'Approve', (c) => const _Approve()),
   _e('T3', 'Updates', t3),
   _e('T4', 'Search', t4),
