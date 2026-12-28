@@ -14,6 +14,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/pdf/paper.dart';
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/book/book.dart' show BookCopy, istDay;
 import '../../features/partners/imaging.dart';
 import '../../features/partners/imaging_memory.dart';
@@ -651,6 +653,13 @@ class _LiveScanPageState extends State<LiveScanPage> with _Reads {
           ),
           if (s.note case final n?) Section(ScanCopy.noteFrom(s.doctor), child: PorcelainCard(child: Txt.sub(n))),
           const Txt.caption(ScanCopy.asWritten),
+          if (scanReportDoc(s) case final d?)
+            CapsuleButton(
+              label: PaperWords.shareAsPdf,
+              tone: CapsuleTone.white,
+              expand: true,
+              onPressed: () => unawaited(LiveWorld.read(context)?.save(SharePdf(d))),
+            ),
           if (s.viewerUrl case final u?)
             ListCard(
               children: [
@@ -675,4 +684,45 @@ class _LiveScanPageState extends State<LiveScanPage> with _Reads {
       ],
     );
   }
+}
+
+/// A released scan report as a PDF made on the phone: the findings and impression exactly as the radiologist wrote
+/// them, the doctor's note, who signed it and where the images are. Null until it's released (the release rule).
+PaperDoc? scanReportDoc(ScanMine s, {DateTime? now}) {
+  final at = s.signedAt;
+  if (at == null || !s.released || s.status != ScanStatus.signed) return null;
+  final made = now ?? clock.now();
+  return PaperDoc(
+    kind: 'Scan report',
+    tone: PaperTone.report,
+    issuer: s.centre,
+    issuerLines: [?s.city],
+    reference: '${s.kind.label} · ${s.name}',
+    about: [
+      ('For', s.forName),
+      if (s.scannedAt case final t?) ('Scanned', '${paperDay(t)}, ${BookCopy.time(t)}'),
+      ('Signed', '${paperDay(at)}, ${BookCopy.time(at)}'),
+      if (s.doctor case final d? when d.isNotEmpty) ('Asked for by', paperDoctor(d)),
+    ],
+    blocks: [
+      if (s.findings case final f?) ...[const PaperHeading(ScanCopy.findings), PaperText(f)],
+      if (s.impression case final i?) ...[const PaperHeading(ScanCopy.impression), PaperText(i)],
+      if (s.note case final n?) ...[PaperHeading(ScanCopy.noteFrom(s.doctor)), PaperText('“$n”')],
+      if (s.viewerUrl case final u?) ...[
+        const PaperHeading('The images'),
+        const PaperText(ScanCopy.imagesLine, muted: true),
+        PaperText(u),
+      ],
+    ],
+    sign: PaperSign(
+      label: 'Signed by the radiologist',
+      name: paperDoctor(s.signer ?? 'The radiologist'),
+      lines: [s.centre],
+      at: '${paperWhen(at)} India time',
+    ),
+    small: const [ScanCopy.asWritten],
+    madeAt: made,
+    fileName: paperFileName(['scan report', s.kind.label, s.centre], made),
+    title: 'Scan report from ${s.centre}',
+  );
 }

@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/pdf/paper.dart';
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/consent/consent.dart' show ConsentCopy;
 import '../../features/her/her.dart';
 import '../../features/her/her_deep.dart';
@@ -1422,6 +1424,34 @@ class _LiveHerChangesState extends State<LiveHerChanges> with _HerReads {
 
 String _ofNinety(int n) => n == 1 ? '1 day of 90' : '$n days of 90';
 
+/// H12-sum as a PDF she makes on her phone for her doctor: her own logs, the last 90 days, counted, and nothing of ours
+/// about what it means. The file's name says only "for my doctor", never what's in it (PDF-06).
+PaperDoc herSummaryDoc(
+  ({Map<Change, int> days, List<int> gaps, int periods}) s, {
+  required String span,
+  required String period,
+  String who = '',
+  DateTime? now,
+}) {
+  final made = now ?? clock.now();
+  return PaperDoc(
+    kind: 'For my doctor',
+    tone: PaperTone.her,
+    issuer: who.trim().isEmpty ? 'From my own logs' : who.trim(),
+    issuerLines: ['From my own logs in ApneDoctors, $span (90 days)'],
+    blocks: [
+      const PaperHeading('Days I logged each, of the last 90'),
+      for (final ch in Change.values) PaperSum(ch.label, _ofNinety(s.days[ch]!)),
+      const PaperHeading('Periods'),
+      PaperSum('Periods logged', period),
+    ],
+    small: const ['Only what I logged. No words of ApneDoctors about what it means.'],
+    madeAt: made,
+    fileName: paperFileName(['for my doctor'], made),
+    title: 'For my doctor',
+  );
+}
+
 /// H12-sum: one page for her doctor, from her own logs, the last 90 days. No words of ours about what it means.
 class LiveHerForDoctor extends StatelessWidget {
   const LiveHerForDoctor({super.key});
@@ -1470,10 +1500,13 @@ class LiveHerForDoctor extends StatelessWidget {
       ], gap: 10),
       sections: [
         dock2(
-          'Share it',
+          PaperWords.shareAsPdf,
+          () => unawaited(
+            LiveWorld.read(context)!
+                .save(SharePdf(herSummaryDoc(s, span: span, period: period, who: LiveWorld.read(context)!.me.full))),
+          ),
+          'Share as text',
           () => unawaited(LiveWorld.read(context)!.save(ShareText(text))),
-          'Back',
-          () => Navigator.of(context).maybePop(),
         ),
       ],
     );

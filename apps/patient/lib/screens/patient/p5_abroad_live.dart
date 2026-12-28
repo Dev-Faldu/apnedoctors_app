@@ -13,6 +13,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/pdf/paper.dart';
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/abroad/abroad.dart';
 import '../../features/partners/orders.dart' show rupees;
 import '../../shared/safety_screen.dart' show screenText;
@@ -196,6 +198,7 @@ abstract final class AbCopy {
   static const withdrawAsk = 'Withdraw from this hospital?';
   static const withdrawLine = 'They’re told, and they can’t open your files any more.';
   static const shareIt = 'Share it';
+  static const shareText = 'Share as text';
   static const expired = 'Past its holds-until day. Ask your case manager for a new one.';
 
   static const planTitle = 'Your plan, in writing';
@@ -1818,6 +1821,17 @@ class _LiveQuotePaperState extends State<LiveQuotePaper> with _AbReads {
     }
   }
 
+  Future<void> _pdf(AbQuote q, AbRequest r, AbCase k) async {
+    final world = LiveWorld.read(context);
+    if (world == null) return;
+    final w = await world.save(
+      SharePdf(
+        quoteDoc(q, r, kase: k, forName: world.me.full.isEmpty ? null : world.me.full, sampleFees: o.sampleFees),
+      ),
+    );
+    if (mounted && w != null) setState(() => _bad = w);
+  }
+
   Future<void> _withdraw(AbRequest r) async {
     if (!await _ask(context, AbCopy.withdrawAsk, AbCopy.withdrawLine, AbCopy.withdraw) || !mounted) return;
     final w = await change(() => o.service.withdraw(r.id));
@@ -1861,8 +1875,10 @@ class _LiveQuotePaperState extends State<LiveQuotePaper> with _AbReads {
         if (r.status.open && !agreed)
           CapsuleButton(label: AbCopy.withdraw, tone: CapsuleTone.white, onPressed: () => unawaited(_withdraw(r))),
         const SizedBox(height: 8),
+        CapsuleButton(label: PaperWords.shareAsPdf, tone: CapsuleTone.white, onPressed: () => unawaited(_pdf(q, r, k))),
+        const SizedBox(height: 8),
         CapsuleButton(
-          label: AbCopy.shareIt,
+          label: AbCopy.shareText,
           tone: CapsuleTone.white,
           onPressed: () => unawaited(LiveWorld.read(context)?.save(ShareText(quoteText(q, r.hospital)))),
         ),
@@ -1897,6 +1913,92 @@ String quoteText(AbQuote q, String hospital) => [
   if (q.hospitalShare case final s?) AbroadWords.share(s, q.sharePaise ?? 0),
   '${AbCopy.validUntil}: ${abDay(q.validUntil)}',
 ].join('\n');
+
+/// The quote as a PDF made on the phone: the hospital's own words and numbers, every line as written, both of our fees
+/// and the whole trip, exactly as [QuotePaper] shows them (AB-PDF-01). Only the footer is ours.
+PaperDoc quoteDoc(
+  AbQuote q,
+  AbRequest r, {
+  AbCase? kase,
+  String? forName,
+  bool sampleFees = false,
+  DateTime? now,
+  Duration? phoneOffset,
+}) {
+  final made = now ?? clock.now();
+  final k = kase;
+  String? home(int paise) => k == null ? null : atYourRate(paise, k.rate, k.homeCurrency);
+  final yours = yourClock(q.firstDay, q.firstTime, phoneOffset: phoneOffset);
+  final whole = q.packagePaise + (q.caseFeePaise ?? 0) + (k?.tripPaise ?? 0);
+  final older = q.status == AbQuoteStatus.superseded || r.newer != null && r.newer!.id != q.id;
+  return PaperDoc(
+    kind: 'Quote ${q.version}',
+    tone: PaperTone.hospital,
+    issuer: r.hospital,
+    issuerLines: [?r.city, AbroadWords.accreditedAs(r.accreditations)],
+    reference: AbCopy.version(q),
+    about: [
+      if (forName != null && forName.trim().isNotEmpty) ('For', forName.trim()),
+      if (k != null) ('Treatment', k.treatment.label),
+      ('Their doctor', '${q.doctorName} · ${q.doctorReg}'),
+      (AbCopy.validUntil, abDay(q.validUntil)),
+    ],
+    stamp: older
+        ? 'An older version of this quote. A newer one came; read that one.'
+        : (q.expired(made) ? AbCopy.expired : null),
+    blocks: [
+      if (q.packageWords case final w?) PaperText(w),
+      const PaperHeading(AbCopy.firstDay),
+      PaperText('${abDay(q.firstDay)}, ${istClock(q.firstTime)} India time', strong: true),
+      ?yours == null ? null : PaperText(yours, muted: true),
+      const PaperHeading(AbCopy.stay),
+      PaperText(AbCopy.stayLine(q)),
+      if (q.implant case final i?) ...[const PaperHeading(AbCopy.implantHead), PaperText(i)],
+      const PaperHeading(AbCopy.package),
+      for (final l in q.lines)
+        if (l.included) PaperSum(l.what, rupees(l.paise)),
+      PaperSum(AbCopy.package, rupees(q.packagePaise), strong: true, also: home(q.packagePaise)),
+      const PaperHeading(AbCopy.notIncludedHead),
+      for (final l in q.lines)
+        if (!l.included) PaperSum(l.what, rupees(l.paise), note: 'Only if needed; never added in'),
+      PaperText(q.notIncluded),
+      const PaperHeading(AbCopy.ifComplication),
+      PaperText(q.complicationRule),
+      if (q.caseFeePaise != null || q.hospitalShare != null) ...[
+        const PaperHeading(AbCopy.ourFees),
+        if (q.caseFeePaise case final f?) PaperText(AbroadWords.caseFee(f)),
+        if (q.hospitalShare case final sh?) PaperText(AbroadWords.share(sh, q.sharePaise ?? 0)),
+        if (sampleFees) const PaperText(AbCopy.sample, muted: true),
+      ],
+      if (k != null) ...[
+        const PaperHeading(AbCopy.wholeTrip),
+        const PaperText(AbCopy.wholeLine, muted: true),
+        PaperSum(AbCopy.package, rupees(q.packagePaise)),
+        if (q.caseFeePaise case final f?) PaperSum('Our case manager fee', rupees(f)),
+        for (final t in k.trip)
+          PaperSum(
+            t.what.label,
+            rupees(t.paise),
+            note: [
+              if (t.words.trim().isNotEmpty && t.words.trim() != t.what.label) t.words.trim(),
+              t.byManager ? AbCopy.byManager : AbCopy.byYou,
+            ].join(' · '),
+          ),
+        PaperSum(AbCopy.wholeTrip, rupees(whole), strong: true, also: home(whole)),
+      ],
+    ],
+    sign: PaperSign(
+      label: 'Written by the hospital',
+      name: q.doctorName,
+      lines: ['Registration ${q.doctorReg}', r.hospital],
+      at: q.sentAt == null ? null : 'Sent ${paperWhen(q.sentAt!)} India time',
+    ),
+    small: const [AbCopy.written, AbroadWords.order, AbroadWords.never],
+    madeAt: made,
+    fileName: paperFileName(['quote ${q.version}', r.hospital], made),
+    title: 'Quote ${q.version} from ${r.hospital}',
+  );
+}
 
 /// The quote as a finished paper: a letterhead, the doctor, the dates and times, every line, both fees, the whole trip.
 class QuotePaper extends StatelessWidget {

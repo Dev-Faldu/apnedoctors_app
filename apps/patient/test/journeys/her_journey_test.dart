@@ -369,10 +369,16 @@ void main() {
     await play(tester, 3);
     expect(where(f), '/s/H12-sum');
     expect(find.text('1 day of 90'), findsOneWidget);
-    await _tap(tester, find.text('Share it'));
+    await _tap(tester, find.text('Share as text'));
     await play(tester, 2);
     expect(f.sharedText.single, startsWith('From my own logs in ApneDoctors'));
     expect(f.sharedText.single, contains('Hot flushes: 1 day of 90'));
+    // H12-PDF: the same page as a PDF, its file named only "for my doctor"
+    await _tap(tester, find.text('Share as a PDF'));
+    await play(tester, 2);
+    final pdf = f.sharedPdfs.single;
+    expect(pdf.words, contains('1 day of 90'));
+    expect(pdf.fileName, startsWith('ApneDoctors for my doctor '));
   });
 
   _journey('J-77: the account out of reach: Try again; read once, then the last read with the offline line', (

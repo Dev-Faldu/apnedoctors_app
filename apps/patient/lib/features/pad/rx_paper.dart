@@ -186,6 +186,7 @@ abstract final class RxCopy {
   static const theirAdvice = 'ADVICE';
   static const showChemist = 'Show at the chemist';
   static const share = 'Share it';
+  static const shareAsText = 'Share as text';
   static String bookFollowUp(DateTime day) => 'Book the follow-up, ${BookCopy.date(day)}';
   static const nextDays = 'THE NEXT FEW DAYS';
   static const firstDoses = 'Your first doses, as the doctor wrote them';

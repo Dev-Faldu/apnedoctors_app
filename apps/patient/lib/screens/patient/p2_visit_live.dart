@@ -894,6 +894,14 @@ class _LivePlanState extends State<LivePlan> {
     if (mounted && wrong != null) setState(() => _note = wrong);
   }
 
+  /// The signed prescription as a PDF made on the phone (PDF-01), for the chemist, family or another doctor.
+  Future<void> _pdf(Prescription rx) async {
+    final doc = prescriptionDoc(rx);
+    if (doc == null) return;
+    final wrong = await LiveWorld.read(context)?.save(SharePdf(doc));
+    if (mounted && wrong != null) setState(() => _note = wrong);
+  }
+
   Future<void> _sayHeard(String h) async {
     final v = _visit;
     if (v == null) return;
@@ -954,7 +962,7 @@ class _LivePlanState extends State<LivePlan> {
     return DetailScaffold(
       title: 'Your plan',
       onBack: () => back(context),
-      topRight: CapsuleButton(label: RxCopy.share, tone: CapsuleTone.white, onPressed: () => _share(rx)),
+      topRight: CapsuleButton(label: RxCopy.share, tone: CapsuleTone.white, onPressed: () => _pdf(rx)),
       action: rx.items.isEmpty ? null : dock(RxCopy.inYourDay, () => to(context, 'MD1')),
       hero: Stacked([
         Txt.title(doctor),
@@ -1109,6 +1117,10 @@ class _LivePlanState extends State<LivePlan> {
           ], gap: 8),
         ),
         Txt.caption(RxCopy.signedBy(rx.doctor, at)),
+        Wrapped([
+          CapsuleButton(label: PaperWords.shareAsPdf, tone: CapsuleTone.white, onPressed: () => _pdf(rx)),
+          CapsuleButton(label: RxCopy.shareAsText, tone: CapsuleTone.white, onPressed: () => _share(rx)),
+        ]),
       ],
     );
   }

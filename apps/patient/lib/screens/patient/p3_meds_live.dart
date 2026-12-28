@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/pdf/paper.dart';
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/book/book.dart' show BookCopy, istDay;
 import '../../features/meds/meds.dart';
 import '../../features/pad/rx.dart' show RxItem, RxStep, amountWord, gapChoices, gapWord, siteLabel, unitWord, units;
@@ -1908,6 +1910,7 @@ class LiveTwoWeeks extends StatefulWidget {
 
 class _LiveTwoWeeksState extends State<LiveTwoWeeks> {
   String? _said;
+  static const _shareText = 'Share as text';
 
   static String text(MedsView v, DateTime now) {
     final (due, taken, skipped) = tally(v, now);
@@ -1968,9 +1971,21 @@ class _LiveTwoWeeksState extends State<LiveTwoWeeks> {
             ),
           ],
           if (_said case final s?) Semantics(liveRegion: true, child: Txt.sub(s)),
+          const SizedBox(height: 8),
+          CapsuleButton(
+            label: _shareText,
+            tone: CapsuleTone.white,
+            expand: true,
+            onPressed: () async {
+              final wrong = await LiveWorld.read(context)?.save(ShareText(text(v, now)));
+              if (mounted) setState(() => _said = wrong);
+            },
+          ),
         ],
-        action: dock(MedCopy.shareIt, () async {
-          final wrong = await LiveWorld.read(context)?.save(ShareText(text(v, now)));
+        action: dock(PaperWords.shareAsPdf, () async {
+          final world = LiveWorld.read(context);
+          final who = v.person?.name ?? world?.me.full ?? '';
+          final wrong = await world?.save(SharePdf(twoWeeksDoc(v, now, who: who)));
           if (mounted) setState(() => _said = wrong);
         }),
       );
@@ -2017,4 +2032,53 @@ class LiveCourseDone extends StatelessWidget {
       onClose: () => back(context),
     );
   }
+}
+
+/// Two weeks of doses as a PDF made on the phone, for a doctor: every moment as it was marked, drawn as the screen's
+/// own dots, the counts in the screen's own words, each medicine as the doctor wrote it and the notes in the person's
+/// words. No judging word (MD15-PDF).
+PaperDoc twoWeeksDoc(MedsView v, DateTime now, {String who = ''}) {
+  final today = istDay(now);
+  final from = today.subtract(const Duration(days: 13));
+  final grid = twoWeeks(v, now);
+  final (due, taken, skipped) = tally(v, now);
+  PaperCell cell(GridCell g) => switch (g) {
+    GridCell.taken => PaperCell.taken,
+    GridCell.late => PaperCell.late,
+    GridCell.skipped => PaperCell.skipped,
+    GridCell.open => PaperCell.open,
+    GridCell.none => PaperCell.none,
+  };
+  final rows = [
+    for (final s in Slot.fixed)
+      if (grid.any((d) => d.$2[s] != GridCell.none)) (MedCopy.meal(s), [for (final d in grid) cell(d.$2[s]!)]),
+  ];
+  final name = who.trim().isEmpty ? 'Two weeks of medicines' : who.trim();
+  return PaperDoc(
+    kind: 'Two weeks of doses',
+    tone: PaperTone.visit,
+    issuer: name,
+    issuerLines: const ['As marked on their phone in ApneDoctors'],
+    reference: '${paperDay(from)} to ${paperDay(today)}',
+    about: [('From', paperDay(from)), ('To', paperDay(today))],
+    blocks: [
+      PaperText('${MedCopy.reportLine(taken, due)} ${MedCopy.skippedLine(skipped)}', strong: true),
+      if (rows.isNotEmpty) ...[
+        const PaperHeading('Every moment, as marked'),
+        PaperGrid(days: [for (final d in grid) '${d.$1.day}'], rows: rows),
+      ],
+      if (v.medicines.isNotEmpty) ...[
+        const PaperHeading('The medicines'),
+        PaperMeds([for (final m in v.medicines) PaperMed(m.item.name, how: m.item.howToRead)]),
+      ],
+      if (v.notes.isNotEmpty) ...[
+        const PaperHeading('Notes, in their own words'),
+        PaperBullets([for (final n in v.notes) '“${n.text}” · ${paperDay(n.at)}']),
+      ],
+    ],
+    small: const ['Exactly as marked. Nothing is added, judged or explained by ApneDoctors.'],
+    madeAt: now,
+    fileName: paperFileName(['two weeks of doses', paperDay(today)], now),
+    title: 'Two weeks of doses',
+  );
 }

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:apnedoctors/core/pdf/paper.dart';
+import 'package:apnedoctors/core/pdf/share_pdf.dart';
 import 'package:apnedoctors/features/launch/requirements.dart';
 import 'package:apnedoctors/features/network/network.dart' show networkServiceProvider;
 import 'package:apnedoctors/features/network/network_memory.dart';
@@ -112,6 +114,7 @@ typedef AppFlow = ({
   List<(String, List<int>)> shared,
   List<Uri> opened,
   List<String> sharedText,
+  List<PaperDoc> sharedPdfs,
 });
 
 /// The real router with every page, and fakes for the server: the app as someone coming back would meet it.
@@ -186,6 +189,7 @@ Future<AppFlow> pumpFlow(
   final shared = <(String, List<int>)>[];
   final opened = <Uri>[];
   final sharedText = <String>[];
+  final sharedPdfs = <PaperDoc>[];
   if (restore) resetLaunchRestore();
   final r = GoRouter(
     initialLocation: initial,
@@ -276,6 +280,10 @@ Future<AppFlow> pumpFlow(
             sharedText.add(text);
             return shareWorks;
           }),
+          pdfSharerProvider.overrideWithValue((doc) async {
+            sharedPdfs.add(doc);
+            return shareWorks ? null : 'That didn’t open on this phone.';
+          }),
           openerProvider.overrideWithValue((uri) async {
             opened.add(uri);
             return true;
@@ -300,6 +308,7 @@ Future<AppFlow> pumpFlow(
     shared: shared,
     opened: opened,
     sharedText: sharedText,
+    sharedPdfs: sharedPdfs,
   );
 }
 

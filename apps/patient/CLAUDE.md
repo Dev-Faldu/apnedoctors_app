@@ -203,6 +203,13 @@ lib/
     motion/            keyframes.dart: CSS keyframes and animations, evaluated from one clock
     brand/             the living "a" painter
     config/            public env
+    pdf/               every PDF the app makes, on the phone from the record (`pdf` package, pure Dart): `paper.dart`
+                       (the model: `PaperDoc`, its blocks, `paperFileName`, `paperDay`, `paperDoctor`), `paper_pdf.dart`
+                       (`paperPdf`: A4 letterhead in the kind's print colour, page numbers, the a and the made line;
+                       static Plus Jakarta Sans cuts in `assets/fonts/pdf/`; a word the font lacks is drawn by the phone
+                       and placed as an image), `share_pdf.dart` (`pdfSharerProvider`, the words). Builders sit beside
+                       their screens (`quoteDoc`, `prescriptionDoc`, `letterDoc`, `staySummaryDoc` …); a draft is never
+                       a paper. The screens send `SharePdf(doc)` through the LiveWorld
     porcelain/         Porcelain, the look of every app (docs/design/porcelain/system): `porcelain_tokens.g.dart`
                        (generated from tokens.json by tool/gen_porcelain_tokens.py: colours by day and night, shadows,
                        spacing, radii, sizes, type), `porcelain.dart` (`PorcelainScope`: day, night or auto, and the

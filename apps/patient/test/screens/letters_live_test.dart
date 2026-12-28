@@ -4,6 +4,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:apnedoctors/core/pdf/share_pdf.dart' show PaperWords;
 import 'package:apnedoctors/features/pro/followups.dart';
 import 'package:apnedoctors/screens/atlas.dart';
 import 'package:apnedoctors/screens/kit.dart';
@@ -67,13 +68,22 @@ void main() {
     expect(find.text('The visit'), findsOneWidget, reason: 'the source in the patient’s words');
     expect(w.service.calls, containsAllInOrder(['my_letters', 'letter_opened']));
     // shared on from your own phone: exactly what was signed
-    await tester.scrollUntilVisible(find.text(LiveLetterWords.share), 200, scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(find.text(LiveLetterWords.share));
+    await tester.scrollUntilVisible(
+      find.text(LiveLetterWords.shareText),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text(LiveLetterWords.shareText));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text(LiveLetterWords.share));
+    await tester.tap(find.text(LiveLetterWords.shareText));
     await tester.pump();
     final share = w.saved.single as ShareText;
     expect(share.text, contains('Fit to return to work or study from: Monday, 4 January 2027'));
+    // R14-PDF: the letter as signed, made as a PDF on the phone
+    await tester.tap(find.text(PaperWords.shareAsPdf).first);
+    await tester.pump();
+    final pdf = (w.saved.last as SharePdf).doc;
+    expect(pdf.words, contains('Monday, 4 January 2027'));
   });
 
   testWidgets('LT-L02 nothing signed yet says so; discharge summaries come with a hospital stay', (tester) async {

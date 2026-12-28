@@ -13,6 +13,8 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/pdf/paper.dart';
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/book/book.dart' show BookCopy, Person;
 import '../../features/partners/orders.dart' show rupees;
 import '../../features/stay/stay.dart';
@@ -726,6 +728,7 @@ class _LiveStaySummaryState extends State<LiveStaySummary> with _Reads {
         else ...[
           PorcelainCard(child: Txt(sum.words)),
           const Txt.caption(StayCopy.asSigned),
+          if (staySummaryDoc(s) case final d?) _PdfButton(d),
           CapsuleButton(
             label: StayCopy.explain,
             tone: CapsuleTone.white,
@@ -816,6 +819,7 @@ class _LiveStayMedsState extends State<LiveStayMeds> with _Reads {
                 ),
             ],
           ),
+          if (stayMedsDoc(s) case final d?) _PdfButton(d),
           if (!open) ...[
             const Txt.sub(StayCopy.seenAll),
             const Txt.caption(StayCopy.addLine),
@@ -887,6 +891,7 @@ class _LiveStayBillState extends State<LiveStayBill> with _Reads {
           ),
           Txt.caption(b.finalisedAt == null ? StayCopy.running : StayCopy.finalised),
           const Txt.caption(StayCopy.payAtDesk),
+          if (stayBillDoc(s) case final d?) _PdfButton(d),
         ],
       ],
     );
@@ -1280,4 +1285,132 @@ class _LiveStayHomeState extends State<LiveStayHome> with _Reads {
       onClose: () => back(context),
     );
   }
+}
+
+// ------------------------------------------------------------------------------------------------------------- PDFs
+
+/// Who and when, at the top of every paper from a stay.
+List<(String, String)> _stayAbout(Stay s) => [
+  ('For', s.name),
+  ('Admitted', paperDay(s.admittedAt)),
+  if (s.dischargedAt case final d?)
+    ('Home', paperDay(d))
+  else if (s.expectedHome case final e?)
+    ('Home expected', paperDay(e)),
+  if ([?s.ward, ?s.bed].isNotEmpty) ('Where', [?s.ward, if (s.bed case final b?) 'bed $b'].join(', ')),
+  if (s.doctor case final d?) ('Doctor', d),
+];
+
+/// The discharge summary as a PDF made on the phone, exactly as the doctor signed it (Y8a-PDF). Null when it isn't
+/// shared with this account or not signed yet.
+PaperDoc? staySummaryDoc(Stay s, {DateTime? now}) {
+  final sum = s.summary;
+  if (sum == null || !s.shares.contains(StayShare.summary)) return null;
+  final made = now ?? clock.now();
+  return PaperDoc(
+    kind: 'Discharge summary',
+    tone: PaperTone.hospital,
+    issuer: s.hospital,
+    issuerLines: [?s.city],
+    reference: 'Signed ${paperDay(sum.at)}',
+    about: _stayAbout(s),
+    blocks: [
+      const PaperHeading('The summary'),
+      for (final para in sum.words.split(RegExp(r'\n\s*\n'))) PaperText(para.trim()),
+    ],
+    sign: PaperSign(
+      label: 'Signed in ApneDoctors OS',
+      name: sum.by,
+      lines: [s.hospital],
+      at: '${paperWhen(sum.at)} India time',
+    ),
+    small: const [StayCopy.asSigned],
+    madeAt: made,
+    fileName: paperFileName(['discharge summary', s.hospital], made),
+    title: 'Discharge summary from ${s.hospital}',
+  );
+}
+
+/// Medicines for home as a PDF, each line exactly as the doctor wrote it. Null when not shared or none written.
+PaperDoc? stayMedsDoc(Stay s, {DateTime? now}) {
+  final meds = s.medicines;
+  if (meds == null || meds.isEmpty) return null;
+  final made = now ?? clock.now();
+  return PaperDoc(
+    kind: 'Medicines for home',
+    tone: PaperTone.hospital,
+    issuer: s.hospital,
+    issuerLines: [?s.city],
+    about: _stayAbout(s),
+    blocks: [
+      const PaperHeading('As the doctor wrote them'),
+      PaperMeds([
+        for (final m in meds) PaperMed(m.line, lines: ['Written by ${m.by}']),
+      ]),
+    ],
+    small: const [StayCopy.medsLead],
+    madeAt: made,
+    fileName: paperFileName(['medicines for home', s.hospital], made),
+    title: 'Medicines for home from ${s.hospital}',
+  );
+}
+
+/// The bill as a PDF: each line as the hospital wrote it, the deposit, the insurer's share and what's left. A bill not
+/// finalised says it may still change (PDF-15). Null when the bill isn't shared.
+PaperDoc? stayBillDoc(Stay s, {DateTime? now}) {
+  final b = s.bill;
+  if (b == null) return null;
+  final made = now ?? clock.now();
+  return PaperDoc(
+    kind: b.finalisedAt == null ? 'Running bill' : 'Final bill',
+    tone: PaperTone.bill,
+    issuer: s.hospital,
+    issuerLines: [?s.city],
+    reference: b.finalisedAt == null ? 'As of ${paperWhen(made)}' : 'Final ${paperDay(b.finalisedAt!)}',
+    about: _stayAbout(s),
+    stamp: b.finalisedAt == null ? 'A running bill: it changes until the hospital finalises it.' : null,
+    blocks: [
+      const PaperHeading('Each line, as the hospital wrote it'),
+      for (final l in b.lines) PaperSum(l.name, rupees(l.paise)),
+      PaperSum(b.finalisedAt == null ? StayCopy.total : 'Total', rupees(b.totalPaise), strong: true),
+      PaperSum(StayCopy.deposit, rupees(b.depositPaise)),
+      if (b.insurerPaise > 0) PaperSum(StayCopy.insurer, rupees(b.insurerPaise)),
+      PaperSum(StayCopy.left, rupees(b.leftPaise), strong: true),
+    ],
+    small: const ['This is the hospital’s bill as it keeps it. It isn’t a receipt.', StayCopy.payAtDesk],
+    madeAt: made,
+    fileName: paperFileName([b.finalisedAt == null ? 'running bill' : 'bill', s.hospital], made),
+    title: 'Bill from ${s.hospital}',
+  );
+}
+
+/// The white capsule that shares a paper from a stay as a PDF; any refusal is said under it.
+class _PdfButton extends StatefulWidget {
+  const _PdfButton(this.doc);
+  final PaperDoc doc;
+
+  @override
+  State<_PdfButton> createState() => _PdfButtonState();
+}
+
+class _PdfButtonState extends State<_PdfButton> {
+  String? _wrong;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      CapsuleButton(
+        label: PaperWords.shareAsPdf,
+        tone: CapsuleTone.white,
+        expand: true,
+        onPressed: () async {
+          final w = await LiveWorld.read(context)?.save(SharePdf(widget.doc));
+          if (mounted) setState(() => _wrong = w);
+        },
+      ),
+      if (_wrong case final w?)
+        Semantics(liveRegion: true, child: Txt.label(w, color: Porcelain.of(context).colors.errorDeep)),
+    ],
+  );
 }

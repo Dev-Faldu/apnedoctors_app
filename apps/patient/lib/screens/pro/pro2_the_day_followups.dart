@@ -399,6 +399,18 @@ class _LiveProLettersState extends State<LiveProLetters> with _AfterRead<LivePro
         if (l.signed) ...[
           Semantics(liveRegion: true, child: TakenPill(label: LiveAfterWords.signedLine(l))),
           if (l.openedAt != null) ...[const SizedBox(height: 8), Txt.caption(LiveAfterWords.opened(l))],
+          const SizedBox(height: 10),
+          CapsuleButton(
+            label: PaperWords.shareAsPdf,
+            tone: CapsuleTone.white,
+            expand: true,
+            onPressed: () async {
+              final doc = letterDoc(l);
+              if (doc == null) return;
+              final wrong = await LiveWorld.read(context)?.save(SharePdf(doc));
+              if (mounted && wrong != null) setState(() => _said[l.id] = wrong);
+            },
+          ),
         ] else ...[
           if (open.isNotEmpty) ...[
             Txt.label(LettersWords.blanks(open.length), color: c.warningDeep, bold: true),

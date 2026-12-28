@@ -11,6 +11,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextField;
 
+import 'package:apnedoctors/core/pdf/paper.dart';
+import 'package:apnedoctors/core/pdf/share_pdf.dart' show PaperWords;
 import 'package:apnedoctors/app/app.dart' show Routes;
 import 'package:apnedoctors/core/porcelain/moving.dart' show FloatStack;
 import 'package:apnedoctors/features/account/account.dart';
@@ -388,7 +390,14 @@ void main() {
     expect(where(f), '/s/MD15');
     await play(tester, 1);
     expect(find.text('Taken late'), findsOneWidget, reason: 'the legend, no judging words');
-    await _tap(tester, find.text(MedCopy.shareIt));
+    // MD15-PDF: a page for the doctor, made on the phone, every moment as marked and each medicine as written
+    await _tap(tester, find.text(PaperWords.shareAsPdf));
+    final pdf = f.sharedPdfs.single;
+    expect(pdf.kind, 'Two weeks of doses');
+    expect(pdf.words, contains('Cetirizine 10 mg'));
+    expect(pdf.blocks.whereType<PaperGrid>().single.days, hasLength(14));
+    await tester.scrollUntilVisible(find.text('Share as text'), 200, scrollable: find.byType(Scrollable).first);
+    await _tap(tester, find.text('Share as text'));
     expect(f.sharedText.single, startsWith('Medicines, the last 2 weeks'));
     expect(f.sharedText.single, contains('Cetirizine 10 mg: ${cetItem.howToRead}'));
   });

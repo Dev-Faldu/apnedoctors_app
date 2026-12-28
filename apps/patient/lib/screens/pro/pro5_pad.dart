@@ -8,9 +8,11 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/book/book.dart' show BookCopy, DayVisit, MyDay, VisitStatus, istDay;
 import '../../features/pad/pad_memory.dart';
 import '../../features/pad/rx.dart';
+import '../../features/pad/rx_pdf.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
@@ -2143,7 +2145,21 @@ class _PadCheckScreenState extends State<PadCheckScreen> with _ReadsRx {
         title: PadWords.historyTitle,
         sections: [
           if (s != null)
-            Stacked([RxSheet(s), const Txt.label(PadWords.signedLine, muted: true)])
+            Stacked([
+              RxSheet(s),
+              const Txt.label(PadWords.signedLine, muted: true),
+              if (prescriptionDoc(s) case final d?)
+                CapsuleButton(
+                  label: PaperWords.shareAsPdf,
+                  tone: CapsuleTone.white,
+                  expand: true,
+                  onPressed: () async {
+                    final w = await LiveWorld.read(context)?.save(SharePdf(d));
+                    if (mounted && w != null) setState(() => _said = w);
+                  },
+                ),
+              if (_said case final w? when s.signed) _saidNote(w),
+            ])
           else if (!_otherDone)
             _skeleton(PadWords.historyTitle)
           else

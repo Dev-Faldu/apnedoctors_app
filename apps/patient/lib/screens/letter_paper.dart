@@ -3,7 +3,10 @@
 // each judgement in her words, or a dashed blank for her to write. The same object on both sides, so what she signs is
 // what they read.
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
+
+import '../core/pdf/paper.dart';
 
 import '../features/pro/followups.dart';
 import 'kit.dart';
@@ -143,4 +146,57 @@ String letterText(DoctorLetter l) {
       ..writeln('Signed ${s.day}/${s.month}/${s.year}, through ApneDoctors.');
   }
   return b.toString().trimRight();
+}
+
+/// A signed letter as a PDF made on the phone: her letterhead, who it's to and about, each fact with where it came
+/// from, each judgement in her words, and her signature with its time. Null until it's signed: a draft is never a
+/// paper (PDF-05, LETTERS-03).
+PaperDoc? letterDoc(DoctorLetter l, {DateTime? now}) {
+  final at = l.signedAt;
+  if (at == null) return null;
+  final made = now ?? clock.now();
+  final name = paperDoctor(l.doctorName);
+  final reg = [?l.council, if (l.registration case final r?) 'registration $r'].join(' · ');
+  return PaperDoc(
+    kind: LetterCopy.kind(l.kind),
+    tone: PaperTone.letter,
+    issuer: name,
+    issuerLines: [
+      ?l.speciality,
+      if (reg.isNotEmpty) reg,
+      [l.placeName, ?l.placeCity].where((s) => s.trim().isNotEmpty).join(', '),
+    ].where((s) => s.trim().isNotEmpty).toList(),
+    reference: 'Signed ${paperDay(at)}',
+    about: [
+      ('To', l.to),
+      ('About', l.about),
+      ('Seen', paperDay(l.visitDay)),
+      if (l.token case final t?) ('Token', '$t'),
+    ],
+    blocks: [
+      if (l.lines.isNotEmpty) ...[
+        const PaperHeading('From the record'),
+        for (final line in l.lines) ...[
+          PaperText(line.text),
+          PaperText(switch (line.source) {
+            LetterSource.visit => 'From the visit’s record',
+            LetterSource.booking => 'From the booking, in their words',
+            LetterSource.prescription => 'From the signed prescription',
+          }, muted: true),
+        ],
+      ],
+      for (final k in l.needs)
+        if (l.blanks[k] case final w?) ...[PaperHeading(LetterCopy.blank(k)), PaperText(w)],
+    ],
+    sign: PaperSign(
+      label: 'Signed in ApneDoctors',
+      name: name,
+      lines: [?l.speciality, if (reg.isNotEmpty) reg],
+      at: '${paperWhen(at)} India time',
+    ),
+    small: const ['Every judgement here is the doctor’s own words. ApneDoctors wrote none of it.'],
+    madeAt: made,
+    fileName: paperFileName([LetterCopy.kind(l.kind), name], made),
+    title: '${LetterCopy.kind(l.kind)} from $name',
+  );
 }

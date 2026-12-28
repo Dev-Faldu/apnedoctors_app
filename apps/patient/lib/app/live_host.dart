@@ -30,6 +30,7 @@ import '../features/launch/launch_store.dart';
 import '../features/meds/meds.dart' show DoseStatus, MedCopy, MedDay, MedsView, medsServiceProvider, medsViewFrom;
 import '../features/notify/notify.dart';
 import '../features/pad/rx.dart' show Prescription, RunningPlan, planServiceProvider, plansFrom, prescriptionFrom;
+import '../core/pdf/share_pdf.dart' show pdfSharerProvider;
 import '../features/pad/plan_screens.dart' show textSharerProvider;
 import '../features/parent/parent.dart';
 import '../features/trust/trust.dart' show SupabaseGrievanceService, SupabaseTrustService;
@@ -1036,6 +1037,8 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
         return await ref.read(openerProvider)(uri) ? null : 'That didn’t open on this phone.';
       case ShareText(:final text):
         return await ref.read(textSharerProvider)(text) ? null : 'That didn’t open on this phone.';
+      case SharePdf(:final doc):
+        return ref.read(pdfSharerProvider)(doc);
     }
   }
 

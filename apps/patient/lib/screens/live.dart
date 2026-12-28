@@ -9,6 +9,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../agent/agent.dart';
+import '../core/pdf/paper.dart';
 import '../features/apnedoctors_os/apnedoctors_os.dart' show ApneDoctorsOsService;
 import '../features/book/book.dart'
     show BookService, Department, Here, LocationSource, MyDay, Person, TokenTime, Visit, VisitStatus, istDay;
@@ -346,6 +347,12 @@ class OpenLink extends LiveSave {
 class ShareText extends LiveSave {
   const ShareText(this.text);
   final String text;
+}
+
+/// A paper made as a PDF on the phone from the record and handed to the phone's share sheet (save, print, send).
+class SharePdf extends LiveSave {
+  const SharePdf(this.doc);
+  final PaperDoc doc;
 }
 
 /// Booking a token (F3 → F8), on the live booking service. What's picked on one screen is read on the next; nothing is

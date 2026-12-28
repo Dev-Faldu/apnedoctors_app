@@ -9,12 +9,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/abroad/abroad.dart' show AbroadWords;
 import '../../features/book/book.dart' hide Bead;
 import '../../features/book/book.dart' as booking show Bead;
 import '../../features/pad/plan_screens.dart' show planText;
 import '../../features/pad/rx.dart';
 import '../../features/pad/rx_paper.dart' show RxCopy;
+import '../../features/pad/rx_pdf.dart';
 import '../../features/network/network.dart' show NetWords, RefStatus, Referral;
 import '../../shared/safety_screen.dart' show screenText;
 import '../kit.dart';

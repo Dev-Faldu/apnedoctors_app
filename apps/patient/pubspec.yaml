@@ -21,6 +21,7 @@ dependencies:
   google_sign_in: ^7.2.0
   image_picker: ^1.2.4
   material_ui: ^1.11.1
+  pdf: ^3.14.0
   permission_handler: ^13.0.2
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
@@ -40,6 +41,9 @@ flutter:
   assets:
     - assets/fonts/OFL-AnekLatin.txt
     - assets/fonts/OFL-KaushanScript.txt
+    # Plus Jakarta Sans cut at 400, 600 and 800 from the variable font (fontTools' instancer), for PDFs made on the phone
+    # (lib/core/pdf): the pdf package embeds static fonts only. OFL, as the variable font.
+    - assets/fonts/pdf/
   fonts:
     # Anek Latin, variable (wght 100-800, wdth 75-125). Latin and Latin Extended subsets of the
     # same file Google Fonts serves; every style sets its axes explicitly (see core/theme/tokens.dart).

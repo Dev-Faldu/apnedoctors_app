@@ -60,3 +60,25 @@ Getting in's cases live with its spec: [`specs/getting-in.md`](specs/getting-in.
 
 ## 7. Her space (HS)
 Her space's cases live with its spec: [`specs/her-space.md`](specs/her-space.md) (HS-01–HS-41).
+
+## 8. Papers as PDFs (PDF)
+Every PDF is made on the phone from its own record (`apps/patient/lib/core/pdf/`).
+- [x] PDF-01 **Only the record's words** → each paper carries the record's lines exactly; nothing of ours is added (no
+  dose, no explanation, no judging word). (`papers_test.dart`, `paper_pdf_test.dart`)
+- [x] PDF-02 **A long paper** → it runs over pages, every page numbered, a heading never alone at a page's foot, a
+  table's header repeated. (`paper_pdf_test.dart`)
+- [x] PDF-03 **A word the font lacks** (Hindi, Gujarati, an emoji) → drawn by the phone's own fonts and placed in the
+  line as an image; Latin text stays real text. (`paper_pdf_test.dart`)
+- [x] PDF-04 **μ in a unit** → printed as the micro sign the font has, never a box. (`paper_pdf_test.dart`)
+- [x] PDF-05 **A draft** (unsigned prescription, letter, report, summary; a scan not released) → no PDF at all.
+  (`papers_test.dart`)
+- [x] PDF-06 **The file's name** → "ApneDoctors <kind> <who wrote it> <date>.pdf", only letters, numbers and dashes, 96
+  at most; never a patient's name; her summary says only "for my doctor". (`paper_pdf_test.dart`, `papers_test.dart`)
+- [x] PDF-07 **A4, a real PDF** → `%PDF-`, A4 pages, opens anywhere. (`paper_pdf_test.dart`)
+- [x] PDF-08 **The phone can't make it** (out of memory, a font missing) → "The PDF couldn't be made on this phone.
+  Share it as text instead." with Share as text beside it; a share sheet that fails says so. (`paper_pdf_test.dart`)
+- [x] PDF-09 **A 400-letter word** → still lays out, broken where it must. (`paper_pdf_test.dart`)
+- [x] PDF-10 **Every block kind** → fields, sums, values, medicines, bullets, the dose grid all lay out. (`paper_pdf_test.dart`)
+- [x] PDF-12 **A report with values still waiting** → stamped so, only released values printed. (`papers_test.dart`)
+- [x] PDF-15 **A paper that can still change** (an older quote, a running bill) → stamped at the top. (`paper_pdf_test.dart`,
+  `papers_test.dart`)

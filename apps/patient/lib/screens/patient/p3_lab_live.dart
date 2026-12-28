@@ -13,6 +13,8 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/pdf/paper.dart';
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/book/book.dart' show BookCopy, istDay;
 import '../../features/partners/lab.dart';
 import '../../features/partners/orders.dart' show codeShown, rupees;
@@ -1012,6 +1014,13 @@ class _LiveLabReportState extends State<LiveLabReport> with _Reads {
         if (values.isNotEmpty) Section(noted ? LabWords.everyValue : LabWords.readyNow, child: ValueCard(values)),
         if (waiting) Section(LabWords.waiting(order.waiting, doctor), child: const Txt.caption(LabWords.waitLine)),
         const Txt.caption(LabWords.asPrinted),
+        if (labReportDoc(order) case final d?)
+          CapsuleButton(
+            label: PaperWords.shareAsPdf,
+            tone: CapsuleTone.white,
+            expand: true,
+            onPressed: () => unawaited(LiveWorld.read(context)?.save(SharePdf(d))),
+          ),
         if (order.self) ...[
           const SizedBox(height: 14),
           InfoCard(
@@ -1023,4 +1032,57 @@ class _LiveLabReportState extends State<LiveLabReport> with _Reads {
       ],
     );
   }
+}
+
+/// A signed lab report as a PDF made on the phone: every value released to you, exactly as printed with the lab's own
+/// range and mark, the doctor's note if there is one, and who signed it. Values still with the doctor first are said,
+/// never guessed (PDF-12). Null until it's signed.
+PaperDoc? labReportDoc(LabOrderMine o, {DateTime? now}) {
+  final at = o.signedAt;
+  if (at == null || o.status != LabStatus.signed) return null;
+  final made = now ?? clock.now();
+  final doctor = o.doctor ?? '';
+  return PaperDoc(
+    kind: 'Lab report',
+    tone: PaperTone.report,
+    issuer: o.lab.name,
+    issuerLines: [?o.lab.city, if (o.lab.nabl case final n?) '${LabWords.nabl(n)}, as the lab states'],
+    reference: [for (final l in o.lines) l.title].join(', '),
+    about: [
+      ('For', o.forName),
+      if (o.collectedAt case final c?) ('Collected', '${paperDay(c)}, ${BookCopy.time(c)}'),
+      ('Signed', '${paperDay(at)}, ${BookCopy.time(at)}'),
+      if (doctor.isNotEmpty) ('Asked for by', paperDoctor(doctor)),
+    ],
+    stamp: o.waiting > 0
+        ? '${LabWords.waiting(o.waiting, doctor)}. They’re on your report once they’re shown to you.'
+        : null,
+    blocks: [
+      const PaperHeading(LabWords.everyValue),
+      PaperValues([
+        for (final r in o.results)
+          PaperValue(
+            r.name,
+            [r.value, ?r.unit].join(' '),
+            range: r.range,
+            mark: (r.flag ?? '').trim().isEmpty ? null : r.flag!.trim(),
+          ),
+      ]),
+      if (o.note case final n?) ...[
+        PaperHeading(LabWords.note(doctor)),
+        PaperText('“$n”'),
+        if (o.notedAt case final t?) PaperText('${paperDay(t)}, ${BookCopy.time(t)}', muted: true),
+      ],
+    ],
+    sign: PaperSign(
+      label: 'Signed by the lab',
+      name: o.signer ?? o.lab.name,
+      lines: [o.lab.name],
+      at: '${paperWhen(at)} India time',
+    ),
+    small: const [LabWords.asPrinted],
+    madeAt: made,
+    fileName: paperFileName(['lab report', o.lab.name], made),
+    title: 'Lab report from ${o.lab.name}',
+  );
 }

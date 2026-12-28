@@ -28,6 +28,7 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/network/network.dart' show NetWords;
 import '../../features/book/book.dart' show BookCopy, DayVisit, QueueNoteKind, VisitStatus, istDay, nextFor;
 import '../../features/partners/lab.dart' show LabCritical, LabReport;

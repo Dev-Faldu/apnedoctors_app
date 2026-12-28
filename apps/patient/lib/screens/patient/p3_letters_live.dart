@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../core/pdf/share_pdf.dart' show PaperWords;
 import '../../features/pro/followups.dart';
 import '../kit.dart';
 import '../letter_paper.dart';
@@ -23,6 +24,7 @@ abstract final class LiveLetterWords {
   static const title = 'Letters from your doctors';
   static const line = 'Referrals and certificates, exactly as your doctor signed them.';
   static const share = 'Share it';
+  static const shareText = 'Share as text';
   static String signed(DoctorLetter l) => 'Signed ${dm(l.signedAt!)}, ${time(l.signedAt!)}';
   static const noneTitle = 'No letters yet';
   static const noneLine = 'A referral or a certificate your doctor signs for you lands here.';
@@ -105,6 +107,16 @@ class _LiveLettersState extends State<LiveLetters> {
     unawaited(_read());
   }
 
+  String? _pdfWrong;
+
+  /// The signed letter as a PDF made on the phone, for the receiving doctor or an employer.
+  Future<void> _pdf(DoctorLetter l) async {
+    final doc = letterDoc(l);
+    if (doc == null) return;
+    final wrong = await LiveWorld.read(context)?.save(SharePdf(doc));
+    if (mounted) setState(() => _pdfWrong = wrong);
+  }
+
   Future<void> _read() async {
     final f = _f;
     if (f == null || _reading) return;
@@ -143,6 +155,7 @@ class _LiveLettersState extends State<LiveLetters> {
           )
         else ...[
           if (_failed) const Txt.label(LiveLetterWords.stale, muted: true),
+          if (_pdfWrong case final w?) Semantics(liveRegion: true, child: Txt.label(w, color: c.errorDeep)),
           for (final l in all)
             LetterPaper(
               letter: l,
@@ -153,7 +166,14 @@ class _LiveLettersState extends State<LiveLetters> {
                   Txt.label(LiveLetterWords.signed(l), color: c.ink, bold: true),
                   const SizedBox(height: 10),
                   CapsuleButton(
-                    label: LiveLetterWords.share,
+                    label: PaperWords.shareAsPdf,
+                    tone: CapsuleTone.white,
+                    expand: true,
+                    onPressed: () => _pdf(l),
+                  ),
+                  const SizedBox(height: 8),
+                  CapsuleButton(
+                    label: LiveLetterWords.shareText,
                     tone: CapsuleTone.white,
                     expand: true,
                     onPressed: () => LiveWorld.read(context)?.save(ShareText(letterText(l))),
