@@ -37,6 +37,16 @@ stage, age band), then **You're caught up**.
 - video hosting with adaptive streaming (a service such as Mux or Cloudflare Stream)
 - captions from speech recognition, corrected by the doctor
 
+**Built (2026-12-28), free and open source as the founder chose:** no video service. The doctor records on her own
+phone (720p H.264 at about 1.5 Mbit/s, so 90 seconds stay near 18 MB), the file goes into her own folder of the private
+`shorts` bucket in Supabase Storage, and it plays as a file from a link that lasts an hour (`video_player`). The
+captions are her script, a line at a time, corrected by her before Send (speech recognition waits for the private AI).
+Discover's For you leads with today's five (`discover_today`); the short has her captions, "For learning, not for
+your own care", Follow ("never tells the doctor who you are"), Report in two taps and once, and says it has no comments.
+T7 lists what you reported with the team's outcome, T9 who you follow with Unfollow, DOC has Follow and her shorts
+(`screens/patient/p4_shorts_live.dart`). Said honestly: 0 verified doctors live, so no short exists yet; a stream that
+adapts to a slow connection (HLS) isn't made, the one file plays as recorded.
+
 ## LIVE. Live Q&A
 
 **You see:** a live session. You ask; **questions are grouped by topic** so the doctor picks one from each group, with a

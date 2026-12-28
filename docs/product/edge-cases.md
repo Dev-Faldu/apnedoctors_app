@@ -149,4 +149,18 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   (`test_shorts.py` SH-10)
 - [x] SH-11 **The public reads and writes nothing.** (`test_shorts.py` SH-11, live checks)
 - [x] SH-12 **Everything goes with the account** once her folder is empty. (`test_shorts.py` SH-12)
-- [ ] SH-13 **No comments:** patients never talk to other patients, so shorts have none (T6 stays closed).
+- [x] SH-13 **No comments:** patients never talk to other patients, so shorts have none; the short says so and T6 stays
+  closed. (`shorts_live_test.dart` SHL-02)
+- [x] SH-14 **A refused post takes its upload away** → nothing of hers is left in the bucket for a short that isn't.
+  (`shorts_test.dart` SHF-04)
+- [x] SH-15 **A take over 40 MB never leaves the phone** → "This take is too big to send. Record a shorter one."
+  (`shorts_test.dart` SHF-04)
+- [x] SH-16 **The camera or microphone not allowed** → how to allow it in the phone's settings; nothing records.
+  (`shorts_live_test.dart` SHL-05)
+- [x] SH-17 **A take under 5 seconds** → "At least 5 seconds. Record again."; it stops itself at 1:30.
+  (`shorts_live_test.dart` SHL-05b)
+- [x] SH-18 **Her captions are checked before Send** → exactly one line to look at (a dose, a patient's details,
+  promotion, a cure promised): change it, or keep it with a reason the team reads, and it goes to them first.
+  (`shorts_live_test.dart` SHL-04)
+- [x] SH-19 **Deleting asks first**, then the short and its file go. (`shorts_live_test.dart` SHL-06)
+- [ ] SH-20 **A short that won't play** says so with what to do; checked on a phone (video needs a real device).

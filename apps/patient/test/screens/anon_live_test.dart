@@ -171,8 +171,12 @@ void main() {
     await _tap(tester, find.text('“Is sunscreen needed indoors?”'));
     expect(w.opened, ['DOC']);
     expect(w.anon.doctorOpen, 'd-meera');
-    await _see(tester, find.text('Shorts and live Q&A switch on soon'));
-    expect(find.text('Shorts and live Q&A switch on soon'), findsOneWidget, reason: 'video says soon, never a sample');
+    // shorts are real now; only live Q&A says soon, on its own tab, never a sample
+    expect(find.textContaining('switch on soon'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Live'), -200, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
+    await _tap(tester, find.text('Live'));
+    await _see(tester, find.text('Live Q&A switches on soon'));
+    expect(find.text('Live Q&A switches on soon'), findsOneWidget);
   });
 
   testWidgets('AQL-07 her space asks a woman doctor; never shared; the answer stays in her space (AQ-05)', (

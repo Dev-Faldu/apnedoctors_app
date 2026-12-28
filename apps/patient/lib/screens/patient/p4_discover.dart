@@ -13,6 +13,7 @@ import '../../shared/safety_screen.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import 'p4_anon_live.dart';
+import 'p4_shorts_live.dart';
 
 const _part = 'Discover';
 
@@ -21,7 +22,7 @@ ScreenEntry _e(String id, String name, WidgetBuilder b) => ScreenEntry(id, name,
 final List<ScreenEntry> discoverScreens = [
   _e('DISCOVER', 'Discover', (c) => const DiscoverHome()),
   _e('T1', 'Today’s five', (c) => const DiscoverHome()),
-  _e('SHORT', 'A short', (c) => const ShortPage()),
+  _e('SHORT', 'A short', (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveShort() : const ShortPage()),
   _e('LIVE', 'Live Q&A', (c) => const LiveQaPage()),
   _e('ANON', 'Ask anonymously', (c) => LiveWorld.maybeOf(c)?.anon != null ? const LiveAnonAsk() : const AnonAskPage()),
   _e('ANSWER', 'The answer', (c) => LiveWorld.maybeOf(c)?.anon != null ? const LiveAnonMine() : const AnswerPage()),
@@ -32,8 +33,8 @@ final List<ScreenEntry> discoverScreens = [
     (c) => LiveWorld.maybeOf(c)?.anon != null ? const LiveDoctorPublic() : const DoctorPublicPage(),
   ),
   _e('T6', 'Comments', (c) => const CommentsPage()),
-  _e('T7', 'Report', (c) => const ReportPage()),
-  _e('T9', 'Following', (c) => const FollowingPage()),
+  _e('T7', 'Report', (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveReports() : const ReportPage()),
+  _e('T9', 'Following', (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveFollowing() : const FollowingPage()),
 ];
 
 /// The sample five (verified doctors, education only).
@@ -82,9 +83,9 @@ class _DiscoverHomeState extends State<DiscoverHome> {
       mark: const IconCircle(glyph: RisoGlyph.chat, kind: PorcelainKind.later),
       onTap: () => to(context, 'ANON'),
     );
-    const video = SoonCard(
-      title: 'Shorts and live Q&A switch on soon',
-      line: 'They come only from verified doctors, with video hosting. Answers are here already.',
+    const live = SoonCard(
+      title: 'Live Q&A switches on soon',
+      line: 'Only from verified doctors. Shorts and answers are here already.',
     );
     if (anon == null) {
       return const [
@@ -95,6 +96,8 @@ class _DiscoverHomeState extends State<DiscoverHome> {
       ];
     }
     return [
+      // Discover's five lead For you: the doctors' shorts, then asking one, then their shared answers
+      if (_tab == 0 && LiveWorld.maybeOf(context)?.shorts != null) const TodaysShorts(),
       if (_tab != 1) ask,
       if (_tab == 2)
         ListCard(
@@ -142,7 +145,22 @@ class _DiscoverHomeState extends State<DiscoverHome> {
                     ),
                 ]),
         ),
-      if (_tab != 2) video,
+      if (_tab == 1) live,
+      if (_tab == 2)
+        ListCard(
+          children: [
+            ListRow(
+              title: 'Doctors you follow',
+              leading: const IconCircle(glyph: RisoGlyph.care, kind: PorcelainKind.visit),
+              onTap: () => to(context, 'T9'),
+            ),
+            ListRow(
+              title: 'What you reported',
+              leading: const IconCircle(glyph: RisoGlyph.records, kind: PorcelainKind.later),
+              onTap: () => to(context, 'T7'),
+            ),
+          ],
+        ),
     ];
   }
 
@@ -239,32 +257,23 @@ class ShortPage extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      const SoonCard(
-        title: 'Video',
-        line: 'Plays once video hosting switches on. Captions are checked before it goes out.',
+      const PorcelainCard(
+        child: Stacked([
+          Txt.sub('Keep the same wake time, even the night before.'),
+          Txt.sub('A short walk in the morning light helps you sleep that night.'),
+          Txt.sub('If worry keeps you up, write it down and leave it for the morning.'),
+        ], gap: 8),
       ),
       const SizedBox(height: 12),
-      Row(
-        children: [
-          Expanded(
-            child: CapsuleButton(
-              label: 'Comments',
-              tone: CapsuleTone.white,
-              expand: true,
-              onPressed: () => to(context, 'T6'),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: CapsuleButton(
-              label: 'Report',
-              tone: CapsuleTone.white,
-              expand: true,
-              onPressed: () => to(context, 'T7'),
-            ),
-          ),
-        ],
+      const Txt.sub(
+        'For learning, not for your own care. A doctor who sees you can tell you what fits you. In an emergency, call 112.',
+        muted: true,
       ),
+      const SizedBox(height: 12),
+      Wrapped([
+        CapsuleButton(label: 'Follow', tone: CapsuleTone.white, onPressed: () {}),
+        CapsuleButton(label: 'Report', tone: CapsuleTone.white, onPressed: () => to(context, 'T7')),
+      ]),
     ],
     action: dock('See Dr Kavya Rao’s page', () => to(context, 'DOC')),
   );

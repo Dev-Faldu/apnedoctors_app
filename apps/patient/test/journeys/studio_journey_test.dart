@@ -1,7 +1,7 @@
 // Journeys J-109 … J-110: Studio in the real app (deep 13, P6, P7). Asha Rao opens Studio from P5's bar: the
 // questions waiting are read from the server (none here; J-200 answers one); she practises an answer and the check
-// marks a dose and her clinic as she types, then ticks once she changes them; nothing is posted or kept. Shorts and live
-// say soon.
+// marks a dose and her clinic as she types, then ticks once she changes them; nothing is posted or kept. A short opens
+// its script page; live Q&A says soon.
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -9,7 +9,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextField;
 
+import 'package:apnedoctors/core/porcelain/widgets.dart' show BackCircle;
 import 'package:apnedoctors/features/anon/anon.dart';
+import 'package:apnedoctors/features/discover/shorts.dart' show ShortWords;
 import 'package:apnedoctors/features/launch/launch_state.dart' show ProStatus;
 import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pro/studio.dart';
@@ -100,11 +102,18 @@ void main() {
     },
   );
 
-  _journey('J-110 shorts and live open "switches on soon" in the real app', (tester) async {
+  _journey('J-110 a short opens its script page in the real app; live Q&A still says soon', (tester) async {
     final f = await _asha(tester);
     await _tap(tester, find.text(StudioWords.short));
     await play(tester, 2);
-    expect(where(f), '/soon/P8a');
+    expect(where(f), '/s/P8a');
+    expect(find.text(ShortWords.writeTitle), findsOneWidget);
+    expect(find.text(ShortWords.toCamera), findsOneWidget);
+    await _tap(tester, find.byType(BackCircle).first);
+    await play(tester, 2);
+    await _tap(tester, find.text(StudioWords.live));
+    await play(tester, 2);
+    expect(where(f), '/soon/P9a');
   });
 
   for (final (size, t) in [(const Size(360, 640), 2.0), (const Size(390, 844), 2.0)]) {

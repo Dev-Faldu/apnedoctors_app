@@ -1319,6 +1319,11 @@ class ChatScaffold extends StatelessWidget {
 
 // ------------------------------------------------------------------------------------------------------------ camera
 
+/// The Camera pattern's ground behind what the camera sees, and the white of its guides and main button: the one place
+/// these two are written (a camera page is the same by day and night).
+const cameraScene = Color(0xFF2A2A2E);
+const cameraWhite = Color(0xFFFFFFFF);
+
 /// The Camera pattern: full bleed, white corner guides that find the edges, a capsule shutter, a note above it. Drawn
 /// here as the frame with what it sees sketched in; the live camera comes with the camera package.
 class CameraScaffold extends StatelessWidget {
@@ -1345,9 +1350,8 @@ class CameraScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Porcelain.of(context).colors;
     final mq = MediaQuery.of(context);
-    const scene = Color(0xFF2A2A2E);
     return ColoredBox(
-      color: scene,
+      color: cameraScene,
       child: Stack(
         children: [
           Positioned.fill(

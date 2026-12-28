@@ -94,6 +94,9 @@ import 'review_driver.dart';
 import 'today_driver.dart';
 import 'you_driver.dart';
 
+import 'package:apnedoctors/features/discover/shorts.dart' show shortsServiceProvider;
+import 'package:apnedoctors/features/discover/shorts_memory.dart';
+
 export 'account_driver.dart';
 export 'journey_server.dart';
 export 'you_driver.dart';
@@ -256,6 +259,7 @@ Future<AppFlow> pumpFlow(
           patientsServiceProvider.overrideWithValue(patients ?? MemoryPatientsService()),
           followupsServiceProvider.overrideWithValue(followups ?? MemoryFollowupsService()),
           anonServiceProvider.overrideWithValue(anon ?? MemoryAnonService()),
+          shortsServiceProvider.overrideWithValue(MemoryShortsService()),
           machinesServiceProvider.overrideWithValue(machines ?? MemoryMachinesService()),
           partnersServiceProvider.overrideWithValue(partners ?? MemoryPartnersService()),
           ordersServiceProvider.overrideWithValue(orders ?? MemoryOrdersService()),

@@ -155,9 +155,22 @@ first in each group.
 
 **You see:** the camera with **the script on screen** (a teleprompter she controls), retakes, and simple trims.
 
+**Built (2026-12-28):** one page that changes step by step (`screens/pro/pro14_shorts.dart`): a topic from the fixed list,
+a title and the script a line at a time; the front camera with the script on a band near the lens (the current line in
+ink, the next muted; tap a line, Next line; at large text only the current line), Record, a counter to 1:30 that stops
+itself there, Stop, Retake or Use this take; under 5 seconds asks again; a camera or microphone not allowed says how to
+allow it. The Camera pattern stays the same by day and night. Trims wait.
+
 ## P8b. Checked before it goes out
 
 **You see:** the captions (from speech recognition, which she corrects) and the check's result.
+
+**Built (2026-12-28):** the script as the captions, each line corrected by a tap; Studio's rules (`oneLineToLook`) mark
+exactly one line at a time with why; Send waits until it's changed or kept with her reason. Sent: "Sent to the team"
+for her first five or a kept line, "It's out" otherwise. P8-mine lists her shorts with where each stands (with the
+team, out on Discover, reported, taken down with the team's reason) and Delete, asked first. TS5 in the trust console
+is the team's review (`screens/trust/trust3_shorts.dart`): watch it, Put it out, Keep it up or Take it down with a reason
+she reads; reports show why, never who.
 
 ## P8c. One line to look at
 

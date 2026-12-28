@@ -13,6 +13,7 @@ import '../../features/review/review.dart';
 import '../../features/trust/trust.dart';
 import '../atlas.dart';
 import '../kit.dart';
+import 'trust3_shorts.dart';
 
 const _app = 'Trust console';
 const _part = 'The trust and safety console';
@@ -33,7 +34,12 @@ final List<ScreenEntry> trustScreens = [
   _e('TS2-one', 'One application, pre-checked', (c) => const TrustApplicationPage()),
   _e('TS3', 'Partner approvals', (c) => const TrustApprovalsPage(partners: true)),
   _e('TS4', 'Hospital onboarding', (c) => const TrustOnboardingPage()),
-  _e('TS5', 'Moderation', (c) => const TrustModerationPage()),
+  _e(
+    'TS5',
+    'Moderation',
+    (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveTrustShorts() : const TrustModerationPage(),
+  ),
+  _e('TS5-shorts', 'Moderation: shorts to look at', (c) => LiveTrustShorts(sample: LiveShorts.sample(reviewer: true))),
   _e('NETMOD', 'The network’s reports', (c) => const TrustModerationPage(network: true)),
   _e('TS6', 'Grievances', (c) => const TrustGrievancesPage()),
   _e('TS7', 'Account holds and appeals', (c) => const TrustHoldsPage()),

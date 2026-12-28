@@ -50,6 +50,8 @@ import '../features/stay/stay.dart' show stayServiceProvider;
 import '../features/pro/followups.dart' show followupsServiceProvider;
 import '../features/abroad/abroad.dart' show abroadServiceProvider;
 import '../features/anon/anon.dart' show anonServiceProvider;
+import '../features/discover/shorts.dart' show shortsServiceProvider;
+import '../features/discover/video.dart' show PhoneShortCamera;
 import '../features/opd/opd.dart' show opdServiceProvider;
 import '../features/partners/homecare.dart' show homeCareServiceProvider;
 import '../features/partners/imaging.dart' show imagingServiceProvider;
@@ -118,9 +120,9 @@ const liveAccount = ['PROSET', 'P10a', 'P10b', 'L13', 'PROPLAN', 'P11a'];
 /// stay soon until patients' messages and automations exist).
 const liveAssistant = ['PAI1', 'PAILOG', 'CDS1', 'AIPLAN'];
 
-/// Studio (deep 13): P6 says the questions switch on soon and lets the doctor try the check on P7, a practice answer
-/// that goes nowhere. Shorts and live (P8a–P9c) open "switches on soon".
-const liveStudio = ['P6', 'P7'];
+/// Studio (deep 13): P6 the anonymous questions and P7 the answer; P8a–P8c record a short on this phone, its captions
+/// checked, sent to the team or out; P8-mine her shorts. Live (P9a–P9c) opens "switches on soon".
+const liveStudio = ['P6', 'P7', 'P8a', 'P8b', 'P8c', 'P8-mine'];
 const liveMachines = ['MC1', 'MC2', 'MC3'];
 
 /// The Partners app's core (deep 14) on `20261224130000_partners`: what you run, your licences (then P3c, P3d and P4,
@@ -240,6 +242,7 @@ const liveDrawn = {
   ...liveOpd,
   ...liveFollowups,
   ...liveAnon,
+  ...liveShortsPatient,
   ...liveOs,
   ...liveVisitStates,
   ...liveElsewhere,
@@ -367,6 +370,9 @@ const liveFollowups = ['WATCH', 'LETTERS', 'PPAGE', 'R14', 'R8'];
 /// Ask a doctor anonymously (ANON, ANSWER, DOC; H7 and Studio's P6, P7 are listed with their parts), on
 /// `20261227100000_anon_questions`.
 const liveAnon = ['ANON', 'ANSWER', 'DOC'];
+
+/// Discover's shorts on the live `shorts` functions: a short playing, what you reported, who you follow.
+const liveShortsPatient = ['SHORT', 'T7', 'T9'];
 
 /// Scans (SCAN, SCAN-mine), the centre's side (I1–I3) and the doctor's (INBOX-scan), on `20261224180000_imaging`.
 const liveImaging = [
@@ -515,6 +521,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
       _stays.clear();
       _followups.clear();
       _anon.clearMine();
+      _shorts.clear();
       _opd.clear();
     }
     final path = widget.router?.routerDelegate.currentConfiguration.uri.path ?? '';
@@ -770,6 +777,11 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
   late final LiveStays _stays = LiveStays(() => ref.read(stayServiceProvider));
   late final LiveFollowups _followups = LiveFollowups(() => ref.read(followupsServiceProvider));
   late final LiveAnon _anon = LiveAnon(() => ref.read(anonServiceProvider));
+  late final LiveShorts _shorts = LiveShorts(
+    () => ref.read(shortsServiceProvider),
+    camera: PhoneShortCamera.new,
+    realVideo: true,
+  );
   late final LiveOpd _opd = LiveOpd(() => ref.read(opdServiceProvider));
   late final LiveAmbulance _ambulance = LiveAmbulance(
     () => ref.read(ambulanceServiceProvider),
@@ -1456,6 +1468,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     opd: _opd,
     followups: _followups,
     anon: _anon,
+    shorts: _shorts,
     pro: _pro,
     net: _net,
     you: _you,

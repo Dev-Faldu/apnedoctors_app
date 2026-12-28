@@ -198,6 +198,13 @@ lib/
                        `features/companion/threads.dart`: one per doctor and per person you manage, from the account's
                        visits, plans and messages; the person's names, closes and merges on `my_care_threads`);
                        `DeskSample` and `ThreadSample` are Priya's in the atlas;
+                       `patient/p4_shorts_live.dart`: Discover's shorts (today's five on For you, SHORT playing, T7 what
+                       you reported, T9 who you follow, DOC's Follow and her shorts) on `ShortsService`
+                       (`features/discover/shorts.dart`, `shorts_memory.dart`; `video.dart`: the phone's camera, the
+                       drawn one for tests, the player) through `LiveWorld.shorts` (`LiveShorts`); the doctor's side is
+                       `pro/pro14_shorts.dart` (P8a–P8c one page: script, record with it beside the lens, captions
+                       checked, sent; P8-mine) and the team's `trust/trust3_shorts.dart` (TS5's review). Video is
+                       recorded on the phone, kept in the `shorts` bucket and played as a file; no video service;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man

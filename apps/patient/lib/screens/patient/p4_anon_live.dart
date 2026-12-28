@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import '../../features/anon/anon.dart';
 import '../../shared/safety_screen.dart' show screenText;
 import '../kit.dart';
+import 'p4_shorts_live.dart';
 
 abstract final class AnonCopy {
   static const title = 'Ask anonymously';
@@ -584,7 +585,10 @@ class _LiveDoctorPublicState extends State<LiveDoctorPublic> {
                     ),
                 ]),
         ),
-        const SoonCard(title: AnonCopy.follow, line: AnonCopy.followLine),
+        if (_live.shorts != null)
+          DoctorShorts(doctorId: d.id)
+        else
+          const SoonCard(title: AnonCopy.follow, line: AnonCopy.followLine),
         if (!page.bookable) const Txt.sub(AnonCopy.notBookable, muted: true),
       ],
       action: page.bookable

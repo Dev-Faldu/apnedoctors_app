@@ -20,6 +20,7 @@ import '../../shared/safety_screen.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
+import 'pro14_shorts.dart';
 
 const _part = 'Studio';
 
@@ -42,8 +43,7 @@ abstract final class StudioWords {
   static const fair = 'Grouped by the topic each asker picked. Nobody pays to be answered first.';
   static const soon = 'Questions switch on with Ask a doctor anonymously';
   static const soonLine =
-      'Patients’ questions reach Studio once that part of the app is open. Shorts and live switch on with video '
-      'hosting.';
+      'Patients’ questions reach Studio once that part of the app is open. Shorts are here; live switches on later.';
   static const practise = 'Practise an answer';
   static const practiseLine = 'Try the check. Nothing is sent or kept.';
   static const howTitle = 'Every answer is checked as you write';
@@ -185,8 +185,26 @@ final List<ScreenEntry> proStudioScreens = [
       question: StudioQuestion(id: 'qc', topic: 'Mind', text: _crisisSample, at: _ago(3)),
     );
   }),
-  _e('P8a', 'Recording a short', (c) => const RecordScreen()),
-  _e('P8b', 'Checked before it goes out', (c) => const CaptionsScreen(lines: _script)),
+  _e(
+    'P8a',
+    'Recording a short',
+    (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveShortStudio() : const RecordScreen(),
+  ),
+  _e(
+    'P8a-write',
+    'Recording a short: the script first',
+    (c) => LiveShortStudio(sample: LiveShorts.sample(doctor: true)),
+  ),
+  _e(
+    'P8-mine',
+    'Your shorts',
+    (c) => LiveMyShorts(sample: LiveWorld.maybeOf(c)?.shorts == null ? LiveShorts.sample(doctor: true) : null),
+  ),
+  _e(
+    'P8b',
+    'Checked before it goes out',
+    (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveShortStudio() : const CaptionsScreen(lines: _script),
+  ),
   _e('P8b-clear', 'Checked before it goes out: nothing to look at', (c) {
     return CaptionsScreen(
       lines: [
@@ -195,7 +213,11 @@ final List<ScreenEntry> proStudioScreens = [
       ],
     );
   }),
-  _e('P8c', 'One line to look at', (c) => const OneLineScreen(lines: _script)),
+  _e(
+    'P8c',
+    'One line to look at',
+    (c) => LiveWorld.maybeOf(c)?.shorts != null ? const LiveShortStudio() : const OneLineScreen(lines: _script),
+  ),
   _e('P9a', 'Go live', (c) => const GoLiveScreen()),
   _e('P9b', 'The count-in', (c) => const CountInScreen()),
   _e('P9c', 'Live', (c) => const LiveScreen()),
@@ -258,6 +280,12 @@ class QuestionsScreen extends StatelessWidget {
           subtitle: StudioWords.shortLine,
           leading: const ProIconCircle(RisoGlyph.camera),
           onTap: () => to(context, 'P8a'),
+        ),
+        ListRow(
+          title: 'Your shorts',
+          subtitle: 'With the team, out on Discover, or taken down',
+          leading: const ProIconCircle(RisoGlyph.records),
+          onTap: () => to(context, 'P8-mine'),
         ),
         ListRow(
           title: StudioWords.live,

@@ -43,6 +43,9 @@ import '../features/pad/rx.dart'
 import '../features/pro/doctor.dart' show DoctorService, MyDoctor;
 import '../features/pro/insights.dart' show InsightsService, PracticeWeek;
 import '../features/pro/assistant.dart' show ProAssistantService;
+import '../features/discover/shorts.dart' show Short, ShortsService, TrustShorts;
+import '../features/discover/shorts_memory.dart' show MemoryShortsService, sampleShorts;
+import '../features/discover/video.dart' show ShortCamera;
 import '../features/pro/machines.dart' show Bridge, MachinesService;
 import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
@@ -1186,6 +1189,43 @@ class LiveStays {
 /// each read kept until the next lands (cache-first), and the patient open.
 /// Ask a doctor anonymously, both sides (`20261227100000_anon_questions`): your questions as last read, today's shared
 /// answers, a doctor's page open; for a doctor, the questions waiting and the one being answered.
+/// Discover's shorts (SHORT, T1, T7, T9, DOC's shorts), the doctor's own (P8a–P8c, P8-mine) and the team's review
+/// (TS-shorts), on the live `shorts` functions and Storage. [camera] records on a phone; null draws a stand-in.
+class LiveShorts {
+  LiveShorts(this._service, {this.camera, this.realVideo = false});
+
+  factory LiveShorts.sample({bool reviewer = false, bool doctor = false, bool teen = false}) {
+    final s = MemoryShortsService(
+      shorts: sampleShorts(DateTime.utc(2026, 12, 8, 4)),
+      reviewer: reviewer,
+      teen: teen,
+      doctor: doctor ? sampleShorts(DateTime.utc(2026, 12, 8, 4))[1].doctor : null,
+    );
+    return LiveShorts(() => s);
+  }
+
+  final ShortsService Function() _service;
+  ShortsService get service => _service();
+
+  /// The phone's camera, for P8a; null in tests and the atlas.
+  final ShortCamera Function()? camera;
+
+  /// Plays files from their links (a phone); false draws a still frame.
+  final bool realVideo;
+
+  List<Short>? today;
+  Short? open;
+  List<Short>? mine;
+  TrustShorts? team;
+
+  void clear() {
+    today = null;
+    open = null;
+    mine = null;
+    team = null;
+  }
+}
+
 class LiveAnon {
   LiveAnon(this._service);
 
@@ -1572,6 +1612,7 @@ class LiveWorld extends InheritedWidget {
     this.opd,
     this.followups,
     this.anon,
+    this.shorts,
     this.pro,
     this.net,
     this.you,
@@ -1660,6 +1701,9 @@ class LiveWorld extends InheritedWidget {
 
   /// Asking a doctor anonymously (ANON, ANSWER, DOC, H7) and, for a doctor, Studio's questions (P6, P7).
   final LiveAnon? anon;
+
+  /// Discover's shorts, a doctor's own and the team's review.
+  final LiveShorts? shorts;
 
   /// Pro on the live services (P2 →); null in the atlas, which keeps Dr Anjali Mehta's sample day.
   final LivePro? pro;
