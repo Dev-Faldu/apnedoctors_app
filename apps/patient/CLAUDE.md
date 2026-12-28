@@ -205,6 +205,11 @@ lib/
                        `pro/pro14_shorts.dart` (P8a–P8c one page: script, record with it beside the lens, captions
                        checked, sent; P8-mine) and the team's `trust/trust3_shorts.dart` (TS5's review). Video is
                        recorded on the phone, kept in the `shorts` bucket and played as a file; no video service;
+                       `pro/pro15_tools.dart`: the specialty tools on the live server (S3 her tools from the server's
+                       table per specialty and her choices, P5's Your tools, S7 reviews due with a reminder in her
+                       words) on `ToolsService` (`features/pro/tools.dart`: `toolCatalogue`, `liveTools`, one store
+                       for what every tool keeps about her own patients, `MemoryToolsService` with the server's rules)
+                       through `LivePro.toolsLive` (`LiveTools`); each tool adds its own fields as it opens;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man

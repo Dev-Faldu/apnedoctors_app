@@ -315,7 +315,13 @@ to my review.
 - S3-03: set up while waiting, it's kept; Pro opens once a person approves.
 - S3-04: every number a tool works out names its formula and source; no tool judges.
 
-**Waits:** the server's table of tools per specialty and her choices (with the database layer).
+**Live (2026-12-28, `20261229090000_pro_tools`):** the server's table of tools per specialty and her choices. S3 in
+the real app reads `my_pro_tools`: her specialty as her register entry says (her application's until a person approves
+her), her own tools each a switch the whole row flips and saved at once (`pro_tool_set`; one that can't be saved is put
+back and said in words), tools added from other specialties in their own card, the core always on, her name with Dr. A
+tool not on the live server yet says "switches on soon" in its line. A specialty with no tools of its own says so and
+keeps Add a tool. P5 has **Your tools**: the list tools that are on and live (S7 today) and Your Pro, built for you.
+TL-01–TL-07 in `edge-cases.md`.
 
 ## P5. Today
 

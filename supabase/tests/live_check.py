@@ -236,6 +236,10 @@ check('the public reads no one’s shorts', status in (401, 403, 404), f'{status
 status, body = public('POST', '/rest/v1/rpc/short_post', {'p_topic': 'Skin', 'p_title': 'x', 'p_captions': 'x',
                                                           'p_video_path': 'x', 'p_duration_s': 30})
 check('the public posts no short', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/pro_tool_entries', {'p_key': 'x', 'p_tool': 'S7'})
+check('the public reads no doctor’s tool records', status in (401, 403, 404), f'{status} {body}')
+status, body = public('POST', '/rest/v1/rpc/doctor_review_remind', {'p_key': 'x', 'p_text': 'Hello'})
+check('the public sends no review reminder', status in (401, 403, 404), f'{status} {body}')
 for table in ('net_messages', 'referrals'):
     status, body = public('GET', f'/rest/v1/{table}?select=*')
     check(f'the public cannot read {table}', status in (401, 403, 404), f'{status} {body}')

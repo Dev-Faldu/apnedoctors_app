@@ -49,6 +49,7 @@ import '../features/discover/video.dart' show ShortCamera;
 import '../features/pro/machines.dart' show Bridge, MachinesService;
 import '../features/pro/patients.dart' show PatientsService, MyPatient;
 import '../features/pro/practice.dart' show MyPractice, PracticeService;
+import '../features/pro/tools.dart';
 import '../features/pro/pro.dart' show DevicePicker, DocPicker, ProApplication, ProKind, ProService;
 import '../features/records/records.dart' show ReadingKind, RecordsService, RecordsView;
 import '../features/review/review.dart' show ReviewService;
@@ -699,6 +700,7 @@ class LivePro {
     this.where,
     this.hospital,
     this.followups,
+    this.tools,
     this.keepKind,
     this.onChanged,
   });
@@ -749,6 +751,13 @@ class LivePro {
   /// Follow-ups, letters and a patient's page (`doctor_watch`, `doctor_letters`, `doctor_patient_page`); the sample
   /// doctor's in memory when not given.
   final FollowupsService Function()? followups;
+
+  /// Her specialty tools (`my_pro_tools`, `pro_tool_*`, `doctor_reviews`); Dr Anjali Mehta's in memory when not given.
+  final ToolsService Function()? tools;
+
+  /// S3 and every tool as last read, and the patient a tool is open for.
+  late final LiveTools toolsLive = LiveTools(tools ?? (() => _sampleTools));
+  late final ToolsService _sampleTools = MemoryToolsService.sample();
 
   /// WATCH, LETTERS and PPAGE as last read, and the patient open.
   late final LiveFollowups after = LiveFollowups(followups ?? (() => _sampleAfter));
@@ -853,6 +862,7 @@ class LivePro {
 
   void clear() {
     after.clear();
+    toolsLive.clear();
     app = null;
     me = null;
     today = null;
@@ -1263,6 +1273,42 @@ class LiveAnon {
   void clear() {
     clearMine();
     clearDoctor();
+  }
+}
+
+/// S3 and the specialty tools as this phone holds them: her tools, S7's reviews and her free tokens, and each tool's
+/// entries for a patient, each as last read (cache-first); the patient a tool is open for.
+class LiveTools {
+  LiveTools(this._service);
+
+  factory LiveTools.sample({bool none = false, String speciality = 'General medicine', bool approved = true}) {
+    final s = MemoryToolsService.sample(none: none)
+      ..speciality = speciality
+      ..approved = approved;
+    return LiveTools(() => s);
+  }
+
+  final ToolsService Function() _service;
+  late final ToolsService service = _service();
+
+  ProTools? mine;
+  List<ReviewItem>? reviews;
+  List<FreeToken>? free;
+
+  /// Each tool's entries for a patient, by her list's key and the tool.
+  final Map<(String, String), List<ToolEntry>> entries = {};
+
+  /// The patient a tool is open for: her list's key and their name as booked.
+  String? patientKey;
+  String? patientName;
+
+  void clear() {
+    mine = null;
+    reviews = null;
+    free = null;
+    entries.clear();
+    patientKey = null;
+    patientName = null;
   }
 }
 

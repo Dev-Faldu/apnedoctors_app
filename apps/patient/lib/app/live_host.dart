@@ -48,6 +48,7 @@ import '../features/apnedoctors_os/apnedoctors_os_live.dart' show SupabaseApneDo
 import '../features/partners/equipment.dart' show equipmentServiceProvider;
 import '../features/stay/stay.dart' show stayServiceProvider;
 import '../features/pro/followups.dart' show followupsServiceProvider;
+import '../features/pro/tools.dart' show toolsServiceProvider;
 import '../features/abroad/abroad.dart' show abroadServiceProvider;
 import '../features/anon/anon.dart' show anonServiceProvider;
 import '../features/discover/shorts.dart' show shortsServiceProvider;
@@ -123,6 +124,10 @@ const liveAssistant = ['PAI1', 'PAILOG', 'CDS1', 'AIPLAN'];
 /// Studio (deep 13): P6 the anonymous questions and P7 the answer; P8a–P8c record a short on this phone, its captions
 /// checked, sent to the team or out; P8-mine her shorts. Live (P9a–P9c) opens "switches on soon".
 const liveStudio = ['P6', 'P7', 'P8a', 'P8b', 'P8c', 'P8-mine'];
+
+/// S3 her tools, from the server's table per specialty and her own choices, and the specialty tools that run on the
+/// live server (deep 12); the others say they switch on soon.
+const liveTools = ['S3', 'S7'];
 const liveMachines = ['MC1', 'MC2', 'MC3'];
 
 /// The Partners app's core (deep 14) on `20261224130000_partners`: what you run, your licences (then P3c, P3d and P4,
@@ -228,6 +233,7 @@ const liveDrawn = {
   ...liveAccount,
   ...liveAssistant,
   ...liveStudio,
+  ...liveTools,
   ...liveMachines,
   ...livePartners,
   ...liveOrders,
@@ -891,6 +897,7 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     where: () => ref.read(locationSourceProvider),
     hospital: (org) => SupabaseApneDoctorsOsService(ref.read(supabaseProvider), org),
     followups: () => ref.read(followupsServiceProvider),
+    tools: () => ref.read(toolsServiceProvider),
     keepKind: _store.setProKind,
   )..kind = ProKind.from(_store.proKind) ?? ProKind.doctor;
 

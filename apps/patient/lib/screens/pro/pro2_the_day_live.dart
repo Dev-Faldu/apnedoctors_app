@@ -659,6 +659,8 @@ class _LiveProTodayState extends State<LiveProToday> with WidgetsBindingObserver
               ],
             ),
           ),
+        // her specialty tools (deep 12): the ones that run on the live server, and S3 to switch them
+        if (me != null) const DayTools(),
         // after the visit: the next morning's check-ins and her letters (WATCH, LETTERS)
         if (me != null)
           Section(

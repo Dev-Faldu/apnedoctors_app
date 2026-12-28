@@ -93,6 +93,7 @@ import 'package:flutter/widgets.dart';
 
 import '../atlas.dart';
 import '../kit.dart';
+import 'pro15_tools.dart';
 import 'pro_kit.dart';
 
 const _part = 'Specialty tools';
@@ -109,7 +110,22 @@ final List<ScreenEntry> proSpecialtyScreens = [
   _e('S5-recall', 'Ortho surgeon: a recall finds every patient with that lot', (c) => const ProRecall()),
   _e('S6', 'Ortho, no surgery: the joint clinic', (c) => const ProJoints()),
   _e('S6-first', 'Ortho, no surgery: the first measurement', (c) => const ProJoints(first: true)),
-  _e('S7', 'General medicine: reviews past the date you set', (c) => const ProReviews()),
+  // in the real app, the reviews she set on her signed prescriptions (pro15_tools.dart)
+  _e(
+    'S7',
+    'General medicine: reviews past the date you set',
+    (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveReviews() : const ProReviews(),
+  ),
+  _e(
+    'S7-mine',
+    'General medicine: reviews due, as the server has them',
+    (c) => LiveReviews(sample: LiveTools.sample()),
+  ),
+  _e(
+    'S7-mine-none',
+    'General medicine: nobody past a review, as the server has them',
+    (c) => LiveReviews(sample: LiveTools.sample(none: true)),
+  ),
   _e('S7-none', 'General medicine: no one past a review', (c) => const ProReviews(none: true)),
   _e('S8', 'Paediatrics: growth on WHO charts, vaccines due', (c) => const ProGrowth()),
   _e('S8-iap', 'Paediatrics: on IAP’s vaccine schedule', (c) => const ProGrowth(iap: true)),

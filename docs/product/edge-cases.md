@@ -164,3 +164,26 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   (`shorts_live_test.dart` SHL-04)
 - [x] SH-19 **Deleting asks first**, then the short and its file go. (`shorts_live_test.dart` SHL-06)
 - [ ] SH-20 **A short that won't play** says so with what to do; checked on a phone (video needs a real device).
+
+## 12. Specialty tools on the live server (S3, S7, and each tool as it opens)
+- [x] TL-01 **Her specialty starts its own tools and nothing else**, read from her register entry as S1 saved it, in any
+  case and in the register's other ways of writing it ("General physician" is general medicine). (`test_pro_tools.py`
+  TL-01; `tools_test.dart` TLF-03: the phone's catalogue is the server's, tool for tool)
+- [x] TL-02 **Her own tool switches off; another specialty's is added; her specialty never changes.** A switch that
+  can't be saved is put back and said in words. (`test_pro_tools.py` TL-02; `tools_live_test.dart` TLL-01, TLL-02)
+- [x] TL-03 **Set up while a person checks her, it's kept**; nothing about a patient opens until she's approved; only a
+  doctor has tools. (`test_pro_tools.py` TL-03; TLL-03)
+- [x] TL-04 **A specialty with no tools of its own** has the core and can add any tool, said in words. (TLL-03)
+- [x] TL-05 **No tool keeps anything it doesn't name**: each tool's own fields are checked on the server, so nothing
+  else (never a baby's sex) can be stored. (`test_pro_tools.py` TL-04)
+- [x] TL-06 **Only her own patients, only tools that are on, only someone seen or in her day today**; never in the
+  future. (`test_pro_tools.py` TL-05, TL-06)
+- [x] TL-07 **A mistake is struck with her reason and stays struck**; never struck twice; it goes with the patient's
+  account. (`test_pro_tools.py` TL-06)
+- [x] S7-04 **Reviews from her own signed prescriptions only**: past the date first, then this fortnight's, then the
+  ones that closed on their own by a visit booked or seen since. (`test_pro_tools.py` TL-07; TLL-04)
+- [x] S7-05 **A reminder is her words, sent only by her**, to that person's conversation with her (someone she saw who is
+  managed by another account: through them), once in three days, only while it's due. (`test_pro_tools.py` TL-08,
+  TL-09; TLL-04)
+- [x] S7-06 **Offer a time puts one of her own free tokens in her words**; nothing is held; they book it themselves.
+  (`test_pro_tools.py` TL-08b; TLL-05)

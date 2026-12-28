@@ -27,6 +27,7 @@ import '../../shared/widgets/living_a.dart';
 import '../atlas.dart';
 import '../kit.dart';
 import '../partners/partner_kit.dart' show partnerHome;
+import 'pro15_tools.dart';
 import 'pro_kit.dart';
 
 part 'pro1_getting_in_live.dart';
@@ -102,7 +103,33 @@ final List<ScreenEntry> proGettingInScreens = [
   _e('S2', 'How do you practise?', (c) => const ProPractise()),
   _e('S2-video', 'How do you practise? OPD and video', (c) => const ProPractise(on: {Practice.opd, Practice.video})),
   _e('S2-none', 'How do you practise? Nothing on', (c) => const ProPractise(on: {})),
-  _e('S3', 'Your Pro, built for you', (c) => const ProBuilt()),
+  // in the real app, her tools on the server (pro15_tools.dart)
+  _e(
+    'S3',
+    'Your Pro, built for you',
+    (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveProBuilt() : const ProBuilt(),
+  ),
+  _e(
+    'S3-mine',
+    'Your Pro, built for you: her tools as the server has them',
+    (c) => LiveProBuilt(sample: LiveTools.sample(), sampleName: 'Anjali Mehta'),
+  ),
+  _e(
+    'S3-mine-waiting',
+    'Your Pro, built for you: kept while a person checks her',
+    (c) => LiveProBuilt(
+      sample: LiveTools.sample(speciality: 'Paediatrics', approved: false),
+      sampleName: 'Neha Patel',
+    ),
+  ),
+  _e(
+    'S3-mine-core',
+    'Your Pro, built for you: a specialty with no tools of its own yet',
+    (c) => LiveProBuilt(
+      sample: LiveTools.sample(speciality: 'Sexual health'),
+      sampleName: 'Ritu Sen',
+    ),
+  ),
   _e('S3-added', 'Your Pro, built for you: a tool added', (c) => const ProBuilt(added: {'Geriatrics'})),
   _e('S3-waiting', 'Your Pro, built for you: while a person checks', (c) => const ProBuilt(approved: false)),
 ];

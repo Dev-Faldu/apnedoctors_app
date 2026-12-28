@@ -295,8 +295,17 @@ date."
 - S7-02: reviews coming up this fortnight, and the ones that closed on their own while she was away.
 - S7-03: nobody past a review is said in words.
 
-**Waits:** follow-up dates from her signed plans (the server), messages through ApneDoctors, a general physician to read
-it.
+**Live (2026-12-28, `20261229090000_pro_tools`):** in the real app S7 reads `doctor_reviews`: for each person on her list,
+the review she set at the last visit she saw with a review on its signed prescription; past its date (in the last year)
+with nothing booked since, due in the next 14 days, or closed on its own by a visit booked or seen since (30 days). Her
+own words ("You wrote “See again in 3 months” on 8 Sep") come from the review's days, never ours. **Remind** opens her
+reminder drafted in her voice from those facts, hers to change; Send puts it in that person's conversation with her
+(MSG), through whoever manages them, once in three days and only while it's due (`doctor_review_remind`). **Offer a
+time** adds one of her own next free tokens (`my_free_tokens`, 7 days, at most 9); nothing is held, they book it
+themselves. The rows' buttons are white (one ink button a screen). The blood test the agent noticed waits for lab
+results matched to her reviews. S7-04–S7-06 in `edge-cases.md`.
+
+**Waits:** a general physician to read it.
 
 ### S10. Geriatrics
 - **Every medicine from every doctor in one list**, from all shared prescriptions.
@@ -1151,6 +1160,13 @@ Homoeopathy's register), the patient's app.
 ---
 
 ## Where this part stands
+
+**On the live server (2026-12-28):** one store for every tool (`20261229090000_pro_tools`): which tools each specialty
+starts with (the catalogue, S4–S42), her own choices (S3), what each tool keeps about her own patients
+(`pro_tool_entries`, `pro_tool_add`, `pro_tool_strike`: only her own patients, only someone seen or in her day, each
+tool's own fields checked on the server, a mistake struck with her reason and kept), how a tool is set up for her
+(`pro_tool_prefs_set`). Each tool adds its own fields in its own migration as it opens, so nothing is kept that a tool
+doesn't name. Live now: **S7**. The others say "switches on soon" on S3 and are not opened in the real app.
 
 All 39 sets are **new**. Order of building, by how many doctors each serves first:
 1. general medicine, paediatrics, OB-GYN, dentistry
