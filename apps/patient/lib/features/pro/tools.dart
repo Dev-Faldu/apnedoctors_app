@@ -7,6 +7,7 @@ import '../../core/backend/backend.dart';
 import '../../core/porcelain/riso_icon.dart' show RisoGlyph;
 import '../book/book.dart' show istDay;
 import 'growth.dart' show growthEntryOk, growthPrefsOk;
+import 'pregnancy.dart' show pregnancyEntryOk;
 import 'machines.dart' show MAnswer;
 
 /// S3 and the specialty tools (deep 11, deep 12) on `20261229090000_pro_tools` (TL-01 … TL-10): which tools her
@@ -208,7 +209,7 @@ const toolCatalogue = <ToolInfo>[
 ToolInfo? toolInfo(String id) => toolCatalogue.where((t) => t.id == id).firstOrNull;
 
 /// The tools that run on the live server today; the others say they switch on soon.
-const liveTools = {'S7', 'S8'};
+const liveTools = {'S7', 'S8', 'S9'};
 
 /// One tool as the server has it for her: hers (her specialty's) or not, on or off, set up as she set it.
 @immutable
@@ -630,6 +631,61 @@ class MemoryToolsService implements ToolsService {
     return t;
   }
 
+  /// Dr Farah Khan, OB-GYN: Sneha Desai's pregnancy line, as the atlas draws it, at 26 weeks 3 days. [first] is a line
+  /// not dated yet; [closed] a line she closed three days ago.
+  factory MemoryToolsService.pregnancy({bool first = false, bool closed = false}) {
+    final t = MemoryToolsService(speciality: 'Obstetrics and Gynaecology');
+    if (first) return t;
+    final today = istDay(clock.now());
+    DateTime ago(int d) {
+      final t = today.subtract(Duration(days: d)).add(const Duration(hours: 4, minutes: 30));
+      return t.isAfter(clock.now()) ? clock.now() : t;
+    }
+
+    String add(String kind, Map<String, Object?> data, DateTime at) {
+      final id = memoryId(t._made++);
+      t._entries
+          .putIfAbsent(('sneha', 'S9'), () => [])
+          .add(ToolEntry(id: id, kind: kind, data: data, at: at, madeAt: at));
+      return id;
+    }
+
+    String iso(DateTime d) => d.toIso8601String().substring(0, 10);
+    // 26 weeks 3 days today: due in 95 days, dated by a scan at 8 weeks
+    add('pregnancy', {
+      'dated_by': 'scan',
+      'dated_on': iso(today.subtract(const Duration(days: 129))),
+      'due_on': iso(today.add(const Duration(days: 95))),
+    }, ago(129));
+    final ids = <String>[];
+    for (final (week, until, kind, what) in const [
+      (8, null, 'scan', 'Dating scan'),
+      (10, null, 'visit', 'First visit, booking bloods'),
+      (12, null, 'scan', 'NT scan'),
+      (16, null, 'visit', 'Visit'),
+      (20, null, 'scan', 'Anomaly scan'),
+      (24, null, 'visit', 'Visit'),
+      (24, 28, 'test', 'Glucose test'),
+      (28, null, 'visit', 'Visit'),
+      (32, null, 'scan', 'Growth scan'),
+      (36, null, 'visit', 'Visit'),
+    ]) {
+      ids.add(add('stop', {'week': week, 'until_week': ?until, 'kind': kind, 'what': what}, ago(115)));
+    }
+    for (final (i, days, filed) in const [
+      (0, 129, 'Due date set from it'),
+      (1, 115, 'Booking bloods filed'),
+      (2, 101, 'Report filed'),
+      (3, 73, null),
+      (4, 45, 'Report filed'),
+    ]) {
+      add('done', {'stop': ids[i], 'filed': ?filed}, ago(days));
+    }
+    t.notes[('sneha', 'S9')] = ago(4).add(const Duration(hours: 1, minutes: 12));
+    if (closed) add('closed', const {}, ago(3));
+    return t;
+  }
+
   /// Dr Anjali Mehta's reviews: Kamla past, Arvind past and reminded, Sana coming up, Ananya closed by booking.
   factory MemoryToolsService.sample({bool none = false}) {
     final today = istDay(clock.now());
@@ -708,6 +764,9 @@ class MemoryToolsService implements ToolsService {
   /// When a tool last wrote to someone, by (key, tool); the words go to [sent].
   final Map<(String, String), DateTime> notes = {};
 
+  /// How many entries the stand-in has made; each id is shaped like the server's.
+  var _made = 0;
+
   bool _own(String tool) => toolSpecialties[tool]!.contains((speciality ?? '').trim().toLowerCase());
 
   @override
@@ -758,17 +817,14 @@ class MemoryToolsService implements ToolsService {
     if (!_on(tool)) return const MAnswer.no('tool_off');
     if (unseen.contains(key)) return const MAnswer.no('not_seen');
     final now = clock.now();
-    if (at.isAfter(now.add(const Duration(minutes: 5))) || tool != 'S8' || !growthEntryOk(kind, data, istDay(now))) {
-      return const MAnswer.no('field_invalid');
-    }
+    final ok = switch (tool) {
+      'S8' => growthEntryOk(kind, data, istDay(now)),
+      'S9' => pregnancyEntryOk(kind, data, istDay(now)),
+      _ => false,
+    };
+    if (at.isAfter(now.add(const Duration(minutes: 5))) || !ok) return const MAnswer.no('field_invalid');
     final list = _entries.putIfAbsent((key, tool), () => []);
-    final e = ToolEntry(
-      id: 'g${list.length}-${now.microsecondsSinceEpoch}',
-      kind: kind,
-      data: {...data},
-      at: at,
-      madeAt: now,
-    );
+    final e = ToolEntry(id: memoryId(_made++), kind: kind, data: {...data}, at: at, madeAt: now);
     list.add(e);
     return MAnswer.ok(e.id);
   }
@@ -800,7 +856,7 @@ class MemoryToolsService implements ToolsService {
   @override
   Future<MAnswer<DateTime>> note(String key, String tool, String text) async {
     if (unreachable) return const MAnswer.no('failed');
-    if (tool != 'S8') return const MAnswer.no('field_invalid');
+    if (tool != 'S8' && tool != 'S9') return const MAnswer.no('field_invalid');
     if (!_on(tool)) return const MAnswer.no('tool_off');
     if (unseen.contains(key)) return const MAnswer.no('not_seen');
     final t = text.trim();
@@ -862,3 +918,6 @@ class MemoryToolsService implements ToolsService {
     ]);
   }
 }
+
+/// An id shaped like the server's (a UUID), for entries the stand-in makes: S9's done marks name a stop by it.
+String memoryId(int n) => '00000000-0000-4000-8000-${n.toRadixString(16).padLeft(12, '0')}';

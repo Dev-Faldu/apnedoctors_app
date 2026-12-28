@@ -214,6 +214,9 @@ lib/
                        worked out on the phone in `features/pro/growth.dart` from WHO's own LMS tables
                        (`who_growth_2006.g.dart`, written by `tool/gen_who_growth.py`), every table named, and IAP's
                        2023 timetable as printed in its source (`features/pro/iap_2023.dart`), never matched to doses;
+                       its part `pro17_pregnancy.dart`: S9 the pregnancy line for one patient (`features/pro/pregnancy.dart`:
+                       the weeks from her due date, Naegele's rule, her plan's stops, done marks, the line closed; no
+                       field or word for the baby's sex), the beads drawn by `PregnancyBeadsPainter` in `pro_kit.dart`;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man

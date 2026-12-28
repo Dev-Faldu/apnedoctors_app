@@ -216,3 +216,26 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   to 5 years). (GRF-03)
 - [ ] S8-10 **The national schedule (UIP)**: switches on soon, once its current official copy is read (NHM's own page
   links it on www.mohfw-dohfw.gov.in, not reachable here yet); doses recorded stay as written. (said in the app; GRL-07)
+- [x] PG-01 **S9 keeps how she dated the pregnancy, the stops on her plan, a stop done with what was filed, the line
+  closed**, and nothing else. (`test_pro_tool_pregnancy.py` PG-01, PG-02; `pregnancy_test.dart` PGF-01)
+- [x] PG-02 **A due date that doesn't follow from its day is refused**: 250–310 days after the last period (she may move
+  Naegele's for a cycle), 7–280 after a dating scan; never a day still to come; a line long past is not a current one.
+  (PG-02, PGF-01)
+- [x] PG-03 **No tool keeps or shows the baby's sex (PCPNDT)**: no field for it, and words that would tell it are
+  refused in a stop's words and in what was filed, on the phone and on the server. (PG-03, PGF-04, PGL-04)
+- [x] PG-04 **S8's fields are S8's and S9's are S9's**; S8 works exactly as before. (PG-04)
+- [x] PG-05 **Another specialty adds S9 first; only her own patients.** (PG-05; PGL-07)
+- [x] PG-06 **S9 writes to her own conversation with the doctor, once in three days.** (PG-06; PGL-02)
+- [x] PG-07 **Everything goes with her account.** (PG-07)
+- [x] S9-01 **Every stop on her plan sits at its week**, with when it happened and what was filed as filed, or when it
+  begins and ends worked out from the due date. (PGF-03, PGL-01)
+- [x] S9-02 **A stop past its weeks and not marked done comes first** ("Past its weeks, not marked done", never
+  "missed"), with when she last wrote to them, Remind or Offer a time in her words, once in three days. (PGL-01–PGL-03)
+- [x] S9-03 **No date, no weeks**: a line not dated yet asks for the dating first; from the last period the due date is
+  Naegele's (+ 280 days), named, and hers to move. (PGF-02, PGL-05)
+- [x] S9-04 **A mistake is struck from the stop's own sheet with her reason**, and a done mark struck puts the stop back
+  where it stands. (PGF-03, PGL-04)
+- [x] S9-05 **Closing a line asks first and asks no reason**; nothing of a closed line shows as current; a new line
+  starts clean, and a close struck by mistake opens it again. (PGF-03, PGL-06)
+- [x] S9-06 **A new stop starts at the coming week**, so one isn't added in the past by accident. Found while testing.
+  (PGL-04)

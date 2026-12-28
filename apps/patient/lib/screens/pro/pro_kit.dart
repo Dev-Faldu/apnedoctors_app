@@ -2,6 +2,9 @@
 // components as the patient app; Pro's indigo pair replaces the patient pastels only on pills, badges and icon
 // circles (1-roles.md), and its bar is Today, Patients, the Assistant orb, Inbox and Studio.
 
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../shared/headline_fit.dart';
@@ -420,4 +423,92 @@ class CheckBead extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Forty week beads in two rows of twenty: past small and muted, today the Now dot, stops on the plan bigger in their
+/// state (done ink, to come a ring, missed `warning`).
+class PregnancyBeadsPainter extends CustomPainter {
+  PregnancyBeadsPainter({
+    required this.now,
+    required this.stops,
+    required this.ink,
+    required this.ring,
+    required this.past,
+    required this.warn,
+    required this.warnDeep,
+    required this.brand,
+    required this.card,
+    required this.text,
+  });
+
+  final TextScaler text;
+  final int now;
+  final Map<int, Check> stops;
+  final Color ink;
+  final Color ring;
+  final Color past;
+  final Color warn;
+  final Color warnDeep;
+  final Color brand;
+  final Color card;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gap = size.width / 20;
+    final labelH = _label('40').height;
+    final rowH = (size.height - 2 * labelH) / 2;
+    for (var w = 1; w <= 40; w++) {
+      final row = (w - 1) ~/ 20;
+      final o = Offset(gap * ((w - 1) % 20 + .5), row * (rowH + labelH) + rowH / 2);
+      final stop = stops[w];
+      final r = stop == null ? math.min(gap * .2, 3.5) : math.min(gap * .4, 8.0);
+      if (w == now) {
+        canvas.drawCircle(o, math.max(r, 6) + 5, Paint()..color = brand.withValues(alpha: .18));
+        canvas.drawCircle(o, math.max(r, 6), Paint()..color = brand);
+      } else {
+        switch (stop) {
+          case Check.done:
+            canvas.drawCircle(o, r, Paint()..color = ink);
+          case Check.missing:
+            canvas.drawCircle(o, r, Paint()..color = warn);
+            canvas.drawCircle(
+              o,
+              r,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.5
+                ..color = warnDeep,
+            );
+          case Check.waiting:
+            canvas.drawCircle(o, r, Paint()..color = card);
+            canvas.drawCircle(
+              o,
+              r,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.5
+                ..color = ring,
+            );
+          case null:
+            canvas.drawCircle(o, r, Paint()..color = w < now ? past : ring);
+        }
+      }
+      if (w % 10 == 0 || w == 1 || w == 21) {
+        final t = _label('$w');
+        t.paint(canvas, Offset((o.dx - t.width / 2).clamp(0, size.width - t.width), o.dy + rowH / 2 - 2));
+      }
+    }
+  }
+
+  TextPainter _label(String s) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: PorcelainText.caption.copyWith(color: past, fontSize: text.scale(12).clamp(12, 15)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  @override
+  bool shouldRepaint(PregnancyBeadsPainter old) =>
+      old.now != now || old.ink != ink || old.brand != brand || old.text != text || !mapEquals(old.stops, stops);
 }

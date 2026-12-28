@@ -13,12 +13,14 @@ import '../../features/book/book.dart' show BookCopy, istDay;
 import '../../features/pro/machines.dart' show MAnswer;
 import '../../features/pro/growth.dart';
 import '../../features/pro/iap_2023.dart';
+import '../../features/pro/pregnancy.dart';
 import '../../features/pro/tools.dart';
 import '../../shared/widgets/living_a.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
 
 part 'pro16_growth.dart';
+part 'pro17_pregnancy.dart';
 
 /// Reads what a tool page shows, cache-first: the kept read at once, the server after it; says what happened.
 mixin _ToolRead<T extends StatefulWidget> on State<T> {

@@ -1296,6 +1296,14 @@ class LiveTools {
       ..patientName = 'Myra Joshi';
   }
 
+  /// Sneha Desai's pregnancy line with Dr Farah Khan (OB-GYN), open as S9 is from her page.
+  factory LiveTools.pregnancy({bool first = false, bool closed = false}) {
+    final s = MemoryToolsService.pregnancy(first: first, closed: closed);
+    return LiveTools(() => s)
+      ..patientKey = 'sneha'
+      ..patientName = 'Sneha Desai';
+  }
+
   final ToolsService Function() _service;
   late final ToolsService service = _service();
 

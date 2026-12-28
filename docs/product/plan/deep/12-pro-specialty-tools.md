@@ -750,8 +750,22 @@ records or shows the baby's sex. There is no field for it, on any scan." Results
 - S9-02: a missed visit is flagged first, with what the agent already did and Remind or Book.
 - S9-03: no tool records or shows the baby's sex; the page says so and no field or word exists for it (a test checks).
 
-**Waits:** her plan from the pad (P12–P25), the ultrasound centre's report through ApneDoctors OS, Form F (I2), reminders by
-push, an obstetrician's review of the plan's stops before release.
+**Live (2026-12-28, `20261229110000_pro_tool_pregnancy`, PG-01–PG-07):** S9 opens for one patient from her page
+(PPAGE's Your tools). She dates the pregnancy once, from the first day of the last period (the due date by Naegele's
+rule, + 280 days, hers to move for a cycle) or a dating scan (the due date as it gave it); the weeks are worked out on the
+phone, **40 weeks less the days to the due date**, the formula named under the beads. Her plan is hers: each stop a
+visit, a scan or a test at a week or a window of weeks (4 to 42), in her words, starting at the coming week; marked done
+on its day with what was filed, as filed; a mistake struck from the stop's own sheet with her reason. A stop past its
+weeks and not marked done comes first, as **"Past its weeks, not marked done"** (never "missed": the tool only knows
+what she marked), with when she last wrote and **Remind** or **Offer a time** (one of her own free tokens; nothing held),
+her words to the patient's conversation with her, once in three days. **Close this line** asks first and asks no reason;
+a new line starts clean. **No field for the baby's sex, and words that would tell it are refused** in a stop's words and
+in what was filed, on the phone and on the server (`private.tells_sex`, the same check as imaging's).
+
+**Edge cases (live):** S9-01–S9-06 and PG-01–PG-07 in `edge-cases.md`.
+
+**Waits:** the ultrasound centre's report through ApneDoctors OS and Form F (I2), a visit marked done by itself from a
+seen visit, reminders by push, an obstetrician's review of the plan's stops before release.
 
 ---
 
@@ -1192,7 +1206,7 @@ starts with (the catalogue, S4–S42), her own choices (S3), what each tool keep
 (`pro_tool_entries`, `pro_tool_add`, `pro_tool_strike`: only her own patients, only someone seen or in her day, each
 tool's own fields checked on the server, a mistake struck with her reason and kept), how a tool is set up for her
 (`pro_tool_prefs_set`). Each tool adds its own fields in its own migration as it opens, so nothing is kept that a tool
-doesn't name. Live now: **S7** and **S8**. The others say "switches on soon" on S3 and are not opened in the real
+doesn't name. Live now: **S7**, **S8** and **S9**. The others say "switches on soon" on S3 and are not opened in the real
 app.
 
 All 39 sets are **new**. Order of building, by how many doctors each serves first:
