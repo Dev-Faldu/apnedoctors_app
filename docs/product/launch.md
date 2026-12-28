@@ -1,4 +1,4 @@
-# Launch: what's left, and who does it (2026-12-27)
+# Launch: what's left, and who does it (2026-12-28)
 
 The app's core runs on the live server: getting in, Today, finding and booking a doctor, the visit day, the
 prescription, medicines, records, fam and her space. About 303 of 477 screens are live; about 174 are not (80 can be
@@ -9,6 +9,19 @@ can do them.**
 The realistic launch today: **Android, Play Console internal testing** (up to 100 testers by email, no review wait).
 A personal developer account made after 13 Nov 2023 must run a closed test with 12 testers for 14 days before
 production; a company account doesn't. iPhone needs an Apple Developer account.
+
+**Which Google account (founder, 2026-12-28: "Android Developer Console (Limited Distribution)", the free tier).** Said
+honestly: a limited distribution account is free and needs no government ID, but **it can't publish on Google Play**; it
+shares an app with a small number of devices whose owners authorise it (Google's pages say 20 in one place and 50 in
+another), by a QR code or a link. Google says the plan can't be changed once the account exists, and that a package
+name moves to another account only by transfer. So:
+
+- **To be on Google Play** (anyone in India can install it): a Google Play Console account, US$25 once. Then steps 2
+  and 3 below. Don't register `app.apnedoctors` on the limited account first if Play is the goal.
+- **To share now with a few people, free:** the signed APK the Play job builds (`ApneDoctors-signed-….apk`, once the
+  upload key is in the secrets) installs directly on Android phones. Google's page names Brazil, Indonesia, Singapore
+  and Thailand as the first countries where an app's package must be registered to install; India isn't named there
+  yet, so a direct install still works here today.
 
 ## 1. People must be able to sign in (blocker)
 
@@ -57,12 +70,39 @@ Play asks for: a **privacy policy URL**, a **web page to ask for account deletio
 **health apps declaration**, content rating and target audience (the app is for 13+; teens need a parent's yes in the
 app).
 
-**The two pages are written** (`docs/legal/privacy.html` and `docs/legal/delete-account.html`, from the app's own notice;
-a test fails if they ever differ from it). To put them online for free: GitHub → the repository's Settings → Pages →
-Deploy from a branch → `flutter-v1`, folder `/docs`. They are then
-`https://dev-faldu.github.io/apnedoctors_app/legal/privacy.html` and
-`https://dev-faldu.github.io/apnedoctors_app/legal/delete-account.html`. Fill the blanks first (step 6): Play turns
-down a policy with "[NAME]" in it.
+**The website is written: apnedoctors.in** (`site/`: a front page, the privacy notice and the deletion page, all
+from the app's own words; a test fails if they ever differ). The links for Play Console:
+
+- Privacy policy: `https://apnedoctors.in/privacy.html`
+- Account deletion: `https://apnedoctors.in/delete-account.html`
+
+To put it online, free, on GitHub Pages (`.github/workflows/site.yml` publishes `site/` on every change):
+
+1. GitHub → the repository's **Settings → Pages → Source: GitHub Actions**. Then Actions → Site → Run workflow once.
+2. In the same page, **Custom domain: `apnedoctors.in`** (the repo already has `site/CNAME`).
+3. Where you bought apnedoctors.in, add these DNS records (delete any other A or AAAA record on `@` first):
+
+   | Type | Name | Value |
+   |---|---|---|
+   | A | @ | 185.199.108.153 |
+   | A | @ | 185.199.109.153 |
+   | A | @ | 185.199.110.153 |
+   | A | @ | 185.199.111.153 |
+   | AAAA | @ | 2606:50c0:8000::153 |
+   | AAAA | @ | 2606:50c0:8001::153 |
+   | AAAA | @ | 2606:50c0:8002::153 |
+   | AAAA | @ | 2606:50c0:8003::153 |
+   | CNAME | www | dev-faldu.github.io |
+
+4. Once GitHub shows the domain checked (minutes to a day), tick **Enforce HTTPS**. Also verify the domain under your
+   GitHub profile → Settings → Pages, so nobody else can point a site at it.
+
+Fill the blanks first (step 6): Play turns down a policy with "[NAME]" in it, and the front page shows them too.
+
+**The store graphics are made** (`docs/store/`): `icon-512.png` (512 × 512), `feature-graphic.png` (1024 × 500, drawn
+by `apps/patient/tool/store/store_art.js`) and seven phone screenshots (1080 × 1920) in `docs/store/screenshots/`: the
+app's own screens with its sample people, chosen so each shows something the real app does today (no real hospital,
+lab or a feature still to come).
 
 The store listing, data safety and health declaration answers are drafted in [`play-console.md`](play-console.md).
 

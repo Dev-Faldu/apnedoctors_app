@@ -411,6 +411,7 @@ tool/
                        words; you_flow_test: Today → You → back; pro_flow_test: For doctors → join → number → the
                        practice card filled, stamped, sent, approved; for videos)
   brand/               brand_png.js: the native splash's a and every app icon file, from one drawing (Porcelain)
+  store/               store_art.js: Google Play's icon (512) and feature graphic (1024 × 500) into docs/store/
 ```
 
 ## The look: Porcelain (founder, 2026-12-01; replaces everything below that names an older look)
@@ -535,6 +536,12 @@ one line (the phone number, the code digits) grow as far as their width allows a
   settled frame (GI-62). The objects shrink to fit and hide below 90 px, so 360×640 keeps the headline and the sheet.
 - Checked by rendering the board in Chromium at 1.5 s, 4 s and 9 s beside the app's own frames; the goldens keep the
   settled page and three moments of the first open (`test/goldens/welcome_golden_test.dart`).
+
+## The website (apnedoctors.in)
+
+`lib/features/consent/web_pages.dart` writes every page of `site/` from the app's own notice and words (the front page,
+the privacy notice, the deletion page); `test/legal` fails when they differ. After the notice changes:
+`flutter test --dart-define=UPDATE_LEGAL=true test/legal`.
 
 ## Phone permissions
 

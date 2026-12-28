@@ -26,6 +26,8 @@ plan wins.
 | `bridge/` | The bridge (Python): the box beside a lab's or clinic's machines, ASTM, HL7 over MLLP and DICOM in, signed to `bridge-ingest`. Tests against simulators: `python3 -m unittest discover -s bridge/tests`. |
 | `docs/design/porcelain/` | **Porcelain**, the look of every app: the design system (`system/`) and the drawn boards (`canvas/`, HTML that animates). The source of truth for look and motion. `docs/design/kalighat-pop/` is the old look, kept for history. |
 | `docs/product/` | Memory, edge cases, screen map. |
+| `site/` | The website, apnedoctors.in: the privacy notice and account-deletion page Google Play links to, and a front page, every file written by the app's own code (`WebPages`, checked by `test/legal`); published by `.github/workflows/site.yml`. |
+| `docs/store/` | Google Play's graphics: the icon, the feature graphic and the phone screenshots. |
 
 The legacy Expo app and the old Supabase project live in `Dev-Faldu/apnedoctors-app`. Don't change them.
 

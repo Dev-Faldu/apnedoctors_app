@@ -1,5 +1,5 @@
-// The web pages Google Play asks for (LEGAL-01, LEGAL-02) are the app's own words: docs/legal/ must be exactly what
-// WebPages writes. After the notice changes: flutter test --dart-define=UPDATE_LEGAL=true test/legal
+// The web pages Google Play asks for (LEGAL-01, LEGAL-02) are the app's own words: site/ (the website, apnedoctors.in) must be
+// exactly what WebPages writes. After the notice changes: flutter test --dart-define=UPDATE_LEGAL=true test/legal
 @TestOn('vm')
 library;
 
@@ -13,9 +13,9 @@ import 'package:apnedoctors/features/consent/web_pages.dart';
 const _update = bool.fromEnvironment('UPDATE_LEGAL');
 
 void _same(String name, String html) {
-  final file = File('../../docs/legal/$name');
+  final file = File('../../site/$name');
   if (_update) file.writeAsStringSync(html);
-  expect(file.readAsStringSync(), html, reason: 'docs/legal/$name differs from the app: run with UPDATE_LEGAL=true');
+  expect(file.readAsStringSync(), html, reason: 'site/$name differs from the app: run with UPDATE_LEGAL=true');
 }
 
 void main() {
@@ -37,5 +37,23 @@ void main() {
     expect(html, contains('30 days later'));
     expect(html, contains('<mark>[EMAIL]</mark>'));
     _same('delete-account.html', html);
+  });
+
+  test(
+    'LEGAL-03 the front page of the site links both pages, says help in a crisis, and claims nothing the app does not',
+    () {
+      final html = WebPages.home();
+      expect(html, contains('href="privacy.html"'));
+      expect(html, contains('href="delete-account.html"'));
+      expect(html, contains('14416'));
+      expect(html, contains('112'));
+      expect(html, contains('never diagnoses'));
+      expect(html, isNot(contains('<script')));
+      _same('index.html', html);
+    },
+  );
+
+  test('LEGAL-04 the site answers on apnedoctors.in', () {
+    expect(File('../../site/CNAME').readAsStringSync().trim(), 'apnedoctors.in');
   });
 }

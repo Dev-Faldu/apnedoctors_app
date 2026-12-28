@@ -1,4 +1,4 @@
-# Play Console answers, drafted from what the app does (2026-12-27)
+# Play Console answers, drafted from what the app does (2026-12-28)
 
 A draft for the founder to check and paste. It describes the app as built today. If a feature changes, change this
 file. A lawyer should read the health declaration and the data safety answers before the public release.
@@ -23,7 +23,14 @@ file. A lawyer should read the health declaration and the data safety answers be
   14416.
 
 - **Category:** Medical. **Contact email:** the grievance officer's email (a blank in the notice today).
-- **Privacy policy:** `https://dev-faldu.github.io/apnedoctors_app/legal/privacy.html` (once Pages is on, see `launch.md`).
+  **Website:** `https://apnedoctors.in`.
+- **Privacy policy:** `https://apnedoctors.in/privacy.html` (once the site is on, `launch.md` step 3).
+- **Account deletion URL (Data safety):** `https://apnedoctors.in/delete-account.html`.
+- **Graphics** (`docs/store/`): app icon `icon-512.png`; feature graphic `feature-graphic.png`; phone screenshots
+  `screenshots/01-welcome.png` … `07-sos.png`, in that order.
+- **App access (for Google's reviewer):** "Sign in with the phone number below; the code is fixed for review." Give one
+  of the three Supabase test numbers and its code in Play Console yourself (Supabase → Authentication → Phone shows
+  them; never in the repo). Say that booking shows "No doctors here yet" until doctors are verified.
 
 ## Data safety
 
@@ -41,11 +48,12 @@ something they asked for, not as sharing, under Play's own definition.
 | Health info (visits, prescriptions, medicines and doses taken, reports and papers, vaccines, readings, the private space, check-ins) | Yes | App functionality | Optional (only what they use) |
 | Messages (with their doctor; doctors' network messages) | Yes | App functionality | Optional |
 | Photos and files (photos and PDFs of reports; a doctor's or partner's papers and selfie) | Yes | App functionality | Optional |
+| Photos and videos: videos (a verified doctor's own short, recorded with sound, shown on Discover) | Yes, doctors only | App functionality | Optional |
 | Contacts (who to call, on the medical ID, as they picked or typed) | Yes | App functionality | Optional |
 | Precise location | Yes, only when they ask for an ambulance (sent to that request), or a doctor sets their clinic's place | App functionality | Optional |
 | Approximate location | No: places near you are sorted on the phone, and the location is never sent | | |
 | App activity (who opened a record, the doctor's assistant log as fixed codes) | Yes | App functionality, security | Required |
-| Financial info, web history, audio, calendar, device IDs | No | | |
+| Financial info, web history, audio files on their own, calendar, device IDs | No | | |
 
 Not collected even though the app asks for it: notifications permission (reminders are set on the phone itself).
 

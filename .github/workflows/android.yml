@@ -146,17 +146,33 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      - name: Name it
+      # The same app as an APK signed with the upload key: to share directly (a few testers, or Android's limited
+      # distribution, which registers this key), never instead of the bundle on Play.
+      - name: Build the signed APK
+        if: env.HAS_KEY == 'true'
+        run: >-
+          flutter build apk --release --build-number=${{ github.run_number }}
+          --dart-define=GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          --dart-define=GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
+        env:
+          ANDROID_STORE_FILE: ${{ runner.temp }}/upload.jks
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Name them
         if: env.HAS_KEY == 'true'
         run: |
+          rm -f "$RUNNER_TEMP/upload.jks"
           short=$(git rev-parse --short HEAD)
           mv build/app/outputs/bundle/release/app-release.aab "build/ApneDoctors-play-${{ github.run_number }}-${short}.aab"
-          rm -f "$RUNNER_TEMP/upload.jks"
+          mv build/app/outputs/flutter-apk/app-release.apk "build/ApneDoctors-signed-${{ github.run_number }}-${short}.apk"
       - uses: actions/upload-artifact@v4
         if: env.HAS_KEY == 'true'
         with:
           name: ApneDoctors-play-${{ github.run_number }}
-          path: apps/patient/build/ApneDoctors-play-*.aab
+          path: |
+            apps/patient/build/ApneDoctors-play-*.aab
+            apps/patient/build/ApneDoctors-signed-*.apk
           if-no-files-found: error
           retention-days: 30
 

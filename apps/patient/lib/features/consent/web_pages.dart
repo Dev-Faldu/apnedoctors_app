@@ -2,7 +2,7 @@ import 'consent.dart';
 
 /// The two web pages Google Play asks for (a privacy policy and a page to ask for an account's deletion), written from
 /// the app's own words so the web and the app never say different things. `test/legal/legal_pages_test.dart` fails
-/// when `docs/legal/` differs from what's here; `UPDATE_LEGAL=true` writes it again. Blanks in [square brackets] stay
+/// when `site/` (apnedoctors.in) differs from what's here; `UPDATE_LEGAL=true` writes it again. Blanks in [square brackets] stay
 /// marked until the founder fills them in the notice (a new notice version).
 abstract final class WebPages {
   static String privacy() {
@@ -61,6 +61,39 @@ abstract final class WebPages {
       )
       ..writeln('</ul>')
       ..writeln('<p><a href="privacy.html">Read the privacy notice</a>.</p>')
+      ..writeln(_foot);
+    return b.toString();
+  }
+
+  /// The site's front page (apnedoctors.in): the store listing's own words, the two pages Play links to, and help in
+  /// a crisis. Nothing on it is a claim the app doesn't keep.
+  static String home() {
+    final b = StringBuffer()
+      ..writeln(_head('ApneDoctors'))
+      ..writeln('<h1>ApneDoctors</h1>')
+      ..writeln('<p class="meta">Health that feels like home.</p>')
+      ..writeln('<p>ApneDoctors keeps your care in one place, for you and your family.</p>')
+      ..writeln('<ul>')
+      ..writeln('  <li>Find a doctor near you and book a token. Follow your place in the queue on the day.</li>')
+      ..writeln(
+        '  <li>Your prescription arrives in the app, in your doctor’s words, and becomes your day: each medicine at '
+        'its time, with reminders that never name a medicine on the lock screen.</li>',
+      )
+      ..writeln('  <li>Keep your reports and papers as they’re printed, with your vaccines and readings.</li>')
+      ..writeln('  <li>Fam: the people you choose see only what you allow, and you see who looked.</li>')
+      ..writeln('  <li>SOS: 112 is always one tap away, with your medical ID.</li>')
+      ..writeln('</ul>')
+      ..writeln('<p>ApneDoctors never diagnoses or suggests medicines. Only verified doctors do.</p>')
+      ..writeln('<h2>In a crisis</h2>')
+      ..writeln('<p>Call 112. To talk to someone, Tele-MANAS on 14416, any time.</p>')
+      ..writeln('<h2>Your data</h2>')
+      ..writeln('<ul>')
+      ..writeln('  <li><a href="privacy.html">Privacy notice</a></li>')
+      ..writeln('  <li><a href="delete-account.html">Delete your account</a></li>')
+      ..writeln('</ul>')
+      ..writeln('<h2>Contact</h2>')
+      ..writeln('<p>ApneDoctors, run by ${_blanks('[LEGAL ENTITY NAME]')}, ${_blanks('[CITY, STATE]')}. ')
+      ..writeln('Write to ${_blanks('[EMAIL]')}.</p>')
       ..writeln(_foot);
     return b.toString();
   }
