@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/features/consent/consent.dart';
+import 'package:apnedoctors/features/consent/terms.dart';
 import 'package:apnedoctors/features/consent/web_pages.dart';
 
 const _update = bool.fromEnvironment('UPDATE_LEGAL');
@@ -54,10 +55,25 @@ void main() {
   );
 
   test('LEGAL-05 no page has a blank left: who runs it, where, and who to write to are filled in', () {
-    for (final html in [WebPages.home(), WebPages.privacy(), WebPages.deleteAccount()]) {
+    for (final html in [WebPages.home(), WebPages.privacy(), WebPages.deleteAccount(), WebPages.terms()]) {
       expect(html, isNot(contains('<mark>')));
       expect(html, isNot(matches(RegExp(r'\[[A-Z ,]+\]'))));
       expect(html, contains('Dev Faldu'));
     }
   });
+
+  test(
+    'LEGAL-07 the Terms of use on the web are the same as in the app, with what nobody may post (IT Rules 3(1)(b))',
+    () {
+      final html = WebPages.terms();
+      for (final s in Terms.sections) {
+        expect(html, contains(s.heading));
+      }
+      expect(html, contains(Terms.version));
+      expect(html, contains('pretends to be someone else'));
+      expect(html, contains('Not for emergencies'));
+      expect(WebPages.home(), contains('href="terms.html"'));
+      _same('terms.html', html);
+    },
+  );
 }

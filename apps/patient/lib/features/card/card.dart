@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
 import '../../core/theme/tokens.dart';
+import '../companion/ai_gate.dart';
 import '../get_started/phone_code_sender.dart' show SendCopy;
 
 /// GS7 your emergency card (the whole app, decided, 2026-11-29): the card that speaks for you when you can't. A
@@ -500,6 +501,8 @@ class SupabaseCardReader implements CardReader {
 
   @override
   Future<CardRead> read(String words) async {
+    final stop = await aiGate(client, words);
+    if (stop != null) return cardReadFrom(stop);
     try {
       final r = await client.functions.invoke('ask', body: {'mode': 'card', 'text': words}).timeout(timeout);
       return cardReadFrom(r.data);

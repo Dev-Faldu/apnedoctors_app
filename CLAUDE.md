@@ -26,8 +26,9 @@ plan wins.
 | `bridge/` | The bridge (Python): the box beside a lab's or clinic's machines, ASTM, HL7 over MLLP and DICOM in, signed to `bridge-ingest`. Tests against simulators: `python3 -m unittest discover -s bridge/tests`. |
 | `docs/design/porcelain/` | **Porcelain**, the look of every app: the design system (`system/`) and the drawn boards (`canvas/`, HTML that animates). The source of truth for look and motion. `docs/design/kalighat-pop/` is the old look, kept for history. |
 | `docs/product/` | Memory, edge cases, screen map. |
-| `site/` | The website, apnedoctors.in: the privacy notice and account-deletion page Google Play links to, and a front page, every file written by the app's own code (`WebPages`, checked by `test/legal`). apnedoctors.in itself is the Next.js website on Vercel (`Dev-Faldu/apnedoctors-website`); these pages go into its `public/`. |
+| `site/` | The website, apnedoctors.in: the privacy notice, the Terms of use and the account-deletion page Google Play links to, and a front page, every file written by the app's own code (`WebPages`, checked by `test/legal`). apnedoctors.in itself is the Next.js website on Vercel (`Dev-Faldu/apnedoctors-website`); these pages go into its `public/`. |
 | `docs/store/` | Google Play's graphics: the icon, the feature graphic and the phone screenshots. |
+| `docs/legal/` | The law, checked: `india-compliance.md` (every Indian law and store policy that applies, what's met, what isn't, what a lawyer must read), `incident-response.md` (a breach, a government order, a child at risk). Not legal advice. |
 
 The legacy Expo app and the old Supabase project live in `Dev-Faldu/apnedoctors-app`. Don't change them.
 

@@ -92,6 +92,7 @@ abstract final class Routes {
   static const aboutYou = '/about-you';
   static const consent = '/your-rules';
   static const notice = '/privacy-notice';
+  static const terms = '/terms';
   static const parent = '/a-parents-yes';
   static const parentAnswer = '/answer-a-request';
   static const space = '/your-space';
@@ -196,6 +197,7 @@ List<RouteBase> appRoutes() => [
   GoRoute(path: Routes.aboutYou, pageBuilder: aboutYouPage),
   GoRoute(path: Routes.consent, pageBuilder: consentPage),
   GoRoute(path: Routes.notice, pageBuilder: noticePage),
+  GoRoute(path: Routes.terms, pageBuilder: termsPage),
   GoRoute(path: Routes.parent, pageBuilder: parentPage),
   GoRoute(path: Routes.parentAnswer, pageBuilder: parentAnswerPage),
   GoRoute(path: Routes.space, pageBuilder: spacePage),
@@ -365,6 +367,7 @@ Page<void> _doorPage(BuildContext context, GoRouterState state, Door door) => Cu
         door: door,
         initialPhone: state.extra is String ? state.extra! as String : null,
         onPrivacy: () => context.push(Routes.notice),
+        onTerms: () => context.push(Routes.terms),
         openCode: (arrival) => context.push<String>(Routes.code, extra: arrival),
         // signed in with Google: the account decides where to go, as after a code (GI-37)
         onGoogle: () => landAfterSignIn(context, door: door),
@@ -937,6 +940,10 @@ Page<void> herPartPage(BuildContext context, GoRouterState state) {
     ),
   );
 }
+
+/// The Terms of use, as the notice: from Welcome's and the number screen's Terms.
+Page<void> termsPage(BuildContext context, GoRouterState state) =>
+    _fadePage(state, const PorcelainScope(mode: PorcelainMode.day, child: TermsScreen()));
 
 /// The full privacy notice: slides in from the right over your rules, and back.
 Page<void> noticePage(BuildContext context, GoRouterState state) => CustomTransitionPage(

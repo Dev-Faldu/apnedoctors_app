@@ -65,6 +65,12 @@ builds **ApneDoctors-play-….aab** (Actions → Android → the run → Artifac
 
 ## 3. Play Console (blocker for Play)
 
+**First, the account type (checked 2026-12-28).** Google's own pages disagree: its policy summaries say developers of
+health apps should register as an **organisation** (which needs a D-U-N-S number, and so a registered business: a sole
+proprietorship with Udyam and GST, or a company), while its account-type page lists only government apps. Confirm with
+Play Console help before paying the US$25, because an account's type can't be changed later. `docs/legal/
+india-compliance.md` has the sources and everything else the law asks before publishing.
+
 Create the app (package `app.apnedoctors`), then Testing → Internal testing → upload the .aab, add testers' emails.
 Play asks for: a **privacy policy URL**, a **web page to ask for account deletion**, the **data safety form**, the
 **health apps declaration**, content rating and target audience (the app is for 13+; teens need a parent's yes in the
@@ -77,6 +83,7 @@ website's `public/` folder as they are (`site/privacy.html` and `site/delete-acc
 
 - Privacy policy: `https://apnedoctors.in/privacy.html`
 - Account deletion: `https://apnedoctors.in/delete-account.html`
+- Terms of use: `https://apnedoctors.in/terms.html` (the IT Rules ask that the user agreement be published too)
 
 When the website is rebuilt for the apps (founder, 2026-12-28: after the app), these two paths stay, so Play's links
 never change.
@@ -117,3 +124,10 @@ dev.faldu@apnedoctors.in**. The notice is version 4 (`privacy-v4-2026-12-28`): w
 email and name when someone signs in with Google, his space gone. No real person had agreed to version 3, so nobody is
 asked again; said honestly, the app doesn't yet ask again when the notice changes (build that before the next change
 after launch). When the company is registered, its name comes in version 5.
+
+**The legal pass (2026-12-28):** Terms of use (version 1) in the app and on the web; the notice says where data is kept,
+who helps us, how to use your rights in the app and what happens after a breach; sign-up details kept 180 days after an
+account goes (IT Rules 3(1)(h)); nothing typed reaches the assistant without a paid plan, checked on the phone first.
+What the law still asks of you before publishing, and what a lawyer should read, is in
+[`docs/legal/india-compliance.md`](../legal/india-compliance.md); what to do on a breach, a government order or a child at
+risk is [`docs/legal/incident-response.md`](../legal/incident-response.md).

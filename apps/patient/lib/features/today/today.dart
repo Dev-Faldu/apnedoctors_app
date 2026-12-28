@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../agent/agent.dart' show AgentWords;
 import '../../core/backend/backend.dart';
+import '../companion/ai_gate.dart';
 
 /// Today (the whole app, decided, 2026-11-29): the home everything lives in. It has a day, India's day: dawn, day,
 /// dusk, night. The Ask orb in the middle of the bar opens the assistant, ApneDoctors.
@@ -277,6 +278,9 @@ class SupabaseAskService implements AskService {
   Future<AskAnswer> act(List<AskTurn> turns) => _ask('act', turns);
 
   Future<AskAnswer> _ask(String mode, List<AskTurn> turns) async {
+    final last = turns.lastWhere((t) => t.mine && !t.screened, orElse: () => const AskTurn(mine: true, text: ''));
+    final stop = await aiGate(client, last.text);
+    if (stop != null) return askAnswerFrom(stop);
     try {
       final r = await client.functions
           .invoke(

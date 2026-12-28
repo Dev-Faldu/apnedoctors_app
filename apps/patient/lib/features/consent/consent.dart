@@ -97,6 +97,16 @@ abstract final class Notice {
       text: 'You. Doctors and hospitals you allow, for as long as you allow. Family you add. Never advertisers.',
     ),
     NoticeSection(
+      'Where it’s kept, and who helps us',
+      points: [
+        'On Supabase’s servers in Mumbai, India, encrypted while it travels.',
+        'Sign-in codes are sent by text message; signing in with Google goes through Google.',
+        'If you use the assistant (a paid plan), what you type goes to Anthropic in the USA to write the answer. '
+            'Anthropic doesn’t use it to train its models.',
+        'Nothing is sold, there are no ads, and nobody under 18 is tracked or shown anything based on what they do.',
+      ],
+    ),
+    NoticeSection(
       'Your space',
       text:
           'Only you can see it. Not your family, not a guardian or parent, not a hospital, unless you send something '
@@ -113,18 +123,21 @@ abstract final class Notice {
       text:
           'While your account is open. When you ask us to delete it, nothing about you is used from that moment, and '
           'everything is erased 30 days later (sign in before then to keep it), except records a hospital must keep '
-          'by law.',
+          'by law. The law (the IT Rules, 2021) also asks us to keep what you gave to sign up, your phone number, email '
+          'and name, for 180 days after your account goes, locked away and used for nothing else; then it’s erased.',
     ),
     NoticeSection(
       'Your rights',
-      text: 'See, correct or delete your data, take back consent, and name someone to act for you.',
+      text:
+          'See, correct or delete your data, take back consent, and name someone to act for you. In the app: Profile → '
+          'Privacy and data (download it all, delete it, take back your yes), or write to our grievance officer.',
     ),
     NoticeSection(
       'Something wrong?',
       text:
           'Write to our grievance officer, Dev Faldu, at dev.faldu@\u200Bapnedoctors.in. Still not happy? You can complain '
-          'to the Data '
-          'Protection Board of India.',
+          'to the Data Protection Board of India. If your data is ever breached, we tell you and the authorities, as '
+          'the law asks.',
     ),
   ];
 }

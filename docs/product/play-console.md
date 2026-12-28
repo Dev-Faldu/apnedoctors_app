@@ -22,7 +22,10 @@ file. A lawyer should read the health declaration and the data safety answers be
   ApneDoctors never diagnoses or suggests medicines. Only verified doctors do. In a crisis, call 112, or Tele-MANAS on
   14416.
 
-- **Category:** Medical. **Contact email:** the grievance officer's email (a blank in the notice today).
+  ApneDoctors is not a medical device and doesn't diagnose, treat or prevent any condition. It isn't for emergencies.
+
+- **Category:** Medical. **Contact email:** dev.faldu@apnedoctors.in (the grievance officer).
+- **Terms of use:** `https://apnedoctors.in/terms.html` (the Terms people agree to in the app, `site/terms.html`).
   **Website:** `https://apnedoctors.in`.
 - **Privacy policy:** `https://apnedoctors.in/privacy.html` (once the site is on, `launch.md` step 3).
 - **Account deletion URL (Data safety):** `https://apnedoctors.in/delete-account.html`.

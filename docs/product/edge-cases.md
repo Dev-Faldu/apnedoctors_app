@@ -248,4 +248,14 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
 - [x] LEGAL-05 No blank is left on any page: who runs it, where, and who to write to (the founder's details, 2026-12-28).
 - [x] LEGAL-06 The notice, on hold, set to be deleted and opening your account are Porcelain pages, never the old look.
 - [x] STORE-01 Every store screenshot shows what the real app does today: no real hospital, lab or doctor, nothing still to come.
+- [x] LEGAL-07 The Terms of use (IT Rules 3(1)(a) and (b)) are the same words in the app (Welcome's and the number
+  screen's Terms) and on the web, with what nobody may post, not for emergencies, doctors and partners' own duties.
+  (`test/legal`, `test/features/terms_test.dart`)
+- [x] RK-01 What someone gave to sign up (phone, email, name) is kept 180 days after their account goes, and nothing
+  else (IT Rules 3(1)(h)). RK-02 every way an account goes keeps it the same. RK-03 nobody signed in or out reads it.
+  RK-04 a daily job erases it after 180 days. (`supabase/tests/test_registration_kept.py`, two live checks)
+- [x] AIG-01 Crisis words typed into Ask or the card's words get the numbers on the phone, with no plan and signed out
+  too. AIG-02 Without a paid plan or credit nothing typed is sent to the assistant, whatever the server would answer.
+  AIG-03 a plan or credit may send. AIG-04 signed out, or a plan the app doesn't know, sends nothing.
+  (`test/features/ai_gate_test.dart`)
 

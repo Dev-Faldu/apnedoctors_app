@@ -4,22 +4,44 @@ import '../../core/porcelain/porcelain.dart';
 import '../../core/porcelain/scaffolds.dart';
 import '../../screens/kit.dart' show Section, Stacked, Txt;
 import 'consent.dart';
+import 'terms.dart';
 
 /// The full privacy notice, as versioned in [Notice], in Porcelain: a Detail page (the back circle, the title, the
 /// version as the line under it), each section as written, its points as a list, body size, nothing hidden. Opened from
-/// Welcome's and the number screen's Privacy Policy, and from your rules. A blank still in [square brackets] would be
-/// read out as "to be filled", never as a real detail.
+/// Welcome's and the number screen's Privacy Policy, and from your rules.
 class NoticeScreen extends StatelessWidget {
   const NoticeScreen({super.key, this.onBack});
   final VoidCallback? onBack;
 
   @override
+  Widget build(BuildContext context) =>
+      _LegalPage(title: 'Privacy notice', meta: Notice.meta, sections: Notice.sections, onBack: onBack);
+}
+
+/// The Terms of use ([Terms]), the same page: opened from Welcome's and the number screen's Terms.
+class TermsScreen extends StatelessWidget {
+  const TermsScreen({super.key, this.onBack});
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) =>
+      _LegalPage(title: 'Terms of use', meta: Terms.meta, sections: Terms.sections, onBack: onBack);
+}
+
+class _LegalPage extends StatelessWidget {
+  const _LegalPage({required this.title, required this.meta, required this.sections, this.onBack});
+  final String title;
+  final String meta;
+  final List<NoticeSection> sections;
+  final VoidCallback? onBack;
+
+  @override
   Widget build(BuildContext context) => DetailScaffold(
-    title: 'Privacy notice',
+    title: title,
     onBack: onBack ?? () => Navigator.of(context).maybePop(),
-    hero: Txt.sub(Notice.meta, muted: true),
+    hero: Txt.sub(meta, muted: true),
     sections: [
-      for (final s in Notice.sections)
+      for (final s in sections)
         Section(
           s.heading,
           child: Stacked([

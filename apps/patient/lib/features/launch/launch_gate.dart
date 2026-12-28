@@ -47,6 +47,7 @@ class LaunchGate extends ConsumerWidget {
     void signIn() => context.push(Routes.signIn);
     void forDoctors() => context.push(Routes.partners);
     void privacy() => context.push(Routes.notice);
+    void terms() => context.push(Routes.terms);
     if (arrival?.signedOutForSafety ?? false) {
       return const PorcelainScope(mode: PorcelainMode.day, child: LiveSignedOut());
     }
@@ -72,6 +73,7 @@ class LaunchGate extends ConsumerWidget {
         onSignIn: signIn,
         onForDoctors: forDoctors,
         onPrivacy: privacy,
+        onTerms: terms,
         onSettled: store.openedBefore ? null : store.markOpened,
       ),
     );
