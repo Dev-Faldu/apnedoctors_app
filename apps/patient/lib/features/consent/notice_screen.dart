@@ -1,98 +1,74 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/theme/css_paragraph.dart';
-import '../../core/theme/tokens.dart';
-import '../../shared/headline_fit.dart';
-import '../../shared/widgets/kp_icons.dart';
+import '../../core/porcelain/porcelain.dart';
+import '../../core/porcelain/scaffolds.dart';
+import '../../screens/kit.dart' show Section, Stacked, Txt;
 import 'consent.dart';
 
-/// The full privacy notice, as versioned in [Notice]: plain sections, body size, nothing hidden. Any [BLANK] still to be
-/// filled before launch is marked in haldi, so it can never pass for the real thing.
+/// The full privacy notice, as versioned in [Notice], in Porcelain: a Detail page (the back circle, the title, the
+/// version as the line under it), each section as written, its points as a list, body size, nothing hidden. Opened from
+/// Welcome's and the number screen's Privacy Policy, and from your rules. A blank still in [square brackets] would be
+/// read out as "to be filled", never as a real detail.
 class NoticeScreen extends StatelessWidget {
   const NoticeScreen({super.key, this.onBack});
   final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final width = mq.size.width;
-    final h1 = HeadlineFit.fitted(KpType.h1(), 'old are you?', width - 2 * AdSpace.side - 102);
-    return ColoredBox(
-      color: AdColors.paper,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(AdSpace.side, mq.padding.top + 24, AdSpace.side, mq.padding.bottom + 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Transform.translate(
-                offset: const Offset(-12, 0),
-                child: KpBackButton(
-                  onTap: onBack ?? () => Navigator.of(context).maybePop(),
-                  label: 'Back to your rules',
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Semantics(
-              header: true,
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: HeadlineFit.grow(h1, 'privacy', width - 2 * AdSpace.side),
-                child: CssParagraph(Notice.title, style: h1),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(Notice.meta, style: KpType.labelAside),
-            const SizedBox(height: 10),
-            for (final (i, s) in Notice.sections.indexed)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                decoration: i == 0
-                    ? null
-                    : const BoxDecoration(
-                        border: Border(top: BorderSide(color: AdColors.line, width: 1.5)),
-                      ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(header: true, child: Text(s.heading, style: KpType.noticeHeading)),
-                    if (s.text.isNotEmpty) ...[const SizedBox(height: 6), _Blanked(s.text)],
-                    for (final point in s.points)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 9, right: 10),
-                              child: Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(color: AdColors.vermilion, shape: BoxShape.circle),
-                              ),
-                            ),
-                            Expanded(child: _Blanked(point)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
+  Widget build(BuildContext context) => DetailScaffold(
+    title: 'Privacy notice',
+    onBack: onBack ?? () => Navigator.of(context).maybePop(),
+    hero: Txt.sub(Notice.meta, muted: true),
+    sections: [
+      for (final s in Notice.sections)
+        Section(
+          s.heading,
+          child: Stacked([
+            if (s.text.isNotEmpty) _Blanked(s.text),
+            for (final point in s.points) _Point(point),
+          ], gap: 10),
         ),
-      ),
+    ],
+  );
+}
+
+/// One point of a section, after a small ink dot.
+class _Point extends StatelessWidget {
+  const _Point(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    final line = MediaQuery.textScalerOf(context).scale(16) * 1.5;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: line,
+          child: Center(
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: _Blanked(text)),
+      ],
     );
   }
 }
 
-/// Body text with any [BLANK] marked in haldi.
+/// The notice's words; a [BLANK] would be marked and read out as "to be filled", so it can never pass for the real
+/// thing.
 class _Blanked extends StatelessWidget {
   const _Blanked(this.text);
   final String text;
 
   @override
   Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
     final spans = <InlineSpan>[];
     final re = RegExp(r'\[([^\]]+)\]');
     var at = 0;
@@ -101,13 +77,18 @@ class _Blanked extends StatelessWidget {
       spans.add(
         TextSpan(
           text: m.group(1),
-          style: KpType.noticeBlank.copyWith(backgroundColor: AdColors.noteFill),
+          style: TextStyle(backgroundColor: c.warning, color: c.warningDeep),
           semanticsLabel: 'to be filled: ${m.group(1)!.toLowerCase()}',
         ),
       );
       at = m.end;
     }
     if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
-    return Text.rich(TextSpan(style: KpType.why, children: spans));
+    return Text.rich(
+      TextSpan(
+        style: PorcelainText.body.copyWith(color: c.ink),
+        children: spans,
+      ),
+    );
   }
 }

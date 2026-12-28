@@ -1,5 +1,5 @@
-// The web pages Google Play asks for (LEGAL-01, LEGAL-02) are the app's own words: site/ (the website, apnedoctors.in) must be
-// exactly what WebPages writes. After the notice changes: flutter test --dart-define=UPDATE_LEGAL=true test/legal
+// The web pages Google Play asks for (LEGAL-01, LEGAL-02) are the app's own words: site/ (the pages apnedoctors.in serves) must
+// be exactly what WebPages writes. After the notice changes: flutter test --dart-define=UPDATE_LEGAL=true test/legal
 @TestOn('vm')
 library;
 
@@ -19,13 +19,13 @@ void _same(String name, String html) {
 }
 
 void main() {
-  test('LEGAL-01 the privacy policy on the web is the notice people agree to, every section, blanks marked', () {
+  test('LEGAL-01 the privacy policy on the web is the notice people agree to, every section', () {
     final html = WebPages.privacy();
     for (final s in Notice.sections) {
       expect(html, contains(s.heading));
     }
     expect(html, contains(Notice.version));
-    expect(html, contains('<mark>[EMAIL]</mark>'));
+    expect(html, contains('dev.faldu@apnedoctors.in'));
     expect(html, isNot(contains('<script')));
     _same('privacy.html', html);
   });
@@ -35,7 +35,7 @@ void main() {
     expect(html, contains('Export and delete'));
     expect(html, contains('type DELETE'));
     expect(html, contains('30 days later'));
-    expect(html, contains('<mark>[EMAIL]</mark>'));
+    expect(html, contains('mailto:dev.faldu@apnedoctors.in'));
     _same('delete-account.html', html);
   });
 
@@ -53,7 +53,11 @@ void main() {
     },
   );
 
-  test('LEGAL-04 the site answers on apnedoctors.in', () {
-    expect(File('../../site/CNAME').readAsStringSync().trim(), 'apnedoctors.in');
+  test('LEGAL-05 no page has a blank left: who runs it, where, and who to write to are filled in', () {
+    for (final html in [WebPages.home(), WebPages.privacy(), WebPages.deleteAccount()]) {
+      expect(html, isNot(contains('<mark>')));
+      expect(html, isNot(matches(RegExp(r'\[[A-Z ,]+\]'))));
+      expect(html, contains('Dev Faldu'));
+    }
   });
 }

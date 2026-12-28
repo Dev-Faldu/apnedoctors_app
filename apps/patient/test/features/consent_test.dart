@@ -8,6 +8,7 @@ import 'package:apnedoctors/app/live_host.dart' show porcelainHomeProvider;
 import 'package:apnedoctors/app/app.dart';
 import 'package:apnedoctors/core/backend/backend.dart';
 import 'package:apnedoctors/core/backend/online.dart';
+import 'package:apnedoctors/core/porcelain/widgets.dart' show BackCircle;
 import 'package:apnedoctors/features/about_you/pz_about.dart';
 import 'package:apnedoctors/features/about_you/basics.dart';
 import 'package:apnedoctors/features/consent/consent.dart';
@@ -166,14 +167,15 @@ void main() {
   });
 
   group('the privacy notice', () {
-    testWidgets('every section, its version, and its blanks marked as blanks, never as real details', (tester) async {
+    testWidgets('every section and its version, with who runs it and who to write to, no blank left', (tester) async {
       setPhone(tester, const Size(390, 844));
       await tester.pumpWidget(phone(const NoticeScreen(), reducedMotion: true));
       expect(find.text(Notice.meta), findsOneWidget);
       for (final s in Notice.sections.take(3)) {
         expect(find.text(s.heading), findsOneWidget);
       }
-      expect(find.bySemanticsLabel(RegExp('to be filled: legal entity name')), findsOneWidget);
+      expect(find.textContaining('Dev Faldu, Rajkot, Gujarat, India'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('to be filled')), findsNothing);
     });
 
     test('a blank is any text in square brackets, and the version is part of what is agreed to', () {
@@ -181,9 +183,14 @@ void main() {
           .expand((s) => [s.text, ...s.points])
           .expand((t) => RegExp(r'\[([^\]]+)\]').allMatches(t).map((m) => m.group(1)))
           .toSet();
-      // days to erase was decided (30, 2026-11-29): version 3; the rest wait on the founder
-      expect(blanks, {'LEGAL ENTITY NAME', 'CITY, STATE', 'NAME', 'EMAIL'});
-      expect(Notice.version, startsWith('privacy-v3'));
+      // the founder's details (as an individual, 2026-12-28): version 4, no blank left (LEGAL-05)
+      expect(blanks, isEmpty);
+      expect(Notice.version, startsWith('privacy-v4'));
+      final all = Notice.sections.expand((s) => [s.text, ...s.points]).join(' ').replaceAll('\u200B', '');
+      expect(all, contains('Dev Faldu, Rajkot, Gujarat, India'));
+      expect(all, contains('dev.faldu@apnedoctors.in'));
+      expect(all, contains('Google account'));
+      expect(all, isNot(contains('his space')));
     });
   });
 
@@ -250,7 +257,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
       await tapText('Read the whole notice');
       expect(find.byType(NoticeScreen), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Back to your rules'));
+      await tester.tap(find.byType(BackCircle));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(NoticeScreen), findsNothing);

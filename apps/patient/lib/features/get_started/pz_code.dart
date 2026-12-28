@@ -42,7 +42,7 @@ abstract final class PzCodeCopy {
   static const offline = 'You’re offline. We’ll check the code when you’re back.';
   static const blocked =
       'This number can’t sign in right now. To ask why, write to our grievance officer, ${Legal.grievanceOfficer}, '
-      'at ${Legal.grievanceEmail}.';
+      'at ${Legal.grievanceEmailShown}.';
 
   static String resendIn(Duration d) {
     final s = math.max(0, d.inSeconds);

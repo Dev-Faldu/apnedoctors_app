@@ -72,21 +72,22 @@ class NoticeSection {
 
 /// The privacy notice this consent is given against. A new wording is a new [version]: people agree again.
 abstract final class Notice {
-  static const version = 'privacy-v3-2026-11-30';
+  static const version = 'privacy-v4-2026-12-28';
   static const title = 'privacy notice.';
-  static const meta = 'Version 3 · 30 November 2026';
+  static const meta = 'Version 4 · 28 December 2026';
 
   static const sections = [
     NoticeSection(
       'Who we are',
-      text: 'ApneDoctors, run by [LEGAL ENTITY NAME], [CITY, STATE]. We decide how your data is used, so we answer for it.',
+      text: 'ApneDoctors, run by Dev Faldu, Rajkot, Gujarat, India. We decide how your data is used, so we answer for it.',
     ),
     NoticeSection(
       'What we collect, and why',
       points: [
         'Your name, number, birth month and year (or your age), and gender, to know it’s you and tell doctors your age.',
+        'If you sign in with Google, the email and name on your Google account, to know it’s you.',
         'Visits, prescriptions and reports, to keep your care in one place.',
-        'What you keep in your own space (her space, his space or your space), like period dates or how you feel, '
+        'What you keep in your own space (her space or your space), like period dates or how you feel, '
             'only if you use it.',
         'Device details, to keep your account safe.',
       ],
@@ -121,7 +122,8 @@ abstract final class Notice {
     NoticeSection(
       'Something wrong?',
       text:
-          'Write to our grievance officer, [NAME], at [EMAIL]. Still not happy? You can complain to the Data '
+          'Write to our grievance officer, Dev Faldu, at dev.faldu@\u200Bapnedoctors.in. Still not happy? You can complain '
+          'to the Data '
           'Protection Board of India.',
     ),
   ];

@@ -640,7 +640,7 @@ class _TermsPageState extends State<TermsPage> {
   @override
   Widget build(BuildContext context) => DetailScaffold(
     title: 'Terms and privacy',
-    hero: const Txt.sub('Version privacy-v3-2026-11-30.', muted: true),
+    hero: const Txt.sub('Version privacy-v4-2026-12-28.', muted: true),
     sections: [
       for (final (t, body) in _clauses)
         Section(

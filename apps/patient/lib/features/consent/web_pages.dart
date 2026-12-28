@@ -1,9 +1,10 @@
+import '../../shared/legal.dart';
 import 'consent.dart';
 
-/// The two web pages Google Play asks for (a privacy policy and a page to ask for an account's deletion), written from
-/// the app's own words so the web and the app never say different things. `test/legal/legal_pages_test.dart` fails
-/// when `site/` (apnedoctors.in) differs from what's here; `UPDATE_LEGAL=true` writes it again. Blanks in [square brackets] stay
-/// marked until the founder fills them in the notice (a new notice version).
+/// The website's pages (apnedoctors.in: the front page, the privacy policy and the page to ask for an account's
+/// deletion that Google Play links to), written from the app's own words so the web and the app never say different
+/// things. `test/legal/legal_pages_test.dart` fails when `site/` differs from what's here; `UPDATE_LEGAL=true` writes it
+/// again. Who runs it and who to write to come from `Legal`; a blank in [square brackets] would show marked.
 abstract final class WebPages {
   static String privacy() {
     final b = StringBuffer()
@@ -33,7 +34,7 @@ abstract final class WebPages {
     final b = StringBuffer()
       ..writeln(_head('Delete your ApneDoctors account'))
       ..writeln('<h1>Delete your ApneDoctors account</h1>')
-      ..writeln('<p class="meta">ApneDoctors, run by ${_blanks('[LEGAL ENTITY NAME]')}</p>')
+      ..writeln('<p class="meta">ApneDoctors, run by ${_esc(Legal.runBy)}, ${_esc(Legal.place)}</p>')
       ..writeln('<h2>In the app</h2>')
       ..writeln('<ol>')
       ..writeln('  <li>Open ApneDoctors and tap your photo on Today.</li>')
@@ -42,7 +43,7 @@ abstract final class WebPages {
       ..writeln('</ol>')
       ..writeln('<h2>Without the app</h2>')
       ..writeln(
-        '<p>Write to our grievance officer, ${_blanks('[NAME]')}, at ${_blanks('[EMAIL]')}, from the email or with the '
+        '<p>Write to our grievance officer, ${_esc(Legal.grievanceOfficer)}, at ${_mail(Legal.grievanceEmail)}, from the email or with the '
         'phone number your account uses, and say you want it deleted. We reply to check it’s your account before '
         'anything is deleted, and answer within 90 days, as the law asks.</p>',
       )
@@ -92,8 +93,8 @@ abstract final class WebPages {
       ..writeln('  <li><a href="delete-account.html">Delete your account</a></li>')
       ..writeln('</ul>')
       ..writeln('<h2>Contact</h2>')
-      ..writeln('<p>ApneDoctors, run by ${_blanks('[LEGAL ENTITY NAME]')}, ${_blanks('[CITY, STATE]')}. ')
-      ..writeln('Write to ${_blanks('[EMAIL]')}.</p>')
+      ..writeln('<p>ApneDoctors, run by ${_esc(Legal.runBy)}, ${_esc(Legal.place)}. ')
+      ..writeln('Write to ${_mail(Legal.grievanceEmail)}.</p>')
       ..writeln(_foot);
     return b.toString();
   }
@@ -125,8 +126,14 @@ abstract final class WebPages {
 
   static const _foot = '</main>\n</body>\n</html>';
 
-  static String _esc(String s) =>
-      s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  static String _esc(String s) => s
+      .replaceAll('\u200B', '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+
+  static String _mail(String email) => '<a href="mailto:${_esc(email)}">${_esc(email)}</a>';
 
   /// A blank the founder fills is marked, never shown as if it were real.
   static String _blanks(String s) => _esc(s).replaceAllMapped(RegExp(r'\[[A-Z ,]+\]'), (m) => '<mark>${m[0]}</mark>');

@@ -334,7 +334,7 @@ void main() {
       );
       final f = await signIn(tester, account: account);
       expect(where(f), Routes.opening);
-      expect(css(AccountCopy.couldNot), findsOneWidget);
+      expect(find.text(AccountCopy.couldNot), findsOneWidget);
       await tester.tap(find.text(AccountCopy.tryAgain));
       await play(tester);
       expect(where(f), '/s/TODAY');
@@ -350,7 +350,7 @@ void main() {
       expect(where(f), Routes.onHold);
       expect(find.text(AccountCopy.holdWhy('Several reports to check.')), findsOneWidget);
       expect(find.text(AccountCopy.emergency), findsOneWidget);
-      expect(find.textContaining('[EMAIL]'), findsOneWidget, reason: 'a marked legal blank, never a made-up contact');
+      expect(find.textContaining('apnedoctors.in'), findsOneWidget, reason: 'the grievance officer, as named');
       await tester.tap(find.text(AccountCopy.signOut));
       await play(tester);
       expect(f.account.signedOut, 1);

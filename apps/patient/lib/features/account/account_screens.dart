@@ -1,41 +1,38 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart' show InputBorder, InputDecoration, Material, MaterialType, TextField;
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/css_paragraph.dart';
-import '../../core/theme/tokens.dart';
-import '../../shared/headline_fit.dart';
+import '../../core/porcelain/porcelain.dart';
+import '../../core/porcelain/scaffolds.dart';
+import '../../core/porcelain/widgets.dart';
+import '../../screens/kit.dart' show PzInput;
 import '../../shared/legal.dart';
 import '../../shared/widgets/fill_column.dart';
 import '../../shared/widgets/living_a.dart';
-import '../../shared/widgets/primary_button.dart';
 import '../get_started/phone_code_sender.dart' show SendCopy;
-import '../get_started/toran.dart';
 import '../trust/trust.dart' show MyHold, grievanceServiceProvider;
 import 'account.dart';
 
 /// Words on the account screens.
 abstract final class AccountCopy {
   // opening your account (after the code, or at launch with nothing saved on this phone)
-  static const opening = 'opening your\naccount.';
+  static const opening = 'Opening your account';
   static const openingLede = 'Just a moment.';
-  static const couldNot = 'couldn’t open\nyour account.';
+  static const couldNot = 'Couldn’t open your account';
   static const couldNotLede = 'We couldn’t reach ApneDoctors just now. Check your connection, then try again.';
   static const tryAgain = 'Try again';
   static const signOut = 'Sign out';
 
   // GI-14
-  static const hold = 'your account\nis on hold.';
+  static const hold = 'Your account is on hold';
   static String holdWhy(String reason) => 'Why: $reason';
   static const holdLede = 'While it’s on hold, ApneDoctors can’t be used with this account.';
   static const holdAsk =
       'To ask about it, write to our grievance officer, ${Legal.grievanceOfficer}, at '
-      '${Legal.grievanceEmail}.';
+      '${Legal.grievanceEmailShown}.';
   static const emergency = 'In an emergency, call 112.';
   static const appealAsk = 'Think it’s a mistake? Tell the team why, once. Someone who didn’t place the hold decides.';
   static const appealHint = 'Why it should be lifted';
@@ -45,7 +42,7 @@ abstract final class AccountCopy {
   static String appealKept(String why) => 'The team kept the hold: “$why”';
 
   // GI-13
-  static const deletion = 'your account is set\nto be deleted.';
+  static const deletion = 'Your account is set to be deleted';
   static String deletionOn(DateTime on) => 'It will be deleted on ${istDate(on)}. Until then, you can keep it.';
   static const keep = 'Keep my account';
   static const keeping = 'Keeping it';
@@ -73,130 +70,167 @@ abstract final class AccountCopy {
   }
 }
 
-/// The frame every account screen shares: paper, the toran, the a in its seat beside a lowercase headline, words
-/// under it, and the actions docked at the bottom. It scrolls at large text (GI-119); still with reduced motion.
-class _AccountPage extends StatefulWidget {
-  const _AccountPage({required this.mood, required this.headline, required this.body, required this.actions});
+/// The frame every account screen shares, in Porcelain (6d, the system pages): the a in its white disc on three soft
+/// rings, the headline in sentence case, the words under it, and the actions docked at the foot. It all scrolls as
+/// one page at large text (GI-119); the rings are drawn once and nothing moves with reduced motion.
+class _AccountPage extends StatelessWidget {
+  const _AccountPage({
+    required this.mood,
+    required this.headline,
+    required this.body,
+    required this.actions,
+    this.kind = PorcelainKind.later,
+  });
   final AMood mood;
   final String headline;
   final List<Widget> body;
   final List<Widget> actions;
-
-  @override
-  State<_AccountPage> createState() => _AccountPageState();
-}
-
-class _AccountPageState extends State<_AccountPage> with SingleTickerProviderStateMixin {
-  final _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker = createTicker((e) => _clock.value = e.inMicroseconds / 1e6);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced && _ticker.isActive) _ticker.stop();
-    if (!reduced && !_ticker.isActive) _ticker.start();
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _clock.dispose();
-    super.dispose();
-  }
+  final PorcelainKind kind;
 
   @override
   Widget build(BuildContext context) {
+    final p = Porcelain.of(context);
+    final c = p.colors;
     final mq = MediaQuery.of(context);
-    final room = mq.size.width - 2 * AdSpace.side;
-    final h1 = HeadlineFit.fitted(KpType.h1(), widget.headline, room - 96);
-    return ColoredBox(
-      color: AdColors.paper,
-      child: Stack(
-        children: [
-          Positioned(
-            top: mq.padding.top,
-            left: 0,
-            right: 0,
-            child: Toran(time: _clock, reduced: mq.disableAnimations),
-          ),
-          LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              child: FillColumn(
-                minHeight: box.maxHeight,
-                top: Padding(
-                  padding: EdgeInsets.fromLTRB(AdSpace.side, mq.padding.top + 108, AdSpace.side, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              label: widget.headline.replaceAll('\n', ' '),
-                              excludeSemantics: true,
-                              child: MediaQuery.withClampedTextScaling(
-                                maxScaleFactor: HeadlineFit.grow(h1, widget.headline, room - 96),
-                                child: CssParagraph(widget.headline, style: h1),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ExcludeSemantics(child: LivingA(mood: widget.mood, size: 84)),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      ...widget.body,
-                    ],
-                  ),
-                ),
-                bottom: Padding(
-                  padding: EdgeInsets.fromLTRB(AdSpace.side, 0, AdSpace.side, math.max(16, mq.padding.bottom)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.actions),
+    final pal = kind.palette(c);
+    final big = MediaQuery.textScalerOf(context).scale(16) > 24;
+    final d = big ? 132.0 : 168.0;
+    final disc = ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: d,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _Rings(fill: pal.fill, print: pal.print),
                 ),
               ),
             ),
+            Container(
+              width: d * .5,
+              height: d * .5,
+              decoration: ShapeDecoration(shape: const CircleBorder(), color: c.card, shadows: p.shadows.floatOrb),
+              alignment: Alignment.center,
+              child: LivingA(mood: mood, size: d * .25, eyes: c.brandEyes),
+            ),
+          ],
+        ),
+      ),
+    );
+    return PorcelainPage(
+      body: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: FillColumn(
+            minHeight: box.maxHeight,
+            top: Padding(
+              padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, math.max(mq.padding.top, 16) + 28, PorcelainSpace.s5, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Entrance(index: 0, child: Center(child: disc)),
+                  const SizedBox(height: 24),
+                  Entrance(
+                    index: 1,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        headline,
+                        textAlign: TextAlign.center,
+                        style: PorcelainText.greeting.copyWith(color: c.ink),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Entrance(
+                    index: 2,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+                  ),
+                ],
+              ),
+            ),
+            bottom: Entrance(
+              index: 3,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(PorcelainSpace.s5, 12, PorcelainSpace.s5, math.max(16, mq.padding.bottom)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: actions),
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// A paragraph on an account screen.
+class _Rings extends CustomPainter {
+  const _Rings({required this.fill, required this.print});
+  final Color fill;
+  final Color print;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    for (final (i, f) in const [1.0, .8, .62].indexed) {
+      canvas.drawCircle(o, r * f, Paint()..color = fill.withValues(alpha: .28 + i * .2));
+      canvas.drawCircle(
+        o + Offset(1.5 * (i + 1), 1.5 * (i + 1)),
+        r * f - .5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = print.withValues(alpha: .45),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rings old) => old.fill != fill || old.print != print;
+}
+
+/// A paragraph on an account screen: ink when it matters most, muted otherwise; centred like the headline.
 class _Words extends StatelessWidget {
   const _Words(this.text, {this.strong = false});
   final String text;
   final bool strong;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text(text, style: strong ? AdType.lede().copyWith(color: AdColors.ink) : AdType.lede()),
-  );
+  Widget build(BuildContext context) {
+    final c = Porcelain.of(context).colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: PorcelainText.body.copyWith(color: strong ? c.ink : c.muted),
+      ),
+    );
+  }
 }
 
-/// A quiet text button, 48 px tall.
+/// The one main action: an ink capsule (white when it isn't the page's main one).
+Widget _capsule(String label, VoidCallback? onPressed, {bool busy = false, bool white = false}) => Padding(
+  padding: const EdgeInsets.only(bottom: 8),
+  child: CapsuleButton(
+    label: label,
+    tone: white ? CapsuleTone.white : CapsuleTone.ink,
+    expand: true,
+    busy: busy,
+    onPressed: onPressed,
+  ),
+);
+
+/// A quiet way out, 48 px tall.
 class _Quiet extends StatelessWidget {
   const _Quiet({required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Center(child: Text(label, style: KpType.signInStrong)),
-      ),
-    ),
+  Widget build(BuildContext context) => Center(
+    child: TextLink(label: label, onPressed: onTap),
   );
 }
 
@@ -250,12 +284,13 @@ class _OpeningAccountScreenState extends ConsumerState<OpeningAccountScreen> {
 
   @override
   Widget build(BuildContext context) => _AccountPage(
+    kind: PorcelainKind.visit,
     mood: _failed ? AMood.worried : AMood.breathing,
     headline: _failed ? AccountCopy.couldNot : AccountCopy.opening,
     body: [Semantics(liveRegion: true, child: _Words(_failed ? AccountCopy.couldNotLede : AccountCopy.openingLede))],
     actions: [
       if (_failed) ...[
-        PrimaryButton(label: AccountCopy.tryAgain, onPressed: _load),
+        _capsule(AccountCopy.tryAgain, _load),
         _Quiet(label: AccountCopy.signOut, onTap: widget.onSignOut),
       ],
     ],
@@ -338,51 +373,22 @@ class _OnHoldScreenState extends ConsumerState<OnHoldScreen> {
           else ...[
             const _Words(AccountCopy.appealAsk),
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AdColors.white,
-                  border: Border.all(color: AdColors.fieldBorder),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: TextField(
-                      controller: _appeal,
-                      minLines: 2,
-                      maxLines: 5,
-                      maxLength: 1000,
-                      textCapitalization: TextCapitalization.sentences,
-                      style: AdType.lede().copyWith(color: AdColors.ink),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        counterText: '',
-                        hintText: AccountCopy.appealHint,
-                        hintStyle: AdType.lede().copyWith(color: AdColors.placeholder),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: PzInput(controller: _appeal, hint: AccountCopy.appealHint, lines: 4),
             ),
             if (_error != null)
               Semantics(
                 liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(_error!, style: KpType.help.copyWith(color: AdColors.errorText)),
-                ),
+                child: Padding(padding: const EdgeInsets.only(bottom: 10), child: _Words(_error!, strong: true)),
               ),
-            PrimaryButton(label: AccountCopy.appealSend, loading: _sending, onPressed: () => unawaited(_send())),
-            const SizedBox(height: 12),
+            _capsule(AccountCopy.appealSend, () => unawaited(_send()), busy: _sending, white: true),
+            const SizedBox(height: 8),
           ],
         ],
         _Words(AccountCopy.holdAsk),
         const _Words(AccountCopy.emergency, strong: true),
       ],
-      actions: [PrimaryButton(label: AccountCopy.signOut, tone: ButtonTone.ink, onPressed: widget.onSignOut)],
+      actions: [_capsule(AccountCopy.signOut, widget.onSignOut)],
     );
   }
 }
@@ -426,18 +432,15 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
 
   @override
   Widget build(BuildContext context) => _AccountPage(
+    kind: PorcelainKind.now,
     mood: AMood.worried,
     headline: AccountCopy.deletion,
     body: [
       _Words(AccountCopy.deletionOn(widget.on), strong: true),
-      if (_error != null)
-        Semantics(
-          liveRegion: true,
-          child: Text(_error!, style: KpType.help.copyWith(color: AdColors.errorText)),
-        ),
+      if (_error != null) Semantics(liveRegion: true, child: _Words(_error!, strong: true)),
     ],
     actions: [
-      PrimaryButton(label: AccountCopy.keep, busyLabel: AccountCopy.keeping, loading: _keeping, onPressed: _keep),
+      _capsule(_keeping ? AccountCopy.keeping : AccountCopy.keep, _keep, busy: _keeping),
       _Quiet(label: AccountCopy.continueDeletion, onTap: widget.onContinue),
     ],
   );

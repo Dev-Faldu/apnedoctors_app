@@ -1052,12 +1052,12 @@ class _LiveGrievancePageState extends State<LiveGrievancePage> {
                 'call 112.',
           )
         else ...[
-          const ListRow(title: Legal.grievanceOfficer, subtitle: Legal.grievanceEmail, chevron: false),
+          const ListRow(title: Legal.grievanceOfficer, subtitle: Legal.grievanceEmailShown, chevron: false),
           const SizedBox(height: 12),
           CapsuleButton(
             label: 'Copy the email',
             tone: CapsuleTone.white,
-            onPressed: () => unawaited(Clipboard.setData(const ClipboardData(text: Legal.grievanceEmail))),
+            onPressed: () => unawaited(Clipboard.setData(const ClipboardData(text: Legal.grievanceEmailShown))),
           ),
         ],
         if (_trust != null)

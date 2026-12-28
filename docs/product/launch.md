@@ -70,34 +70,16 @@ Play asks for: a **privacy policy URL**, a **web page to ask for account deletio
 **health apps declaration**, content rating and target audience (the app is for 13+; teens need a parent's yes in the
 app).
 
-**The website is written: apnedoctors.in** (`site/`: a front page, the privacy notice and the deletion page, all
-from the app's own words; a test fails if they ever differ). The links for Play Console:
+**The pages are written** (`site/`: a front page, the privacy notice and the deletion page, all from the app's own
+words; a test fails if they ever differ). **apnedoctors.in is already the website on Vercel** (the Next.js project
+"apnedoctors", from `Dev-Faldu/apnedoctors-website`), so nothing changes in its DNS. The two pages go into that
+website's `public/` folder as they are (`site/privacy.html` and `site/delete-account.html`), and Vercel serves them at:
 
 - Privacy policy: `https://apnedoctors.in/privacy.html`
 - Account deletion: `https://apnedoctors.in/delete-account.html`
 
-To put it online, free, on GitHub Pages (`.github/workflows/site.yml` publishes `site/` on every change):
-
-1. GitHub → the repository's **Settings → Pages → Source: GitHub Actions**. Then Actions → Site → Run workflow once.
-2. In the same page, **Custom domain: `apnedoctors.in`** (the repo already has `site/CNAME`).
-3. Where you bought apnedoctors.in, add these DNS records (delete any other A or AAAA record on `@` first):
-
-   | Type | Name | Value |
-   |---|---|---|
-   | A | @ | 185.199.108.153 |
-   | A | @ | 185.199.109.153 |
-   | A | @ | 185.199.110.153 |
-   | A | @ | 185.199.111.153 |
-   | AAAA | @ | 2606:50c0:8000::153 |
-   | AAAA | @ | 2606:50c0:8001::153 |
-   | AAAA | @ | 2606:50c0:8002::153 |
-   | AAAA | @ | 2606:50c0:8003::153 |
-   | CNAME | www | dev-faldu.github.io |
-
-4. Once GitHub shows the domain checked (minutes to a day), tick **Enforce HTTPS**. Also verify the domain under your
-   GitHub profile → Settings → Pages, so nobody else can point a site at it.
-
-Fill the blanks first (step 6): Play turns down a policy with "[NAME]" in it, and the front page shows them too.
+When the website is rebuilt for the apps (founder, 2026-12-28: after the app), these two paths stay, so Play's links
+never change.
 
 **The store graphics are made** (`docs/store/`): `icon-512.png` (512 × 512), `feature-graphic.png` (1024 × 500, drawn
 by `apps/patient/tool/store/store_art.js`) and seven phone screenshots (1080 × 1920) in `docs/store/screenshots/`: the
@@ -128,8 +110,10 @@ only people with a paid plan, within limits like Anthropic's (a 5-hour window an
 someone pays; which model each plan gets and AI's share of each plan's money are set by SQL in `private.app_config` (key
 `ai`; memory.md's newest section has the numbers).
 
-## 6. Legal blanks
+## 6. Legal details (done, 2026-12-28)
 
-The privacy notice still needs the company name, its city and state, and the grievance officer's name and email (DPDP).
-Send them and the notice gets its next version (with Google on, it also says that a Google account's email is kept);
-everyone agrees to it again on their next open, and the web pages are written again from it.
+The founder, as an individual: **Dev Faldu, Rajkot, Gujarat, India; grievance officer Dev Faldu,
+dev.faldu@apnedoctors.in**. The notice is version 4 (`privacy-v4-2026-12-28`): who runs it, the Google account's
+email and name when someone signs in with Google, his space gone. No real person had agreed to version 3, so nobody is
+asked again; said honestly, the app doesn't yet ask again when the notice changes (build that before the next change
+after launch). When the company is registered, its name comes in version 5.

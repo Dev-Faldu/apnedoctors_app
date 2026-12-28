@@ -245,7 +245,7 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
 - [x] LEGAL-01 The privacy policy on the web is the notice people agree to, every section, blanks marked.
 - [x] LEGAL-02 The deletion page says how, in the app and without it, and what is erased and kept.
 - [x] LEGAL-03 The front page of apnedoctors.in links both pages, gives 112 and 14416, and claims nothing the app doesn't do.
-- [x] LEGAL-04 The site answers on apnedoctors.in (`site/CNAME`).
-- [ ] LEGAL-05 No blank is left on any page before the Play listing goes out (waits for the founder's legal details).
+- [x] LEGAL-05 No blank is left on any page: who runs it, where, and who to write to (the founder's details, 2026-12-28).
+- [x] LEGAL-06 The notice, on hold, set to be deleted and opening your account are Porcelain pages, never the old look.
 - [x] STORE-01 Every store screenshot shows what the real app does today: no real hospital, lab or doctor, nothing still to come.
 

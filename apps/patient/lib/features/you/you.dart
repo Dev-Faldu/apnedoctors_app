@@ -103,7 +103,7 @@ abstract final class YouCopy {
 
   // footer
   static const help =
-      'Questions or a complaint? Write to our grievance officer, ${Legal.grievanceOfficer}, at ${Legal.grievanceEmail}.';
+      'Questions or a complaint? Write to our grievance officer, ${Legal.grievanceOfficer}, at ${Legal.grievanceEmailShown}.';
   static const emergency = 'In an emergency, call 112.';
 
   // loading

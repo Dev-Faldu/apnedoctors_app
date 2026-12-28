@@ -402,7 +402,7 @@ abstract final class ProCopy {
   static const fix = 'Fix and send again';
   static const rejected = 'Not approved.';
   static const rejectedAsk =
-      'To ask about it, write to our grievance officer, ${Legal.grievanceOfficer}, at ${Legal.grievanceEmail}.';
+      'To ask about it, write to our grievance officer, ${Legal.grievanceOfficer}, at ${Legal.grievanceEmailShown}.';
   static const asPatient = 'Use ApneDoctors as a patient';
   static const couldNotLoad = 'Where it stands couldn’t load just now.';
 
