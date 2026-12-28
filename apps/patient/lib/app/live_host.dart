@@ -127,7 +127,7 @@ const liveStudio = ['P6', 'P7', 'P8a', 'P8b', 'P8c', 'P8-mine'];
 
 /// S3 her tools, from the server's table per specialty and her own choices, and the specialty tools that run on the
 /// live server (deep 12); the others say they switch on soon.
-const liveTools = ['S3', 'S7'];
+const liveTools = ['S3', 'S7', 'S8'];
 const liveMachines = ['MC1', 'MC2', 'MC3'];
 
 /// The Partners app's core (deep 14) on `20261224130000_partners`: what you run, your licences (then P3c, P3d and P4,

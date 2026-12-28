@@ -127,7 +127,31 @@ final List<ScreenEntry> proSpecialtyScreens = [
     (c) => LiveReviews(sample: LiveTools.sample(none: true)),
   ),
   _e('S7-none', 'General medicine: no one past a review', (c) => const ProReviews(none: true)),
-  _e('S8', 'Paediatrics: growth on WHO charts, vaccines due', (c) => const ProGrowth()),
+  _e(
+    'S8',
+    'Paediatrics: growth on WHO charts, vaccines due',
+    (c) => LiveWorld.maybeOf(c)?.pro != null ? const LiveGrowth() : const ProGrowth(),
+  ),
+  _e(
+    'S8-mine',
+    'Paediatrics: Myra’s growth and doses, as the server has them',
+    (c) => LiveGrowth(sample: LiveTools.growth()),
+  ),
+  _e(
+    'S8-mine-one',
+    'Paediatrics: one measurement, no dose recorded',
+    (c) => LiveGrowth(sample: LiveTools.growth(one: true)),
+  ),
+  _e(
+    'S8-mine-first',
+    'Paediatrics: a first visit, no date of birth on file',
+    (c) => LiveGrowth(sample: LiveTools.growth(first: true)),
+  ),
+  _e(
+    'S8-mine-none',
+    'Paediatrics: opened without a child',
+    (c) => LiveGrowth(sample: LiveTools.sample(speciality: 'Paediatrics')),
+  ),
   _e('S8-iap', 'Paediatrics: on IAP’s vaccine schedule', (c) => const ProGrowth(iap: true)),
   _e('S8-first', 'Paediatrics: a child’s first visit', (c) => const ProGrowth(first: true)),
   _e('S9', 'OB-GYN: the pregnancy line', (c) => const ProPregnancy()),

@@ -701,8 +701,26 @@ z-score means; a schedule switch changes what's due, never what's recorded.
   changes the record.
 - S8-03: a first visit is one dot with its z-score; nothing shows as due until her vaccination card is added.
 
-**Waits:** the WHO LMS tables in full (the atlas draws the published −2, 0, +2 values at seven ages and reads z between
-them), the WHO 2007 and IAP 2015 charts, both schedules checked by a paediatrician before release, the CDSCO check.
+**Live (2026-12-28, `20261229100000_pro_tool_growth`):** in the real app S8 opens for one child from their page (PPAGE's
+Your tools). It keeps only what S8 names, checked on the server: the date of birth as on their card and which WHO chart
+(girls' or boys'; a child born, never a baby before birth), each measurement as she typed it (weight, length or height
+with lying or standing, head circumference; at least one; ranges checked) and each dose as written on their card or
+given here; a mistake is struck with her reason from the entry's own sheet and stays, marked. **The z-scores are
+worked out on the phone from WHO's own LMS tables** (the WHO Child Growth Standards 2006, weekly to 13 weeks and monthly
+to 5 years, from UNICEF's pygrowup 0.8.2 tables, BSD; `tool/gen_who_growth.py` writes them): read between rows by
+straight lines, z = ((value ÷ M)^L − 1) ÷ (L × S), WHO's restricted rule beyond ±3 for weight, length before 2 years and
+height from 2 with WHO's 0.7 cm when measured the other way (said on screen). The tables give back every SD value WHO
+prints in its own files (1,670 of them, to one decimal). Each z names its table; no word says what it means. Weight,
+length or height and head as chips; the latest value big with its z; the −2, 0 and +2 curves and her points; every
+measurement newest first. **Vaccines due switch on soon:** both schedules must be read from MoHFW's and IAP's own
+pages (not reachable from where this was built) and checked by a paediatrician; until then every dose recorded stays
+as written, and **Ask for the vaccination card** sends her words to that child's conversation with her, through
+whoever manages them, once in three days (`pro_tool_note`). After 5 years the WHO 2007 reference and IAP 2015 charts
+switch on soon. GR-01 … GR-08 and S8-04 … S8-08 in `edge-cases.md`.
+
+**Waits:** the national and IAP schedules read from their official pages and checked by a paediatrician, WHO's by-day
+tables (WHO's `anthro` package on CRAN; the monthly tables read by straight lines are used until then), the WHO 2007
+and IAP 2015 charts, the CDSCO check.
 
 ### S9. OB-GYN
 - **Visits, scans and tests on one line** (the pregnancy line), from her plan.
@@ -1166,7 +1184,8 @@ starts with (the catalogue, S4–S42), her own choices (S3), what each tool keep
 (`pro_tool_entries`, `pro_tool_add`, `pro_tool_strike`: only her own patients, only someone seen or in her day, each
 tool's own fields checked on the server, a mistake struck with her reason and kept), how a tool is set up for her
 (`pro_tool_prefs_set`). Each tool adds its own fields in its own migration as it opens, so nothing is kept that a tool
-doesn't name. Live now: **S7**. The others say "switches on soon" on S3 and are not opened in the real app.
+doesn't name. Live now: **S7** and **S8**. The others say "switches on soon" on S3 and are not opened in the real
+app.
 
 All 39 sets are **new**. Order of building, by how many doctors each serves first:
 1. general medicine, paediatrics, OB-GYN, dentistry

@@ -41,7 +41,7 @@ import '../kit.dart';
 import '../letter_paper.dart';
 import 'pro10_lab_inbox.dart' show LiveProInbox, ProLabWords;
 import 'pro11_blood.dart' show XmWords;
-import 'pro15_tools.dart' show DayTools;
+import 'pro15_tools.dart' show DayTools, PatientTools;
 import 'pro_kit.dart';
 
 part 'pro2_the_day_followups.dart';

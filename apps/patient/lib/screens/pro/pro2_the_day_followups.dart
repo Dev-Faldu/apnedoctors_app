@@ -695,6 +695,7 @@ class _LiveProPageState extends State<LiveProPage> with _AfterRead<LiveProPage> 
       sections: [
         if (failed) const Txt.label(LivePlistWords.stale, muted: true),
         if (_said case final s?) Semantics(liveRegion: true, child: Txt.label(s, color: c.warningDeep, bold: true)),
+        if (key != null) PatientTools(patientKey: key, name: page.name),
         if (page.card case final card?)
           Section(
             LiveAfterWords.card,

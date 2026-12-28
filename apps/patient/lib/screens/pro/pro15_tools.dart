@@ -4,16 +4,20 @@
 // her own signed prescriptions, past their date first, a reminder in her words sent only by her, once in three days.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../features/book/book.dart' show BookCopy, istDay;
 import '../../features/pro/machines.dart' show MAnswer;
+import '../../features/pro/growth.dart';
 import '../../features/pro/tools.dart';
 import '../../shared/widgets/living_a.dart';
 import '../kit.dart';
 import 'pro_kit.dart';
+
+part 'pro16_growth.dart';
 
 /// Reads what a tool page shows, cache-first: the kept read at once, the server after it; says what happened.
 mixin _ToolRead<T extends StatefulWidget> on State<T> {
@@ -394,6 +398,60 @@ class _DayToolsState extends State<DayTools> with _ToolRead<DayTools> {
             leading: const ProIconCircle(RisoGlyph.studio),
             onTap: () => to(context, 'S3'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A patient's page's tools: her tools for one person that are on and run live (S8's growth and vaccines), each
+/// opening for them. Nothing shows until her tools are read, or when none is on.
+class PatientTools extends StatefulWidget {
+  const PatientTools({super.key, required this.patientKey, required this.name, this.sample});
+
+  final String patientKey;
+  final String name;
+  final LiveTools? sample;
+
+  @override
+  State<PatientTools> createState() => _PatientToolsState();
+}
+
+class _PatientToolsState extends State<PatientTools> with _ToolRead<PatientTools> {
+  @override
+  LiveTools? get sample => widget.sample;
+
+  @override
+  Future<void> load() async {
+    final t = tools!;
+    final r = await t.service.mine();
+    if (r.value case final v?) t.mine = v;
+    outcome(r);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = [
+      for (final s in tools?.mine?.on ?? const <ToolState>[])
+        if (s.info.shape == ToolShape.patient && liveTools.contains(s.info.id)) s,
+    ];
+    if (on.isEmpty) return const SizedBox.shrink();
+    return Section(
+      ToolWords.yourTools,
+      child: ListCard(
+        children: [
+          for (final s in on)
+            ListRow(
+              title: s.info.name,
+              subtitle: s.info.does,
+              leading: ProIconCircle(s.info.glyph),
+              onTap: () {
+                tools!
+                  ..patientKey = widget.patientKey
+                  ..patientName = widget.name;
+                to(context, s.info.id);
+              },
+            ),
         ],
       ),
     );

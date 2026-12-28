@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/backend/backend.dart';
 import '../../core/porcelain/riso_icon.dart' show RisoGlyph;
 import '../book/book.dart' show istDay;
+import 'growth.dart' show growthEntryOk, growthPrefsOk;
 import 'machines.dart' show MAnswer;
 
 /// S3 and the specialty tools (deep 11, deep 12) on `20261229090000_pro_tools` (TL-01 … TL-10): which tools her
@@ -23,6 +24,9 @@ DateTime? _day(Object? v) {
 }
 
 int? _int(Object? v) => v is num ? v.toInt() : null;
+
+String _isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String? _s(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
 
 /// A list of her own (the OT today, reviews due), or one patient's record (growth, the tooth chart).
@@ -204,7 +208,7 @@ const toolCatalogue = <ToolInfo>[
 ToolInfo? toolInfo(String id) => toolCatalogue.where((t) => t.id == id).firstOrNull;
 
 /// The tools that run on the live server today; the others say they switch on soon.
-const liveTools = {'S7'};
+const liveTools = {'S7', 'S8'};
 
 /// One tool as the server has it for her: hers (her specialty's) or not, on or off, set up as she set it.
 @immutable
@@ -401,6 +405,12 @@ abstract class ToolsService {
 
   /// Her own next free tokens, to offer.
   Future<MAnswer<List<FreeToken>>> freeTokens();
+
+  /// GR-05: her words from a tool to that person's conversation; when it went.
+  Future<MAnswer<DateTime>> note(String key, String tool, String text);
+
+  /// When that tool last wrote to that person.
+  Future<MAnswer<({DateTime? at})>> lastNote(String key, String tool);
 }
 
 final toolsServiceProvider = Provider<ToolsService>((ref) => SupabaseToolsService(ref.watch(supabaseProvider)));
@@ -469,6 +479,14 @@ class SupabaseToolsService implements ToolsService {
   @override
   Future<MAnswer<List<FreeToken>>> freeTokens() =>
       _call('my_free_tokens', null, (r) => r is List ? [for (final x in r) ?FreeToken.from(x)] : null);
+
+  @override
+  Future<MAnswer<DateTime>> note(String key, String tool, String text) =>
+      _call('pro_tool_note', {'p_key': key, 'p_tool': tool, 'p_text': text}, _at);
+
+  @override
+  Future<MAnswer<({DateTime? at})>> lastNote(String key, String tool) =>
+      _call('pro_tool_last_note', {'p_key': key, 'p_tool': tool}, (r) => (at: _at(r)));
 }
 
 // -------------------------------------------------------------------------------------------------------- the words
@@ -571,6 +589,45 @@ class MemoryToolsService implements ToolsService {
   MemoryToolsService({this.speciality = 'General medicine', this.approved = true, List<ReviewItem>? reviews})
     : _reviews = reviews ?? [];
 
+  /// Dr Neha Patel, paediatrics: Myra Joshi's growth and doses, as the atlas draws them. [first] is Myra's first
+  /// visit: no date of birth on file yet, nothing measured or recorded.
+  factory MemoryToolsService.growth({bool first = false, bool one = false}) {
+    final t = MemoryToolsService(speciality: 'Paediatrics');
+    if (first) return t;
+    final today = istDay(clock.now());
+    // 9 am in India that many days before today; never later than now (the server keeps nothing in the future)
+    DateTime ago(int d) {
+      final t = today.subtract(Duration(days: d)).add(const Duration(hours: 3, minutes: 30));
+      return t.isAfter(clock.now()) ? clock.now() : t;
+    }
+    final born = today.subtract(const Duration(days: 548));
+    var n = 0;
+    void add(String kind, Map<String, Object?> data, DateTime at) => t._entries
+        .putIfAbsent(('myra', 'S8'), () => [])
+        .add(ToolEntry(id: 'g${n++}', kind: kind, data: data, at: at, madeAt: at));
+    add('child', {'born_on': _isoDay(born), 'chart': 'girls'}, ago(548));
+    if (one) {
+      add('measure', {'weight_kg': 9.8, 'length_cm': 79.0, 'how': 'lying'}, ago(0));
+      return t;
+    }
+    for (final (d, kg, cm, head) in const [
+      (548, 3.0, 49.0, 33.6),
+      (487, 5.0, 56.5, 38.0),
+      (426, 6.2, 61.0, 40.1),
+      (365, 7.0, 64.5, 41.6),
+      (274, 7.8, 69.0, 43.2),
+      (183, 8.5, 72.5, 44.3),
+      (91, 9.2, 76.0, 45.0),
+      (0, 9.8, 79.0, 45.6),
+    ]) {
+      add('measure', {'weight_kg': kg, 'length_cm': cm, 'how': 'lying', 'head_cm': head}, ago(d));
+    }
+    add('vaccine', {'name': 'BCG', 'from': 'card'}, ago(547));
+    add('vaccine', {'name': 'Pentavalent, dose 3', 'from': 'card'}, ago(450));
+    add('vaccine', {'name': 'MR, dose 1', 'from': 'here'}, ago(274));
+    return t;
+  }
+
   /// Dr Anjali Mehta's reviews: Kamla past, Arvind past and reminded, Sana coming up, Ananya closed by booking.
   factory MemoryToolsService.sample({bool none = false}) {
     final today = istDay(clock.now());
@@ -640,6 +697,15 @@ class MemoryToolsService implements ToolsService {
   /// What went, as sent: the person's key and her words.
   final List<(String, String)> sent = [];
 
+  /// What each tool keeps, by the person's key and the tool.
+  final Map<(String, String), List<ToolEntry>> _entries = {};
+
+  /// The keys of people booked but not yet seen (nothing is kept for them).
+  final Set<String> unseen = {};
+
+  /// When a tool last wrote to someone, by (key, tool); the words go to [sent].
+  final Map<(String, String), DateTime> notes = {};
+
   bool _own(String tool) => toolSpecialties[tool]!.contains((speciality ?? '').trim().toLowerCase());
 
   @override
@@ -662,19 +728,89 @@ class MemoryToolsService implements ToolsService {
     return const MAnswer.ok(true);
   }
 
-  @override
-  Future<MAnswer<bool>> setPrefs(String tool, Map<String, Object?> prefs) async => const MAnswer.no('field_invalid');
+  /// How each tool works for her, as she set it.
+  final Map<String, Map<String, Object?>> prefs = {};
 
   @override
-  Future<MAnswer<List<ToolEntry>>> entries(String key, String tool) async =>
-      unreachable ? const MAnswer.no('failed') : const MAnswer.ok([]);
+  Future<MAnswer<bool>> setPrefs(String tool, Map<String, Object?> prefs) async {
+    if (unreachable) return const MAnswer.no('failed');
+    if (!growthPrefsOk(tool, prefs)) return const MAnswer.no('field_invalid');
+    this.prefs[tool] = {...prefs};
+    return const MAnswer.ok(true);
+  }
 
   @override
-  Future<MAnswer<String>> add(String key, String tool, String kind, Map<String, Object?> data, DateTime at) async =>
-      const MAnswer.no('field_invalid');
+  Future<MAnswer<List<ToolEntry>>> entries(String key, String tool) async {
+    if (unreachable) return const MAnswer.no('failed');
+    if (!approved) return const MAnswer.no('not_a_verified_doctor');
+    return MAnswer.ok([...?_entries[(key, tool)]]..sort((a, b) => b.at.compareTo(a.at)));
+  }
 
   @override
-  Future<MAnswer<bool>> strike(String id, String reason) async => const MAnswer.no('not_found');
+  Future<MAnswer<String>> add(String key, String tool, String kind, Map<String, Object?> data, DateTime at) async {
+    if (unreachable) return const MAnswer.no('failed');
+    if (!approved) return const MAnswer.no('not_a_verified_doctor');
+    if (!_on(tool)) return const MAnswer.no('tool_off');
+    if (unseen.contains(key)) return const MAnswer.no('not_seen');
+    final now = clock.now();
+    if (at.isAfter(now.add(const Duration(minutes: 5))) || tool != 'S8' || !growthEntryOk(kind, data, istDay(now))) {
+      return const MAnswer.no('field_invalid');
+    }
+    final list = _entries.putIfAbsent((key, tool), () => []);
+    final e = ToolEntry(
+      id: 'g${list.length}-${now.microsecondsSinceEpoch}',
+      kind: kind,
+      data: {...data},
+      at: at,
+      madeAt: now,
+    );
+    list.add(e);
+    return MAnswer.ok(e.id);
+  }
+
+  @override
+  Future<MAnswer<bool>> strike(String id, String reason) async {
+    if (unreachable) return const MAnswer.no('failed');
+    final r = reason.trim();
+    if (r.length < 3 || r.length > 200) return const MAnswer.no('field_invalid');
+    for (final list in _entries.values) {
+      final i = list.indexWhere((e) => e.id == id && e.struckAt == null);
+      if (i >= 0) {
+        final e = list[i];
+        list[i] = ToolEntry(
+          id: e.id,
+          kind: e.kind,
+          data: e.data,
+          at: e.at,
+          madeAt: e.madeAt,
+          struckAt: clock.now(),
+          struckReason: r,
+        );
+        return const MAnswer.ok(true);
+      }
+    }
+    return const MAnswer.no('not_found');
+  }
+
+  @override
+  Future<MAnswer<DateTime>> note(String key, String tool, String text) async {
+    if (unreachable) return const MAnswer.no('failed');
+    if (tool != 'S8') return const MAnswer.no('field_invalid');
+    if (!_on(tool)) return const MAnswer.no('tool_off');
+    if (unseen.contains(key)) return const MAnswer.no('not_seen');
+    final t = text.trim();
+    if (t.isEmpty || t.length > 1000) return const MAnswer.no('field_invalid');
+    final now = clock.now();
+    final last = notes[(key, tool)];
+    if (last != null && now.difference(last) < const Duration(days: 3)) return const MAnswer.no('too_soon');
+    notes[(key, tool)] = now;
+    sent.add((key, t));
+    return MAnswer.ok(now);
+  }
+
+  @override
+  Future<MAnswer<({DateTime? at})>> lastNote(String key, String tool) async =>
+      unreachable ? const MAnswer.no('failed') : MAnswer.ok((at: notes[(key, tool)]));
 
   bool _on(String tool) => choices[tool] ?? _own(tool);
 

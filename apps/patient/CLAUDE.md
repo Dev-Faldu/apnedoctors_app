@@ -209,7 +209,10 @@ lib/
                        table per specialty and her choices, P5's Your tools, S7 reviews due with a reminder in her
                        words) on `ToolsService` (`features/pro/tools.dart`: `toolCatalogue`, `liveTools`, one store
                        for what every tool keeps about her own patients, `MemoryToolsService` with the server's rules)
-                       through `LivePro.toolsLive` (`LiveTools`); each tool adds its own fields as it opens;
+                       through `LivePro.toolsLive` (`LiveTools`); each tool adds its own fields as it opens; its part
+                       `pro16_growth.dart`: S8 growth and vaccines for one child (from PPAGE's `PatientTools`), z-scores
+                       worked out on the phone in `features/pro/growth.dart` from WHO's own LMS tables
+                       (`who_growth_2006.g.dart`, written by `tool/gen_who_growth.py`), every table named;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man
@@ -394,6 +397,7 @@ lib/
 test/                  unit, widget and golden tests (edge-case IDs in names)
 tool/
   gen_porcelain_tokens.py  writes lib/core/porcelain/porcelain_tokens.g.dart from Porcelain's tokens.json
+  gen_who_growth.py    writes lib/features/pro/who_growth_2006.g.dart from WHO's tables (UNICEF's pygrowup 0.8.2, BSD)
   frames/              renders the app frame by frame (code_flow_test: phone → code → verified; consent_flow_test: About
                        you → sealed; parent_flow_test: a teen asks, the parent says yes; space_flow_test: her path to her
                        space, then his and yours; her_home_flow_test: ready → her space → a start → safe circle;

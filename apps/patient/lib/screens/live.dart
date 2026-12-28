@@ -1288,6 +1288,14 @@ class LiveTools {
     return LiveTools(() => s);
   }
 
+  /// Myra Joshi's growth and doses with Dr Neha Patel (paediatrics), open as S8 is from her page.
+  factory LiveTools.growth({bool first = false, bool one = false}) {
+    final s = MemoryToolsService.growth(first: first, one: one);
+    return LiveTools(() => s)
+      ..patientKey = 'myra'
+      ..patientName = 'Myra Joshi';
+  }
+
   final ToolsService Function() _service;
   late final ToolsService service = _service();
 
@@ -1302,11 +1310,15 @@ class LiveTools {
   String? patientKey;
   String? patientName;
 
+  /// When a tool last wrote to someone, by her list's key and the tool.
+  final Map<(String, String), DateTime?> notes = {};
+
   void clear() {
     mine = null;
     reviews = null;
     free = null;
     entries.clear();
+    notes.clear();
     patientKey = null;
     patientName = null;
   }

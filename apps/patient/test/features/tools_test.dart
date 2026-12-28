@@ -146,6 +146,8 @@ void main() {
         ReviewState.upcoming,
         ReviewState.closed,
       ], reason: 'past first');
+      expect((await s.add('k', 'S6', 'rom', const {}, DateTime(2026))).word, 'tool_off', reason: 'the server’s order');
+      await s.set('S6', true);
       expect(
         (await s.add('k', 'S6', 'rom', const {}, DateTime(2026))).word,
         'field_invalid',

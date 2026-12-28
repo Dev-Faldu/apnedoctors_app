@@ -475,6 +475,18 @@ class PzChip extends StatefulWidget {
 class _PzChipState extends State<PzChip> {
   late var _on = widget.on;
 
+  /// Tapped since the parent last built it.
+  var _tapped = false;
+
+  /// A chip follows its parent's [PzChip.on] when the parent changes it, or answers a tap by building it again (one
+  /// choice of several: the old one goes off); a chip nobody controls keeps its own toggle.
+  @override
+  void didUpdateWidget(PzChip old) {
+    super.didUpdateWidget(old);
+    if (widget.on != old.on || (_tapped && widget.onTap != null)) _on = widget.on;
+    _tapped = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
@@ -485,7 +497,10 @@ class _PzChipState extends State<PzChip> {
       button: true,
       child: Pressable(
         onTap: () {
-          setState(() => _on = !_on);
+          setState(() {
+            _on = !_on;
+            _tapped = true;
+          });
           widget.onTap?.call();
         },
         child: AnimatedContainer(

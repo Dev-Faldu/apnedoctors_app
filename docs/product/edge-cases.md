@@ -187,3 +187,24 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   TL-09; TLL-04)
 - [x] S7-06 **Offer a time puts one of her own free tokens in her words**; nothing is held; they book it themselves.
   (`test_pro_tools.py` TL-08b; TLL-05)
+- [x] GR-01 **S8 keeps the date of birth as on the card, each measurement as typed, each dose as written**, and nothing
+  else (never a sex field, never a baby before birth). (`test_pro_tool_growth.py` GR-01, GR-02; `growth_test.dart`
+  GRF-05)
+- [x] GR-02 **A missing field is a no, never an unknown**: a dose without where it came from, an empty setting. Found
+  while testing: SQL's unknown slipped past the check. (`test_pro_tool_growth.py` GR-02, GR-04)
+- [x] GR-03 **Another specialty adds S8 first**; S8's fields are S8's alone. (GR-02, GR-03)
+- [x] GR-04 **Her schedule is the national one or IAP's**, nothing else. (GR-04)
+- [x] GR-05 **A note from a tool goes to that child's conversation, through whoever manages them**, once in three days,
+  only for someone seen, only from a tool that's on and writes; no longer managed: no conversation to go to. (GR-05,
+  GR-06; `growth_live_test.dart` GRL-05)
+- [x] GR-06 **Only her own patients, never the public**; everything goes with their account. (GR-07, GR-08; live checks)
+- [x] S8-04 **Every z-score names its WHO table and formula**, from WHO's own LMS values, which give back WHO's printed
+  SD values; no word says what a z-score means. (`growth_test.dart` GRF-02, GRF-03, GRF-07; GRL-01)
+- [x] S8-05 **Length before 2 years, height from 2; one measured the other way gets WHO's 0.7 cm, said on screen**;
+  weight beyond ±3 by WHO's restricted rule; nothing after 5 years or before birth. (GRF-03; GRL-03)
+- [x] S8-06 **No date of birth, no z-score**: the first visit asks for it as on the card, with the WHO chart, before
+  anything is worked out. (GRL-02)
+- [x] S8-07 **A mistake is struck from the entry's own sheet with her reason** (never from a row's chevron) and stays,
+  marked. (GRL-04)
+- [ ] S8-08 **Vaccines due on the national schedule or IAP's**: switch on soon, once both are read from their official
+  pages and a paediatrician checks them; doses recorded stay as written. (said in the app; GRL-01)
