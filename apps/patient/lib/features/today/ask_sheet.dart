@@ -131,12 +131,21 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     _toEnd();
   }
 
-  void _log(Proposal p, String outcome) async {
+  Future<String?> _log(Proposal p, String outcome, AgentOutcome? o) async {
+    String? id;
     try {
-      await (await _theAgent()).log(p, outcome);
+      id = await (await _theAgent()).log(p, outcome, o);
     } catch (_) {}
     // a token booked, moved or cancelled, or a dose marked, changes the phone's reminders (RE-05)
     if (outcome == 'done' || outcome == 'undone') ref.read(reminderSyncProvider).sync();
+    return id;
+  }
+
+  /// DID: a step undone on the server, which keeps the line that says so.
+  Future<String?> _undoStep(String id) async {
+    final w = await ref.read(companionServiceProvider).undoStep(id);
+    if (w == null) ref.read(reminderSyncProvider).sync();
+    return w;
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -187,7 +196,12 @@ class _AskSheetState extends ConsumerState<AskSheet> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: switch (it) {
-                      Proposal p => PlanCard(proposal: p, onLink: (l) => widget.onLink?.call(l), onLog: _log),
+                      Proposal p => PlanCard(
+                        proposal: p,
+                        onLink: (l) => widget.onLink?.call(l),
+                        onLog: _log,
+                        onUndo: _undoStep,
+                      ),
                       AskTurn t when t.screened => _Screened(turn: t),
                       final AskTurn t => _Bubble(turn: t),
                       _ => const SizedBox.shrink(),

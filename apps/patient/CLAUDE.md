@@ -191,6 +191,10 @@ lib/
                        the pass by its code; its part `os4_abroad_trip.dart`: the trip once agreed, the invitation, fit
                        to fly and records for home by a doctor, follow-ups), the case manager's `trust/trust2_abroad.dart` (TS16, TS16-one). Both fees
                        are written on every quote; quotes in the order they arrived, never by who pays;
+                       `patient/p1_desk_live.dart`: DID what I did for you (`my_ai_log`: yours, then each person you
+                       manage; Undo on the server, `undo_ai_step`; why it failed, Try again) and WORK the agent's desk
+                       (`workDesk` in `features/companion/work.dart`: needs you, moving with who it waits on, done this
+                       week, from the account's own reads); `DeskSample` is Priya's in the atlas;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man

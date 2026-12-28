@@ -1,4 +1,5 @@
 import 'package:apnedoctors/features/companion/companion.dart';
+import 'package:apnedoctors/features/companion/did.dart';
 
 import 'book_driver.dart' show bookNow;
 
@@ -26,6 +27,13 @@ class FakeCompanionService implements CompanionService {
   final Map<String, String> people;
   final switches = <(AutoKind, String?), bool>{};
   final logged = <(String, String, String)>[];
+
+  /// DID: the agent's log as `my_ai_log` keeps it, and the steps undone through the server.
+  final steps = <AiStep>[];
+  final undone = <String>[];
+
+  /// What the server would say to an undo (DID-01): null undoes it.
+  String? undoWord;
   bool unreachable;
   int seenCalls = 0;
   var _n = 0;
@@ -90,6 +98,72 @@ class FakeCompanionService implements CompanionService {
   Future<String?> log(String intent, String summary, String outcome) async {
     logged.add((intent, summary, outcome));
     actions_.add(AiAction(id: 'act-${_n++}', intent: intent, summary: summary, outcome: outcome, at: bookNow));
+    return null;
+  }
+
+  @override
+  Future<String?> logStep({
+    required String intent,
+    required String summary,
+    required String outcome,
+    String? personId,
+    String? refKind,
+    List<String> refIds = const [],
+    String? reason,
+  }) async {
+    logged.add((intent, summary, outcome));
+    final id = 'act-${_n++}';
+    actions_.add(AiAction(id: id, intent: intent, summary: summary, outcome: outcome, at: bookNow));
+    steps.add(
+      AiStep(
+        id: id,
+        intent: intent,
+        summary: summary,
+        outcome: outcome,
+        at: bookNow,
+        personId: personId,
+        personName: personId == null ? null : people[personId],
+        refKind: refKind,
+        refIds: refIds,
+        reason: reason,
+        undoUntil: outcome == 'done' && (intent == 'book' || intent == 'mark_dose')
+            ? bookNow.add(const Duration(hours: 12))
+            : null,
+      ),
+    );
+    return id;
+  }
+
+  @override
+  Future<List<AiStep>> aiLog() async {
+    if (unreachable) throw StateError('unreachable');
+    return [...steps]..sort((a, b) => b.at.compareTo(a.at));
+  }
+
+  @override
+  Future<String?> undoStep(String id) async {
+    if (undoWord != null) return undoWord;
+    final i = steps.indexWhere((s) => s.id == id);
+    if (i < 0) return 'not_found';
+    final s = steps[i];
+    if (s.undone) return 'already_undone';
+    undone.add(id);
+    steps[i] = AiStep(
+      id: s.id,
+      intent: s.intent,
+      summary: s.summary,
+      outcome: s.outcome,
+      at: s.at,
+      personId: s.personId,
+      personName: s.personName,
+      refKind: s.refKind,
+      refIds: s.refIds,
+      undoUntil: s.undoUntil,
+      undoneAt: bookNow,
+    );
+    steps.add(
+      AiStep(id: 'act-${_n++}', intent: s.intent, summary: s.summary, outcome: 'undone', at: bookNow, undoes: id),
+    );
     return null;
   }
 

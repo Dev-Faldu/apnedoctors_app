@@ -18,12 +18,26 @@ class AgentLink {
   final Object? extra;
 }
 
+/// DID: what a step touched, kept in the log (a visit, the doses it marked, the doctor it tried).
+@immutable
+class AgentRef {
+  const AgentRef(this.kind, this.ids);
+  final String kind; // visit, doses, doctor, medicines
+  final List<String> ids;
+}
+
 @immutable
 class AgentOutcome {
-  const AgentOutcome({required this.ok, required this.text, this.link, this.undo, this.next});
+  const AgentOutcome({required this.ok, required this.text, this.link, this.undo, this.next, this.ref, this.reason});
   final bool ok;
   final String text;
   final AgentLink? link;
+
+  /// DID: what it touched, so the log can undo it on the server and say where to try again (DID-03).
+  final AgentRef? ref;
+
+  /// DID-03: why it failed, the refusal's own word.
+  final String? reason;
 
   /// AI4-02, APPROVE-02: the facts changed on the way (the token was taken); the new best step, which waits for its own
   /// yes. Never run on its own.
@@ -44,9 +58,13 @@ class Proposal {
     this.link,
     this.note,
     this.done,
+    this.personId,
   });
   final String intent;
   final String title;
+
+  /// DID-02: someone you manage, when the step is for them.
+  final String? personId;
   final List<String> lines;
 
   /// The yes button's words; null when nothing waits for a yes.
@@ -178,11 +196,22 @@ class Agent {
     }
   }
 
-  Future<String?> log(Proposal p, String outcome) => companion.log(
-    p.intent == 'find_care' ? 'find_care' : p.intent,
-    p.summary.length > 200 ? '${p.summary.substring(0, 197)}…' : p.summary,
-    outcome,
-  );
+  /// Keeps the step in the log with whose it was, what it touched and why it failed (DID-01 … DID-03); the log's id, so
+  /// the card's Undo runs on the server. An undo the card did itself is kept the older way.
+  Future<String?> log(Proposal p, String outcome, [AgentOutcome? o]) {
+    final summary = p.summary.length > 200 ? '${p.summary.substring(0, 197)}…' : p.summary;
+    if (outcome == 'undone') return companion.log(p.intent, summary, outcome).then((_) => null);
+    final why = o?.reason;
+    return companion.logStep(
+      intent: p.intent,
+      summary: summary,
+      outcome: outcome,
+      personId: p.personId,
+      refKind: o?.ref?.kind,
+      refIds: o?.ref?.ids ?? const [],
+      reason: outcome != 'failed' ? null : (why != null && RegExp(r'^[a-z_]{2,40}$').hasMatch(why) ? why : 'failed'),
+    );
+  }
 
   // ---- find and book --------------------------------------------------------------------------
   Future<Proposal> _care(AgentPlan p) async {
@@ -231,6 +260,7 @@ class Agent {
             ],
             yes: AgentCopy.bookIt,
             link: all,
+            personId: person?.id,
             run: () async {
               final r = await book.book(doctorId: d.id, startsAt: t.at, personId: person?.id);
               return switch (r) {
@@ -238,6 +268,7 @@ class Agent {
                   ok: true,
                   text: AgentCopy.booked(visit.token, BookCopy.time(visit.startsAt)),
                   link: AgentLink(AgentCopy.openToken, '/care/visit', visit),
+                  ref: AgentRef('visit', [visit.id]),
                 ),
                 BookRefused(word: 'time_taken' || 'token_taken') => await () async {
                   final again = await _care(p);
@@ -245,9 +276,16 @@ class Agent {
                     ok: false,
                     text: again.run == null ? AgentCopy.refused('time_taken') : AgentCopy.takenNext,
                     next: again.run == null ? null : again,
+                    ref: AgentRef('doctor', [d.id]),
+                    reason: 'time_taken',
                   );
                 }(),
-                BookRefused(:final word) => AgentOutcome(ok: false, text: AgentCopy.refused(word)),
+                BookRefused(:final word) => AgentOutcome(
+                  ok: false,
+                  text: AgentCopy.refused(word),
+                  ref: AgentRef('doctor', [d.id]),
+                  reason: word,
+                ),
               };
             },
           );
@@ -389,10 +427,13 @@ class Agent {
       intent: 'mark_dose',
       title: title,
       lines: [for (final med in open) med.item.name, if (person != null) AgentCopy.forWhom(person.name)],
+      personId: person?.id,
       done: AgentOutcome(
         ok: ids.isNotEmpty,
         text: ids.isEmpty ? AgentCopy.failed : title,
         link: link,
+        ref: ids.isEmpty ? null : AgentRef('doses', ids),
+        reason: ids.isEmpty ? 'failed' : null,
         undo: ids.isEmpty
             ? null
             : () async {

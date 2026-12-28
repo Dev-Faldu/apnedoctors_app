@@ -52,6 +52,8 @@ import '../features/review/review.dart' show ReviewService;
 import '../features/trust/trust.dart' show GrievanceService, TrustService, TrustWorld;
 import '../features/space/space.dart' show GenderCheck, SpaceService;
 import '../features/companion/companion.dart' show AiUse, CompanionService, CompanionView;
+import '../features/companion/did.dart' show AiStep;
+import '../features/companion/work.dart' show WorkReads;
 import '../features/you/you.dart' show YouData, YouService;
 import '../features/abroad/abroad.dart'
     show AbHome, AbHospital, AbStage, AbCase, AbroadService, CmBoard, DeskAbroad, DeskRequest;
@@ -1778,7 +1780,11 @@ class LiveYou {
     required this.reduceMotion,
     required this.setReduceMotion,
     required this.reviewer,
+    this.changed,
   });
+
+  /// A step was undone on the server (DID): Today and the reminders read again.
+  final VoidCallback? changed;
 
   final YouService Function() _you;
   final CompanionService Function() _companion;
@@ -1812,6 +1818,10 @@ class LiveYou {
 
   /// Your plan's assistant and its limits, as last read.
   AiUse? aiUseKept;
+
+  /// The agent's log (DID) and the desk's reads (WORK), as last read.
+  List<AiStep>? didKept;
+  WorkReads workKept = const WorkReads();
 }
 
 /// The trust and safety console on the live server, and a person's own grievances and hold. The services are made

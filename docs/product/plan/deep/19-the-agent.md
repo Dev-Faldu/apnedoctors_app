@@ -499,6 +499,12 @@ costs, Yes / Not now), the **live card** (steps as beads, the a's ring turning w
   (done lines with Undo while possible).
 - For Ba: her jobs under her name.
 - Empty: the a asleep, "Nothing's moving. Ask me anything."
+- **Built (2026-12-28):** WORK in the real app (`p1_desk_live.dart`, the rules in `features/companion/work.dart`), from
+  Today's Care section. Needs you: the agent's own open loops that are yours, and what a pharmacy, lab, scan centre,
+  agency or doctor asked of you (swap, ready to pick up, collection, a referral's yes or its times, a reply). Moving:
+  orders, tests, scans, nurses coming, referrals with the other doctor and messages awaiting a reply, each with who it
+  waits on. Done this week: the agent's log with Undo. Said honestly: no server-side jobs yet, so "moving" is what the
+  account's own records say is on its way, not the agent's own long tasks.
 
 ---
 

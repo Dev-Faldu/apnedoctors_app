@@ -365,8 +365,8 @@ void main() {
         textDirection: TextDirection.ltr,
         child: Column(
           children: [
-            PlanCard(proposal: first, onLink: (_) {}, onLog: (_, _) {}),
-            PlanCard(proposal: other, onLink: (_) {}, onLog: (_, _) {}),
+            PlanCard(proposal: first, onLink: (_) {}, onLog: (_, _, _) async => null),
+            PlanCard(proposal: other, onLink: (_) {}, onLog: (_, _, _) async => null),
           ],
         ),
       ),

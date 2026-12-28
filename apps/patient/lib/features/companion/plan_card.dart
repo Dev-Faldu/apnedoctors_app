@@ -10,12 +10,15 @@ import 'agent.dart';
 /// records, and one vermilion yes (or the link to look for herself). Once done: the outcome, a link, and Undo where it
 /// can be undone. Nothing on this card books, moves, cancels, remembers or switches anything before the yes.
 class PlanCard extends StatefulWidget {
-  const PlanCard({super.key, required this.proposal, required this.onLink, required this.onLog});
+  const PlanCard({super.key, required this.proposal, required this.onLink, required this.onLog, this.onUndo});
   final Proposal proposal;
   final ValueChanged<AgentLink> onLink;
 
-  /// Writes the line in her log: done, declined, failed or undone.
-  final void Function(Proposal p, String outcome) onLog;
+  /// Writes the line in her log: done, declined, failed or undone, with what it touched; the line's id.
+  final Future<String?> Function(Proposal p, String outcome, AgentOutcome? o) onLog;
+
+  /// Undoes a logged step on the server (DID): null when undone, else the refusal's word.
+  final Future<String?> Function(String logId)? onUndo;
 
   @override
   State<PlanCard> createState() => _PlanCardState();
@@ -33,10 +36,14 @@ class _PlanCardState extends State<PlanCard> {
   late AgentOutcome? _outcome = widget.proposal.done;
   bool _undone = false;
 
+  /// The line this step is kept as, so Undo runs on the server and the log says it was undone.
+  String? _logId;
+
   @override
   void initState() {
     super.initState();
-    if (widget.proposal.done?.ok == true) widget.onLog(widget.proposal, 'done');
+    final done = widget.proposal.done;
+    if (done?.ok == true) widget.onLog(widget.proposal, 'done', done).then((id) => _logId = id);
   }
 
   Future<void> _yes() async {
@@ -54,7 +61,10 @@ class _PlanCardState extends State<PlanCard> {
       _running.value--;
     }
     if (!mounted) return;
-    widget.onLog(_p, o.ok ? 'done' : 'failed');
+    final step = _p;
+    widget.onLog(step, o.ok ? 'done' : 'failed', o).then((id) {
+      if (o.ok) _logId = id;
+    });
     setState(() {
       _outcome = o;
       _stage = o.ok ? _Stage.done : _Stage.waiting;
@@ -70,16 +80,23 @@ class _PlanCardState extends State<PlanCard> {
 
   void _no() {
     HapticFeedback.selectionClick();
-    widget.onLog(_p, 'declined');
+    widget.onLog(_p, 'declined', null);
     setState(() => _stage = _Stage.declined);
   }
 
   Future<void> _undo() async {
     final u = _outcome?.undo;
     if (u == null || _undone) return;
+    // the server undoes a logged step and keeps the line that says so; before the log has answered, the card does it
+    if ((_logId, widget.onUndo) case (final id?, final undo?)) {
+      final w = await undo(id);
+      if (!mounted || w != null) return;
+      setState(() => _undone = true);
+      return;
+    }
     final w = await u();
     if (!mounted || w != null) return;
-    widget.onLog(_p, 'undone');
+    widget.onLog(_p, 'undone', null);
     setState(() => _undone = true);
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/features/about_you/helpline.dart';
 import 'package:apnedoctors/features/card/card.dart';
 import 'package:apnedoctors/features/companion/companion.dart';
+import 'package:apnedoctors/features/companion/did.dart';
 import 'package:apnedoctors/features/notify/notify.dart';
 import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/you/you.dart';
@@ -92,6 +93,20 @@ class _Companion implements CompanionService {
   Future<({MemoryFact? fact, String? word})> remember(String text) async => (fact: null, word: null);
   @override
   Future<String?> log(String intent, String summary, String outcome) async => null;
+  @override
+  Future<String?> logStep({
+    required String intent,
+    required String summary,
+    required String outcome,
+    String? personId,
+    String? refKind,
+    List<String> refIds = const [],
+    String? reason,
+  }) async => null;
+  @override
+  Future<List<AiStep>> aiLog() async => const [];
+  @override
+  Future<String?> undoStep(String id) async => null;
   @override
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId}) async => null;
   @override

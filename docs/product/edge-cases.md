@@ -104,3 +104,18 @@ After the person's yes to the plan (`20261228120000_abroad_trip`; screens in `p5
   done one can't be taken off. (`test_abroad_trip.py`)
 - [x] AB-24 **"I'm home"** → the person's own, only after landing, once, asked first. (`test_abroad_trip.py`, ABT-03)
 - [x] AB-25 **Nobody else reads the trip; it goes with the account.** (`test_abroad_trip.py`, `live_check.py`)
+
+## 10. What I did for you and your desk (DID, WORK)
+The agent's log in full (`20261228140000_agent_log`; screens in `p1_desk_live.dart`, rules in
+`features/companion/did.dart` and `work.dart`).
+- [x] DID-01 **Undo after its window** → a booking undoes until 15 minutes before its time, a dose for 12 hours, on the
+  server, which writes a new line and never changes the old; after the window it says why and offers your visits or
+  your day. (`test_agent_log.py` DID-01, DIDF-02, DIDL-01, DIDL-02)
+- [x] DID-02 **A step for someone you manage** → kept with their person (only your own), shown under their name.
+  (`test_agent_log.py` DID-02, DIDF-03, DIDL-04)
+- [x] DID-03 **A failed step** → the refusal's word kept and said in plain words, with Try again where it can be done
+  (the doctor's page, your day). (`test_agent_log.py` DID-03, DIDF-04, DIDL-03)
+- [x] DID-04 **What a step touched is yours** → a visit or doses of someone else, or refs without a kind, are refused.
+  (`test_agent_log.py`)
+- [x] WRK-01 **The desk only from the account's own reads** → needs you, moving with who it waits on, done this week;
+  nothing made up; an empty desk says so. (WRK-01–WRK-04, WRKL-01, WRKL-02)

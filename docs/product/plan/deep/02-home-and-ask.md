@@ -116,8 +116,13 @@ You can't edit it.
 - DID-02: an action for Ba. Shown under Ba.
 - DID-03: a failed step. The reason in plain words and Try again.
 
-**Said honestly (2026-12-28):** DID in the real app is still the older Handled page. DID-01–DID-03 need the agent's log to keep whose step it
-was, its undo window and why it failed; they come with WORK, the agent's desk (next in the order), not before.
+**Built (2026-12-28):** DID in the real app reads the agent's log on the server (`20261228140000_agent_log`:
+`log_ai_step`, `my_ai_log`, `undo_ai_step`). Every step the Ask sheet takes is kept with whose it was, what it touched
+(the visit it booked, the doses it marked, the doctor it tried), its undo window and why it failed. Undo runs on the
+server and writes a new line (a booking asks first: it frees the token). DID-01–DID-03 are built and tested
+(`test_agent_log.py`, `did_work_test.dart`, `desk_live_test.dart`). "Waiting for your yes" is on WORK, the agent's desk.
+Said honestly: a step still waiting for a yes lives only in the Ask sheet that proposed it (no server-side jobs yet), and
+the drafted order's window ("until the pharmacy accepts it") waits for the agent to draft orders.
 
 ---
 

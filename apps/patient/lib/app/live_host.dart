@@ -25,6 +25,7 @@ import '../features/card/card.dart';
 import '../features/companion/agent.dart' show AgentLink;
 import '../features/companion/companion.dart';
 import '../features/companion/sos_sheet.dart';
+import '../features/companion/work.dart' show WorkReads;
 import '../features/consent/consent_screen.dart' show ConsentArrival;
 import '../features/launch/launch_store.dart';
 import '../features/meds/meds.dart' show DoseStatus, MedCopy, MedDay, MedsView, medsServiceProvider, medsViewFrom;
@@ -90,8 +91,7 @@ const liveRealRoutes = {
   // the reminders this phone has set, and reviewing partners (reviewers only), on their working screens
   'REMINDERS': Routes.reminders,
   'REVIEW': Routes.review,
-  // what the assistant did with your yes, and the automations that tell you things, on the companion's screens
-  'DID': Routes.handled,
+  // the automations that tell you things, on the companion's screens
   'AI5': Routes.ai,
   'ID': Routes.cardView,
   'HIS': Routes.spaceHome,
@@ -248,7 +248,11 @@ const liveDrawn = {
   ...liveTrust,
   ...liveYou,
   ...liveNet,
+  ...liveDesk,
 };
+
+/// What the agent did (DID) and its desk (WORK), on `my_ai_log` and the account's own reads.
+const liveDesk = ['DID', 'WORK'];
 
 /// Medicines from a pharmacy (V15, M4, PICKUP) and the pharmacy's side (Q3–Q5), on `20261224140000_pharmacy_orders`.
 const liveOrders = ['V15', 'M4', 'PICKUP', 'Q3', 'Q4', 'Q5', 'Q5-register', 'Q6', 'Q6-med', 'EXPIRY', 'PAI4', 'Q7'];
@@ -797,7 +801,9 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     signOut: (context, {forget = false}) async {
       _you
         ..kept = null
-        ..companionKept = null;
+        ..companionKept = null
+        ..didKept = null
+        ..workKept = const WorkReads();
       await signOutHere(context, forget: forget);
     },
     assistantOff: () => _store.assistantOff,
@@ -811,6 +817,11 @@ class _LiveHostState extends ConsumerState<LiveHost> with WidgetsBindingObserver
     setReduceMotion: (on) async {
       appReduceMotion.value = on;
       await _store.setReduceMotion(on);
+    },
+    changed: () {
+      setState(() => _stale = true);
+      unawaited(ref.read(reminderSyncProvider).sync());
+      unawaited(_readAgent(force: true));
     },
     reviewer: () async {
       try {

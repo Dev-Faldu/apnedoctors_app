@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../../agent/agent.dart';
 import '../../features/her/her.dart' show HerRhythm;
 import '../atlas.dart';
+import 'p1_desk_live.dart' show did, work, workEmpty;
 import 'p1_home_live.dart' show t3, t4, w6;
 import '../kit.dart';
 import '../sample.dart';
@@ -34,7 +35,9 @@ final List<ScreenEntry> homeAskScreens = [
     ),
   ),
   _e('W6', 'Simple home', w6),
-  _e('DID', 'What I did for you', (c) => const _DidForYou()),
+  _e('DID', 'What I did for you', did),
+  _e('WORK', 'Your desk', work),
+  _e('WORK-empty', 'Your desk, nothing moving', workEmpty),
   _e('APPROVE', 'Approve', (c) => const _Approve()),
   _e('T3', 'Updates', t3),
   _e('T4', 'Search', t4),
@@ -469,6 +472,13 @@ class _TodayHomeState extends State<TodayHome> {
                   kind: PorcelainKind.visit,
                   onTap: () => to(context, 'F3'),
                 ),
+                kindRow(
+                  TodayLiveWords.desk,
+                  sub: TodayLiveWords.deskLine,
+                  glyph: RisoGlyph.check,
+                  kind: PorcelainKind.later,
+                  onTap: () => to(context, 'WORK'),
+                ),
               ],
             ),
           ),
@@ -870,66 +880,6 @@ class SimpleHomeSample extends StatelessWidget {
       ),
     );
   }
-}
-
-// -------------------------------------------------------------------------------------------------- what I did
-
-class _DidForYou extends StatelessWidget {
-  const _DidForYou();
-
-  @override
-  Widget build(BuildContext context) => PlainPage(
-    title: 'What I did for you',
-    children: [
-      const Txt.sub('Everything the assistant and your automations did, kept as it happened.', muted: true),
-      Section(
-        'Waiting for your yes',
-        child: PorcelainCard(
-          child: Stacked([
-            const Txt.row('Book token 9 with Dr Desai, Saturday 11:40'),
-            const Txt.sub('For you · because you asked “a skin doctor this weekend”', muted: true),
-            Wrapped([
-              CapsuleButton(label: 'Yes', onPressed: () => to(context, 'APPROVE')),
-              CapsuleButton(label: 'Not now', tone: CapsuleTone.white, onPressed: () {}),
-            ]),
-          ], gap: 8),
-        ),
-      ),
-      Section(
-        'Done',
-        child: ListCard(
-          children: [
-            kindRow(
-              'Reminded Ba about her 9:00 tablets',
-              sub: 'For Ba · her dose wasn’t marked by 10:00',
-              glyph: RisoGlyph.bell,
-              kind: PorcelainKind.fam,
-            ),
-            kindRow(
-              'Moved your token to 10:45',
-              sub: 'For you · you said “after 10” · Undo until 10:30',
-              glyph: RisoGlyph.ticket,
-              kind: PorcelainKind.visit,
-              trailing: TextLink(label: 'Undo', onPressed: () {}),
-            ),
-          ],
-        ),
-      ),
-      Section(
-        'Undone or failed',
-        child: ListCard(
-          children: [
-            kindRow(
-              'Couldn’t book Dr Khan, Friday',
-              sub: 'The token went before your yes',
-              glyph: RisoGlyph.close,
-              kind: PorcelainKind.later,
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
 }
 
 class _Approve extends StatelessWidget {
@@ -1563,6 +1513,8 @@ abstract final class TodayLiveWords {
   static const care = 'Care';
   static const findDoctor = 'Find a doctor';
   static const findDoctorLine = 'Places near you, shortest wait first. Never by who pays.';
+  static const desk = 'Your desk';
+  static const deskLine = 'What I’m working on, and who each part waits on.';
   static String later(DateTime until) => 'Later, at ${AgentWords.hm(until)}';
 }
 

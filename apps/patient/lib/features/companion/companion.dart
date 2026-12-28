@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/backend/backend.dart';
 import '../book/book.dart' show BookCopy, istDay;
+import 'did.dart';
 
 /// The companion, wave A (docs/product/specs/companion.md: CO, AU, AI): what the assistant may read and remember, what
 /// it did for you, and the built-in automations that leave moments in your inbox.
@@ -458,6 +459,24 @@ abstract class CompanionService {
   Future<({MemoryFact? fact, String? word})> remember(String text);
   Future<String?> forget([String? id]);
   Future<String?> log(String intent, String summary, String outcome);
+
+  /// DID: a step kept with whose it was, what it touched and why it failed; the line's id, or null when it couldn't be
+  /// kept.
+  Future<String?> logStep({
+    required String intent,
+    required String summary,
+    required String outcome,
+    String? personId,
+    String? refKind,
+    List<String> refIds = const [],
+    String? reason,
+  });
+
+  /// DID: the last 30 days, newest first (`my_ai_log`).
+  Future<List<AiStep>> aiLog();
+
+  /// DID-01: undoes a step on the server, which keeps a new line saying so; null when undone, else the refusal's word.
+  Future<String?> undoStep(String id);
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId});
   Future<void> seen();
 
@@ -474,12 +493,15 @@ abstract class CompanionService {
 }
 
 class SupabaseCompanionService implements CompanionService {
-  SupabaseCompanionService(this._client);
-  final SupabaseClient _client;
+  SupabaseCompanionService(SupabaseClient client) : _call = ((fn, params) => client.rpc<dynamic>(fn, params: params));
+
+  /// For tests: every call goes to [call] as the server's function name and its arguments.
+  SupabaseCompanionService.withRpc(this._call);
+
+  final Future<Object?> Function(String fn, Map<String, Object?> params) _call;
   static const _limit = Duration(seconds: 12);
 
-  Future<Object?> _rpc(String fn, [Map<String, Object?> params = const {}]) =>
-      _client.rpc<dynamic>(fn, params: params).timeout(_limit);
+  Future<Object?> _rpc(String fn, [Map<String, Object?> params = const {}]) => _call(fn, params).timeout(_limit);
 
   Future<String?> _write(String fn, Map<String, Object?> params) async {
     try {
@@ -539,6 +561,38 @@ class SupabaseCompanionService implements CompanionService {
   @override
   Future<String?> log(String intent, String summary, String outcome) =>
       _write('log_ai_action', {'intent': intent, 'summary': summary, 'outcome': outcome});
+
+  @override
+  Future<String?> logStep({
+    required String intent,
+    required String summary,
+    required String outcome,
+    String? personId,
+    String? refKind,
+    List<String> refIds = const [],
+    String? reason,
+  }) async {
+    try {
+      final id = await _rpc('log_ai_step', {
+        'intent': intent,
+        'summary': summary,
+        'outcome': outcome,
+        'person_id': personId,
+        'ref_kind': refKind,
+        'ref_ids': refIds,
+        'reason': reason,
+      });
+      return id is String ? id : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<List<AiStep>> aiLog() async => aiStepsFrom(await _rpc('my_ai_log'));
+
+  @override
+  Future<String?> undoStep(String id) => _write('undo_ai_step', {'action_id': id});
 
   @override
   Future<String?> setAutomation(AutoKind kind, bool enabled, {String? personId}) =>
