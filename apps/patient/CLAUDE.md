@@ -212,7 +212,8 @@ lib/
                        through `LivePro.toolsLive` (`LiveTools`); each tool adds its own fields as it opens; its part
                        `pro16_growth.dart`: S8 growth and vaccines for one child (from PPAGE's `PatientTools`), z-scores
                        worked out on the phone in `features/pro/growth.dart` from WHO's own LMS tables
-                       (`who_growth_2006.g.dart`, written by `tool/gen_who_growth.py`), every table named;
+                       (`who_growth_2006.g.dart`, written by `tool/gen_who_growth.py`), every table named, and IAP's
+                       2023 timetable as printed in its source (`features/pro/iap_2023.dart`), never matched to doses;
                        `patient/p3_quit_live.dart`: QUIT, quit tobacco for anyone from Care (`quit_set`, `quit_again`,
                        `my_space_home` on `SpaceHomeService`; the quit line, a slow minute, "had one?" asked first).
                        His space is gone (founder, 2026-12-27): no space tile or row for a man

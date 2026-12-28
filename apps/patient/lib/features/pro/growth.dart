@@ -112,7 +112,7 @@ bool growthPrefsOk(String tool, Map<String, Object?> p) =>
 /// One z-score, the value it was set against and the table's name.
 @immutable
 class GrowthZ {
-  const GrowthZ({required this.z, required this.used, required this.table, this.adjusted});
+  const GrowthZ({required this.z, required this.used, required this.table, this.note});
 
   final double z;
 
@@ -122,8 +122,9 @@ class GrowthZ {
   /// 'weight', 'length', 'height' or 'head'.
   final String table;
 
-  /// Said when WHO's 0.7 cm was added or taken off.
-  final String? adjusted;
+  /// Said under the z: when WHO's 0.7 cm was added or taken off, or when a weight in a baby's first days sits
+  /// between WHO's weekly rows (checked against WHO's by-day values: up to 0.14 there, under 0.05 after).
+  final String? note;
 }
 
 /// The z-score of a measurement on the WHO Child Growth Standards (2006), or null after 5 years or before birth.
@@ -133,7 +134,13 @@ GrowthZ? whoZ(GrowthKind kind, WhoChart chart, int days, double value, {bool lyi
   switch (kind) {
     case GrowthKind.weight:
       final p = whoLms('weight', chart, days.toDouble());
-      return p == null ? null : GrowthZ(z: weightZ(value, p), used: value, table: 'weight');
+      if (p == null) return null;
+      return GrowthZ(
+        z: weightZ(value, p),
+        used: value,
+        table: 'weight',
+        note: days >= 1 && days <= 5 ? GrowthWords.firstDays : null,
+      );
     case GrowthKind.head:
       final p = whoLms('head', chart, days.toDouble());
       return p == null ? null : GrowthZ(z: p.z(value), used: value, table: 'head');
@@ -143,15 +150,15 @@ GrowthZ? whoZ(GrowthKind kind, WhoChart chart, int days, double value, {bool lyi
       final p = whoLms(table, chart, days.toDouble());
       if (p == null) return null;
       var used = value;
-      String? adjusted;
+      String? note;
       if (asLength && !lying) {
         used = value + 0.7;
-        adjusted = GrowthWords.addedLying;
+        note = GrowthWords.addedLying;
       } else if (!asLength && lying) {
         used = value - 0.7;
-        adjusted = GrowthWords.tookStanding;
+        note = GrowthWords.tookStanding;
       }
-      return GrowthZ(z: p.z(used), used: used, table: table, adjusted: adjusted);
+      return GrowthZ(z: p.z(used), used: used, table: table, note: note);
   }
 }
 
@@ -335,6 +342,8 @@ abstract final class GrowthWords {
   static const weightRule = 'Beyond ±3, WHO’s rule: the distance between 2 and 3 SD at that age is the unit.';
   static const addedLying = 'Measured standing before 2 years: 0.7 cm added, as WHO does.';
   static const tookStanding = 'Measured lying from 2 years: 0.7 cm taken off, as WHO does.';
+  static const firstDays =
+      'Days 1 to 5: read between WHO’s weekly rows, this can differ from WHO’s day-by-day value by up to 0.15.';
   static const after5 = 'After 5 years: the WHO 2007 reference and the IAP 2015 charts switch on soon.';
   static const beforeBirth = 'Measured before the date of birth on file. Check one of them.';
   static const noZ = 'No z-score until the date of birth is on file.';
@@ -386,8 +395,21 @@ abstract final class GrowthWords {
   static const none = 'Nothing measured yet. Add the first measurement.';
 
   static const vaccines = 'Vaccines';
-  static const dueSoon =
-      'Vaccines due, on the national schedule or IAP’s, switch on soon. Every dose recorded here stays as written.';
+  static const schedulePick = 'Which timetable do you follow? Every dose recorded here stays as written either way.';
+  static const iapChip = 'IAP 2023';
+  static const uipChip = 'National (UIP)';
+  static const uipSoon =
+      'The national schedule switches on soon: its current official copy couldn’t be read here yet. Every dose '
+      'recorded stays as written.';
+  static const iapTitle = 'IAP’s 2023 timetable';
+  static const iapAll = 'The whole timetable';
+  static const iapNot = 'Not matched to the doses recorded. Read it beside their card.';
+  static const iapNotes = 'Its comments and footnotes aren’t shown here. Read them in the timetable itself.';
+  static const timetable = 'Timetable';
+  static const changeTimetable = 'Change';
+  static String iapBegan(String day) => 'Began $day';
+  static String iapBegins(String day) => 'Begins $day';
+  static String iapAge(String age) => age == 'Birth' ? 'At birth' : 'From $age';
   static const recordDose = 'Record a dose';
   static const doseTitle = 'A dose';
   static const doseName = 'Vaccine and dose, as written';

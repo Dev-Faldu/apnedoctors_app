@@ -206,5 +206,13 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   anything is worked out. (GRL-02)
 - [x] S8-07 **A mistake is struck from the entry's own sheet with her reason** (never from a row's chevron) and stays,
   marked. (GRL-04)
-- [ ] S8-08 **Vaccines due on the national schedule or IAP's**: switch on soon, once both are read from their official
-  pages and a paediatrician checks them; doses recorded stay as written. (said in the app; GRL-01)
+- [x] S8-08 **IAP's 2023 timetable as printed, from its own source** (Indian Pediatrics, 15 Feb 2024; 61:113–125,
+  Table I, the Age and Vaccine columns only, checked row by row against the published PDF): the rows begun on the
+  latest day for this child, a range still open, and the next, each with its day; the whole timetable one tap away;
+  **never matched to the doses recorded, and no word like overdue or missed**. Which timetable she follows is asked,
+  never assumed, and kept on the server. (`growth_test.dart` GRF-07, GRF-08; `growth_live_test.dart` GRL-01, GRL-07)
+- [x] S8-09 **A weight on days 1 to 5 of life says it sits between WHO's weekly rows** (checked against WHO's by-day
+  values: up to 0.14 there, under 0.05 from day 6, under 0.03 after day 13; head, length and height under 0.04 every day
+  to 5 years). (GRF-03)
+- [ ] S8-10 **The national schedule (UIP)**: switches on soon, once its current official copy is read (NHM's own page
+  links it on www.mohfw-dohfw.gov.in, not reachable here yet); doses recorded stay as written. (said in the app; GRL-07)

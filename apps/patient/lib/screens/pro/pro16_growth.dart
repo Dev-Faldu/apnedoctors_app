@@ -43,7 +43,96 @@ class _LiveGrowthState extends State<LiveGrowth> with _ToolRead<LiveGrowth> {
     if (r.value case final v?) t.entries[(key, 'S8')] = v;
     final n = await t.service.lastNote(key, 'S8');
     if (n.value case final v?) t.notes[(key, 'S8')] = v.at;
+    final m = await t.service.mine();
+    if (m.value case final v?) t.mine = v;
     outcome(r);
+  }
+
+  /// The timetable she follows, as she set it on the server: 'uip', 'iap2023', or not set yet.
+  String? get _schedule {
+    for (final s in tools?.mine?.tools ?? const <ToolState>[]) {
+      if (s.info.id == 'S8') return s.prefs?['schedule'] as String?;
+    }
+    return null;
+  }
+
+  Future<void> _setSchedule(String to) async {
+    setState(() => _busy = true);
+    final r = await tools!.service.setPrefs('S8', {'schedule': to});
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _said = r.ok ? null : ToolWords.refusal(r.word);
+    });
+    if (r.ok) await again();
+  }
+
+  void _wholeTimetable(DateTime born) => showPorcelainSheet<void>(
+    context,
+    title: GrowthWords.iapAll,
+    builder: (context) => _IapSheet(born: born, today: istDay(clock.now())),
+  );
+
+  /// Where the child is on the timetable she follows, never matched to the doses recorded.
+  List<Widget> _timetable(BuildContext context, GrowthChild? child, DateTime today) {
+    final s = _schedule;
+    final c = Porcelain.of(context).colors;
+    if (s == null) {
+      return [
+        const Txt.label(GrowthWords.schedulePick, muted: true),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            PzChip(GrowthWords.iapChip, onTap: _busy ? null : () => _setSchedule('iap2023')),
+            PzChip(GrowthWords.uipChip, onTap: _busy ? null : () => _setSchedule('uip')),
+          ],
+        ),
+      ];
+    }
+    final change = ListCard(
+      children: [
+        ListRow(
+          title: GrowthWords.timetable,
+          subtitle: s == 'uip' ? GrowthWords.uipChip : GrowthWords.iapChip,
+          onTap: _busy ? null : () => _setSchedule(s == 'uip' ? 'iap2023' : 'uip'),
+          trailing: Txt.label(GrowthWords.changeTimetable, color: c.ink, bold: true),
+          chevron: false,
+        ),
+      ],
+    );
+    if (s == 'uip' || child == null) {
+      return [if (s == 'uip') const Txt.label(GrowthWords.uipSoon, muted: true), const SizedBox(height: 12), change];
+    }
+    final at = iapAt(child.born, today);
+    return [
+      const Txt.label(GrowthWords.iapTitle, muted: true),
+      const SizedBox(height: 8),
+      ListCard(
+        children: [
+          for (final r in at.now)
+            ListRow(
+              title: GrowthWords.iapAge(r.age),
+              subtitle: '${r.vaccines}\n${GrowthWords.iapBegan(_dmy(r.fromDay(child.born)))}',
+              chevron: false,
+            ),
+          for (final r in at.next)
+            ListRow(
+              title: GrowthWords.iapAge(r.age),
+              subtitle: '${r.vaccines}\n${GrowthWords.iapBegins(_dmy(r.fromDay(child.born)))}',
+              chevron: false,
+            ),
+          ListRow(title: GrowthWords.iapAll, onTap: () => _wholeTimetable(child.born)),
+        ],
+      ),
+      const SizedBox(height: 8),
+      const Txt.caption(GrowthWords.iapNot),
+      const Txt.caption(GrowthWords.iapNotes),
+      const Txt.caption(iap2023Source),
+      const SizedBox(height: 12),
+      change,
+    ];
   }
 
   /// Keeps one entry, then reads the record again; a refusal is said where she's looking.
@@ -119,7 +208,7 @@ class _LiveGrowthState extends State<LiveGrowth> with _ToolRead<LiveGrowth> {
           k == GrowthKind.head ? 'Head ${GrowthWords.value(k, v)}' : GrowthWords.value(k, v),
           if (k == GrowthKind.length && m.lying != null) m.lying! ? 'lying' : 'standing',
         ].join(', '),
-        if (rec.zOf(m, k) case final z?) ...[GrowthWords.zLine(rec.child!.chart, z), ?z.adjusted],
+        if (rec.zOf(m, k) case final z?) ...[GrowthWords.zLine(rec.child!.chart, z), ?z.note],
       ],
   ];
 
@@ -260,8 +349,8 @@ class _LiveGrowthState extends State<LiveGrowth> with _ToolRead<LiveGrowth> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Txt.label(GrowthWords.dueSoon, muted: true),
-              const SizedBox(height: 12),
+              ..._timetable(context, child, today),
+              const SizedBox(height: 16),
               if (rec.doses.isEmpty)
                 const Txt.sub(GrowthWords.noDoses)
               else
@@ -380,7 +469,7 @@ class _GrowthCard extends StatelessWidget {
             const SizedBox(height: 4),
             if (lastZ != null) ...[
               Txt.caption(GrowthWords.standard(child.chart, lastZ.table)),
-              if (lastZ.adjusted case final a?) Txt.caption(a),
+              if (lastZ.note case final a?) Txt.caption(a),
             ] else
               Txt.caption(ageDays(child.born, last.at) < 0 ? GrowthWords.beforeBirth : GrowthWords.after5),
           ],
@@ -893,4 +982,34 @@ class _NoteSheetState extends State<_NoteSheet> {
       onPressed: _words.text.trim().isEmpty ? null : () => Navigator.of(context).pop(_words.text.trim()),
     ),
   ], gap: 10);
+}
+
+/// Every row of IAP's 2023 timetable as printed, with the day each begins for this child.
+class _IapSheet extends StatelessWidget {
+  const _IapSheet({required this.born, required this.today});
+
+  final DateTime born;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ListCard(
+        children: [
+          for (final r in iap2023)
+            ListRow(
+              title: GrowthWords.iapAge(r.age),
+              subtitle:
+                  '${r.vaccines}\n${r.fromDay(born).isAfter(today) ? GrowthWords.iapBegins(_dmy(r.fromDay(born))) : GrowthWords.iapBegan(_dmy(r.fromDay(born)))}',
+              chevron: false,
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      const Txt.caption(GrowthWords.iapNotes),
+      const Txt.caption(iap2023Source),
+    ],
+  );
 }

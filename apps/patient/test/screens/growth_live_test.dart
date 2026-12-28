@@ -1,4 +1,4 @@
-// S8 on the account (GRL-01 … GRL-06): a child's growth with each z-score on the WHO table it names; the first visit
+// S8 on the account (GRL-01 … GRL-07): a child's growth with each z-score on the WHO table it names; the first visit
 // asks for the date of birth before anything is worked out; a measurement added (a length says how it was taken); a
 // mistake struck from the entry's own sheet, its reason kept; a dose recorded as on the card, and the card asked for
 // once; a child's page lists her tools that are on, and S8 opens for that child; opened without one, it says where.
@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/features/pro/growth.dart';
+import 'package:apnedoctors/features/pro/iap_2023.dart';
 import 'package:apnedoctors/features/pro/tools.dart';
 import 'package:apnedoctors/screens/kit.dart';
 import 'package:apnedoctors/screens/pro/pro15_tools.dart';
@@ -85,7 +86,12 @@ void main() {
       await _tap(t, find.text(GrowthWords.head));
       expect(find.text('45.6\u00A0cm'), findsOneWidget);
       expect(find.textContaining('head circumference for age'), findsOneWidget);
-      expect(find.text(GrowthWords.dueSoon), findsOneWidget, reason: 'vaccines due say soon, never made up');
+      expect(find.text(GrowthWords.iapTitle), findsOneWidget, reason: 'her timetable, from its source');
+      expect(find.text('From 18-19 mo'), findsOneWidget);
+      expect(find.textContaining('Hepatitis A-2, Varicella-2'), findsOneWidget);
+      expect(find.text('From 4-6 y'), findsOneWidget, reason: 'the next row');
+      expect(find.text(GrowthWords.iapNot), findsOneWidget);
+      expect(find.text(iap2023Source), findsOneWidget);
       expect(find.text('Pentavalent, dose 3'), findsOneWidget);
       for (final w in ['underweight', 'normal', 'stunted', 'healthy']) {
         expect(find.textContaining(w), findsNothing, reason: 'nothing says what a number means');
@@ -215,6 +221,30 @@ void main() {
       await _settle(t);
       await _tap(t, find.text(GrowthWords.openPatients));
       expect(none.opened, ['PLIST']);
+    });
+  });
+
+  testWidgets('GRL-07: the timetable she follows, kept on the server; the national one says soon; the whole of IAP’s', (
+    t,
+  ) async {
+    _tall(t);
+    await withClock(Clock.fixed(_now), () async {
+      final w = _World(MemoryToolsService.growth()..prefs.clear());
+      await t.pumpWidget(w.at(LiveGrowth(sample: w.tools)));
+      await _settle(t);
+      expect(find.text(GrowthWords.schedulePick), findsOneWidget, reason: 'asked, never assumed');
+      await _tap(t, find.text(GrowthWords.uipChip));
+      expect(w.service.prefs['S8'], {'schedule': 'uip'});
+      expect(find.text(GrowthWords.uipSoon), findsOneWidget, reason: 'nothing typed from memory');
+      expect(find.text(GrowthWords.iapTitle), findsNothing);
+      await _tap(t, find.text(GrowthWords.timetable));
+      expect(w.service.prefs['S8'], {'schedule': 'iap2023'});
+      expect(find.text(GrowthWords.iapTitle), findsOneWidget);
+      await _tap(t, find.text(GrowthWords.iapAll));
+      for (final r in iap2023) {
+        expect(find.text(GrowthWords.iapAge(r.age)), findsWidgets, reason: r.age);
+      }
+      expect(find.textContaining('Begins 28 Jun 2041'), findsOneWidget, reason: 'Td at 16 years, for her');
     });
   });
 }

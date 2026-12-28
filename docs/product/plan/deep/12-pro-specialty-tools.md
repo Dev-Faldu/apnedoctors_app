@@ -712,15 +712,23 @@ straight lines, z = ((value ÷ M)^L − 1) ÷ (L × S), WHO's restricted rule be
 height from 2 with WHO's 0.7 cm when measured the other way (said on screen). The tables give back every SD value WHO
 prints in its own files (1,670 of them, to one decimal). Each z names its table; no word says what it means. Weight,
 length or height and head as chips; the latest value big with its z; the −2, 0 and +2 curves and her points; every
-measurement newest first. **Vaccines due switch on soon:** both schedules must be read from MoHFW's and IAP's own
-pages (not reachable from where this was built) and checked by a paediatrician; until then every dose recorded stays
-as written, and **Ask for the vaccination card** sends her words to that child's conversation with her, through
+measurement newest first. **Vaccines:** she says once which timetable she follows (kept on the server). **IAP's 2023
+timetable** (Indian Pediatrics, 15 Feb 2024; 61:113–125, Table I, its Age and Vaccine columns as printed, checked row by
+row against the published PDF; `features/pro/iap_2023.dart`) shows the rows begun on the latest day for this child, a
+range still open and the next, each with its day for them, and the whole timetable; its comments and footnotes are
+read in the source; **nothing is matched to the doses recorded, and nothing says overdue or missed.** **The national
+schedule switches on soon:** NHM's immunization page links its current copy on www.mohfw-dohfw.gov.in, not reachable
+here yet. A paediatrician on the panel reads both before release. Every dose recorded stays as written, and **Ask for
+the vaccination card** sends her words to that child's conversation with her, through
 whoever manages them, once in three days (`pro_tool_note`). After 5 years the WHO 2007 reference and IAP 2015 charts
 switch on soon. GR-01 … GR-08 and S8-04 … S8-08 in `edge-cases.md`.
 
-**Waits:** the national and IAP schedules read from their official pages and checked by a paediatrician, WHO's by-day
-tables (WHO's `anthro` package on CRAN; the monthly tables read by straight lines are used until then), the WHO 2007
-and IAP 2015 charts, the CDSCO check.
+**Checked against WHO's by-day tables** (WHO's `anthro` 1.1.0 on CRAN, GPL-3, so used only to measure, never shipped):
+reading between WHO's monthly rows stays under 0.04 z on every day to 5 years for head, length and height, and for
+weight from day 6; days 1–5 of a weight differ by up to 0.14, and S8 says so on those measurements.
+
+**Waits:** the national schedule's current official copy, a paediatrician's reading of both timetables before release,
+the WHO 2007 and IAP 2015 charts after 5 years, the CDSCO check.
 
 ### S9. OB-GYN
 - **Visits, scans and tests on one line** (the pregnancy line), from her plan.

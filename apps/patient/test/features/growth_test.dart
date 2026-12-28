@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:apnedoctors/features/pro/growth.dart';
+import 'package:apnedoctors/features/pro/iap_2023.dart';
 import 'package:apnedoctors/features/pro/tools.dart';
 import 'package:apnedoctors/features/pro/who_growth_2006.g.dart';
 
@@ -121,10 +122,10 @@ void main() {
     test('a length taken standing before 2 years gains 0.7 cm; lying from 2 years loses it', () {
       final lying = whoZ(GrowthKind.length, WhoChart.boys, 400, 75, lying: true)!;
       final standing = whoZ(GrowthKind.length, WhoChart.boys, 400, 75, lying: false)!;
-      expect((lying.table, lying.used, lying.adjusted), ('length', 75.0, null));
-      expect((standing.used, standing.adjusted), (75.7, GrowthWords.addedLying));
+      expect((lying.table, lying.used, lying.note), ('length', 75.0, null));
+      expect((standing.used, standing.note), (75.7, GrowthWords.addedLying));
       final older = whoZ(GrowthKind.length, WhoChart.boys, 900, 90, lying: true)!;
-      expect((older.table, older.adjusted), ('height', GrowthWords.tookStanding));
+      expect((older.table, older.note), ('height', GrowthWords.tookStanding));
       expect(older.used, closeTo(89.3, 1e-9));
       expect(whoZ(GrowthKind.length, WhoChart.boys, 900, 90, lying: false)!.used, 90);
     });
@@ -135,6 +136,18 @@ void main() {
       expect(whoZ(GrowthKind.weight, WhoChart.girls, 730, y)!.z, closeTo(4, 1e-9));
       final lo = p.at(-3) - (p.at(-2) - p.at(-3));
       expect(whoZ(GrowthKind.weight, WhoChart.girls, 730, lo)!.z, closeTo(-4, 1e-9));
+    });
+
+    test('a weight on days 1 to 5 says it sits between WHO’s weekly rows (S8-09)', () {
+      // checked against WHO's by-day values (WHO's anthro 1.1.0, not shipped): up to 0.14 on days 1–5, under 0.05
+      // from day 6, under 0.03 after day 13; head, length and height under 0.04 every day to 5 years
+      for (final d in [1, 3, 5]) {
+        expect(whoZ(GrowthKind.weight, WhoChart.girls, d, 3.0)!.note, GrowthWords.firstDays, reason: 'day $d');
+      }
+      for (final d in [0, 6, 7, 400]) {
+        expect(whoZ(GrowthKind.weight, WhoChart.boys, d, 3.4)!.note, isNull, reason: 'day $d');
+      }
+      expect(whoZ(GrowthKind.head, WhoChart.boys, 3, 34)!.note, isNull);
     });
 
     test('nothing after 5 years or before birth', () {
@@ -242,13 +255,61 @@ void main() {
       GrowthWords.weightRule,
       GrowthWords.after5,
       GrowthWords.rule,
-      GrowthWords.dueSoon,
+      GrowthWords.schedulePick,
+      GrowthWords.uipSoon,
+      GrowthWords.iapNot,
+      GrowthWords.iapNotes,
+      for (final r in iap2023) r.vaccines,
       GrowthWords.addedLying,
       GrowthWords.tookStanding,
+      GrowthWords.firstDays,
       for (final t in ['weight', 'length', 'height', 'head']) GrowthWords.standard(WhoChart.boys, t),
     ].join(' ').toLowerCase();
     for (final w in ['underweight', 'overweight', 'normal', 'stunted', 'wasted', 'obese', 'healthy', 'abnormal']) {
       expect(all, isNot(contains(w)), reason: 'no word says what a z-score means');
     }
+    for (final w in ['overdue', 'missed', 'late', 'behind']) {
+      expect(all, isNot(contains(w)), reason: 'the timetable is read, never judged');
+    }
+  });
+
+  group('GRF-08: IAP’s 2023 timetable (Indian Pediatrics, Feb 2024, Table I)', () {
+    test('its 17 rows as printed, in its own order, its source named', () {
+      expect(
+        [for (final r in iap2023) r.age],
+        [
+          'Birth', '6 wk', '10 wk', '14 wk', '6 mo', '7 mo', '6-9 mo', '9 mo', '12 mo', '15 mo', '16-18 mo', //
+          '18-19 mo', '4-6 y', '9-14 y', '10 y', '15-18 y', '16-18 y',
+        ],
+      );
+      expect(iap2023.first.vaccines, 'BCG, OPV, Hepatitis B-1');
+      expect(iap2023[1].vaccines, 'DTwP/DTaP-1, IPV-1, Hib-1, Hep B-2, Rotavirus-1, PCV-1');
+      expect(iap2023Source, contains('Indian Pediatrics, 15 Feb 2024; 61:113–125'));
+      for (final r in iap2023) {
+        expect(r.vaccines, isNot(matches(RegExp('GSK|Gardasil|Menactra|Menveo'))), reason: 'no brand, only the table');
+      }
+    });
+
+    test('completed weeks, months and years from the date of birth; a short month ends on its last day', () {
+      expect(iapAfter(DateTime.utc(2025, 1, 31), 1, IapUnit.month), DateTime.utc(2025, 2, 28));
+      expect(iapAfter(DateTime.utc(2025, 1, 31), 6, IapUnit.week), DateTime.utc(2025, 3, 14));
+      expect(iapAfter(DateTime.utc(2024, 2, 29), 1, IapUnit.year), DateTime.utc(2025, 2, 28));
+      expect(iapAfter(DateTime.utc(2025, 6, 28), 18, IapUnit.month), DateTime.utc(2026, 12, 28));
+    });
+
+    test('every row begun on the latest day, a range still open, and every row on the next day', () {
+      final born = DateTime.utc(2025, 6, 28);
+      String ages(List<IapRow> rs) => [for (final r in rs) r.age].join(' · ');
+      var at = iapAt(born, born);
+      expect((ages(at.now), ages(at.next)), ('Birth', '6 wk'));
+      at = iapAt(born, DateTime.utc(2026, 1, 12));
+      expect((ages(at.now), ages(at.next)), ('6 mo · 6-9 mo', '7 mo'), reason: 'two rows begin the same day');
+      at = iapAt(born, DateTime.utc(2026, 2, 28));
+      expect((ages(at.now), ages(at.next)), ('7 mo · 6-9 mo', '9 mo'), reason: 'a range stays until it ends');
+      at = iapAt(born, DateTime.utc(2026, 12, 28));
+      expect((ages(at.now), ages(at.next)), ('18-19 mo', '4-6 y'), reason: '16-18 mo ended today');
+      at = iapAt(born, DateTime.utc(2045, 6, 28));
+      expect(at.next, isEmpty);
+    });
   });
 }

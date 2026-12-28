@@ -600,6 +600,8 @@ class MemoryToolsService implements ToolsService {
       final t = today.subtract(Duration(days: d)).add(const Duration(hours: 3, minutes: 30));
       return t.isAfter(clock.now()) ? clock.now() : t;
     }
+
+    t.prefs['S8'] = {'schedule': 'iap2023'};
     final born = today.subtract(const Duration(days: 548));
     var n = 0;
     void add(String kind, Map<String, Object?> data, DateTime at) => t._entries
@@ -715,7 +717,10 @@ class MemoryToolsService implements ToolsService {
       ProTools(
         speciality: speciality,
         approved: approved,
-        tools: [for (final t in toolCatalogue) ToolState(info: t, own: _own(t.id), on: choices[t.id] ?? _own(t.id))],
+        tools: [
+          for (final t in toolCatalogue)
+            ToolState(info: t, own: _own(t.id), on: choices[t.id] ?? _own(t.id), prefs: prefs[t.id]?.cast()),
+        ],
       ),
     );
   }
