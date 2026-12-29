@@ -18,6 +18,7 @@ import 'package:apnedoctors/features/launch/launch_store.dart';
 import 'package:apnedoctors/features/pro/application_screen.dart';
 import 'package:apnedoctors/features/pro/doctor.dart';
 import 'package:apnedoctors/features/pro/pro.dart';
+import 'package:apnedoctors/features/welcome/pz_join.dart';
 import 'package:apnedoctors/features/pro/pro_art.dart';
 
 import '../support/code_driver.dart' show codeInput;
@@ -178,21 +179,24 @@ void main() {
   });
 
   group('getting there', () {
-    testWidgets('PR-01 For doctors on Welcome opens the partner welcome; Back to ApneDoctors returns', (tester) async {
-      final f = await pumpFlow(tester);
-      await tester.pump(const Duration(seconds: 6)); // Welcome has arrived
-      await tester.tap(find.bySemanticsLabel('Join as a doctor or partner'));
-      await play(tester, 2);
-      expect(where(f), Routes.partners);
-      expect(find.bySemanticsLabel('care for patients, your way.'), findsOneWidget);
-      await tapText(tester, ProCopy.back);
-      expect(where(f), '/');
-    });
+    testWidgets(
+      'PR-01 For doctors on Welcome opens JOIN, the welcome for doctors and partners; Back to ApneDoctors returns',
+      (tester) async {
+        final f = await pumpFlow(tester);
+        await tester.pump(const Duration(seconds: 6)); // Welcome has arrived
+        await tester.tap(find.bySemanticsLabel('Join as a doctor or partner'));
+        await play(tester, 2);
+        expect(where(f), Routes.partners);
+        expect(find.byType(PzJoin), findsOneWidget);
+        await tapText(tester, JoinCopy.back);
+        expect(where(f), '/');
+      },
+    );
 
     testWidgets('PR-02 a kind chosen is kept on this phone, and the flow resumes there', (tester) async {
       final f = await pumpFlow(tester, initial: Routes.partners);
       await play(tester, 1);
-      await tapText(tester, ProCopy.join);
+      await tapText(tester, JoinCopy.join);
       expect(find.bySemanticsLabel('join as a partner.'), findsOneWidget);
       await tapLabel(tester, '${ProKind.lab.label}. ${ProKind.lab.asks}');
       await tapText(tester, ProCopy.next);

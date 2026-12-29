@@ -259,3 +259,15 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   AIG-03 a plan or credit may send. AIG-04 signed out, or a plan the app doesn't know, sends nothing.
   (`test/features/ai_gate_test.dart`)
 
+## The welcome for doctors and partners (JOIN, 2026-12-28)
+
+- [x] JOIN-01 Welcome's Join here opens JOIN; Join ApneDoctors goes on to joining, and both its Back circle and Back to
+  ApneDoctors return to Welcome. (`test/features/join_welcome_test.dart`, PR-01, PR-02)
+- [x] JOIN-02 A screen reader hears who it's for in one line ("Built for doctors, pharmacies, labs …"), never the
+  rolling word alone.
+- [x] JOIN-03 The headline rolls through every kind, and every word is a kind the ring shows (ten of each).
+- [x] JOIN-04 On 360×640 and 390×844, at 100% and 200% text, by day and night, with motion and without: nothing
+  overflows and Join is always reachable (the page scrolls when the text is big or the phone short); reduced motion is
+  the settled frame.
+- [x] JOIN-05 Between two words the threads, beads and light move on their own layers: two still frames redraw no words
+  and at most 60 small pieces.

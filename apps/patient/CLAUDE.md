@@ -255,7 +255,8 @@ lib/
                        version, a pause for planned work), `thisAppVersion` (kept equal to pubspec's), read first by
                        `SessionWatch` (`checkRequirements` → X13 or X14; unreadable never blocks);
                        launch_gate.dart: which opening plays (first open, returning, reduced motion)
-    welcome/           OP1 → OP2 Welcome in Porcelain (`pz_welcome.dart`, board WelcomeD): the first open's white disc
+    welcome/           JOIN, the welcome for doctors and partners (`pz_join.dart`, from Welcome's Join here);
+                       OP1 → OP2 Welcome in Porcelain (`pz_welcome.dart`, board WelcomeD): the first open's white disc
                        and the a's glide into the lockup, the floating porcelain objects, the rolling last words, the
                        glass sheet; `doctors_online.dart`: the live count (hidden at zero: never a made-up number)
     get_started/       G3 the number in Porcelain (`pz_number.dart`, board SignNumber) for Get started, Sign in (SI1)
@@ -490,7 +491,14 @@ Sign in and Get started swap places with the number kept (GI-117). Welcome back 
 account decides where to go (`landAfterSignIn`); signing out goes back to Welcome back, or Welcome, never the full
 opening again (`WelcomeArrival`).
 
-Welcome → Join here (doctor or partner): the partner page settles in (soft white, the indigo partner palette), where the a waits in its seat wearing its stethoscope. "join as a partner." slides in from the right; their number is the account's own
+Welcome → Join here (doctor or partner): JOIN (`pz_join.dart`) fades in over Welcome (`glide`) and plays its own
+entrance: the a's white disc grows on Pro's soft rings, an indigo ring draws round it, the ten kinds (a doctor, each
+partner, a hospital) fly out from the middle to their places on an oval and drift, threads run from the disc to each,
+small glazed beads travel the threads (the network), a champagne hairline ring has a light going round it, and the
+headline's last word rolls through the kinds ("Built for doctors.", "pharmacies." …) with a brushstroke in that kind's
+print colour, its medallion lifting and its thread darkening. One ticker; the loop moves only painters and `Drift`, so
+nothing rebuilds between two words (JOIN-05). Reduced motion: the settled frame, "doctors.". Join ApneDoctors then
+goes to "join as a partner." (the real app's PT1). "join as a partner." slides in from the right; their number is the account's own
 phone screen (`Door.partner`); after the code, the application fades in. Inside it the steps fade through each other
 (the old one leaves before the new one arrives), and the practice card stays pinned at the top, shrinking as the page
 scrolls.

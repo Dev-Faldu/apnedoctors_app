@@ -9,6 +9,7 @@ import '../../features/about_you/pz_about.dart';
 import '../../features/get_started/code_verifier.dart';
 import '../../features/get_started/pz_code.dart';
 import '../../features/get_started/pz_number.dart';
+import '../../features/welcome/pz_join.dart';
 import '../../features/welcome/pz_welcome.dart';
 import '../../shared/indian_phone.dart';
 import '../atlas.dart';
@@ -52,9 +53,10 @@ final List<ScreenEntry> gettingInScreens = [
       start: PzWelcomeStart.returning,
       onGetStarted: () => to(c, 'G3'),
       onSignIn: () => to(c, 'G6'),
-      onForDoctors: () => to(c, 'PR0'),
+      onForDoctors: () => to(c, 'JOIN'),
     ),
   ),
+  _e('JOIN', 'For doctors and partners', (c) => PzJoin(onJoin: () => to(c, 'PT1'), onBack: () => back(c))),
   _e(
     'G3',
     'Sign up: your number',

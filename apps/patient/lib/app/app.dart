@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/backend/backend.dart';
 import '../core/porcelain/porcelain.dart';
+import '../features/welcome/pz_join.dart';
 import '../screens/atlas.dart';
 import '../screens/live.dart' show LiveSetup;
 import '../screens/patient/p1_sign_in.dart' show NoAccountYet;
@@ -1119,30 +1120,25 @@ Page<void> youPage(BuildContext context, GoRouterState state) {
   );
 }
 
-/// PR0 · P1 Partner welcome, from Welcome's "For doctors": Welcome walks you through its doorway while the page
-/// settles into ink around the a with its stethoscope.
+/// JOIN · the welcome for doctors and partners, from Welcome's "Join here" (`PzJoin`): it fades in over Welcome
+/// (Porcelain's glide), and its own entrance plays.
 Page<void> partnersPage(BuildContext context, GoRouterState state) => CustomTransitionPage(
   key: state.pageKey,
-  transitionDuration: const Duration(milliseconds: 760),
-  reverseTransitionDuration: const Duration(milliseconds: 520),
+  transitionDuration: PorcelainTimes.glide,
+  reverseTransitionDuration: PorcelainTimes.quick,
   child: Builder(
-    builder: (context) => PartnerWelcomeScreen(
-      onJoin: () => context.push(Routes.partnersJoin),
-      onBack: () => context.canPop() ? context.pop() : context.go('/', extra: const WelcomeArrival()),
+    builder: (context) => PorcelainScope(
+      mode: PorcelainMode.day,
+      child: PzJoin(
+        onJoin: () => context.push(Routes.partnersJoin),
+        onBack: () => context.canPop() ? context.pop() : context.go('/', extra: const WelcomeArrival()),
+      ),
     ),
   ),
-  transitionsBuilder: (context, animation, secondary, child) {
-    final fade = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(.25, .85, curve: Curves.easeOut),
-    );
-    if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: animation, child: child);
-    final grow = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    return FadeTransition(
-      opacity: fade,
-      child: ScaleTransition(scale: Tween(begin: 1.04, end: 1.0).animate(grow), child: child),
-    );
-  },
+  transitionsBuilder: (context, animation, secondary, child) => FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+    child: child,
+  ),
 );
 
 /// A partner page that slides in from the right and back.
