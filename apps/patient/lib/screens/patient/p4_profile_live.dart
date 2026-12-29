@@ -83,11 +83,22 @@ class LiveProfilePage extends StatefulWidget {
 class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
   var _reviewer = false;
   var _caseManager = false;
+  String? _plan;
 
   @override
   void initState() {
     super.initState();
     startRead();
+    // a member wears the plan's badge beside their name (Porcelain: the champagne capsule in Profile)
+    _plan = live.aiUseKept?.plan;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final u = await live.companion.aiUse();
+        if (!mounted) return;
+        live.aiUseKept = u;
+        setState(() => _plan = u.plan);
+      } catch (_) {}
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final yes = await live.reviewer();
       if (mounted && yes) setState(() => _reviewer = true);
@@ -130,7 +141,13 @@ class _LiveProfilePageState extends State<LiveProfilePage> with _YouRead {
             child: Text(name.characters.first.toUpperCase(), style: PorcelainText.display.copyWith(color: c.ink)),
           ),
           const SizedBox(width: 16),
-          Expanded(child: Txt.sub(line.isEmpty ? 'Signed in on this phone' : line, muted: true)),
+          Expanded(
+            child: Stacked([
+              Txt.sub(line.isEmpty ? 'Signed in on this phone' : line, muted: true),
+              if (AiPlanCopy.name[_plan] case final plan?)
+                Pressable(onTap: () => to(context, 'PL5'), child: MemberBadge(plan)),
+            ], gap: 8),
+          ),
         ],
       ),
       sections: [
@@ -550,10 +567,19 @@ class _LiveProfileAiPageState extends State<LiveProfileAiPage> with _CompanionRe
     final shared = u.sharedBy;
     final family = _family;
     return [
-      ListRow(
-        title: shared == null ? AiPlanCopy.yourPlan : AiPlanCopy.sharedPlan(shared),
-        subtitle: shared == null ? AiPlanCopy.plan(u, now) : AiPlanCopy.sharedLine,
-        chevron: false,
+      // the plan as its member card (champagne; Pro's indigo for a doctor), opening Your plan
+      MemberCard(
+        tier: switch (u.plan) {
+          'family' => MemberTier.family,
+          'pro' => MemberTier.pro,
+          _ => MemberTier.plus,
+        },
+        compact: true,
+        eyebrow: AiPlanCopy.yourPlan,
+        title: AiPlanCopy.name[u.plan] ?? AiPlanCopy.yourPlan,
+        note: shared == null ? AiPlanCopy.plan(u, now) : AiPlanCopy.sharedPlan(shared),
+        detail: shared == null ? null : AiPlanCopy.sharedLine,
+        onTap: () => to(context, 'PL5'),
       ),
       ListRow(title: AiPlanCopy.window, subtitle: AiPlanCopy.used(u.session, now), chevron: false),
       ListRow(title: AiPlanCopy.week, subtitle: AiPlanCopy.used(u.week, now), chevron: false),

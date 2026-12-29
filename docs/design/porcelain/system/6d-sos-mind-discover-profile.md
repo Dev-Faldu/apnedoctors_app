@@ -73,11 +73,11 @@ Grouped list cards like iOS Settings; toggles ink when on.
 
 `plus` champagne marks members. Never pushy.
 
-- **L1. Plans: Free, Plus, Family.** Detail: three white cards; your saving from the last 90 days as a sum in a `mint` card; "Free is right for you" in its own card when true.
+- **L1. Plans: Free, Plus, Family.** Detail: Free a white card, Plus and Family as member cards (1-roles, plan badges); your saving from the last 90 days as a sum in a `mint` card; "Free is right for you" in its own card when true.
 - **L2. Start your free week.** Flow step: what you get, the end date, "We'll remind you 2 days before", ink "Start free week".
 - **L3. Subscribe on iPhone.** The store's own sheet, preceded by our summary card.
 - **L4. Welcome to Plus.** Full moment: a champagne ring draws around the a, three lines of what's on.
-- **L5. Your plan.** Detail: the plan card with the champagne badge, renewal date, price; Change / Cancel.
+- **L5. Your plan.** Detail: the plan's member card with the champagne badge, renewal date, price; Change / Cancel.
 - **L6. Family members.** Detail: up to 5 initials; each adult accepts on their phone (pending shows a live dot).
 - **L7. Trial ends soon.** Card on Today and a notification: the date, the price, Cancel.
 - **L8. Cancel.** Two taps: the store page; then a calm card "Cancelled. Plus stays until 14 Jan."

@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:apnedoctors/app/app.dart' show Routes;
+import 'package:apnedoctors/core/porcelain/members.dart' show MemberCard;
 import 'package:apnedoctors/core/porcelain/widgets.dart' show BackCircle;
 import 'package:apnedoctors/features/book/book.dart' show istDay;
 import 'package:apnedoctors/features/launch/launch_state.dart' show ProStatus;
@@ -213,12 +214,13 @@ void main() {
     await _tap(tester, find.text(AccountWords.plan));
     await play(tester, 2);
     expect(where(f), '/s/PROPLAN');
+    expect(find.text(AccountWords.onFree), findsOneWidget);
+    expect(find.byType(MemberCard), findsOneWidget, reason: 'Pro is drawn as its member card');
     expect(find.text(AccountWords.perMonth), findsOneWidget);
     await _tap(tester, find.text(AccountWords.yearly));
     expect(find.text(AccountWords.perYear), findsOneWidget);
     await _tap(tester, find.text(AccountWords.startTrial));
     await _see(tester, find.text(AccountWords.paySoon));
-    expect(find.text(AccountWords.onFree), findsOneWidget);
 
     await _back(tester);
     await play(tester, 2);

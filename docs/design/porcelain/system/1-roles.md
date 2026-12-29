@@ -39,7 +39,12 @@ Status colours for every part: success = mint pair, waiting = `warning` pair, fa
 2. **Bottom bar:** identical capsule; the active tab gets the role print instead of peach.
 3. **Centre orb:** white, outside shadow, the vermilion a inside, a thin 2px ring in the role fill (patient: no ring).
 4. **Icons:** the same riso style; the print colour switches to the role fill where the icon belongs to that role.
-5. **Plan badges:** champagne `plus` capsule, the member mark (a small star-in-circle riso icon).
+5. **Plan badges:** champagne `plus` capsule, the member mark (a small star-in-circle riso icon). **The member card**
+   (founder, 2026-12-28: "every thing thats paying should have extreme special classy everything"): a paid plan is
+   drawn as one foil object, a pearl ground in `plus` (Pro: `pro`) with a fine guilloché engraving drawn once, a double
+   rule in `plus-print`, the plan's name in `display` in its `-deep` and a band of light crossing it on arrival (and
+   every 8 s on a plan's own page). Only on paid surfaces (plans, Your plan, the Pro plan, the plan in AI settings and
+   Profile's badge); care and safety stay the same on every plan.
 
 ## Pro (doctors) in detail
 

@@ -885,12 +885,11 @@ class AssistantPlanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Porcelain.of(context);
-    Widget list(String title, List<String> items, {bool pro = false}) => PorcelainCard(
-      hero: pro,
+    Widget list(String title, List<String> items) => PorcelainCard(
       child: Stacked([
         Align(
           alignment: Alignment.centerLeft,
-          child: KindPill(label: title, palette: pro ? p.palette : PorcelainKind.later.palette(p.colors)),
+          child: KindPill(label: title, palette: PorcelainKind.later.palette(p.colors)),
         ),
         for (final f in items)
           Row(
@@ -911,7 +910,7 @@ class AssistantPlanScreen extends StatelessWidget {
       title: AssistantWords.planTitle,
       sections: [
         list(AssistantWords.free, AssistantWords.freeList),
-        list(AssistantWords.pro, AssistantWords.proList, pro: true),
+        const MemberCard(tier: MemberTier.pro, title: AssistantWords.pro, lines: AssistantWords.proList),
         const Txt.label(AssistantWords.fairUse, muted: true),
         Align(
           alignment: Alignment.centerLeft,

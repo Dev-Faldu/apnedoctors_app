@@ -12,6 +12,7 @@ import '../core/porcelain/scaffolds.dart';
 import '../core/porcelain/widgets.dart';
 import 'live.dart';
 
+export '../core/porcelain/members.dart';
 export '../core/porcelain/moving.dart';
 export '../core/porcelain/porcelain.dart';
 export '../core/porcelain/riso_icon.dart';

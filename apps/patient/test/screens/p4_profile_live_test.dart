@@ -14,6 +14,7 @@ import 'package:apnedoctors/features/parent/parent.dart';
 import 'package:apnedoctors/features/you/you.dart';
 import 'package:apnedoctors/screens/atlas.dart';
 import 'package:apnedoctors/screens/kit.dart';
+import 'package:apnedoctors/screens/patient/p4_plans_system.dart' show PlanWords;
 import 'package:apnedoctors/screens/patient/p4_sos.dart' show cardWords;
 
 import '../support/harness.dart';
@@ -363,7 +364,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _open(tester, w, 'PF6');
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text(AiPlanCopy.yourPlan), findsOneWidget);
+    expect(find.text(AiPlanCopy.yourPlan.toUpperCase()), findsOneWidget); // the member card's eyebrow
+    expect(find.byType(MemberCard), findsOneWidget);
     expect(find.textContaining('Plus, renews'), findsOneWidget);
     expect(find.textContaining('26% used · resets'), findsOneWidget);
     expect(find.text(AiPlanCopy.fresh), findsOneWidget); // the week starts with the next question
@@ -522,6 +524,51 @@ void main() {
       }
     }
   }
+
+  testWidgets('PF-L15 a member wears the plan’s badge on Profile, and it opens their plan', (tester) async {
+    final w = _World();
+    w.companion.use = AiUse(plan: 'family', endsAt: DateTime.now().toUtc().add(const Duration(days: 9)));
+    await _open(tester, w, 'PF1');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(MemberBadge), findsOneWidget);
+    await tester.tap(find.text('Family'));
+    await tester.pump();
+    expect(w.opened.last, 'PL5');
+    // no plan, no badge
+    w.companion.use = const AiUse();
+    w.live.aiUseKept = null;
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, w, 'PF1');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(MemberBadge), findsNothing);
+  });
+
+  testWidgets('PF-L16 Your plan is the account’s own: its member card and limits, or Free and paying soon', (
+    tester,
+  ) async {
+    final w = _World();
+    final now = DateTime.now().toUtc();
+    w.companion.use = AiUse(
+      plan: 'plus',
+      endsAt: now.add(const Duration(days: 20)),
+      session: AiLimit(used: 40, resetsAt: now.add(const Duration(hours: 2))),
+    );
+    await _open(tester, w, 'PL5');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(MemberCard), findsOneWidget);
+    expect(find.text('Plus'), findsOneWidget);
+    expect(find.textContaining('Plus, renews'), findsOneWidget);
+    expect(find.textContaining('40% used'), findsOneWidget);
+    w.companion.use = const AiUse();
+    w.live.aiUseKept = null;
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, w, 'PL5');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(MemberCard), findsNothing);
+    expect(find.text(PlanWords.free), findsOneWidget);
+    expect(find.text(PlanWords.plansSoon), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
 
   test('SOS-L03 the lock screen’s words are the card’s, and nothing when there is no card', () {
     expect(

@@ -240,7 +240,10 @@ lib/
                        and placed as an image), `share_pdf.dart` (`pdfSharerProvider`, the words). Builders sit beside
                        their screens (`quoteDoc`, `prescriptionDoc`, `letterDoc`, `staySummaryDoc` …); a draft is never
                        a paper. The screens send `SharePdf(doc)` through the LiveWorld
-    porcelain/         Porcelain, the look of every app (docs/design/porcelain/system): `porcelain_tokens.g.dart`
+    porcelain/         Porcelain, the look of every app (docs/design/porcelain/system): `members.dart` (what people pay
+                       for: `MemberCard` the plan as a foil object, `MemberMark`, `MemberBadge`, `MemberLine`,
+                       `MemberRing` for Welcome to Plus; the light on its own layer, none with reduced motion);
+                       `porcelain_tokens.g.dart`
                        (generated from tokens.json by tool/gen_porcelain_tokens.py: colours by day and night, shadows,
                        spacing, radii, sizes, type), `porcelain.dart` (`PorcelainScope`: day, night or auto, and the
                        role; kinds, curves, times), `riso_icon.dart` (the riso icons from the boards' own paths, each

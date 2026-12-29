@@ -102,6 +102,8 @@ abstract final class AccountWords {
   static const perMonth = '₹499 a month';
   static const perYear = '₹4,990 a year';
   static const trial = 'Free for the first 7 days';
+  static const freeWeek = '7 days free';
+  static const whatsIn = 'What’s in Pro';
   static const includes = [
     '0% platform fee (5% without Pro)',
     'Next-day payouts',
@@ -799,24 +801,20 @@ class _ProPlanScreenState extends State<ProPlanScreen> {
           selected: _every,
           onChanged: (v) => setState(() => _every = v),
         ),
+        // the plan itself, as its member card: Pro's indigo with champagne foil, the plan badge in champagne
+        MemberCard(
+          tier: MemberTier.pro,
+          title: AccountWords.planTitle,
+          price: _every == 'month' ? AccountWords.perMonth : AccountWords.perYear,
+          note: AccountWords.trial,
+          badge: const MemberBadge(AccountWords.freeWeek),
+          shine: MemberShine.loop,
+        ),
         PorcelainCard(
-          hero: true,
           child: Stacked([
-            Txt.title(_every == 'month' ? AccountWords.perMonth : AccountWords.perYear),
-            const Txt.sub(AccountWords.trial, muted: true),
-            for (final f in AccountWords.includes)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: RisoIcon(RisoGlyph.check, size: 20, color: p.palette.deep, printed: false),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Txt(f)),
-                ],
-              ),
-          ], gap: 10),
+            const Txt.row(AccountWords.whatsIn),
+            for (final f in AccountWords.includes) MemberLine(f, tier: MemberTier.pro),
+          ], gap: 12),
         ),
         const Txt.label(AccountWords.freeNote, muted: true),
         if (_asked) ...[

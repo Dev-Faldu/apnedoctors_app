@@ -116,7 +116,7 @@ All use Detail or Board with these shared parts: charts in ink with one indigo l
 - **P11b. This month.** Detail: a bar per day (ink), a list card of totals.
 - **P11c. A payout, line by line.** Detail: rows per consult (fee, our fee, GST on our fee, TDS 194-O, net), totals at the foot.
 - **P11d. Bank and tax.** Detail: bank (verified with a mint check), PAN, GSTIN, Form 16A downloads per quarter.
-- **PROPLAN. Pro plan.** Detail: the Pro card with an indigo badge, what's in as rows, price (proposed); ranking never for sale as its own line.
+- **PROPLAN. Pro plan.** Detail: the Pro member card (indigo pearl, champagne foil and badge), what's in as rows, price (proposed); ranking never for sale as its own line.
 - **P10a. Insights: your practice.** Detail: counts by week as ink bars; no patient details.
 - **P10b. Insights: how patients find you.** Detail: counts by route; "Ranking is never for sale."
 - **L13. Booking link and desk QR.** Detail: the link with Copy; a printable desk QR preview card (white, the a, her name).

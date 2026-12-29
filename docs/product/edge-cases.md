@@ -271,3 +271,16 @@ Recorded and compressed on the phone, kept in the private `shorts` bucket, playe
   the settled frame.
 - [x] JOIN-05 Between two words the threads, beads and light move on their own layers: two still frames redraw no words
   and at most 60 small pieces.
+
+## What people pay for (MEM, 2026-12-28)
+
+- [x] MEM-01 Every plan's member card (Plus, Family, Pro, compact) is whole on 360×640 and 390×844, at 100% and 200%
+  text, by day and night, with motion and without; the plan's name stays on one line (it shrinks before it breaks) and
+  the badge moves under the eyebrow when they don't fit side by side. (`test/features/members_test.dart`)
+- [x] MEM-02 The light crosses on its own layer: frames mid-light redraw no words.
+- [x] MEM-03 Reduced motion draws no light; a single pass ends by itself, and a press shines it again.
+- [x] MEM-04 The plans promise only what's true: the assistant is what a plan adds; no booking fee or delivery is
+  promised away (no plan has either today), no saving claimed, no hurry. Care and safety are free on every plan.
+- [x] MEM-05 The member mark and badge read by day and night (the plan's `-deep` on its fill).
+- [x] PF-L15 A member wears the plan's badge on Profile, opening Your plan; no plan, no badge.
+- [x] PF-L16 Your plan is the account's own (`my_ai_usage`): its member card and limits, or Free and paying soon.
