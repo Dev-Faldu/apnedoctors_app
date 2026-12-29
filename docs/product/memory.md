@@ -31,6 +31,8 @@ the whole app; ApneDoctors Mind is coming soon)
   removes itself clears the old site's cached pages. The Android button shows only once a release exists; iPhone says
   "coming later" (the App Store costs US$99 a year). Every claim is what the app does today.
 - **Play's links are now** https://apnedoctors.in/privacy/ and /delete-account/ (the old ones redirect there).
+- **The upload key exists (2026-12-29),** made by the founder on their own computer (alias `upload`, valid to 2054); its
+  SHA-1 is in `launch.md` for Google sign-in. The key file and passwords stay on their computer and in GitHub's secrets only.
 
 ## THE LEGAL PAGES, LIVE (founder: "now do one thing you do this all", 2026-12-29, newest)
 - **Live:** https://apnedoctors.in/privacy, /terms and /delete-account, the app's own `site/` pages, in the website's

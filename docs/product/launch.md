@@ -45,7 +45,7 @@ template), which takes days. Choose one:
   1. OAuth consent screen: External, app name ApneDoctors, the scopes `email`, `profile`, `openid` only (they need no
      Google review), then Publish.
   2. Credentials → Create OAuth client ID, three times: **Web application** (no redirect needed for the app);
-     **Android** (package `app.apnedoctors`, the SHA-1 of the upload key from step 2, and later a second Android client
+     **Android** (package `app.apnedoctors`, the SHA-1 of the upload key from step 2, made 2026-12-29: `B8:E0:8C:59:C9:46:E5:EE:3F:76:64:1A:8B:A0:F9:3F:11:FB:09:12`, and later a second Android client
      with the SHA-1 Play shows under App integrity → App signing); **iOS** (bundle ID `app.apnedoctors`) only when the
      iPhone app comes.
   3. Supabase → Authentication → Sign In / Providers → Google: turn it on, paste the **Web** client's ID and secret
