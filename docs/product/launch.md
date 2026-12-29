@@ -76,17 +76,19 @@ Play asks for: a **privacy policy URL**, a **web page to ask for account deletio
 **health apps declaration**, content rating and target audience (the app is for 13+; teens need a parent's yes in the
 app).
 
-**The pages are written** (`site/`: a front page, the privacy notice and the deletion page, all from the app's own
-words; a test fails if they ever differ). **apnedoctors.in is already the website on Vercel** (the Next.js project
-"apnedoctors", from `Dev-Faldu/apnedoctors-website`), so nothing changes in its DNS. The two pages go into that
-website's `public/` folder as they are (`site/privacy.html` and `site/delete-account.html`), and Vercel serves them at:
+**The pages are live (2026-12-29).** `site/` holds a front page, the privacy notice, the Terms of use and the
+deletion page, all from the app's own words (a test fails if they ever differ). apnedoctors.in is the website on Vercel
+(the Next.js project "apnedoctors", from `Dev-Faldu/apnedoctors-website`, deployed from its `admin-dashboard` branch).
+The three pages sit in that website's `public/` as they are, and Vercel serves them at:
 
-- Privacy policy: `https://apnedoctors.in/privacy.html`
-- Account deletion: `https://apnedoctors.in/delete-account.html`
-- Terms of use: `https://apnedoctors.in/terms.html` (the IT Rules ask that the user agreement be published too)
+- Privacy policy: `https://apnedoctors.in/privacy`
+- Account deletion: `https://apnedoctors.in/delete-account`
+- Terms of use: `https://apnedoctors.in/terms` (the IT Rules ask that the user agreement be published too)
 
-When the website is rebuilt for the apps (founder, 2026-12-28: after the app), these two paths stay, so Play's links
-never change.
+Each `.html` address redirects to these (the website's `vercel.json`). When the notice changes, write `site/` again
+(`flutter test --dart-define=UPDATE_LEGAL=true test/legal`), copy the three files into the website's `public/` and
+deploy. When the website is rebuilt for the apps (founder, 2026-12-28: after the app), these paths stay, so Play's
+links never change.
 
 **The store graphics are made** (`docs/store/`): `icon-512.png` (512 × 512), `feature-graphic.png` (1024 × 500, drawn
 by `apps/patient/tool/store/store_art.js`) and seven phone screenshots (1080 × 1920) in `docs/store/screenshots/`: the

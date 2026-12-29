@@ -9,7 +9,12 @@ import 'terms.dart';
 abstract final class WebPages {
   static String privacy() {
     final b = StringBuffer()
-      ..writeln(_head('Privacy notice · ApneDoctors'))
+      ..writeln(
+        _head(
+          'Privacy notice · ApneDoctors',
+          'How ApneDoctors keeps, uses and protects your information, and how to use your rights.',
+        ),
+      )
       ..writeln('<h1>Privacy notice</h1>')
       ..writeln('<p class="meta">${_esc(Notice.meta)} · ${_esc(Notice.version)}</p>')
       ..writeln('<p>This is the notice people read and agree to in the ApneDoctors app, word for word.</p>');
@@ -33,7 +38,9 @@ abstract final class WebPages {
 
   static String terms() {
     final b = StringBuffer()
-      ..writeln(_head('Terms of use · ApneDoctors'))
+      ..writeln(
+        _head('Terms of use · ApneDoctors', 'The terms for using ApneDoctors, for patients, doctors and partners.'),
+      )
       ..writeln('<h1>Terms of use</h1>')
       ..writeln('<p class="meta">${_esc(Terms.meta)} · ${_esc(Terms.version)}</p>')
       ..writeln('<p>These are the terms people see in the ApneDoctors app, word for word.</p>');
@@ -56,7 +63,12 @@ abstract final class WebPages {
 
   static String deleteAccount() {
     final b = StringBuffer()
-      ..writeln(_head('Delete your ApneDoctors account'))
+      ..writeln(
+        _head(
+          'Delete your ApneDoctors account',
+          'How to delete your ApneDoctors account, and what happens to your information.',
+        ),
+      )
       ..writeln('<h1>Delete your ApneDoctors account</h1>')
       ..writeln('<p class="meta">ApneDoctors, run by ${_esc(Legal.runBy)}, ${_esc(Legal.place)}</p>')
       ..writeln('<h2>In the app</h2>')
@@ -98,7 +110,12 @@ abstract final class WebPages {
   /// a crisis. Nothing on it is a claim the app doesn't keep.
   static String home() {
     final b = StringBuffer()
-      ..writeln(_head('ApneDoctors'))
+      ..writeln(
+        _head(
+          'ApneDoctors',
+          'Find a verified doctor, book a token and keep your care in one place, for you and your family.',
+        ),
+      )
       ..writeln('<h1>ApneDoctors</h1>')
       ..writeln('<p class="meta">Health that feels like home.</p>')
       ..writeln('<p>ApneDoctors keeps your care in one place, for you and your family.</p>')
@@ -128,13 +145,14 @@ abstract final class WebPages {
     return b.toString();
   }
 
-  static String _head(String title) =>
+  static String _head(String title, String description) =>
       '''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${_esc(title)}</title>
+<meta name="description" content="${_esc(description)}">
 <style>
   body { margin: 0; background: #ffffff; color: #17161a; font: 17px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
