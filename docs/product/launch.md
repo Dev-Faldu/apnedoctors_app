@@ -26,7 +26,7 @@ name moves to another account only by transfer. So:
      publishes it as a GitHub Release (v0.1.<run number>) at one link that always gives the newest:
      `https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk`. A `v*` tag does the same.
      Without the key it publishes nothing and says why.
-  4. Nothing else: **https://apnedoctors.in/download** (live since 2026-12-29) shows the Download button by itself
+  4. Nothing else: **https://apnedoctors.in/download/** (live since 2026-12-29) shows the Download button by itself
      once a release exists, and says "opens soon" until then.
   5. Not blocking the first release, later (step 5): deploy `ask` and `erase-accounts`. The released app already
      sends nothing to the assistant without a paid plan (AIG), and nobody has a short to erase yet.
@@ -94,8 +94,8 @@ deletion page, all from the app's own words (a test fails if they ever differ). 
 (the Next.js project "apnedoctors", from `Dev-Faldu/apnedoctors-website`, deployed from its `admin-dashboard` branch).
 The three pages sit in that website's `public/` as they are, and Vercel serves them at:
 
-- Privacy policy: `https://apnedoctors.in/privacy`
-- Account deletion: `https://apnedoctors.in/delete-account`
+- Privacy policy: `https://apnedoctors.in/privacy/`
+- Account deletion: `https://apnedoctors.in/delete-account/`
 - Terms of use: `https://apnedoctors.in/terms` (the IT Rules ask that the user agreement be published too)
 
 Each `.html` address redirects to these (the website's `vercel.json`). When the notice changes, write `site/` again
