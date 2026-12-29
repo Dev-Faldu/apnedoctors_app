@@ -32,6 +32,12 @@ the whole app; ApneDoctors Mind is coming soon)
   https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk; the steps in `launch.md`. Said
   honestly: Play costs US$25 once and the App Store US$99 a year, so neither is free; this session can't write GitHub
   secrets or deploy functions, so the key, Google's client IDs and the two deploys stay the founder's.
+- **Then (founder: "Inan not doijg anything you publish and do"):** everything after their part runs by itself: one
+  click (Actions → Android → Run workflow) publishes the release, and https://apnedoctors.in/download shows its button
+  once a release exists ("opens soon" until then; the site's CSP now allows api.github.com for that check). Said
+  honestly: two things need the founder signed in as themselves, because Google and GitHub let only the account's
+  owner do them: Google's sign-in keys and the four key secrets on GitHub. The two deploys don't block the first
+  release.
 
 ## EVERYTHING PAID, MADE TO FEEL LIKE IT (founder: "Itsss pro they are paying a lot every thing thats paying should have extreme special classy everything not just this every paid subscription", 2026-12-28)
 - **The member card** (`core/porcelain/members.dart`, exported by the kit): a paid plan is one foil object, a pearl

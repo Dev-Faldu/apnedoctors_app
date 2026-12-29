@@ -13,6 +13,7 @@ on:
       - apps/patient/**
       - docs/design/porcelain/system/tokens.json
       - .github/workflows/android.yml
+  # Actions → Android → Run workflow: once the key is in the secrets, this one click publishes the download too.
   workflow_dispatch:
 
 concurrency:
@@ -183,17 +184,20 @@ jobs:
       # A tag (v1.0.0 …) publishes the signed APK for anyone, free, at one link that always gives the newest:
       # https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk
       # Never a debug-signed APK: a phone updates only from the same key, so the public download waits for the key.
+      # Run workflow (no tag) publishes as v0.1.<run number>, so every release is newer than the last.
       - name: Publish the download
-        if: env.HAS_KEY == 'true' && startsWith(github.ref, 'refs/tags/v')
+        if: env.HAS_KEY == 'true' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tag="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then tag="v0.1.$GITHUB_RUN_NUMBER"; fi
           cp apps/patient/build/ApneDoctors-signed-*.apk ApneDoctors.apk
-          gh release create "$GITHUB_REF_NAME" ApneDoctors.apk --latest --title "ApneDoctors $GITHUB_REF_NAME" \
+          gh release create "$tag" ApneDoctors.apk --target "$GITHUB_SHA" --latest --title "ApneDoctors $tag" \
             --notes "ApneDoctors for Android. Open ApneDoctors.apk on your phone and allow it to install. In an emergency, call 112."
       - name: No public download without the key
-        if: env.HAS_KEY != 'true' && startsWith(github.ref, 'refs/tags/v')
+        if: env.HAS_KEY != 'true' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
         working-directory: .
         run: |
           echo "A tag publishes the download only once the upload key is in the repository's secrets (docs/product/launch.md, step 2)."

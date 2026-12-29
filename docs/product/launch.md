@@ -22,12 +22,14 @@ name moves to another account only by transfer. So:
   1. The upload key (step 2): made on your own computer, four secrets on GitHub. It must come first: a phone updates
      an app only from the same key, and Google sign-in on Android is tied to that key's SHA-1.
   2. Google sign-in (step 1), with that SHA-1: free, and without it nobody but the three test numbers can sign in.
-  3. On your computer, deploy `ask` and `erase-accounts` (step 5).
-  4. Push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The Android workflow builds the APK signed with the
-     upload key and publishes it as a GitHub Release at one link that always gives the newest:
-     `https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk`. A tag without the key
-     publishes nothing and says why.
-  5. The download page on apnedoctors.in goes up once the first release exists (so its link is never dead).
+  3. On GitHub: Actions → Android → Run workflow → Run. That one click builds the APK signed with the upload key and
+     publishes it as a GitHub Release (v0.1.<run number>) at one link that always gives the newest:
+     `https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk`. A `v*` tag does the same.
+     Without the key it publishes nothing and says why.
+  4. Nothing else: **https://apnedoctors.in/download** (live since 2026-12-29) shows the Download button by itself
+     once a release exists, and says "opens soon" until then.
+  5. Not blocking the first release, later (step 5): deploy `ask` and `erase-accounts`. The released app already
+     sends nothing to the assistant without a paid plan (AIG), and nobody has a short to erase yet.
 
   Said honestly: people must allow "install unknown apps" for their browser, and Play Protect may warn about an app
   from outside Play. Google's page names Brazil, Indonesia, Singapore and Thailand as the first countries where an
