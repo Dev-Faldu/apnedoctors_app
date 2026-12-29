@@ -18,10 +18,21 @@ name moves to another account only by transfer. So:
 
 - **To be on Google Play** (anyone in India can install it): a Google Play Console account, US$25 once. Then steps 2
   and 3 below. Don't register `app.apnedoctors` on the limited account first if Play is the goal.
-- **To share now with a few people, free:** the signed APK the Play job builds (`ApneDoctors-signed-….apk`, once the
-  upload key is in the secrets) installs directly on Android phones. Google's page names Brazil, Indonesia, Singapore
-  and Thailand as the first countries where an app's package must be registered to install; India isn't named there
-  yet, so a direct install still works here today.
+- **To release it to anyone, free (2026-12-29: "i dont have money"):** Android only, as a direct download.
+  1. The upload key (step 2): made on your own computer, four secrets on GitHub. It must come first: a phone updates
+     an app only from the same key, and Google sign-in on Android is tied to that key's SHA-1.
+  2. Google sign-in (step 1), with that SHA-1: free, and without it nobody but the three test numbers can sign in.
+  3. On your computer, deploy `ask` and `erase-accounts` (step 5).
+  4. Push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The Android workflow builds the APK signed with the
+     upload key and publishes it as a GitHub Release at one link that always gives the newest:
+     `https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk`. A tag without the key
+     publishes nothing and says why.
+  5. The download page on apnedoctors.in goes up once the first release exists (so its link is never dead).
+
+  Said honestly: people must allow "install unknown apps" for their browser, and Play Protect may warn about an app
+  from outside Play. Google's page names Brazil, Indonesia, Singapore and Thailand as the first countries where an
+  app's package must be registered to install; India isn't named there yet, so a direct install works here today.
+  iPhone has no free route: the App Store needs an Apple Developer account (US$99 a year).
 
 ## 1. People must be able to sign in (blocker)
 
@@ -118,6 +129,11 @@ Claude Opus 5.6, needs your Anthropic organization to keep data for 30 days (not
 only people with a paid plan, within limits like Anthropic's (a 5-hour window and a week), so it costs nothing until
 someone pays; which model each plan gets and AI's share of each plan's money are set by SQL in `private.app_config` (key
 `ai`; memory.md's newest section has the numbers).
+
+**Deploy both functions from your computer** (auto mode blocks it from the cloud session). From the repo's folder, after
+`npx supabase login`: `npx supabase functions deploy ask --use-api --remote=yljfnbudjdijwjshqaba`, then
+`npx supabase functions deploy erase-accounts --use-api --no-verify-jwt --remote=yljfnbudjdijwjshqaba`. The plan-gated
+`ask` is safe before the Anthropic key is saved: nobody has a plan, so nothing typed reaches any model.
 
 ## 6. Legal details (done, 2026-12-28)
 

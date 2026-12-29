@@ -6,6 +6,9 @@ name: Android
 on:
   push:
     branches: [flutter-v1]
+    # A tag like v1.0.0 also publishes the signed APK as a GitHub Release, the free public download (the play job).
+    # Path filters aren't checked for tags.
+    tags: ['v*']
     paths:
       - apps/patient/**
       - docs/design/porcelain/system/tokens.json
@@ -105,6 +108,8 @@ jobs:
     name: Build for Google Play
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: apps/patient
@@ -175,6 +180,24 @@ jobs:
             apps/patient/build/ApneDoctors-signed-*.apk
           if-no-files-found: error
           retention-days: 30
+      # A tag (v1.0.0 …) publishes the signed APK for anyone, free, at one link that always gives the newest:
+      # https://github.com/Dev-Faldu/apnedoctors_app/releases/latest/download/ApneDoctors.apk
+      # Never a debug-signed APK: a phone updates only from the same key, so the public download waits for the key.
+      - name: Publish the download
+        if: env.HAS_KEY == 'true' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/patient/build/ApneDoctors-signed-*.apk ApneDoctors.apk
+          gh release create "$GITHUB_REF_NAME" ApneDoctors.apk --latest --title "ApneDoctors $GITHUB_REF_NAME" \
+            --notes "ApneDoctors for Android. Open ApneDoctors.apk on your phone and allow it to install. In an emergency, call 112."
+      - name: No public download without the key
+        if: env.HAS_KEY != 'true' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: .
+        run: |
+          echo "A tag publishes the download only once the upload key is in the repository's secrets (docs/product/launch.md, step 2)."
+          exit 1
 
   ios:
     # The iPhone app, built on a Mac runner without signing: it proves every push builds for iOS. Installing it on an
